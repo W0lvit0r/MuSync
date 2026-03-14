@@ -1,0 +1,27 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "store-access",
+    "description": "Capability for the main window",
+    "windows": [
+        "main"
+    ],
+    "permissions": [
+        "core:default",
+        "opener:default",
+        "store:default",
+        "store:allow-load",
+        "store:allow-get",
+        "store:allow-set",
+        "store:allow-save",
+        {
+            "identifier": "fs:default",
+            "allow": [
+                "exists",
+                "read-dir",
+                "read-file",
+                "write-file",
+                "create-dir"
+            ]
+        }
+    ]
+}

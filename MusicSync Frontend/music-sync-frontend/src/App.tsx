@@ -1,0 +1,52 @@
+import "./App.css";
+import { useEffect, useState } from "react";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import LoginView from "./pages/Login/LoginView";
+import CampaignView from "./pages/Login/Campaign/CampaignView";
+import { loadAuthData } from "./utils/storage";
+import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper";
+import HomepageView from "./pages/Homepage/HomepageView";
+
+export default function App() {
+  const [auth, setAuth] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchAuth() {
+      try {
+        const data = await loadAuthData();
+        setAuth(data);
+      } catch (e) {
+        console.error("Auth loading failed:", e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchAuth();
+  }, []);
+
+  if (loading) return <div className="p-6 text-white">Loading...</div>;
+
+  return (
+    <HashRouter>
+      <Routes>
+        <Route path="/login" element={<LoginView onLoginSuccess={setAuth} />} />
+        <Route
+          path="/campaigns"
+          element={auth ? <CampaignView /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/homepage/:campaignId/:isOwner"
+          element={auth ? <HomepageView /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/musync/dashboard/:campaignId/:isOwner"
+          element={
+            auth ? <DashboardViewWrapper /> : <Navigate to="/login" replace />
+          }
+        />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </HashRouter>
+  );
+}
