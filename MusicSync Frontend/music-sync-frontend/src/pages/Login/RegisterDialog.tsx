@@ -16,6 +16,7 @@ export default function RegisterDialog({
 }: RegisterDialogProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
 
@@ -24,6 +25,7 @@ export default function RegisterDialog({
   const handleRegister = async () => {
     const credentials: UserCreateDTO = {
       name: username,
+      email: email,
       loginCode: password,
       inviteCode: inviteCode,
       campaignIds: [],
@@ -33,6 +35,7 @@ export default function RegisterDialog({
       if (result) {
         setUsername("");
         setPassword("");
+        setEmail("");
         setInviteCode("");
         onCreate();
       } else {
@@ -78,6 +81,18 @@ export default function RegisterDialog({
               className="w-full border border-black bg-[#111111] px-3 py-2 text-[#EDEDED] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] outline-none focus:bg-[#1A1A1A]"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+
+          <div className="mb-6">
+            <label className="mb-1 block text-sm tracking-wide text-[#EDEDED]">
+              Email
+            </label>
+            <input
+              type="text"
+              className="w-full border border-black bg-[#111111] px-3 py-2 text-[#EDEDED] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] outline-none focus:bg-[#1A1A1A]"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 

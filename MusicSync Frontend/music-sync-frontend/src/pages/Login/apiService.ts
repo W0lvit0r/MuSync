@@ -1,5 +1,10 @@
 import axios from "axios";
-import { SignInDTO, SuccessfulLoginDTO, UserCreateDTO } from "./AuthTypes";
+import {
+  NewPasswordDTO,
+  SignInDTO,
+  SuccessfulLoginDTO,
+  UserCreateDTO,
+} from "./AuthTypes";
 import { saveAuthData, loadAuthData, clearAuthData } from "@/utils/storage";
 import { SERVER_URL } from "@/config";
 
@@ -56,6 +61,34 @@ export async function register(dto: UserCreateDTO): Promise<boolean> {
     return data;
   } catch (error: any) {
     console.error("❌ Login failed:", error.message);
+    throw error;
+  }
+}
+
+export async function passwordResetMail(email: string): Promise<boolean> {
+  try {
+    console.log("🔐 Password Reset Mail...");
+    const response = await api.get<boolean>(`/users/passwordReset/${email}`);
+
+    const data = response.data;
+
+    return data;
+  } catch (error: any) {
+    console.error("❌ Password Reset Mail failed:", error.message);
+    throw error;
+  }
+}
+
+export async function passwordReset(dto: NewPasswordDTO): Promise<boolean> {
+  try {
+    console.log("🔐 Password Reset...");
+    const response = await api.post<boolean>(`/users/passwordReset`, dto);
+
+    const data = response.data;
+
+    return data;
+  } catch (error: any) {
+    console.error("❌ Password Reset failed:", error.message);
     throw error;
   }
 }

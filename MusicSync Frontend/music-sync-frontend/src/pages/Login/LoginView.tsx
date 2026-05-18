@@ -4,6 +4,7 @@ import { login } from "./apiService";
 import { SignInDTO } from "@/pages/Login/AuthTypes";
 import { useNavigate } from "react-router-dom";
 import RegisterDialog from "./RegisterDialog";
+import PasswordResetDialog from "./PasswordResetDialog";
 
 interface LoginViewProps {
   onLoginSuccess: (authData: any) => void;
@@ -14,7 +15,9 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isRegisterDialogOpen, setisRegisterDialogOpen] = useState(false);
+  const [isPasswordResetDialogOpen, setisPasswordResetDialogOpen] =
+    useState(false);
 
   const navigate = useNavigate();
 
@@ -73,16 +76,28 @@ export default function LoginView({ onLoginSuccess }: LoginViewProps) {
         </button>
 
         <button
-          onClick={() => setIsDialogOpen(true)}
+          onClick={() => setisRegisterDialogOpen(true)}
           className="w-full border border-black bg-[#1E1E1E] py-2 text-lg tracking-wide text-[#EDEDED] shadow-[inset_0_-2px_0_rgba(0,0,0,0.6)] transition-colors hover:bg-[#2A2A2A]"
         >
           Register an account
         </button>
 
+        <button
+          onClick={() => setisPasswordResetDialogOpen(true)}
+          className="w-full border border-black bg-[#1E1E1E] py-2 text-lg tracking-wide text-[#EDEDED] shadow-[inset_0_-2px_0_rgba(0,0,0,0.6)] transition-colors hover:bg-[#2A2A2A]"
+        >
+          Forgot Password
+        </button>
+
         <RegisterDialog
-          open={isDialogOpen}
-          onCreate={() => setIsDialogOpen(false)}
-          onClose={() => setIsDialogOpen(false)}
+          open={isRegisterDialogOpen}
+          onCreate={() => setisRegisterDialogOpen(false)}
+          onClose={() => setisRegisterDialogOpen(false)}
+        />
+
+        <PasswordResetDialog
+          open={isPasswordResetDialogOpen}
+          onClose={() => setisPasswordResetDialogOpen(false)}
         />
       </div>
     </div>
