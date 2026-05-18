@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { register } from "./apiService";
-import { UserCreateDTO } from "@/pages/Login/AuthTypes";
+import { register } from "@/services/authService";
+import { UserCreateDTO } from "@/types/AuthTypes";
 
 interface RegisterDialogProps {
   open: boolean;

@@ -1,4 +1,4 @@
-import { api } from "@/pages/Login/apiService";
+import { api } from "./authService";
 import {
   writeFile,
   exists,
@@ -21,8 +21,8 @@ import {
   AmbienceGroupWriteDTO,
   AmbienceSlot,
   MinimalLocalMusicFile,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
-import { SyncDTO } from "./SettingsTypes";
+} from "@/types/MusicTypes";
+import { SyncDTO } from "@/types/SettingsTypes";
 import { invoke } from "@tauri-apps/api/core";
 
 export type DownloadPhase = "music" | "ambience" | "soundboard" | "done";
@@ -33,23 +33,14 @@ export interface DownloadProgress {
   total: number;
 }
 
-/*
-   __________________   ____________    ___________
-  / ____/ ____/_  __/  / ____/  _/ /   / ____/ ___/
- / / __/ __/   / /    / /_   / // /   / __/  \__ \ 
-/ /_/ / /___  / /    / __/ _/ // /___/ /___ ___/ / 
-\____/_____/ /_/    /_/   /___/_____/_____//____/  
-*/
+// ─── GET FILES ───────────────────────────────────────────────────────────────
 
 export async function getAllMusicFiles(
   campaignId: number,
   localMode: boolean,
 ): Promise<MusicTrackDTO[]> {
   const response = await api.get<MusicTrackDTO[]>(`/music/all`, {
-    params: {
-      campaignId: campaignId,
-      localMode: localMode,
-    },
+    params: { campaignId, localMode },
   });
   return response.data;
 }
@@ -59,13 +50,8 @@ export async function getAllSoundboardFiles(
   localMode: boolean,
 ): Promise<SoundboardTrackDTO[]> {
   const response = await api.get<SoundboardTrackDTO[]>("/soundboard/all", {
-    params: {
-      campaignId: campaignId,
-      localMode: localMode,
-    },
+    params: { campaignId, localMode },
   });
-  console.log("LOCALMODE: ON");
-  console.log(response);
   return response.data;
 }
 
@@ -74,20 +60,14 @@ export async function getAllAmbienceFiles(
   localMode: boolean,
 ): Promise<AmbienceTrackDTO[]> {
   const response = await api.get<AmbienceTrackDTO[]>("/ambience/all", {
-    params: {
-      campaignId: campaignId,
-      localMode: localMode,
-    },
+    params: { campaignId, localMode },
   });
   return response.data;
 }
 
 export async function getAllMusicFilesSimple(): Promise<MusicTrackDTO[]> {
   const response = await api.get<MusicTrackDTO[]>(`/music/all`, {
-    params: {
-      campaignId: -1,
-      localMode: false,
-    },
+    params: { campaignId: -1, localMode: false },
   });
   return response.data;
 }
@@ -96,37 +76,21 @@ export async function getAllSoundboardFilesSimple(): Promise<
   SoundboardTrackDTO[]
 > {
   const response = await api.get<SoundboardTrackDTO[]>("/soundboard/all", {
-    params: {
-      campaignId: -1,
-      localMode: false,
-    },
+    params: { campaignId: -1, localMode: false },
   });
-  console.log("LOCALMODE: OFF");
-  console.log(response);
   return response.data;
 }
 
 export async function getAllAmbienceFilesSimple(): Promise<AmbienceTrackDTO[]> {
   const response = await api.get<AmbienceTrackDTO[]>("/ambience/all", {
-    params: {
-      campaignId: -1,
-      localMode: false,
-    },
+    params: { campaignId: -1, localMode: false },
   });
   return response.data;
 }
 
-/*
-    ____  ____ _       ___   ____    ____  ___    ____  _____
-   / __ \/ __ \ |     / / | / / /   / __ \/   |  / __ \/ ___/
-  / / / / / / / | /| / /  |/ / /   / / / / /| | / / / /\__ \ 
- / /_/ / /_/ /| |/ |/ / /|  / /___/ /_/ / ___ |/ /_/ /___/ / 
-/_____/\____/ |__/|__/_/ |_/_____/\____/_/  |_/_____//____/  
-*/
+// ─── DOWNLOAD FILES ───────────────────────────────────────────────────────────
 
-// ✅ Download a single file and store locally
 export async function downloadMusicFile(fileId: number, fileName: string) {
-  // Ensure "music" folder exists
   const hasDir = await exists("music", { baseDir: BaseDirectory.AppData });
   if (!hasDir) {
     await mkdir("music", { baseDir: BaseDirectory.AppData });
@@ -135,26 +99,17 @@ export async function downloadMusicFile(fileId: number, fileName: string) {
   const hasFile = await exists(`music/${fileName}.ogg`, {
     baseDir: BaseDirectory.AppData,
   });
-  if (hasFile) {
-    console.log(`File ${fileName} already exists.`);
-    return;
-  }
+  if (hasFile) return;
 
-  // Fetch from backend
   const response = await api.get("/music/download/" + fileId, {
     responseType: "arraybuffer",
   });
-  const bytes = new Uint8Array(response.data);
-
-  // Save to local app data directory
-  await writeFile(`music/${fileName}.ogg`, bytes, {
+  await writeFile(`music/${fileName}.ogg`, new Uint8Array(response.data), {
     baseDir: BaseDirectory.AppData,
   });
 }
 
-// ✅ Download a single file and store locally
 export async function downloadSoundboardFile(fileId: number, fileName: string) {
-  // Ensure "soundboard" folder exists
   const hasDir = await exists("soundboard", { baseDir: BaseDirectory.AppData });
   if (!hasDir) {
     await mkdir("soundboard", { baseDir: BaseDirectory.AppData });
@@ -163,26 +118,19 @@ export async function downloadSoundboardFile(fileId: number, fileName: string) {
   const hasFile = await exists(`soundboard/${fileName}.ogg`, {
     baseDir: BaseDirectory.AppData,
   });
-  if (hasFile) {
-    console.log(`File ${fileName} already exists.`);
-    return;
-  }
+  if (hasFile) return;
 
-  // Fetch from backend
   const response = await api.get("/soundboard/download/" + fileId, {
     responseType: "arraybuffer",
   });
-  const bytes = new Uint8Array(response.data);
-
-  // Save to local app data directory
-  await writeFile(`soundboard/${fileName}.ogg`, bytes, {
-    baseDir: BaseDirectory.AppData,
-  });
+  await writeFile(
+    `soundboard/${fileName}.ogg`,
+    new Uint8Array(response.data),
+    { baseDir: BaseDirectory.AppData },
+  );
 }
 
-// ✅ Download a single file and store locally
 export async function downloadAmbienceFile(fileId: number, fileName: string) {
-  // Ensure "ambience" folder exists
   const hasDir = await exists("ambience", { baseDir: BaseDirectory.AppData });
   if (!hasDir) {
     await mkdir("ambience", { baseDir: BaseDirectory.AppData });
@@ -191,24 +139,16 @@ export async function downloadAmbienceFile(fileId: number, fileName: string) {
   const hasFile = await exists(`ambience/${fileName}.ogg`, {
     baseDir: BaseDirectory.AppData,
   });
-  if (hasFile) {
-    console.log(`File ${fileName} already exists.`);
-    return;
-  }
+  if (hasFile) return;
 
-  // Fetch from backend
   const response = await api.get("/ambience/download/" + fileId, {
     responseType: "arraybuffer",
   });
-  const bytes = new Uint8Array(response.data);
-
-  // Save to local app data directory
-  await writeFile(`ambience/${fileName}.ogg`, bytes, {
+  await writeFile(`ambience/${fileName}.ogg`, new Uint8Array(response.data), {
     baseDir: BaseDirectory.AppData,
   });
 }
 
-// ✅ Download all songs
 export async function downloadAllMusicFiles(
   onProgress?: (progress: DownloadProgress) => void,
 ) {
@@ -216,61 +156,29 @@ export async function downloadAllMusicFiles(
   const ambienceFiles = await getAllAmbienceFilesSimple();
   const soundboardFiles = await getAllSoundboardFilesSimple();
 
-  console.log(musicFiles);
-
-  // 🎵 MUSIC
   let completed = 0;
   for (const file of musicFiles) {
     await downloadMusicFile(file.id, file.title);
-    completed++;
-
-    onProgress?.({
-      phase: "music",
-      completed,
-      total: musicFiles.length,
-    });
+    onProgress?.({ phase: "music", completed: ++completed, total: musicFiles.length });
   }
 
-  // 🌫️ AMBIENCE
   completed = 0;
   for (const file of ambienceFiles) {
     await downloadAmbienceFile(file.id, file.title);
-    completed++;
-
-    onProgress?.({
-      phase: "ambience",
-      completed,
-      total: ambienceFiles.length,
-    });
+    onProgress?.({ phase: "ambience", completed: ++completed, total: ambienceFiles.length });
   }
 
-  // 🎚️ SOUNDBOARD
   completed = 0;
   for (const file of soundboardFiles) {
     await downloadSoundboardFile(file.id, file.title);
-    completed++;
-
-    onProgress?.({
-      phase: "soundboard",
-      completed,
-      total: soundboardFiles.length,
-    });
+    onProgress?.({ phase: "soundboard", completed: ++completed, total: soundboardFiles.length });
   }
 
-  onProgress?.({
-    phase: "done",
-    completed: 1,
-    total: 1,
-  });
+  onProgress?.({ phase: "done", completed: 1, total: 1 });
 }
 
-/*
-    ____  __    _____  ____    ____________________
-   / __ \/ /   /   \ \/ / /   /  _/ ___/_  __/ ___/
-  / /_/ / /   / /| |\  / /    / / \__ \ / /  \__ \ 
- / ____/ /___/ ___ |/ / /____/ / ___/ // /  ___/ / 
-/_/   /_____/_/  |_/_/_____/___//____//_/  /____/ 
-*/
+// ─── PLAYLISTS ────────────────────────────────────────────────────────────────
+
 export async function getAllPlaylist(
   campaignId: number,
 ): Promise<PlaylistDTO[]> {
@@ -285,11 +193,7 @@ export async function createPaylist(
   songIds: number[],
   campaignId: number,
 ): Promise<PlaylistDTO> {
-  let dto: PlaylistWriteDTO = {
-    name: name,
-    songIds: songIds,
-  };
-
+  const dto: PlaylistWriteDTO = { name, songIds };
   const response = await api.post<PlaylistDTO>("/playlist/" + campaignId, dto);
   return response.data;
 }
@@ -299,11 +203,7 @@ export async function editPlaylist(
   songIds: number[],
   playlistId: number,
 ) {
-  let dto: PlaylistWriteDTO = {
-    name: name,
-    songIds: songIds,
-  };
-
+  const dto: PlaylistWriteDTO = { name, songIds };
   const response = await api.put<PlaylistDTO>("/playlist/" + playlistId, dto);
   return response.data;
 }
@@ -313,14 +213,8 @@ export async function deletePlaylist(playlistId: number) {
   return response.data;
 }
 
-/*
-   __________  ____  __  ______  _____     __   _____ ____  __  ___   ______  ____  ____  ___    ____  ____     _ 
-  / ____/ __ \/ __ \/ / / / __ \/ ___/   _/_/  / ___// __ \/ / / / | / / __ \/ __ )/ __ \/   |  / __ \/ __ \   | |
- / / __/ /_/ / / / / / / / /_/ /\__ \   / /    \__ \/ / / / / / /  |/ / / / / __  / / / / /| | / /_/ / / / /   / /
-/ /_/ / _, _/ /_/ / /_/ / ____/___/ /  / /    ___/ / /_/ / /_/ / /|  / /_/ / /_/ / /_/ / ___ |/ _, _/ /_/ /   / / 
-\____/_/ |_|\____/\____/_/    /____/  / /    /____/\____/\____/_/ |_/_____/_____/\____/_/  |_/_/ |_/_____/  _/_/  
-                                      |_|                                                                  /_/   
-*/
+// ─── SOUNDBOARD GROUPS ────────────────────────────────────────────────────────
+
 export async function getAllSoundboardGroups(
   campaignId: number,
 ): Promise<SoundboardGroupDTO[]> {
@@ -335,24 +229,13 @@ export async function createSoundboardGroup(
   slots: SoundboardSlot[],
   campaignId: number,
 ): Promise<SoundboardGroupDTO> {
-  let slotArray: SoundboardSlotWriteDTO[] = [];
-
-  // Add slots
-  slots.forEach((slot) => {
-    let dto: SoundboardSlotWriteDTO = {
-      relativeId: slot.relativeId,
-      label: slot.label || null,
-      soundId: slot.sound?.id || null,
-      color: slot.color || null,
-    };
-    slotArray.push(dto);
-  });
-
-  let dto: SoundboardGroupWriteDTO = {
-    name: name,
-    slots: slotArray,
-  };
-
+  const slotArray: SoundboardSlotWriteDTO[] = slots.map((slot) => ({
+    relativeId: slot.relativeId,
+    label: slot.label || null,
+    soundId: slot.sound?.id || null,
+    color: slot.color || null,
+  }));
+  const dto: SoundboardGroupWriteDTO = { name, slots: slotArray };
   const response = await api.post<SoundboardGroupDTO>(
     "/soundboardgroup/" + campaignId,
     dto,
@@ -365,24 +248,13 @@ export async function editSoundboardGroup(
   slots: SoundboardSlot[],
   soundboardId: number,
 ) {
-  let slotArray: SoundboardSlotWriteDTO[] = [];
-
-  // Add slots
-  slots.forEach((slot) => {
-    let dto: SoundboardSlotWriteDTO = {
-      relativeId: slot.relativeId,
-      label: slot.label || null,
-      soundId: slot.sound?.id || null,
-      color: slot?.color || null,
-    };
-    slotArray.push(dto);
-  });
-
-  let dto: SoundboardGroupWriteDTO = {
-    name: name,
-    slots: slotArray,
-  };
-
+  const slotArray: SoundboardSlotWriteDTO[] = slots.map((slot) => ({
+    relativeId: slot.relativeId,
+    label: slot.label || null,
+    soundId: slot.sound?.id || null,
+    color: slot?.color || null,
+  }));
+  const dto: SoundboardGroupWriteDTO = { name, slots: slotArray };
   const response = await api.put<SoundboardGroupDTO>(
     "/soundboardgroup/" + soundboardId,
     dto,
@@ -397,9 +269,7 @@ export async function editSoundboardGroupName(
   const response = await api.put(
     `/soundboardgroup/changeName/${soundboardId}`,
     { name },
-    {
-      headers: { "Content-Type": "application/json" },
-    },
+    { headers: { "Content-Type": "application/json" } },
   );
   return response.data;
 }
@@ -409,15 +279,8 @@ export async function deleteSoundboardGroup(soundboardId: number) {
   return response.data;
 }
 
-/*
-   _____ _____   ____  _    _ _____   _____    __        __  __ ____ _____ ______ _   _  _____ ________  
-  / ____|  __ \ / __ \| |  | |  __ \ / ____|  / /  /\   |  \/  |  _ \_   _|  ____| \ | |/ ____|  ____\ \ 
- | |  __| |__) | |  | | |  | | |__) | (___   | |  /  \  | \  / | |_) || | | |__  |  \| | |    | |__   | |
- | | |_ |  _  /| |  | | |  | |  ___/ \___ \  | | / /\ \ | |\/| |  _ < | | |  __| | . ` | |    |  __|  | |
- | |__| | | \ \| |__| | |__| | |     ____) | | |/ ____ \| |  | | |_) || |_| |____| |\  | |____| |____ | |
-  \_____|_|  \_\\____/ \____/|_|    |_____/  | /_/    \_\_|  |_|____/_____|______|_| \_|\_____|______|| |
-                                              \_\                                                    /_/ 
-*/
+// ─── AMBIENCE GROUPS ─────────────────────────────────────────────────────────
+
 export async function getAllAmbienceGroups(
   campaignId: number,
 ): Promise<AmbienceGroupDTO[]> {
@@ -432,24 +295,13 @@ export async function createAmbienceGroup(
   slots: AmbienceSlot[],
   campaignId: number,
 ): Promise<AmbienceGroupDTO> {
-  let slotArray: AmbienceSlotWriteDTO[] = [];
-
-  // Add slots
-  slots.forEach((slot) => {
-    let dto: AmbienceSlotWriteDTO = {
-      relativeId: slot.relativeId,
-      label: slot.label || null,
-      soundId: slot.sound?.id || null,
-      color: slot.color || null,
-    };
-    slotArray.push(dto);
-  });
-
-  let dto: AmbienceGroupWriteDTO = {
-    name: name,
-    slots: slotArray,
-  };
-
+  const slotArray: AmbienceSlotWriteDTO[] = slots.map((slot) => ({
+    relativeId: slot.relativeId,
+    label: slot.label || null,
+    soundId: slot.sound?.id || null,
+    color: slot.color || null,
+  }));
+  const dto: AmbienceGroupWriteDTO = { name, slots: slotArray };
   const response = await api.post<AmbienceGroupDTO>(
     "/ambiencegroup/" + campaignId,
     dto,
@@ -462,24 +314,13 @@ export async function editAmbienceGroup(
   slots: AmbienceSlot[],
   ambienceId: number,
 ) {
-  let slotArray: AmbienceSlotWriteDTO[] = [];
-
-  // Add slots
-  slots.forEach((slot) => {
-    let dto: AmbienceSlotWriteDTO = {
-      relativeId: slot.relativeId,
-      label: slot.label || null,
-      soundId: slot.sound?.id || null,
-      color: slot?.color || null,
-    };
-    slotArray.push(dto);
-  });
-
-  let dto: AmbienceGroupWriteDTO = {
-    name: name,
-    slots: slotArray,
-  };
-
+  const slotArray: AmbienceSlotWriteDTO[] = slots.map((slot) => ({
+    relativeId: slot.relativeId,
+    label: slot.label || null,
+    soundId: slot.sound?.id || null,
+    color: slot?.color || null,
+  }));
+  const dto: AmbienceGroupWriteDTO = { name, slots: slotArray };
   const response = await api.put<AmbienceGroupDTO>(
     "/ambiencegroup/" + ambienceId,
     dto,
@@ -491,9 +332,7 @@ export async function editAmbienceGroupName(name: string, ambienceId: number) {
   const response = await api.put(
     `/ambiencegroup/changeName/${ambienceId}`,
     { name },
-    {
-      headers: { "Content-Type": "application/json" },
-    },
+    { headers: { "Content-Type": "application/json" } },
   );
   return response.data;
 }
@@ -503,28 +342,18 @@ export async function deleteAmbienceGroup(ambienceId: number) {
   return response.data;
 }
 
-//LOCAL FILES
+// ─── LOCAL FILES ──────────────────────────────────────────────────────────────
+
 export async function gatherAllLocalFiles(): Promise<SyncDTO> {
   const [musicTitles, ambienceTitles, soundboardTitles] = await Promise.all([
     gatherLocalMusicFiles(),
     gatherLocalAmbienceFiles(),
     gatherLocalSoundboardFiles(),
   ]);
-
-  const dto: SyncDTO = {
-    musicTitles,
-    ambienceTitles,
-    soundboardTitles,
-  };
-
-  console.log(dto);
-
-  return dto;
+  return { musicTitles, ambienceTitles, soundboardTitles };
 }
 
-export async function gatherLocalMusicFiles(): Promise<
-  MinimalLocalMusicFile[]
-> {
+export async function gatherLocalMusicFiles(): Promise<MinimalLocalMusicFile[]> {
   return await invoke<MinimalLocalMusicFile[]>("gather_local_music_files");
 }
 
@@ -532,22 +361,16 @@ export async function gatherLocalAmbienceFiles(): Promise<string[]> {
   const entries = await readDir("local\\ambience", {
     baseDir: BaseDirectory.AppData,
   });
-
   return entries
-    .filter(
-      (entry) => entry.isFile && entry.name?.toLowerCase().endsWith(".ogg"),
-    )
-    .map((entry) => entry.name!.replace(/\.ogg$/i, ""));
+    .filter((e) => e.isFile && e.name?.toLowerCase().endsWith(".ogg"))
+    .map((e) => e.name!.replace(/\.ogg$/i, ""));
 }
 
 export async function gatherLocalSoundboardFiles(): Promise<string[]> {
   const entries = await readDir("local\\soundboard", {
     baseDir: BaseDirectory.AppData,
   });
-
   return entries
-    .filter(
-      (entry) => entry.isFile && entry.name?.toLowerCase().endsWith(".ogg"),
-    )
-    .map((entry) => entry.name!.replace(/\.ogg$/i, ""));
+    .filter((e) => e.isFile && e.name?.toLowerCase().endsWith(".ogg"))
+    .map((e) => e.name!.replace(/\.ogg$/i, ""));
 }

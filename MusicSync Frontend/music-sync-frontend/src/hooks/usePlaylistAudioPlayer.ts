@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { readFile, BaseDirectory } from "@tauri-apps/plugin-fs";
-import {
-  MusicTrackDTO,
-  PlaylistDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
-import { sendWebSocketMusicEvent } from "./webSocketClient";
+import { MusicTrackDTO, PlaylistDTO } from "@/types/MusicTypes";
+import { sendWebSocketMusicEvent } from "@/services/webSocketClient";
 
 export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
   const audioRef = useRef<HTMLAudioElement>(new Audio());
@@ -21,7 +18,7 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
       isPlayingRef.current = false;
       playingSongRef.current = null;
       if (!listenerOnly) {
-        triggerNextSong(); // ▶️ auto advance
+        triggerNextSong();
       }
     };
 
@@ -45,13 +42,9 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     };
   }, []);
 
-  const [currentSongState, setCurrentSong] = useState<MusicTrackDTO | null>(
-    null,
-  );
+  const [currentSongState, setCurrentSong] = useState<MusicTrackDTO | null>(null);
 
-  //Music
   const loadAndPlay = async (forceNoResume: boolean) => {
-    //If nothing is loaded, don't play
     if (
       indexRef.current < 0 ||
       indexRef.current >= playlistRef.current.length ||
@@ -59,16 +52,13 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     )
       return;
 
-    //If something is paused, just resume
     const audio = audioRef.current;
     if (!isPlayingRef.current && audio.src && !forceNoResume) {
       await audio.play();
       isPlayingRef.current = true;
-      console.log("▶️ RESUMING:", playingSongRef.current.title);
       return;
     }
 
-    console.log("▶️ Playing:", playingSongRef.current.title);
     try {
       let fileData;
       try {
@@ -78,23 +68,16 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
       } catch {
         fileData = await readFile(
           `local/music/${playingSongRef.current.title}.ogg`,
-          {
-            baseDir: BaseDirectory.AppData,
-          },
+          { baseDir: BaseDirectory.AppData },
         );
       }
 
-      const blob = new Blob([fileData], {
-        type: "audio/ogg",
-      });
+      const blob = new Blob([fileData], { type: "audio/ogg" });
       const blobUrl = URL.createObjectURL(blob);
 
-      const audio = audioRef.current;
-      // FULL reset (important!)
       audio.pause();
       audio.currentTime = 0;
       audio.src = "";
-
       audio.src = blobUrl;
       audio.load();
       await audio.play();
@@ -104,7 +87,6 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     }
   };
 
-  // ⏸ Pause playback
   const pauseSong = () => {
     const audio = audioRef.current;
     if (!audio.paused) {
@@ -113,13 +95,11 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     }
   };
 
-  // ▶️ Play specific song by title
   const playSong = (fileName: string, forceNoResume: boolean) => {
     const index = playlistRef.current.findIndex((p) => p.title === fileName);
     if (index !== -1) {
       indexRef.current = index;
       playingSongRef.current = playlistRef.current[index];
-      // 🆕 Sync to state:
       setCurrentSong(playlistRef.current[index]);
       loadAndPlay(forceNoResume);
     } else {
@@ -128,9 +108,7 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
   };
 
   const playSongByid = (id: number, forceNoResume: boolean) => {
-    if (listenerOnly) {
-      return;
-    }
+    if (listenerOnly) return;
     if (playlistRef.current.length > id) {
       sendWebSocketMusicEvent(
         "PLAY",
@@ -147,65 +125,54 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     playSongByid(0, true);
   };
 
-  // ⏭ Next song
   const getNextSongName = () => {
-    if (listenerOnly) {
-      return;
-    }
+    if (listenerOnly) return;
     if (playlistRef.current.length === 0) return null;
     const newIndex = (indexRef.current + 1) % playlistRef.current.length;
-    indexRef.current = newIndex; // ✅ CRITICAL
+    indexRef.current = newIndex;
     return playlistRef.current[newIndex]?.title || null;
   };
 
   const getNextSongArtist = () => {
-    if (listenerOnly) {
-      return;
-    }
+    if (listenerOnly) return;
     if (playlistRef.current.length === 0) return null;
     const newIndex = (indexRef.current + 1) % playlistRef.current.length;
-    indexRef.current = newIndex; // ✅ CRITICAL
+    indexRef.current = newIndex;
     return playlistRef.current[newIndex]?.artist || null;
   };
 
-  // ⏮ Previous song
   const getPreviousSongName = () => {
-    if (listenerOnly) {
-      return;
-    }
+    if (listenerOnly) return;
     if (playlistRef.current.length === 0) return null;
     const newIndex =
       (indexRef.current - 1 + playlistRef.current.length) %
       playlistRef.current.length;
-    indexRef.current = newIndex; // ✅ CRITICAL
+    indexRef.current = newIndex;
     return playlistRef.current[newIndex]?.title || null;
   };
 
   const getPreviousSongArtist = () => {
-    if (listenerOnly) {
-      return;
-    }
+    if (listenerOnly) return;
     if (playlistRef.current.length === 0) return null;
     const newIndex =
       (indexRef.current - 1 + playlistRef.current.length) %
       playlistRef.current.length;
-    indexRef.current = newIndex; // ✅ CRITICAL
+    indexRef.current = newIndex;
     return playlistRef.current[newIndex]?.artist || null;
   };
 
   const triggerNextSong = () => {
-    let name = getNextSongName();
-    let artist = getNextSongArtist();
+    const name = getNextSongName();
+    const artist = getNextSongArtist();
     sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
   };
 
-  // 🔁 Load playlist
   const updateSongList = (playlist: PlaylistDTO, randomized: boolean) => {
     console.log(randomized);
     const sorted = [...playlist.songs].sort((a, b) => b.id - a.id);
     playlistRef.current = sorted;
     if (sorted.length > 0 && indexRef.current === -1) {
-      indexRef.current = 0; // start with first song if nothing selected
+      indexRef.current = 0;
     }
   };
 

@@ -2,14 +2,14 @@ import {
   AmbienceTrackDTO,
   AmbienceGroupDTO,
   AmbienceSlotDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
+} from "@/types/MusicTypes";
 import { useState } from "react";
 import AmbienceList from "./AmbienceList";
-import { useAmbienceGroups } from "./useAmbienceGroups"; // <-- your new hook
+import { useAmbienceGroups } from "@/hooks/useAmbienceGroups";
 import AmbienceSlotButton from "./AmbienceSlotButton";
 import { AmbienceTab } from "./AmbienceTab";
 import { AmbienceNowPlayingBar } from "./AmbienceNowPlayingBar";
-import { useAmbienceMultiAudio } from "../Websocket/useAmbienceMultiAudio";
+import { useAmbienceMultiAudio } from "@/hooks/useAmbienceMultiAudio";
 import saveIcon from "@/assets/floppy-disk.png";
 
 interface AmbiencePanelProps {

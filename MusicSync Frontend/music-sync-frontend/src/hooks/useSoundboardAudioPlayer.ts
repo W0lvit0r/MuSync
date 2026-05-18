@@ -22,13 +22,9 @@ export function useSoundboardAudioPlayer() {
     };
   }, []);
 
-  //Soundboard
   const loadAndPlaySound = async (title: string) => {
-    console.log("▶️ Playing:", title);
-
     try {
       let fileData;
-
       try {
         fileData = await readFile(`soundboard/${title}.ogg`, {
           baseDir: BaseDirectory.AppData,
@@ -51,7 +47,6 @@ export function useSoundboardAudioPlayer() {
     }
   };
 
-  // ▶️ Play specific song by title
   const playSound = (soundName: string) => {
     loadAndPlaySound(soundName);
   };

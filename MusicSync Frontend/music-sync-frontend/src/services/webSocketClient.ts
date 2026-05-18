@@ -4,20 +4,17 @@ import {
   AmbienceEvent,
   MusicEvent,
   SoundboardEvent,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
-import { usePlaylistAudioPlayer } from "./usePlaylistAudioPlayer";
-import { useAmbienceMultiAudio } from "./useAmbienceMultiAudio";
-import { useSoundboardMultiAudio } from "./useSoundboardMultiAudio";
+} from "@/types/MusicTypes";
+import { usePlaylistAudioPlayer } from "@/hooks/usePlaylistAudioPlayer";
+import { useAmbienceMultiAudio } from "@/hooks/useAmbienceMultiAudio";
+import { useSoundboardMultiAudio } from "@/hooks/useSoundboardMultiAudio";
 
 let stompClient: Client | null = null;
-let campaignId: number | null = null; // ⬅️ Store it here
+let campaignId: number | null = null;
 
-// infer return types from the hooks so the types always line up with implementation
 type MusicController = ReturnType<typeof usePlaylistAudioPlayer>;
 type MultiAmbienceAudioController = ReturnType<typeof useAmbienceMultiAudio>;
-type MultiSoundboardAudioController = ReturnType<
-  typeof useSoundboardMultiAudio
->;
+type MultiSoundboardAudioController = ReturnType<typeof useSoundboardMultiAudio>;
 
 export function connectWebSocket(
   id: number,
@@ -29,10 +26,9 @@ export function connectWebSocket(
     onAmbienceStop?: (playerIndex: number, trackName: string) => void;
     onSongPlay?: (trackName: string | null, artist: string | null) => void;
     onSongStop?: () => void;
-    // add more if needed
   },
 ) {
-  campaignId = id; // ⬅️ Save it
+  campaignId = id;
 
   if (stompClient && stompClient.active) {
     console.warn("⚠️ Already connected to WebSocket.");
@@ -41,39 +37,35 @@ export function connectWebSocket(
 
   stompClient = new Client({
     webSocketFactory: () => new WebSocket(`${SERVER_URL_WS}/ws`),
-    reconnectDelay: 5000, // auto-reconnect
+    reconnectDelay: 5000,
     debug: (msg) => console.log(msg),
     onConnect: () => {
       console.log("✅ WebSocket connected!");
 
-      // MUSIC (PLAYLISTS)
       stompClient?.subscribe(
         `/topic/campaign/${campaignId}/music`,
         (message) => {
           let msg;
           try {
-            msg =
-              typeof message.body === "string"
-                ? JSON.parse(message.body)
-                : message.body;
-          } catch (err) {
+            msg = typeof message.body === "string"
+              ? JSON.parse(message.body)
+              : message.body;
+          } catch {
             console.error("❌ Failed to parse STOMP message:", message.body);
             return;
           }
 
-          if (!msg || !msg.action) {
+          if (!msg?.action) {
             console.warn("⚠️ Unknown or invalid message format:", msg);
             return;
           }
 
           switch (msg.action) {
             case "PLAY":
-              console.log("▶️ PLAY:", msg.trackName);
               musicPlayer.playSong(msg.trackName, msg.forceNoResume);
               opts?.onSongPlay?.(msg.trackName, msg.artist);
               break;
             case "PAUSE":
-              console.log("⏸️ PAUSE");
               musicPlayer.pauseSong();
               break;
             default:
@@ -82,96 +74,79 @@ export function connectWebSocket(
         },
       );
 
-      // AMBIENCE
       stompClient?.subscribe(
         `/topic/campaign/${campaignId}/ambience`,
         (message) => {
           let msg;
           try {
-            msg =
-              typeof message.body === "string"
-                ? JSON.parse(message.body)
-                : message.body;
-          } catch (err) {
+            msg = typeof message.body === "string"
+              ? JSON.parse(message.body)
+              : message.body;
+          } catch {
             console.error("❌ Failed to parse STOMP message:", message.body);
             return;
           }
 
-          if (!msg || !msg.action) {
+          if (!msg?.action) {
             console.warn("⚠️ Unknown or invalid message format:", msg);
             return;
           }
 
           switch (msg.action) {
-            case "PLAY":
-              console.log("▶️ AMBIENCE PLAY:", msg.trackName);
-
+            case "PLAY": {
               const free = ambiencePlayer.getFreePlayer();
-
               if (!free) {
                 console.warn("All Ambience players in use.");
                 break;
               }
-
               free.player.playAmbience(msg.trackName);
               opts?.onAmbiencePlay?.(free.index, msg.trackName);
               break;
-            case "PAUSE":
-              console.log("⏸️ AMBIENCE PAUSE");
-
-              const relevantPlayer = ambiencePlayer.getPlayerWithSong(
-                msg.trackName,
-              );
-
+            }
+            case "PAUSE": {
+              const relevantPlayer = ambiencePlayer.getPlayerWithSong(msg.trackName);
               if (!relevantPlayer) {
-                console.warn(
-                  "No Ambience player plays the song " + msg.trackName + ".",
-                );
+                console.warn("No Ambience player plays the song " + msg.trackName + ".");
                 break;
               }
-
               relevantPlayer.player.pauseSong();
               opts?.onAmbienceStop?.(relevantPlayer.index, msg.trackName);
               break;
+            }
             default:
               console.warn("⚠️ Unknown action type:", msg);
           }
         },
       );
 
-      // SOUNDBOARD
       stompClient?.subscribe(
         `/topic/campaign/${campaignId}/soundboard`,
         (message) => {
           let msg;
           try {
-            msg =
-              typeof message.body === "string"
-                ? JSON.parse(message.body)
-                : message.body;
-          } catch (err) {
+            msg = typeof message.body === "string"
+              ? JSON.parse(message.body)
+              : message.body;
+          } catch {
             console.error("❌ Failed to parse STOMP message:", message.body);
             return;
           }
 
-          if (!msg || !msg.action) {
+          if (!msg?.action) {
             console.warn("⚠️ Unknown or invalid message format:", msg);
             return;
           }
 
           switch (msg.action) {
-            case "PLAY":
-              console.log("▶️ SOUNDBOARD PLAY:", msg.trackName);
-
+            case "PLAY": {
               const free = soundboardPlayer.getFreePlayer();
-
               if (!free) {
-                console.warn("All Soundbaord players in use.");
+                console.warn("All Soundboard players in use.");
                 break;
               }
-
               free.player.playSound(msg.trackName);
               break;
+            }
             default:
               console.warn("⚠️ Unknown action type:", msg);
           }
@@ -188,7 +163,6 @@ export function connectWebSocket(
     },
   });
 
-  // Modern API uses `activate()` instead of `connect()`
   stompClient.activate();
 }
 
@@ -198,12 +172,7 @@ export const sendWebSocketMusicEvent = (
   artist: string,
   forceNoResume: boolean,
 ) => {
-  const event: MusicEvent = {
-    action: action,
-    trackName: trackName,
-    artist: artist,
-    forceNoResume: forceNoResume,
-  };
+  const event: MusicEvent = { action, trackName, artist, forceNoResume };
   sendMessage(`/app/campaign/${campaignId}/music`, event);
 };
 
@@ -211,10 +180,7 @@ export const sendWebSocketAmbienceEvent = (
   action: string,
   trackName: string,
 ) => {
-  const event: AmbienceEvent = {
-    action: action,
-    trackName: trackName,
-  };
+  const event: AmbienceEvent = { action, trackName };
   sendMessage(`/app/campaign/${campaignId}/ambience`, event);
 };
 
@@ -222,10 +188,7 @@ export const sendWebSocketSoundboardEvent = (
   action: string,
   trackName: string,
 ) => {
-  const event: SoundboardEvent = {
-    action: action,
-    trackName: trackName,
-  };
+  const event: SoundboardEvent = { action, trackName };
   sendMessage(`/app/campaign/${campaignId}/soundboard`, event);
 };
 
@@ -238,10 +201,7 @@ export function disconnectWebSocket() {
 
 export function sendMessage(destination: string, body: any) {
   if (stompClient && stompClient.connected) {
-    stompClient.publish({
-      destination,
-      body: JSON.stringify(body),
-    });
+    stompClient.publish({ destination, body: JSON.stringify(body) });
   } else {
     console.error("⚠️ Tried to send message, but WebSocket is not connected!");
   }

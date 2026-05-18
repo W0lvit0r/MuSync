@@ -1,4 +1,4 @@
-import { MinimalLocalMusicFile } from "../MusicTypes";
+import { MinimalLocalMusicFile } from "./MusicTypes";
 
 export interface SettingsDTO {
   campaignName: string;

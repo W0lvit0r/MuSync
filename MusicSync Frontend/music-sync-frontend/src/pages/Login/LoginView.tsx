@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { login } from "./apiService";
-import { SignInDTO } from "@/pages/Login/AuthTypes";
+import { login } from "@/services/authService";
+import { SignInDTO } from "@/types/AuthTypes";
 import { useNavigate } from "react-router-dom";
 import RegisterDialog from "./RegisterDialog";
 import PasswordResetDialog from "./PasswordResetDialog";

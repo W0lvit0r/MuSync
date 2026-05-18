@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AmbienceGroupDTO } from "../MusicTypes";
+import { AmbienceGroupDTO } from "@/types/MusicTypes";
 import { Button } from "@/components/ui/button";
 
 interface AmbienceTabProps {

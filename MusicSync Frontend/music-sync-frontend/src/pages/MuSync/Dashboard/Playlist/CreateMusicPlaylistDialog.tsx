@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MusicTrackDTO } from "@/pages/MuSync/Dashboard/MusicTypes";
+import { MusicTrackDTO } from "@/types/MusicTypes";
 import arrowLeftIcon from "@/assets/left-arrow.png";
 import arrowRightIcon from "@/assets/right-arrow.png";
 import crossIcon from "@/assets/cross.png";

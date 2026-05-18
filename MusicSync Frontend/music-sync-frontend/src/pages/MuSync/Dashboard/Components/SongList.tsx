@@ -1,4 +1,4 @@
-import { MusicTrackDTO } from "../MusicTypes";
+import { MusicTrackDTO } from "@/types/MusicTypes";
 import playIcon from "@/assets/play-button.png";
 import shuffleIcon from "@/assets/shuffle.png";
 

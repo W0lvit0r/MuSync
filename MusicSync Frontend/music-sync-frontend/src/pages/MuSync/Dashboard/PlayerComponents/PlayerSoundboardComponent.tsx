@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSoundboardMultiAudio } from "../Websocket/useSoundboardMultiAudio";
+import { useSoundboardMultiAudio } from "@/hooks/useSoundboardMultiAudio";
 
 interface Props {
   soundboardPlayer: ReturnType<typeof useSoundboardMultiAudio>;

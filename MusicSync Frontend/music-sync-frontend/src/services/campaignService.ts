@@ -1,5 +1,5 @@
-import { api } from "../../Login/apiService.ts";
-import { CampaignDTO, JoinCampaignDTO } from "./CampaignTypes.ts";
+import { api } from "./authService";
+import { CampaignDTO, JoinCampaignDTO } from "@/types/CampaignTypes";
 
 export async function getCampaigns(
   userId: number | undefined,

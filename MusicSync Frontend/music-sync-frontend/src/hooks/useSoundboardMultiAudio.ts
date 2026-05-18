@@ -1,4 +1,3 @@
-// useMultiAudio.ts
 import { useSoundboardAudioPlayer } from "./useSoundboardAudioPlayer";
 
 export function useSoundboardMultiAudio(count: number) {

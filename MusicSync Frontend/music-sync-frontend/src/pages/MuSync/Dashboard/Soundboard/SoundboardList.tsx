@@ -1,4 +1,4 @@
-import { SoundboardTrackDTO } from "@/pages/MuSync/Dashboard/MusicTypes";
+import { SoundboardTrackDTO } from "@/types/MusicTypes";
 import crossIcon from "@/assets/cross.png";
 import playIcon from "@/assets/play-button.png";
 import { useState } from "react";

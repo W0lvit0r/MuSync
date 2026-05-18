@@ -1,5 +1,5 @@
-import { api } from "@/pages/Login/apiService";
-import { SettingsDTO } from "./SettingsTypes";
+import { api } from "./authService";
+import { SettingsDTO } from "@/types/SettingsTypes";
 import { gatherAllLocalFiles } from "./musicService";
 
 export async function getSettings(campaignId: number): Promise<SettingsDTO> {
@@ -9,7 +9,10 @@ export async function getSettings(campaignId: number): Promise<SettingsDTO> {
   return response.data;
 }
 
-export async function editSettings(campaignId: number, dto: SettingsDTO) {
+export async function editSettings(
+  campaignId: number,
+  dto: SettingsDTO,
+): Promise<SettingsDTO> {
   const response = await api.put<SettingsDTO>(
     `campaigns/${campaignId}/settings`,
     dto,
@@ -17,7 +20,6 @@ export async function editSettings(campaignId: number, dto: SettingsDTO) {
   return response.data;
 }
 
-//SYNC
 export async function sync(campaignId: number) {
   await api.get(`/campaigns/${campaignId}/sync`);
 }

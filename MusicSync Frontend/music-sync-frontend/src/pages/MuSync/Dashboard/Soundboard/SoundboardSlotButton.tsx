@@ -3,7 +3,7 @@ import React from "react";
 import {
   SoundboardTrackDTO,
   SoundboardSlotDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
+} from "@/types/MusicTypes";
 
 type Props = {
   index: number;

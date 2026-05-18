@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getCampaigns, createCampaign, joinCampaign } from "./campaignService";
-import { CampaignDTO, JoinCampaignDTO } from "./CampaignTypes";
+import { getCampaigns, createCampaign, joinCampaign } from "@/services/campaignService";
+import { CampaignDTO, JoinCampaignDTO } from "@/types/CampaignTypes";
 import { Plus } from "lucide-react";
 import CreateCampaignDialog from "./CreateCampaignDialog";
 import { loadAuthData } from "../../../utils/storage";

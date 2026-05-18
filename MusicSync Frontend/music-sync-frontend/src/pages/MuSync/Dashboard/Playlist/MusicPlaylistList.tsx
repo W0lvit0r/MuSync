@@ -1,4 +1,4 @@
-import { PlaylistDTO } from "@/pages/MuSync/Dashboard/MusicTypes";
+import { PlaylistDTO } from "@/types/MusicTypes";
 import PlaylistEntry from "./PlaylistEntry";
 
 interface MusicPlaylistListProps {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSimplePlaylistAudioPlayer } from "../Websocket/useSimplePlaylistAudioPlayer";
+import { useSimplePlaylistAudioPlayer } from "@/hooks/useSimplePlaylistAudioPlayer";
 
 interface Props {
   playing: string | null;

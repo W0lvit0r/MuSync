@@ -2,14 +2,14 @@ import {
   SoundboardTrackDTO,
   SoundboardGroupDTO,
   SoundboardSlotDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
+} from "@/types/MusicTypes";
 import { useState } from "react";
 import SoundboardList from "./SoundboardList";
-import { useSoundboardGroups } from "./useSoundboardGroups"; // <-- your new hook
+import { useSoundboardGroups } from "@/hooks/useSoundboardGroups";
 import SoundboardSlotButton from "./SoundboardSlotButton";
 import { SoundboardTab } from "./SoundboardTab";
 import { SoundboardNowPlayingBar } from "./SoundboardNowPlayingBar";
-import { useSoundboardMultiAudio } from "../Websocket/useSoundboardMultiAudio";
+import { useSoundboardMultiAudio } from "@/hooks/useSoundboardMultiAudio";
 import saveIcon from "@/assets/floppy-disk.png";
 
 interface SoundboardPanelProps {

@@ -1,271 +1,64 @@
-import { useEffect, useState } from "react";
+import { useDashboardData } from "@/hooks/useDashboardData";
 import {
-  getAllMusicFiles,
-  getAllPlaylist,
   createPaylist,
   deletePlaylist,
-  downloadAllMusicFiles,
   editPlaylist,
-  getAllSoundboardFiles,
-  getAllAmbienceFiles,
-  DownloadPhase,
-} from "./Service/musicService";
+} from "@/services/musicService";
 import {
-  getSettings,
-  editSettings,
-  syncLocal,
-  sync,
-} from "./Service/settingsService";
-import {
-  AmbienceTrackDTO,
-  MusicTrackDTO,
-  PlaylistDTO,
-  SoundboardTrackDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
-import PlayerControls from "./Components/PlayerControls";
-import {
-  connectWebSocket,
-  disconnectWebSocket,
   sendWebSocketMusicEvent,
   sendWebSocketAmbienceEvent,
   sendWebSocketSoundboardEvent,
-} from "@/pages/MuSync/Dashboard/Websocket/webSocketClient";
+} from "@/services/webSocketClient";
+import PlayerControls from "./Components/PlayerControls";
 import MusicPlaylistList from "./Playlist/MusicPlaylistList";
 import MusicPlaylistDetailsCard from "./Playlist/MusicPlaylistDetailsCard";
 import CreateMusicPlaylistDialog from "./Playlist/CreateMusicPlaylistDialog";
 import EditMusicPlaylistDialog from "./Playlist/EditMusicPlaylistDialog";
-
 import { SoundboardPanel } from "@/pages/MuSync/Dashboard/Soundboard/SoundboardPanel";
 import { AmbiencePanel } from "./Ambience/AmbiencePanel";
-import { usePlaylistAudioPlayer } from "./Websocket/usePlaylistAudioPlayer";
-import { useAmbienceMultiAudio } from "./Websocket/useAmbienceMultiAudio";
-import { useSoundboardMultiAudio } from "./Websocket/useSoundboardMultiAudio";
 import DownloadProgressModal from "./Service/DownloadProgressModal";
 import SettingsDialog from "./Service/SettingsDialog";
-import { SettingsDTO } from "./Service/SettingsTypes";
-import cogWheelIcon from "@/assets/cogwheel.png";
+import { SettingsDTO } from "@/types/SettingsTypes";
 import { PlaceHolderPanel } from "./Components/PlaceHolderPanel";
+import cogWheelIcon from "@/assets/cogwheel.png";
 
 interface DashboardViewProps {
   campaignId: number;
 }
 
 export default function DashboardView({ campaignId }: DashboardViewProps) {
-  // "All Files"-States
-  const [songs, setSongs] = useState<MusicTrackDTO[]>([]);
-  const [soundboards, setSoundboards] = useState<SoundboardTrackDTO[]>([]);
-  const [ambiences, setAmbiences] = useState<AmbienceTrackDTO[]>([]);
-
-  // Music States
-  const [musicPlaylists, setMusicPlaylists] = useState<PlaylistDTO[]>([]);
-  const [currentMusicPlaylist, setCurrentMusicPlaylist] =
-    useState<PlaylistDTO | null>(null);
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [isMusicPlaylistOpen, setIsMusicPlaylistOpen] = useState(false);
-  const [isCreateMusicPlaylistOpen, setIsCreateMusicPlaylistOpen] =
-    useState(false);
-  const [isEditMusicPlaylistOpen, setIsEditMusicPlaylistOpen] = useState(false);
-  const [playlistSearch, setPlaylistSearch] = useState("");
-
-  const musicPlayer = usePlaylistAudioPlayer(false);
-  const ambiencePlayer = useAmbienceMultiAudio(2);
-  const soundboardPlayer = useSoundboardMultiAudio(10);
-
-  const [playingAmbiences, setPlayingAmbiences] = useState<(string | null)[]>([
-    null,
-    null,
-  ]);
-  const [playingSong, setPlayingSong] = useState<string | null>(null);
-  const [playingArtist, setPlayingArtist] = useState<string | null>(null);
-
-  const [downloadOpen, setDownloadOpen] = useState(false);
-  const [progress, setProgress] = useState({
-    phase: "music" as DownloadPhase,
-    completed: 0,
-    total: 0,
-  });
-
-  const [settingOpen, setSettingOpen] = useState(false);
-  const [settings, setSetting] = useState<SettingsDTO>();
-
-  const fetchSettings = async () => {
-    try {
-      const result = await getSettings(campaignId);
-      await setSetting(result);
-    } catch (error) {
-      console.error("Failed to load settings:", error);
-    }
-  };
-
-  const fetchMusicPlaylists = async () => {
-    try {
-      const result = await getAllPlaylist(campaignId);
-      setMusicPlaylists(result);
-    } catch (error) {
-      console.error("Failed to load playlists:", error);
-    }
-  };
-
-  const fetchSongs = async () => {
-    try {
-      const result = await getAllMusicFiles(
-        campaignId,
-        settings?.localMode || false,
-      );
-      setSongs(result);
-      console.log("SONGS FETCHED:", result);
-    } catch (error) {
-      console.error("Failed to load songs:", error);
-    }
-  };
-
-  const fetchSoundboards = async () => {
-    try {
-      console.log("Settings in Soundboard", settings);
-      const result = await getAllSoundboardFiles(
-        campaignId,
-        settings?.localMode || false,
-      );
-      setSoundboards(result);
-    } catch (error) {
-      console.error("Failed to load songs:", error);
-    }
-  };
-
-  const fetchAmbience = async () => {
-    try {
-      const result = await getAllAmbienceFiles(
-        campaignId,
-        settings?.localMode || false,
-      );
-      setAmbiences(result);
-      ambiencePlayer.players.forEach((player) => {
-        player.loadAmbiences(result);
-      });
-    } catch (error) {
-      console.error("Failed to load songs:", error);
-    }
-  };
-
-  const download = () => {
-    setDownloadOpen(true);
-
-    downloadAllMusicFiles((p) => {
-      setProgress(p);
-
-      if (p.phase === "done") {
-        setTimeout(() => setDownloadOpen(false), 400);
-      }
-    });
-  };
-
-  const fetchAll = () => {
-    fetchSongs();
-    fetchMusicPlaylists();
-    fetchSoundboards();
-    fetchAmbience();
-  };
-
-  useEffect(() => {
-    fetchSettings();
-  }, [campaignId]);
-
-  useEffect(() => {
-    //CHECK SETTINGS (is important for everything that comes after)
-    if (!settings) return; // ⛔ wait until settings exist
-    //Download all tracks on entry
-    download();
-    //Fetch every reference from server
-    fetchAll();
-  }, [campaignId, settings]);
-
-  useEffect(() => {
-    console.log("🎧 Connecting to campaign:", campaignId);
-
-    connectWebSocket(
-      campaignId,
-      musicPlayer,
-      ambiencePlayer,
-      soundboardPlayer,
-      {
-        onAmbiencePlay: (index, trackName) => {
-          setPlayingAmbiences((prev) => {
-            const copy = [...prev];
-            copy[index] = trackName;
-            return copy;
-          });
-        },
-        onAmbienceStop: (index) => {
-          setPlayingAmbiences((prev) => {
-            const copy = [...prev];
-            copy[index] = null;
-            return copy;
-          });
-        },
-        onSongPlay: (trackName, artist) => {
-          setPlayingSong(trackName);
-          setPlayingArtist(artist);
-        },
-        onSongStop: () => {
-          setPlayingSong(null);
-          setPlayingArtist(null);
-        },
-      },
-    );
-
-    return () => {
-      disconnectWebSocket();
-    };
-  }, [campaignId]);
-
-  const controlsPlaylist = () => {
-    return (
-      <PlayerControls
-        isPlaying={isMusicPlaying}
-        currentTitle={playingSong}
-        currentArtist={playingArtist}
-        onPlayPause={() => {
-          if (isMusicPlaying && musicPlayer.currentSongState) {
-            sendWebSocketMusicEvent(
-              "PAUSE",
-              musicPlayer.currentSongState.title,
-              playingArtist || "",
-              false,
-            );
-            setIsMusicPlaying(false);
-          } else if (musicPlayer.currentSongState) {
-            sendWebSocketMusicEvent(
-              "PLAY",
-              musicPlayer.currentSongState.title,
-              playingArtist || "",
-              false,
-            );
-            setIsMusicPlaying(true);
-          }
-        }}
-        onNext={() => {
-          let name = musicPlayer.getNextSongName();
-          let artist = musicPlayer.getNextSongArtist();
-          sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
-          setIsMusicPlaying(true);
-        }}
-        onPrev={() => {
-          let name = musicPlayer.getPreviousSongName();
-          let artist = musicPlayer.getPreviousSongArtist();
-          sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
-          setIsMusicPlaying(true);
-        }}
-        musicPlayer={musicPlayer}
-      />
-    );
-  };
-
-  const onPlaylistPlay = (playlist: PlaylistDTO, randomized: boolean) => {
-    setCurrentMusicPlaylist(playlist);
-    musicPlayer.updateSongList(playlist, randomized);
-    musicPlayer.playFirstSong();
-    setIsMusicPlaying(true);
-  };
+  const {
+    songs,
+    soundboards,
+    ambiences,
+    musicPlaylists,
+    currentMusicPlaylist,
+    setCurrentMusicPlaylist,
+    isMusicPlaying,
+    setIsMusicPlaying,
+    isMusicPlaylistOpen,
+    setIsMusicPlaylistOpen,
+    isCreateMusicPlaylistOpen,
+    setIsCreateMusicPlaylistOpen,
+    isEditMusicPlaylistOpen,
+    setIsEditMusicPlaylistOpen,
+    playlistSearch,
+    setPlaylistSearch,
+    playingAmbiences,
+    playingSong,
+    playingArtist,
+    downloadOpen,
+    progress,
+    settingOpen,
+    setSettingOpen,
+    settings,
+    musicPlayer,
+    ambiencePlayer,
+    soundboardPlayer,
+    fetchMusicPlaylists,
+    updateSettings,
+    onPlaylistPlay,
+  } = useDashboardData(campaignId);
 
   function subtractById<T extends { id: number | string }>(
     arr1: T[],
@@ -278,20 +71,6 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
   const filteredPlaylists = musicPlaylists.filter((playlist) =>
     playlist.name.toLowerCase().includes(playlistSearch.toLowerCase()),
   );
-
-  const updateSettings = async (dto: SettingsDTO) => {
-    try {
-      const result = await editSettings(campaignId, dto);
-      if (result.localMode) {
-        await syncLocal(campaignId);
-      } else {
-        await sync(campaignId);
-      }
-      setSetting(result);
-    } catch (error) {
-      console.error("Failed to load songs:", error);
-    }
-  };
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-gray-900 text-white">
@@ -314,7 +93,7 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
           />
         </button>
       </div>
-      {/* --- GRID LAYOUT --- */}
+
       <div className="grid h-full min-h-0 w-full flex-1 grid-cols-3">
         {/* 🎵 PLAYLIST PANEL */}
         <div className="flex min-h-0 w-full flex-col border border-black bg-[#151515]">
@@ -344,12 +123,8 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
                 await deletePlaylist(playlist.id);
                 await fetchMusicPlaylists();
               }}
-              onSelect={(playlist) => {
-                setCurrentMusicPlaylist(playlist);
-              }}
-              onPlay={(playlist, randomized) =>
-                onPlaylistPlay(playlist, randomized)
-              }
+              onSelect={(playlist) => setCurrentMusicPlaylist(playlist)}
+              onPlay={(playlist, randomized) => onPlaylistPlay(playlist, randomized)}
               onPlaySpecific={(playlist) => {
                 setIsMusicPlaylistOpen(true);
                 setCurrentMusicPlaylist(playlist);
@@ -368,12 +143,7 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
             onPlay={(song, randomized) => {
               setIsMusicPlaylistOpen(false);
               musicPlayer.updateSongList(currentMusicPlaylist!, randomized);
-              sendWebSocketMusicEvent(
-                "PLAY",
-                song.title,
-                song.artist || "",
-                true,
-              );
+              sendWebSocketMusicEvent("PLAY", song.title, song.artist || "", true);
             }}
           />
           <CreateMusicPlaylistDialog
@@ -398,8 +168,45 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
             }}
             onClose={() => setIsEditMusicPlaylistOpen(false)}
           />
-          {/* --- PLAYER CONTROLS --- */}
-          <div className="h-[160px]">{controlsPlaylist()}</div>
+          <div className="h-[160px]">
+            <PlayerControls
+              isPlaying={isMusicPlaying}
+              currentTitle={playingSong}
+              currentArtist={playingArtist}
+              onPlayPause={() => {
+                if (isMusicPlaying && musicPlayer.currentSongState) {
+                  sendWebSocketMusicEvent(
+                    "PAUSE",
+                    musicPlayer.currentSongState.title,
+                    playingArtist || "",
+                    false,
+                  );
+                  setIsMusicPlaying(false);
+                } else if (musicPlayer.currentSongState) {
+                  sendWebSocketMusicEvent(
+                    "PLAY",
+                    musicPlayer.currentSongState.title,
+                    playingArtist || "",
+                    false,
+                  );
+                  setIsMusicPlaying(true);
+                }
+              }}
+              onNext={() => {
+                const name = musicPlayer.getNextSongName();
+                const artist = musicPlayer.getNextSongArtist();
+                sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
+                setIsMusicPlaying(true);
+              }}
+              onPrev={() => {
+                const name = musicPlayer.getPreviousSongName();
+                const artist = musicPlayer.getPreviousSongArtist();
+                sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
+                setIsMusicPlaying(true);
+              }}
+              musicPlayer={musicPlayer}
+            />
+          </div>
         </div>
 
         {/* 🎚️ SOUNDBOARD PANEL */}
@@ -411,9 +218,7 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
             <SoundboardPanel
               campaignId={campaignId}
               sounds={soundboards}
-              onPlay={(sound) =>
-                sendWebSocketSoundboardEvent("PLAY", sound.title)
-              }
+              onPlay={(sound) => sendWebSocketSoundboardEvent("PLAY", sound.title)}
               soundboardPlayer={soundboardPlayer}
             />
           </div>
@@ -431,12 +236,8 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
             <AmbiencePanel
               campaignId={campaignId}
               sounds={ambiences}
-              onPlay={(sound) => {
-                sendWebSocketAmbienceEvent("PLAY", sound.title);
-              }}
-              onStop={(sound) => {
-                sendWebSocketAmbienceEvent("PAUSE", sound);
-              }}
+              onPlay={(sound) => sendWebSocketAmbienceEvent("PLAY", sound.title)}
+              onStop={(sound) => sendWebSocketAmbienceEvent("PAUSE", sound)}
               playingAmbiences={playingAmbiences}
               ambiencePlayer={ambiencePlayer}
             />
@@ -446,6 +247,7 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
           </div>
         </div>
       </div>
+
       <DownloadProgressModal
         open={downloadOpen}
         phase={progress.phase}

@@ -57,7 +57,7 @@ export interface PlaylistDTO {
 export type SoundboardSlot = {
   relativeId: number;
   label: string | null;
-  sound: SoundboardTrackDTO | null; // internal music file reference
+  sound: SoundboardTrackDTO | null;
   color: string | null;
 };
 
@@ -90,7 +90,7 @@ export interface SoundboardSlotDTO {
 export type AmbienceSlot = {
   relativeId: number;
   label: string | null;
-  sound: AmbienceTrackDTO | null; // internal music file reference
+  sound: AmbienceTrackDTO | null;
   color: string | null;
 };
 

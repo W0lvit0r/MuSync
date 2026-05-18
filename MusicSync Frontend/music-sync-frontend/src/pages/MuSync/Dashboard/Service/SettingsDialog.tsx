@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import crossIcon from "@/assets/cross.png";
 import syncIcon from "@/assets/sync.png";
-import { SettingsDTO } from "./SettingsTypes";
+import { SettingsDTO } from "@/types/SettingsTypes";
 import { ObsidianToggle } from "../Components/ObsidianToggle";
 
 interface SettingsDialogProps {

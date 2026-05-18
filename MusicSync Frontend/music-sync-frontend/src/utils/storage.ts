@@ -1,5 +1,5 @@
 import { Store } from "@tauri-apps/plugin-store";
-import { AuthData } from "../pages/Login/AuthTypes";
+import { AuthData } from "@/types/AuthTypes";
 
 let store: Store | null = null;
 

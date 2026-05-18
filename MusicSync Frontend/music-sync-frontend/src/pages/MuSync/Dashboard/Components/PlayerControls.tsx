@@ -3,7 +3,7 @@ import playIcon from "@/assets/play-button.png";
 import skipIcon from "@/assets/next-button.png";
 import previousIcon from "@/assets/skip-previous.png";
 import { useState } from "react";
-import { usePlaylistAudioPlayer } from "../Websocket/usePlaylistAudioPlayer";
+import { usePlaylistAudioPlayer } from "@/hooks/usePlaylistAudioPlayer";
 
 interface PlayerControlsProps {
   isPlaying: boolean;

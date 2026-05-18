@@ -3,7 +3,7 @@ import React from "react";
 import {
   AmbienceTrackDTO,
   AmbienceSlotDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
+} from "@/types/MusicTypes";
 
 type Props = {
   index: number;

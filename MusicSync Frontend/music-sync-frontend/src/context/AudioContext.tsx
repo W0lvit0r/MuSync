@@ -1,8 +1,9 @@
 import React from "react";
 import { createContext, useContext } from "react";
-import { usePlaylistAudioPlayer } from "@/pages/MuSync/Dashboard/Websocket/usePlaylistAudioPlayer";
-import { useSoundboardMultiAudio } from "@/pages/MuSync/Dashboard/Websocket/useSoundboardMultiAudio";
-import { useAmbienceMultiAudio } from "@/pages/MuSync/Dashboard/Websocket/useAmbienceMultiAudio";
+import { usePlaylistAudioPlayer } from "@/hooks/usePlaylistAudioPlayer";
+import { useSoundboardMultiAudio } from "@/hooks/useSoundboardMultiAudio";
+import { useAmbienceMultiAudio } from "@/hooks/useAmbienceMultiAudio";
+import { AMBIENCE_PLAYER_COUNT, SOUNDBOARD_PLAYER_COUNT } from "@/constants";
 
 // infer return types from the hooks so the types always line up with implementation
 type MusicController = ReturnType<typeof usePlaylistAudioPlayer>;
@@ -25,8 +26,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const music = usePlaylistAudioPlayer();
-  const ambience = useAmbienceMultiAudio(2);
-  const soundboard = useSoundboardMultiAudio(5);
+  const ambience = useAmbienceMultiAudio(AMBIENCE_PLAYER_COUNT);
+  const soundboard = useSoundboardMultiAudio(SOUNDBOARD_PLAYER_COUNT);
 
   return (
     <AudioContext.Provider value={{ music, ambience, soundboard }}>

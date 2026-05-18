@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { readFile, BaseDirectory } from "@tauri-apps/plugin-fs";
-import { AmbienceTrackDTO } from "@/pages/MuSync/Dashboard/MusicTypes";
+import { AmbienceTrackDTO } from "@/types/MusicTypes";
 
 export function useAmbienceAudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(new Audio());
@@ -24,9 +24,7 @@ export function useAmbienceAudioPlayer() {
     };
   }, []);
 
-  //Ambience
   const loadAndPlayAmbience = async (title: string) => {
-    console.log("▶️ Playing:", title);
     let fileData;
     try {
       try {
@@ -50,7 +48,6 @@ export function useAmbienceAudioPlayer() {
     }
   };
 
-  // ⏸ Pause playback
   const pauseSong = () => {
     const audio = audioRef.current;
     if (!audio.paused) {
@@ -59,15 +56,10 @@ export function useAmbienceAudioPlayer() {
     }
   };
 
-  // ▶️ Play specific song by title
   const playAmbience = (soundName: string) => {
     loadAndPlayAmbience(soundName);
     playingSongRef.current =
-      ambienceListRef.current.find(
-        (ambience) => ambience.title === soundName,
-      ) || null;
-    console.log("SOUNDNAME:", soundName);
-    console.log("AMBIENCES:", ambienceListRef.current);
+      ambienceListRef.current.find((a) => a.title === soundName) || null;
   };
 
   const loadAmbiences = (ambiences: AmbienceTrackDTO[]) => {

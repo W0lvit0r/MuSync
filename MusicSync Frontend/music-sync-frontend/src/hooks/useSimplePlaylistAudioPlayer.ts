@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { readFile, BaseDirectory } from "@tauri-apps/plugin-fs";
-import { MusicTrackDTO } from "@/pages/MuSync/Dashboard/MusicTypes";
+import { MusicTrackDTO } from "@/types/MusicTypes";
 
 export function useSimplePlaylistAudioPlayer() {
   const songListRef = useRef<MusicTrackDTO[]>([]);
@@ -24,9 +24,7 @@ export function useSimplePlaylistAudioPlayer() {
     };
   }, []);
 
-  //Music
   const loadAndPlay = async (fileName: string, forceNoResume: boolean) => {
-    //If something is paused, just resume
     const audio = audioRef.current;
     if (!isPlayingRef.current && audio.src && !forceNoResume) {
       await audio.play();
@@ -46,17 +44,12 @@ export function useSimplePlaylistAudioPlayer() {
         });
       }
 
-      const blob = new Blob([fileData], {
-        type: "audio/ogg",
-      });
+      const blob = new Blob([fileData], { type: "audio/ogg" });
       const blobUrl = URL.createObjectURL(blob);
 
-      const audio = audioRef.current;
-      // FULL reset (important!)
       audio.pause();
       audio.currentTime = 0;
       audio.src = "";
-
       audio.src = blobUrl;
       audio.load();
       await audio.play();
@@ -66,7 +59,6 @@ export function useSimplePlaylistAudioPlayer() {
     }
   };
 
-  // ⏸ Pause playback
   const pauseSong = () => {
     const audio = audioRef.current;
     if (!audio.paused) {
@@ -75,7 +67,6 @@ export function useSimplePlaylistAudioPlayer() {
     }
   };
 
-  // ▶️ Play specific song by title
   const playSong = (fileName: string, forceNoResume: boolean) => {
     loadAndPlay(fileName, forceNoResume);
   };

@@ -1,4 +1,3 @@
-// useMultiAudio.ts
 import { useAmbienceAudioPlayer } from "./useAmbienceAudioPlayer";
 
 export function useAmbienceMultiAudio(count: number) {

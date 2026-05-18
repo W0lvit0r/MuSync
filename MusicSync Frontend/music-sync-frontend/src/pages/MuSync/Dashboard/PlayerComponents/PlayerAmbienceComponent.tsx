@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAmbienceMultiAudio } from "../Websocket/useAmbienceMultiAudio";
+import { useAmbienceMultiAudio } from "@/hooks/useAmbienceMultiAudio";
 
 interface Props {
   playing: (string | null)[];

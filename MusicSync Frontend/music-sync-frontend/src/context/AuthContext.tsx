@@ -1,6 +1,6 @@
 // src/context/AuthContext.tsx
 import { createContext, useState, useContext, ReactNode } from "react";
-import type { SuccessfulLoginDTO } from "../pages/Login/AuthTypes";
+import type { SuccessfulLoginDTO } from "@/types/AuthTypes";
 
 
 interface AuthContextType {

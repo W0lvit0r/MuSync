@@ -1,4 +1,4 @@
-import { PlaylistDTO } from "../MusicTypes";
+import { PlaylistDTO } from "@/types/MusicTypes";
 import deleteIcon from "@/assets/delete.png";
 import playIcon from "@/assets/play-button.png";
 import shuffleIcon from "@/assets/shuffle.png";

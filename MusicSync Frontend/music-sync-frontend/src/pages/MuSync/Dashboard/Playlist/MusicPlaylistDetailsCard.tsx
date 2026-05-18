@@ -2,7 +2,7 @@ import SongList from "../Components/SongList";
 import {
   MusicTrackDTO,
   PlaylistDTO,
-} from "@/pages/MuSync/Dashboard/MusicTypes";
+} from "@/types/MusicTypes";
 
 interface MusicPlaylistDetailsCardProps {
   open: boolean;

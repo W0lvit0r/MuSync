@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { passwordReset, passwordResetMail } from "./apiService";
-import { NewPasswordDTO } from "@/pages/Login/AuthTypes";
+import { passwordReset, passwordResetMail } from "@/services/authService";
+import { NewPasswordDTO } from "@/types/AuthTypes";
 
 interface RegisterDialogProps {
   open: boolean;

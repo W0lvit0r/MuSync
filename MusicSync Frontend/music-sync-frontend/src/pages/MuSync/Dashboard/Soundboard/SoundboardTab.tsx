@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SoundboardGroupDTO } from "../MusicTypes";
+import { SoundboardGroupDTO } from "@/types/MusicTypes";
 import { Button } from "@/components/ui/button";
 
 interface SoundboardTabProps {

@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
+import { AMBIENCE_PLAYER_COUNT, OWNER_SOUNDBOARD_PLAYER_COUNT } from "@/constants";
 import {
   downloadAllMusicFiles,
   DownloadPhase,
   getAllAmbienceFiles,
-} from "./Service/musicService";
+} from "@/services/musicService";
 import {
   connectWebSocket,
   disconnectWebSocket,
-} from "@/pages/MuSync/Dashboard/Websocket/webSocketClientSimple";
-import { useAmbienceMultiAudio } from "./Websocket/useAmbienceMultiAudio";
-import { useSoundboardMultiAudio } from "./Websocket/useSoundboardMultiAudio";
+} from "@/services/webSocketClientSimple";
+import { useAmbienceMultiAudio } from "@/hooks/useAmbienceMultiAudio";
+import { useSoundboardMultiAudio } from "@/hooks/useSoundboardMultiAudio";
 import { PlayerAmbienceComponent } from "./PlayerComponents/PlayerAmbienceComponent";
 import { PlayerSoundboardComponent } from "./PlayerComponents/PlayerSoundboardComponent";
 import { PlayerMusicComponent } from "./PlayerComponents/PlayerMusicComponent";
-import { useSimplePlaylistAudioPlayer } from "./Websocket/useSimplePlaylistAudioPlayer";
-import { SettingsDTO } from "./Service/SettingsTypes";
-import { getSettings } from "./Service/settingsService";
+import { useSimplePlaylistAudioPlayer } from "@/hooks/useSimplePlaylistAudioPlayer";
+import { SettingsDTO } from "@/types/SettingsTypes";
+import { getSettings } from "@/services/settingsService";
 import DownloadProgressModal from "./Service/DownloadProgressModal";
 import syncIcon from "@/assets/sync.png";
 
@@ -27,8 +28,8 @@ export default function PlayerDashboardView({
   campaignId,
 }: PlayerDashboardViewProps) {
   const musicPlayer = useSimplePlaylistAudioPlayer();
-  const ambiencePlayer = useAmbienceMultiAudio(2);
-  const soundboardPlayer = useSoundboardMultiAudio(10);
+  const ambiencePlayer = useAmbienceMultiAudio(AMBIENCE_PLAYER_COUNT);
+  const soundboardPlayer = useSoundboardMultiAudio(OWNER_SOUNDBOARD_PLAYER_COUNT);
 
   const [playingAmbiences, setPlayingAmbiences] = useState<(string | null)[]>([
     null,

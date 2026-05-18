@@ -8,7 +8,7 @@ export default function DashboardViewWrapper() {
     isOwner: string;
   }>();
 
-  const owningStatus = isOwner?.length == 1 && isOwner[0] === "1";
+  const owningStatus = isOwner === "1";
 
   return (
     <div>
