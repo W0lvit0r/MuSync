@@ -1,0 +1,79 @@
+package org.wolvitor.PotionCraft.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.wolvitor.PotionCraft.services.RecipeService;
+import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.common.CatalogItemDTO;
+import org.wolvitor.dtos.PotionCraft.RecipeDTO;
+import org.wolvitor.dtos.PotionCraft.RecipeIngredientDTO;
+import org.wolvitor.enums.ItemCategory;
+
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(RecipeController.class)
+class RecipeControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private RecipeService recipeService;
+
+    @MockitoBean
+    private JwtInterceptor jwtInterceptor;
+
+    @Test
+    void getAllRecipesReturnsSeededRecipesWithNestedIngredientsResultItemAndProgress() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+
+        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", "Restores a small amount of health.", ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        CatalogItemDTO herb = new CatalogItemDTO(2L, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1);
+        RecipeIngredientDTO ingredient = new RecipeIngredientDTO(herb, 2);
+        RecipeDTO recipe = new RecipeDTO(10L, "Minor Healing Potion", resultItem, 2, 10, true, 12, List.of(ingredient));
+
+        when(recipeService.getAllRecipes(eq(5L), eq(1L))).thenReturn(List.of(recipe));
+
+        mockMvc.perform(get("/api/potioncraft/5/recipes").param("userId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(10))
+                .andExpect(jsonPath("$[0].name").value("Minor Healing Potion"))
+                .andExpect(jsonPath("$[0].hours").value(2))
+                .andExpect(jsonPath("$[0].dc").value(10))
+                .andExpect(jsonPath("$[0].learned").value(true))
+                .andExpect(jsonPath("$[0].learnedAmount").value(12))
+                .andExpect(jsonPath("$[0].itemResult.id").value(1))
+                .andExpect(jsonPath("$[0].itemResult.name").value("Minor Healing Potion"))
+                .andExpect(jsonPath("$[0].ingredients[0].quantity").value(2))
+                .andExpect(jsonPath("$[0].ingredients[0].catalogItem.name").value("Sunpetal Herb"));
+    }
+
+    @Test
+    void getAllRecipesReturnsEmptyListWhenNoneSeeded() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        when(recipeService.getAllRecipes(eq(5L), eq(1L))).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/potioncraft/5/recipes").param("userId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void getAllRecipesReturns400WhenUserIdMissing() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+
+        mockMvc.perform(get("/api/potioncraft/5/recipes"))
+                .andExpect(status().isBadRequest());
+    }
+}
