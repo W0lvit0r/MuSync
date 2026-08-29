@@ -12,7 +12,10 @@ import org.wolvitor.common.entitites.CatalogItem;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "player_ingredient_holdings")
+@Table(
+        name = "player_ingredient_holdings",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"campaign_id", "user_id", "catalog_item_id"})
+)
 public class PlayerIngredientHolding {
 
     @Id

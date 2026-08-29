@@ -66,6 +66,14 @@ class BrewServiceTest {
         return recipe;
     }
 
+    private Recipe recipeWithTwoIngredients(Long recipeId, Long campaignId, int hours, int dc,
+                                              Long herbId, int herbQty, Long sulfurId, int sulfurQty) {
+        Recipe recipe = new Recipe(recipeId, "Fire Bomb", campaign(campaignId), resultItem(200L), hours, dc, new ArrayList<>());
+        recipe.getIngredients().add(new RecipeIngredient(null, recipe, herb(herbId), herbQty));
+        recipe.getIngredients().add(new RecipeIngredient(null, recipe, herb(sulfurId), sulfurQty));
+        return recipe;
+    }
+
     // --- start() ---
 
     @Test
@@ -141,6 +149,28 @@ class BrewServiceTest {
         assertThat(body.getDc()).isEqualTo(15);
         assertThat(holding.getQuantity()).isEqualTo(3);
         verify(playerIngredientHoldingRepository, times(1)).save(holding);
+    }
+
+    @Test
+    void startChecksAllIngredientsBeforeDeductingAnyOnInsufficientSecondIngredient() {
+        Recipe recipe = recipeWithTwoIngredients(10L, 5L, 4, 15, 20L, 2, 21L, 5);
+        when(recipeRepository.findById(10L)).thenReturn(Optional.of(recipe));
+        when(playerRecipeProgressRepository.findByCampaignIdAndUserIdAndRecipeId(5L, 1L, 10L))
+                .thenReturn(Optional.of(new PlayerRecipeProgress(1L, 5L, 1L, 10L, 20, true)));
+        when(brewSessionRepository.findByCampaignIdAndUserIdAndRecipeId(5L, 1L, 10L)).thenReturn(Optional.empty());
+
+        PlayerIngredientHolding sufficientHolding = new PlayerIngredientHolding(1L, 5L, 1L, herb(20L), 5);
+        PlayerIngredientHolding insufficientHolding = new PlayerIngredientHolding(2L, 5L, 1L, herb(21L), 1);
+        when(playerIngredientHoldingRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(5L, 1L, 20L))
+                .thenReturn(Optional.of(sufficientHolding));
+        when(playerIngredientHoldingRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(5L, 1L, 21L))
+                .thenReturn(Optional.of(insufficientHolding));
+
+        ResponseEntity<?> response = brewService.start(5L, 10L, 1L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(playerIngredientHoldingRepository, never()).save(any());
+        assertThat(sufficientHolding.getQuantity()).isEqualTo(5);
     }
 
     // --- roll() ---
@@ -282,5 +312,27 @@ class BrewServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(playerIngredientHoldingRepository, times(1)).save(any());
         verify(brewSessionRepository, times(1)).delete(session);
+    }
+
+    @Test
+    void abortRefundsEveryIngredientInAMultiIngredientRecipe() {
+        BrewSession session = new BrewSession(999L, 5L, 1L, 10L, 1, 4);
+        when(brewSessionRepository.findByIdAndCampaignIdAndUserId(999L, 5L, 1L)).thenReturn(Optional.of(session));
+        Recipe recipe = recipeWithTwoIngredients(10L, 5L, 4, 15, 20L, 2, 21L, 3);
+        when(recipeRepository.findById(10L)).thenReturn(Optional.of(recipe));
+
+        PlayerIngredientHolding herbHolding = new PlayerIngredientHolding(1L, 5L, 1L, herb(20L), 0);
+        PlayerIngredientHolding sulfurHolding = new PlayerIngredientHolding(2L, 5L, 1L, herb(21L), 1);
+        when(playerIngredientHoldingRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(5L, 1L, 20L))
+                .thenReturn(Optional.of(herbHolding));
+        when(playerIngredientHoldingRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(5L, 1L, 21L))
+                .thenReturn(Optional.of(sulfurHolding));
+
+        ResponseEntity<?> response = brewService.abort(5L, 999L, 1L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(herbHolding.getQuantity()).isEqualTo(2);
+        assertThat(sulfurHolding.getQuantity()).isEqualTo(4);
+        verify(playerIngredientHoldingRepository, times(2)).save(any());
     }
 }

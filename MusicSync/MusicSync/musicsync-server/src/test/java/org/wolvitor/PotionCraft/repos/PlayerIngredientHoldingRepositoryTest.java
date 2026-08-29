@@ -3,6 +3,7 @@ package org.wolvitor.PotionCraft.repos;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.wolvitor.PotionCraft.entities.PlayerIngredientHolding;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CatalogItemRepository;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 class PlayerIngredientHoldingRepositoryTest {
@@ -68,5 +70,17 @@ class PlayerIngredientHoldingRepositoryTest {
 
         assertThat(found).isPresent();
         assertThat(found.get().getQuantity()).isEqualTo(4);
+    }
+
+    @Test
+    void rejectsDuplicateCampaignUserCatalogItemTriple() {
+        CatalogItem herb = catalogItemRepository.save(
+                new CatalogItem(null, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1));
+        playerIngredientHoldingRepository.saveAndFlush(new PlayerIngredientHolding(null, 1L, 10L, herb, 3));
+
+        PlayerIngredientHolding duplicate = new PlayerIngredientHolding(null, 1L, 10L, herb, 5);
+
+        assertThatThrownBy(() -> playerIngredientHoldingRepository.saveAndFlush(duplicate))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

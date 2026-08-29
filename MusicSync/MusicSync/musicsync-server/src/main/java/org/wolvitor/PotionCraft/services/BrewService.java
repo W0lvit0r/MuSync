@@ -16,6 +16,7 @@ import org.wolvitor.PotionCraft.repos.PlayerIngredientHoldingRepository;
 import org.wolvitor.PotionCraft.repos.PlayerRecipeProgressRepository;
 import org.wolvitor.PotionCraft.repos.RecipeRepository;
 import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.dtos.PotionCraft.BrewRollRequestDTO;
 import org.wolvitor.dtos.PotionCraft.BrewRollResponseDTO;
@@ -52,8 +53,14 @@ public class BrewService {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "recipe not yet learned"));
         }
 
-        if (brewSessionRepository.findByCampaignIdAndUserIdAndRecipeId(campaignId, userId, recipeId).isPresent()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "a brew session for this recipe is already in progress"));
+        Optional<BrewSession> existingSession = brewSessionRepository.findByCampaignIdAndUserIdAndRecipeId(campaignId, userId, recipeId);
+        if (existingSession.isPresent()) {
+            BrewSession existing = existingSession.get();
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "message", "a brew session for this recipe is already in progress",
+                    "sessionId", existing.getId(),
+                    "investedHours", existing.getInvestedHours(),
+                    "brewingProgress", existing.getBrewingProgress()));
         }
 
         Map<Long, PlayerIngredientHolding> holdingsByCatalogItemId = new HashMap<>();
@@ -74,6 +81,19 @@ public class BrewService {
         }
 
         BrewSession session = new BrewSession(null, campaignId, userId, recipeId, 0, 0);
+        // KNOWN LIMITATION: this catch sits inside @Transactional, so Spring marks
+        // the transaction rollback-only the instant the exception is thrown —
+        // committing afterward throws UnexpectedRollbackException, which (with no
+        // @ControllerAdvice anywhere in this codebase) surfaces to the client as a
+        // 500, not the 409 this code appears to return. Verified via bytecode
+        // inspection of spring-data-jpa/spring-tx during the BE-4/5/6 combined
+        // review (2026-08-29). Data integrity is NOT at risk — the ingredient
+        // deductions correctly roll back with the failed insert — only the status
+        // code is wrong, and only on a genuine concurrent-start race for the same
+        // recipe. The correct fix (move this save outside the transaction via a
+        // REQUIRES_NEW-propagated helper bean) is unverifiable under this
+        // project's no-@SpringBootTest rule, so it's deliberately deferred to a
+        // future story rather than shipped unverified.
         try {
             session = brewSessionRepository.save(session);
         } catch (DataIntegrityViolationException e) {
@@ -112,9 +132,12 @@ public class BrewService {
         int newInvestedHours = session.getInvestedHours() + 1;
 
         if (newBrewingProgress > recipe.getDc()) {
-            addResultItemToHoldings(campaignId, userId, recipe);
+            CatalogItem resultItemEntity = recipe.getItemResult();
+            if (resultItemEntity != null) {
+                addToHolding(campaignId, userId, resultItemEntity, 1);
+            }
             brewSessionRepository.delete(session);
-            CatalogItemDTO resultItemDto = toCatalogItemDto(recipe.getItemResult());
+            CatalogItemDTO resultItemDto = CatalogItemMapper.toDto(resultItemEntity);
             BrewRollResponseDTO response = new BrewRollResponseDTO(roll, total, newBrewingProgress, newInvestedHours, BrewOutcome.SUCCESS, resultItemDto);
             return ResponseEntity.ok(response);
         }
@@ -142,44 +165,21 @@ public class BrewService {
 
         Optional<Recipe> recipeOptional = recipeRepository.findById(session.getRecipeId());
         if (recipeOptional.isPresent()) {
-            refundIngredients(campaignId, userId, recipeOptional.get());
+            Recipe recipe = recipeOptional.get();
+            for (RecipeIngredient ingredient : recipe.getIngredients()) {
+                addToHolding(campaignId, userId, ingredient.getCatalogItem(), ingredient.getQuantity());
+            }
         }
 
         brewSessionRepository.delete(session);
         return ResponseEntity.ok().build();
     }
 
-    private void addResultItemToHoldings(Long campaignId, Long userId, Recipe recipe) {
-        CatalogItem resultItem = recipe.getItemResult();
+    private void addToHolding(Long campaignId, Long userId, CatalogItem catalogItem, int delta) {
         PlayerIngredientHolding holding = playerIngredientHoldingRepository
-                .findByCampaignIdAndUserIdAndCatalogItem_Id(campaignId, userId, resultItem.getId())
-                .orElseGet(() -> new PlayerIngredientHolding(null, campaignId, userId, resultItem, 0));
-        holding.setQuantity(holding.getQuantity() + 1);
+                .findByCampaignIdAndUserIdAndCatalogItem_Id(campaignId, userId, catalogItem.getId())
+                .orElseGet(() -> new PlayerIngredientHolding(null, campaignId, userId, catalogItem, 0));
+        holding.setQuantity(holding.getQuantity() + delta);
         playerIngredientHoldingRepository.save(holding);
-    }
-
-    private void refundIngredients(Long campaignId, Long userId, Recipe recipe) {
-        for (RecipeIngredient ingredient : recipe.getIngredients()) {
-            CatalogItem catalogItem = ingredient.getCatalogItem();
-            PlayerIngredientHolding holding = playerIngredientHoldingRepository
-                    .findByCampaignIdAndUserIdAndCatalogItem_Id(campaignId, userId, catalogItem.getId())
-                    .orElseGet(() -> new PlayerIngredientHolding(null, campaignId, userId, catalogItem, 0));
-            holding.setQuantity(holding.getQuantity() + ingredient.getQuantity());
-            playerIngredientHoldingRepository.save(holding);
-        }
-    }
-
-    private CatalogItemDTO toCatalogItemDto(CatalogItem entity) {
-        if (entity == null) {
-            return null;
-        }
-        CatalogItemDTO dto = new CatalogItemDTO();
-        dto.setId(entity.getId());
-        dto.setName(entity.getName());
-        dto.setDescription(entity.getDescription());
-        dto.setCategory(entity.getCategory());
-        dto.setRarity(entity.getRarity());
-        dto.setWeight(entity.getWeight());
-        return dto;
     }
 }

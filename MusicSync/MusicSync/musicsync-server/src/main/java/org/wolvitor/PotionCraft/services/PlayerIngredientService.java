@@ -5,8 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.wolvitor.PotionCraft.entities.PlayerIngredientHolding;
 import org.wolvitor.PotionCraft.repos.PlayerIngredientHoldingRepository;
-import org.wolvitor.common.entitites.CatalogItem;
-import org.wolvitor.dtos.common.CatalogItemDTO;
+import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.PotionCraft.PlayerIngredientDTO;
 import org.wolvitor.enums.ItemCategory;
 
@@ -29,22 +28,8 @@ public class PlayerIngredientService {
 
     private PlayerIngredientDTO toDto(PlayerIngredientHolding entity) {
         PlayerIngredientDTO dto = new PlayerIngredientDTO();
-        dto.setCatalogItem(toCatalogItemDto(entity.getCatalogItem()));
+        dto.setCatalogItem(CatalogItemMapper.toDto(entity.getCatalogItem()));
         dto.setQuantity(entity.getQuantity());
-        return dto;
-    }
-
-    private CatalogItemDTO toCatalogItemDto(CatalogItem entity) {
-        if (entity == null) {
-            return null;
-        }
-        CatalogItemDTO dto = new CatalogItemDTO();
-        dto.setId(entity.getId());
-        dto.setName(entity.getName());
-        dto.setDescription(entity.getDescription());
-        dto.setCategory(entity.getCategory());
-        dto.setRarity(entity.getRarity());
-        dto.setWeight(entity.getWeight());
         return dto;
     }
 }

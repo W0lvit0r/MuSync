@@ -15,6 +15,13 @@ import org.wolvitor.dtos.PotionCraft.LearnResponseDTO;
 import java.util.Map;
 import java.util.Optional;
 
+// Deliberately NOT @Transactional, unlike BrewService's start/roll/abort.
+// This is why the DataIntegrityViolationException catch below genuinely
+// produces a 409: with no enclosing transaction, the exception never
+// marks anything rollback-only. Adding @Transactional here to "match"
+// BrewService would silently break this 409 the same way BrewService's
+// own race-handling is broken (see the comment in BrewService.start) —
+// do not "fix" this inconsistency without also fixing that one.
 @Service
 @RequiredArgsConstructor
 public class RecipeLearnService {

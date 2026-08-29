@@ -8,8 +8,7 @@ import org.wolvitor.PotionCraft.entities.Recipe;
 import org.wolvitor.PotionCraft.entities.RecipeIngredient;
 import org.wolvitor.PotionCraft.repos.PlayerRecipeProgressRepository;
 import org.wolvitor.PotionCraft.repos.RecipeRepository;
-import org.wolvitor.common.entitites.CatalogItem;
-import org.wolvitor.dtos.common.CatalogItemDTO;
+import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.PotionCraft.RecipeDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeIngredientDTO;
 
@@ -43,7 +42,7 @@ public class RecipeService {
         RecipeDTO dto = new RecipeDTO();
         dto.setId(entity.getId());
         dto.setName(entity.getName());
-        dto.setItemResult(toCatalogItemDto(entity.getItemResult()));
+        dto.setItemResult(CatalogItemMapper.toDto(entity.getItemResult()));
         dto.setHours(entity.getHours());
         dto.setDc(entity.getDc());
         dto.setLearned(progress != null ? progress.getLearned() : false);
@@ -54,22 +53,8 @@ public class RecipeService {
 
     private RecipeIngredientDTO toIngredientDto(RecipeIngredient entity) {
         RecipeIngredientDTO dto = new RecipeIngredientDTO();
-        dto.setCatalogItem(toCatalogItemDto(entity.getCatalogItem()));
+        dto.setCatalogItem(CatalogItemMapper.toDto(entity.getCatalogItem()));
         dto.setQuantity(entity.getQuantity());
-        return dto;
-    }
-
-    private CatalogItemDTO toCatalogItemDto(CatalogItem entity) {
-        if (entity == null) {
-            return null;
-        }
-        CatalogItemDTO dto = new CatalogItemDTO();
-        dto.setId(entity.getId());
-        dto.setName(entity.getName());
-        dto.setDescription(entity.getDescription());
-        dto.setCategory(entity.getCategory());
-        dto.setRarity(entity.getRarity());
-        dto.setWeight(entity.getWeight());
         return dto;
     }
 }
