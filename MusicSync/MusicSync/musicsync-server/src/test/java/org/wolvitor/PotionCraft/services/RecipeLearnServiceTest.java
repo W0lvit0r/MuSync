@@ -161,4 +161,19 @@ class RecipeLearnServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
+
+    @Test
+    void learnedFlipsTrueWhenLearnedAmountExactlyEqualsDc() {
+        when(recipeRepository.findById(10L)).thenReturn(Optional.of(recipeInCampaign(10L, 5L, 20)));
+        when(playerRecipeProgressRepository.findByCampaignIdAndUserIdAndRecipeId(5L, 1L, 10L))
+                .thenReturn(Optional.of(new PlayerRecipeProgress(100L, 5L, 1L, 10L, 15, false)));
+        when(diceRoller.roll(DieType.D4)).thenReturn(3);
+
+        LearnRequestDTO request = new LearnRequestDTO(DieType.D4, 2);
+        ResponseEntity<?> response = recipeLearnService.learn(5L, 10L, 1L, request);
+
+        LearnResponseDTO body = (LearnResponseDTO) response.getBody();
+        assertThat(body.getLearnedAmount()).isEqualTo(20);
+        assertThat(body.getLearned()).isTrue();
+    }
 }
