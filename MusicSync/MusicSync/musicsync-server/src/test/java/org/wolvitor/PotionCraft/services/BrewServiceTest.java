@@ -220,6 +220,25 @@ class BrewServiceTest {
         verify(brewSessionRepository, times(1)).save(session);
     }
 
+    @Test
+    void rollStaysInProgressWhenProgressEqualsExactlyDc() {
+        BrewSession session = new BrewSession(999L, 5L, 1L, 10L, 2, 9);
+        when(brewSessionRepository.findByIdAndCampaignIdAndUserId(999L, 5L, 1L)).thenReturn(Optional.of(session));
+        Recipe recipe = recipeWithOneIngredient(10L, 5L, 10, 15, 20L, 2);
+        when(recipeRepository.findById(10L)).thenReturn(Optional.of(recipe));
+        when(diceRoller.roll(DieType.D6)).thenReturn(4);
+
+        ResponseEntity<?> response = brewService.roll(5L, 999L, 1L, new BrewRollRequestDTO(DieType.D6, 2));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        BrewRollResponseDTO body = (BrewRollResponseDTO) response.getBody();
+        assertThat(body.getOutcome()).isEqualTo(BrewOutcome.IN_PROGRESS);
+        assertThat(body.getBrewingProgress()).isEqualTo(15);
+        assertThat(body.getInvestedHours()).isEqualTo(3);
+        verify(brewSessionRepository, never()).delete(any());
+        verify(brewSessionRepository, times(1)).save(session);
+    }
+
     // --- abort() ---
 
     @Test
