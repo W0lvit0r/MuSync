@@ -1,4 +1,10 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { usePotionCraftData } from "@/hooks/usePotionCraftData";
+import { DieType } from "@/types/PotionCraftTypes";
+import IngredientListPanel from "./IngredientListPanel";
+import RecipeCard from "./RecipeCard";
+import DieBonusSelector from "./DieBonusSelector";
 
 interface PotionCraftPlayerViewProps {
   campaignId: number;
@@ -10,6 +16,11 @@ export default function PotionCraftPlayerView({
   isOwner,
 }: PotionCraftPlayerViewProps) {
   const navigate = useNavigate();
+  const { recipes, ingredients, loading, error } =
+    usePotionCraftData(campaignId);
+
+  const [die, setDie] = useState<DieType>("D4");
+  const [bonus, setBonus] = useState(0);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -25,9 +36,38 @@ export default function PotionCraftPlayerView({
           Back
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-gray-600">Recipes and ingredients coming soon.</p>
-      </div>
+
+      <DieBonusSelector
+        die={die}
+        bonus={bonus}
+        onDieChange={setDie}
+        onBonusChange={setBonus}
+      />
+
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      ) : error ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-red-500">{error}</p>
+        </div>
+      ) : (
+        <div className="flex flex-1">
+          <IngredientListPanel ingredients={ingredients} />
+          <div className="flex-1 overflow-y-auto p-6">
+            {recipes.length === 0 ? (
+              <p className="text-gray-600">No recipes yet.</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {recipes.map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
