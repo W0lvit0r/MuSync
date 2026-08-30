@@ -2,9 +2,10 @@ import { RecipeDTO } from "@/types/PotionCraftTypes";
 
 interface RecipeCardProps {
   recipe: RecipeDTO;
+  onLearnClick: (recipe: RecipeDTO) => void;
 }
 
-export default function RecipeCard({ recipe }: RecipeCardProps) {
+export default function RecipeCard({ recipe, onLearnClick }: RecipeCardProps) {
   const percent =
     recipe.dc > 0
       ? Math.min(100, Math.round((recipe.learnedAmount / recipe.dc) * 100))
@@ -50,9 +51,10 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       </div>
 
       <button
-        disabled
-        title="Coming in a future update"
-        className="mt-3 border border-[#2A2A2A] bg-[#1A1A1A] px-4 py-2 text-sm tracking-wide text-gray-500 disabled:cursor-not-allowed"
+        onClick={recipe.learned ? undefined : () => onLearnClick(recipe)}
+        disabled={recipe.learned}
+        title={recipe.learned ? "Coming in a future update" : undefined}
+        className="mt-3 border border-[#2A2A2A] bg-[#1A1A1A] px-4 py-2 text-sm tracking-wide text-gray-500 enabled:bg-indigo-700 enabled:text-white enabled:transition enabled:hover:bg-indigo-600 disabled:cursor-not-allowed"
       >
         {recipe.learned ? "Brew" : "Learn"}
       </button>
