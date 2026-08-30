@@ -57,5 +57,14 @@ export function usePotionCraftData(campaignId: number) {
     };
   }, [campaignId]);
 
-  return { recipes, ingredients, userId, loading, error };
+  function updateRecipe(
+    recipeId: number,
+    patch: Pick<RecipeDTO, "learned" | "learnedAmount">,
+  ) {
+    setRecipes((prev) =>
+      prev.map((r) => (r.id === recipeId ? { ...r, ...patch } : r)),
+    );
+  }
+
+  return { recipes, ingredients, userId, loading, error, updateRecipe };
 }
