@@ -6,6 +6,7 @@ import IngredientListPanel from "./IngredientListPanel";
 import RecipeCard from "./RecipeCard";
 import DieBonusSelector from "./DieBonusSelector";
 import LearningModal from "./LearningModal";
+import BrewingModal from "./BrewingModal";
 
 interface PotionCraftPlayerViewProps {
   campaignId: number;
@@ -17,14 +18,22 @@ export default function PotionCraftPlayerView({
   isOwner,
 }: PotionCraftPlayerViewProps) {
   const navigate = useNavigate();
-  const { recipes, ingredients, userId, loading, error, updateRecipe } =
-    usePotionCraftData(campaignId);
+  const {
+    recipes,
+    ingredients,
+    userId,
+    loading,
+    error,
+    updateRecipe,
+    refetchIngredients,
+  } = usePotionCraftData(campaignId);
 
   const [die, setDie] = useState<DieType>("D4");
   const [bonus, setBonus] = useState(0);
   const [learningRecipe, setLearningRecipe] = useState<RecipeDTO | null>(
     null,
   );
+  const [brewingRecipe, setBrewingRecipe] = useState<RecipeDTO | null>(null);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -69,6 +78,7 @@ export default function PotionCraftPlayerView({
                     key={recipe.id}
                     recipe={recipe}
                     onLearnClick={setLearningRecipe}
+                    onBrewClick={setBrewingRecipe}
                   />
                 ))}
               </div>
@@ -86,6 +96,20 @@ export default function PotionCraftPlayerView({
           initialBonus={bonus}
           onClose={() => setLearningRecipe(null)}
           onLearned={(patch) => updateRecipe(learningRecipe.id, patch)}
+        />
+      )}
+
+      {brewingRecipe && userId !== null && (
+        <BrewingModal
+          campaignId={campaignId}
+          userId={userId}
+          recipe={brewingRecipe}
+          initialDie={die}
+          initialBonus={bonus}
+          onClose={() => {
+            setBrewingRecipe(null);
+            refetchIngredients();
+          }}
         />
       )}
     </div>
