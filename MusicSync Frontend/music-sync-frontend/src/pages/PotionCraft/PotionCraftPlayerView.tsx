@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePotionCraftData } from "@/hooks/usePotionCraftData";
-import { DieType } from "@/types/PotionCraftTypes";
+import { DieType, RecipeDTO } from "@/types/PotionCraftTypes";
 import IngredientListPanel from "./IngredientListPanel";
 import RecipeCard from "./RecipeCard";
 import DieBonusSelector from "./DieBonusSelector";
+import LearningModal from "./LearningModal";
 
 interface PotionCraftPlayerViewProps {
   campaignId: number;
@@ -16,11 +17,14 @@ export default function PotionCraftPlayerView({
   isOwner,
 }: PotionCraftPlayerViewProps) {
   const navigate = useNavigate();
-  const { recipes, ingredients, loading, error } =
+  const { recipes, ingredients, userId, loading, error, updateRecipe } =
     usePotionCraftData(campaignId);
 
   const [die, setDie] = useState<DieType>("D4");
   const [bonus, setBonus] = useState(0);
+  const [learningRecipe, setLearningRecipe] = useState<RecipeDTO | null>(
+    null,
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -61,12 +65,28 @@ export default function PotionCraftPlayerView({
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {recipes.map((recipe) => (
-                  <RecipeCard key={recipe.id} recipe={recipe} />
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    onLearnClick={setLearningRecipe}
+                  />
                 ))}
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {learningRecipe && userId !== null && (
+        <LearningModal
+          campaignId={campaignId}
+          userId={userId}
+          recipe={learningRecipe}
+          initialDie={die}
+          initialBonus={bonus}
+          onClose={() => setLearningRecipe(null)}
+          onLearned={(patch) => updateRecipe(learningRecipe.id, patch)}
+        />
       )}
     </div>
   );
