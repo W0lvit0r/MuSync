@@ -1,5 +1,10 @@
 import { api } from "@/services/authService";
-import { PlayerIngredientDTO, RecipeDTO } from "@/types/PotionCraftTypes";
+import {
+  LearnRequestDTO,
+  LearnResponseDTO,
+  PlayerIngredientDTO,
+  RecipeDTO,
+} from "@/types/PotionCraftTypes";
 
 export async function getRecipes(
   campaignId: string,
@@ -18,6 +23,20 @@ export async function getIngredientHoldings(
 ): Promise<PlayerIngredientDTO[]> {
   const response = await api.get<PlayerIngredientDTO[]>(
     `/api/potioncraft/${campaignId}/ingredients`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function learnRecipe(
+  campaignId: string,
+  recipeId: number,
+  userId: number,
+  request: LearnRequestDTO,
+): Promise<LearnResponseDTO> {
+  const response = await api.post<LearnResponseDTO>(
+    `/api/potioncraft/${campaignId}/recipes/${recipeId}/learn`,
+    request,
     { params: { userId } },
   );
   return response.data;
