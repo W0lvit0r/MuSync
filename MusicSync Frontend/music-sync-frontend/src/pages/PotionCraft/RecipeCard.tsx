@@ -1,4 +1,5 @@
 import { RecipeDTO } from "@/types/PotionCraftTypes";
+import { toPercent } from "./progress";
 
 interface RecipeCardProps {
   recipe: RecipeDTO;
@@ -11,10 +12,7 @@ export default function RecipeCard({
   onLearnClick,
   onBrewClick,
 }: RecipeCardProps) {
-  const percent =
-    recipe.dc > 0
-      ? Math.min(100, Math.round((recipe.learnedAmount / recipe.dc) * 100))
-      : 0;
+  const percent = toPercent(recipe.learnedAmount, recipe.dc);
 
   return (
     <div className="flex flex-col border border-[#1E1E1E] bg-[#111111] p-4">

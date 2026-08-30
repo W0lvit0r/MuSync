@@ -15,6 +15,7 @@ export function usePotionCraftData(campaignId: number) {
 
   useEffect(() => {
     if (Number.isNaN(campaignId)) {
+      setError("Invalid campaign.");
       setLoading(false);
       return;
     }

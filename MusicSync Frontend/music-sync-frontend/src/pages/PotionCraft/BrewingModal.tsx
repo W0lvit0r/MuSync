@@ -7,6 +7,9 @@ import {
   RecipeDTO,
 } from "@/types/PotionCraftTypes";
 import DieBonusSelector from "./DieBonusSelector";
+import ModalShell from "./ModalShell";
+import CloseButton from "./CloseButton";
+import { toPercent } from "./progress";
 
 type Phase =
   | "starting"
@@ -127,183 +130,149 @@ export default function BrewingModal({
     setPhase("brewing");
   }
 
-  const progressPercent =
-    session && session.dc > 0
-      ? Math.min(100, Math.round((session.brewingProgress / session.dc) * 100))
-      : 0;
+  const progressPercent = session
+    ? toPercent(session.brewingProgress, session.dc)
+    : 0;
   const remainingPercent = session
-    ? Math.max(
-        0,
-        Math.round((1 - session.investedHours / session.hours) * 100),
-      )
+    ? toPercent(session.hours - session.investedHours, session.hours)
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-      <div className="w-[420px] border border-black bg-[#151515] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-        <h2 className="mb-1 text-lg tracking-wide text-[#EDEDED]">Brewing</h2>
-        <p className="mb-4 text-sm text-gray-500">{recipe.name}</p>
+    <ModalShell>
+      <h2 className="mb-1 text-lg tracking-wide text-[#EDEDED]">Brewing</h2>
+      <p className="mb-4 text-sm text-gray-500">{recipe.name}</p>
 
-        {phase === "starting" && (
-          <p className="text-sm text-gray-500">Starting brew...</p>
-        )}
+      {phase === "starting" && (
+        <p className="text-sm text-gray-500">Starting brew...</p>
+      )}
 
-        {phase === "start-failed" && (
-          <>
-            <p className="text-sm text-red-500">
-              {error ?? "Failed to start brewing."}
-            </p>
+      {phase === "start-failed" && (
+        <>
+          <p className="text-sm text-red-500">
+            {error ?? "Failed to start brewing."}
+          </p>
+          <CloseButton onClick={onClose} />
+        </>
+      )}
+
+      {(phase === "brewing" || phase === "halfway") && session && (
+        <>
+          <DieBonusSelector
+            die={die}
+            bonus={bonus}
+            onDieChange={setDie}
+            onBonusChange={setBonus}
+          />
+
+          <div className="mt-4 text-xs text-gray-500">Brewing progress</div>
+          <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+            <div
+              className="h-full bg-indigo-600 transition-all duration-200"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            {session.brewingProgress} / {session.dc}
+          </div>
+
+          <div className="mt-3 text-xs text-gray-500">Time remaining</div>
+          <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+            <div
+              className="h-full bg-amber-600 transition-all duration-200"
+              style={{ width: `${remainingPercent}%` }}
+            />
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            {session.investedHours} / {session.hours} hours
+          </div>
+
+          {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+
+          {phase === "brewing" && (
             <div className="mt-4 flex justify-end">
               <button
-                onClick={onClose}
-                className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+                onClick={handleBrew}
+                disabled={rolling}
+                className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-[#1A1A1A] disabled:text-gray-500"
               >
-                Close
+                {rolling ? "Rolling..." : "Brew 1 hour"}
               </button>
             </div>
-          </>
-        )}
+          )}
 
-        {(phase === "brewing" || phase === "halfway") && session && (
-          <>
-            <DieBonusSelector
-              die={die}
-              bonus={bonus}
-              onDieChange={setDie}
-              onBonusChange={setBonus}
-            />
-
-            <div className="mt-4 text-xs text-gray-500">Brewing progress</div>
-            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
-              <div
-                className="h-full bg-indigo-600 transition-all duration-200"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {session.brewingProgress} / {session.dc}
-            </div>
-
-            <div className="mt-3 text-xs text-gray-500">Time remaining</div>
-            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
-              <div
-                className="h-full bg-amber-600 transition-all duration-200"
-                style={{ width: `${remainingPercent}%` }}
-              />
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              {session.investedHours} / {session.hours} hours
-            </div>
-
-            {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
-
-            {phase === "brewing" && (
-              <div className="mt-4 flex justify-end">
+          {phase === "halfway" && (
+            <>
+              <p className="mt-3 text-sm text-amber-400">
+                Halfway there. Continue brewing, or abort and get your
+                ingredients back?
+              </p>
+              <div className="mt-3 flex justify-end gap-3">
                 <button
-                  onClick={handleBrew}
-                  disabled={rolling}
-                  className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-[#1A1A1A] disabled:text-gray-500"
+                  onClick={handleAbort}
+                  disabled={aborting}
+                  className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A] disabled:cursor-not-allowed"
                 >
-                  {rolling ? "Rolling..." : "Brew 1 hour"}
+                  {aborting ? "Aborting..." : "Abort"}
+                </button>
+                <button
+                  onClick={handleContinue}
+                  disabled={aborting}
+                  className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed"
+                >
+                  Continue
                 </button>
               </div>
-            )}
+            </>
+          )}
+        </>
+      )}
 
-            {phase === "halfway" && (
-              <>
-                <p className="mt-3 text-sm text-amber-400">
-                  Halfway there. Continue brewing, or abort and get your
-                  ingredients back?
-                </p>
-                <div className="mt-3 flex justify-end gap-3">
-                  <button
-                    onClick={handleAbort}
-                    disabled={aborting}
-                    className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A] disabled:cursor-not-allowed"
-                  >
-                    {aborting ? "Aborting..." : "Abort"}
-                  </button>
-                  <button
-                    onClick={handleContinue}
-                    disabled={aborting}
-                    className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed"
-                  >
-                    Continue
-                  </button>
-                </div>
-              </>
-            )}
-          </>
-        )}
+      {phase === "aborted" && session && (
+        <>
+          <div className="mt-4 text-xs text-gray-500">Brewing progress</div>
+          <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+            <div
+              className="h-full bg-indigo-600 transition-all duration-200"
+              style={{ width: "0%" }}
+            />
+          </div>
+          <div className="mt-1 text-xs text-gray-500">0 / {session.dc}</div>
 
-        {phase === "aborted" && session && (
-          <>
-            <div className="mt-4 text-xs text-gray-500">Brewing progress</div>
-            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
-              <div
-                className="h-full bg-indigo-600 transition-all duration-200"
-                style={{ width: "0%" }}
-              />
-            </div>
-            <div className="mt-1 text-xs text-gray-500">0 / {session.dc}</div>
+          <div className="mt-3 text-xs text-gray-500">Time remaining</div>
+          <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+            <div
+              className="h-full bg-amber-600 transition-all duration-200"
+              style={{ width: "100%" }}
+            />
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            0 / {session.hours} hours
+          </div>
 
-            <div className="mt-3 text-xs text-gray-500">Time remaining</div>
-            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
-              <div
-                className="h-full bg-amber-600 transition-all duration-200"
-                style={{ width: "100%" }}
-              />
-            </div>
-            <div className="mt-1 text-xs text-gray-500">
-              0 / {session.hours} hours
-            </div>
+          <p className="mt-3 text-sm text-gray-400">
+            Brew aborted. Your ingredients have been refunded.
+          </p>
+          <CloseButton onClick={onClose} />
+        </>
+      )}
 
-            <p className="mt-3 text-sm text-gray-400">
-              Brew aborted. Your ingredients have been refunded.
-            </p>
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={onClose}
-                className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
-              >
-                Close
-              </button>
-            </div>
-          </>
-        )}
+      {phase === "success" && (
+        <>
+          <p className="mt-2 text-sm text-emerald-400">
+            Success! You got: {resultItem?.name ?? "the result item"}.
+          </p>
+          <CloseButton onClick={onClose} />
+        </>
+      )}
 
-        {phase === "success" && (
-          <>
-            <p className="mt-2 text-sm text-emerald-400">
-              Success! You got: {resultItem?.name ?? "the result item"}.
-            </p>
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={onClose}
-                className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
-              >
-                Close
-              </button>
-            </div>
-          </>
-        )}
-
-        {phase === "failed" && (
-          <>
-            <p className="mt-2 text-sm text-red-500">
-              The brew failed. The ingredients are lost.
-            </p>
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={onClose}
-                className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
-              >
-                Close
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+      {phase === "failed" && (
+        <>
+          <p className="mt-2 text-sm text-red-500">
+            The brew failed. The ingredients are lost.
+          </p>
+          <CloseButton onClick={onClose} />
+        </>
+      )}
+    </ModalShell>
   );
 }
