@@ -1,0 +1,61 @@
+import { useEffect, useState } from "react";
+import {
+  getIngredientHoldings,
+  getRecipes,
+} from "@/services/potionCraftService";
+import { PlayerIngredientDTO, RecipeDTO } from "@/types/PotionCraftTypes";
+import { loadAuthData } from "@/utils/storage";
+
+export function usePotionCraftData(campaignId: number) {
+  const [recipes, setRecipes] = useState<RecipeDTO[]>([]);
+  const [ingredients, setIngredients] = useState<PlayerIngredientDTO[]>([]);
+  const [userId, setUserId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Number.isNaN(campaignId)) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError(null);
+
+      const auth = await loadAuthData();
+      if (cancelled) return;
+      if (!auth) {
+        setError("Not logged in.");
+        setLoading(false);
+        return;
+      }
+      setUserId(auth.id);
+
+      try {
+        const [recipeResult, ingredientResult] = await Promise.all([
+          getRecipes(String(campaignId), auth.id),
+          getIngredientHoldings(String(campaignId), auth.id),
+        ]);
+        if (cancelled) return;
+        setRecipes(recipeResult);
+        setIngredients(ingredientResult);
+      } catch (err) {
+        console.error("Failed to load PotionCraft data:", err);
+        if (!cancelled) setError("Failed to load PotionCraft data.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignId]);
+
+  return { recipes, ingredients, userId, loading, error };
+}
