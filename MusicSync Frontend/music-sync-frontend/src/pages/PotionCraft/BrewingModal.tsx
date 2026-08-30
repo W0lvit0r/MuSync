@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { abortBrew, rollBrew, startBrew } from "@/services/potionCraftService";
 import {
   BrewStartResponseDTO,
@@ -47,29 +47,58 @@ export default function BrewingModal({
   const [resultItem, setResultItem] = useState<CatalogItemDTO | null>(null);
   const [halfwayShown, setHalfwayShown] = useState(false);
 
+  // `startBrew` is a non-idempotent server call (it deducts ingredients and
+  // creates a row) and React's dev-mode Strict Mode intentionally mounts
+  // every effect twice (mount -> cleanup -> mount again) to surface missing
+  // cleanup. Without a guard, that fires two start requests per modal open:
+  // the backend accepts the first and 409s the second, and whichever
+  // request's response this effect instance ends up discarding leaves a
+  // session orphaned server-side — with nothing left holding its id to ever
+  // roll or abort it, permanently 409-ing every future attempt to brew this
+  // recipe. `startedRef` makes the real network call fire exactly once per
+  // modal-open (it survives Strict Mode's synthetic remount since refs are
+  // shared across the double-invoke, unlike a plain effect-local variable);
+  // `mountedRef` tracks whether *this* still-live mount should trust a late
+  // response, reset back to true on the surviving re-run so the one real
+  // request's result is applied normally instead of treated as stale.
+  const startedRef = useRef(false);
+  const mountedRef = useRef(false);
+
   useEffect(() => {
-    let cancelled = false;
+    mountedRef.current = true;
 
     async function start() {
       setError(null);
       try {
         const result = await startBrew(String(campaignId), recipe.id, userId);
-        if (cancelled) return;
+        if (!mountedRef.current) {
+          // The modal was closed for real before this resolved (not just
+          // Strict Mode's synthetic remount, which resets mountedRef back
+          // to true before any response can arrive) — abort the session
+          // this call just created so it doesn't linger.
+          abortBrew(String(campaignId), result.sessionId, userId).catch((err) =>
+            console.error("Failed to clean up orphaned brew session:", err),
+          );
+          return;
+        }
         setSession(result);
         setPhase("brewing");
       } catch (err) {
         console.error("Failed to start brew:", err);
-        if (!cancelled) {
+        if (mountedRef.current) {
           setError("Failed to start brewing.");
           setPhase("start-failed");
         }
       }
     }
 
-    start();
+    if (!startedRef.current) {
+      startedRef.current = true;
+      start();
+    }
 
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
     };
   }, [campaignId, recipe.id, userId]);
 
