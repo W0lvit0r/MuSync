@@ -66,5 +66,23 @@ export function usePotionCraftData(campaignId: number) {
     );
   }
 
-  return { recipes, ingredients, userId, loading, error, updateRecipe };
+  async function refetchIngredients() {
+    if (userId === null || Number.isNaN(campaignId)) return;
+    try {
+      const result = await getIngredientHoldings(String(campaignId), userId);
+      setIngredients(result);
+    } catch (err) {
+      console.error("Failed to refresh ingredient holdings:", err);
+    }
+  }
+
+  return {
+    recipes,
+    ingredients,
+    userId,
+    loading,
+    error,
+    updateRecipe,
+    refetchIngredients,
+  };
 }
