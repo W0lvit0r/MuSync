@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
-import { rollBrew, startBrew } from "@/services/potionCraftService";
+import { abortBrew, rollBrew, startBrew } from "@/services/potionCraftService";
 import {
-  BrewOutcome,
   BrewStartResponseDTO,
   CatalogItemDTO,
   DieType,
   RecipeDTO,
 } from "@/types/PotionCraftTypes";
 import DieBonusSelector from "./DieBonusSelector";
+
+type Phase =
+  | "starting"
+  | "start-failed"
+  | "brewing"
+  | "halfway"
+  | "aborted"
+  | "success"
+  | "failed";
 
 interface BrewingModalProps {
   campaignId: number;
@@ -29,26 +37,29 @@ export default function BrewingModal({
   const [die, setDie] = useState<DieType>(initialDie);
   const [bonus, setBonus] = useState(initialBonus);
   const [session, setSession] = useState<BrewStartResponseDTO | null>(null);
-  const [starting, setStarting] = useState(true);
+  const [phase, setPhase] = useState<Phase>("starting");
   const [rolling, setRolling] = useState(false);
+  const [aborting, setAborting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<BrewOutcome | null>(null);
   const [resultItem, setResultItem] = useState<CatalogItemDTO | null>(null);
+  const [halfwayShown, setHalfwayShown] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
     async function start() {
-      setStarting(true);
       setError(null);
       try {
         const result = await startBrew(String(campaignId), recipe.id, userId);
-        if (!cancelled) setSession(result);
+        if (cancelled) return;
+        setSession(result);
+        setPhase("brewing");
       } catch (err) {
         console.error("Failed to start brew:", err);
-        if (!cancelled) setError("Failed to start brewing.");
-      } finally {
-        if (!cancelled) setStarting(false);
+        if (!cancelled) {
+          setError("Failed to start brewing.");
+          setPhase("start-failed");
+        }
       }
     }
 
@@ -70,14 +81,24 @@ export default function BrewingModal({
         userId,
         { die, bonus },
       );
-      setSession({
+      const updatedSession = {
         ...session,
         brewingProgress: result.brewingProgress,
         investedHours: result.investedHours,
-      });
-      setOutcome(result.outcome);
+      };
+      setSession(updatedSession);
+
       if (result.outcome === "SUCCESS") {
         setResultItem(result.resultItem);
+        setPhase("success");
+      } else if (result.outcome === "FAILED") {
+        setPhase("failed");
+      } else if (
+        !halfwayShown &&
+        result.investedHours === updatedSession.hours / 2
+      ) {
+        setHalfwayShown(true);
+        setPhase("halfway");
       }
     } catch (err) {
       console.error("Failed to roll brew:", err);
@@ -87,15 +108,24 @@ export default function BrewingModal({
     }
   }
 
-  const phase = starting
-    ? "starting"
-    : !session
-      ? "start-failed"
-      : outcome === "SUCCESS"
-        ? "success"
-        : outcome === "FAILED"
-          ? "failed"
-          : "brewing";
+  async function handleAbort() {
+    if (!session) return;
+    setAborting(true);
+    setError(null);
+    try {
+      await abortBrew(String(campaignId), session.sessionId, userId);
+      setPhase("aborted");
+    } catch (err) {
+      console.error("Failed to abort brew:", err);
+      setError("Failed to abort. Try again.");
+    } finally {
+      setAborting(false);
+    }
+  }
+
+  function handleContinue() {
+    setPhase("brewing");
+  }
 
   const progressPercent =
     session && session.dc > 0
@@ -134,7 +164,7 @@ export default function BrewingModal({
           </>
         )}
 
-        {phase === "brewing" && session && (
+        {(phase === "brewing" || phase === "halfway") && session && (
           <>
             <DieBonusSelector
               die={die}
@@ -167,13 +197,76 @@ export default function BrewingModal({
 
             {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
 
+            {phase === "brewing" && (
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={handleBrew}
+                  disabled={rolling}
+                  className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-[#1A1A1A] disabled:text-gray-500"
+                >
+                  {rolling ? "Rolling..." : "Brew 1 hour"}
+                </button>
+              </div>
+            )}
+
+            {phase === "halfway" && (
+              <>
+                <p className="mt-3 text-sm text-amber-400">
+                  Halfway there. Continue brewing, or abort and get your
+                  ingredients back?
+                </p>
+                <div className="mt-3 flex justify-end gap-3">
+                  <button
+                    onClick={handleAbort}
+                    disabled={aborting}
+                    className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A] disabled:cursor-not-allowed"
+                  >
+                    {aborting ? "Aborting..." : "Abort"}
+                  </button>
+                  <button
+                    onClick={handleContinue}
+                    disabled={aborting}
+                    className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed"
+                  >
+                    Continue
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {phase === "aborted" && session && (
+          <>
+            <div className="mt-4 text-xs text-gray-500">Brewing progress</div>
+            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+              <div
+                className="h-full bg-indigo-600 transition-all duration-200"
+                style={{ width: "0%" }}
+              />
+            </div>
+            <div className="mt-1 text-xs text-gray-500">0 / {session.dc}</div>
+
+            <div className="mt-3 text-xs text-gray-500">Time remaining</div>
+            <div className="mt-1 h-3 w-full border border-black bg-[#0B0B0B]">
+              <div
+                className="h-full bg-amber-600 transition-all duration-200"
+                style={{ width: "100%" }}
+              />
+            </div>
+            <div className="mt-1 text-xs text-gray-500">
+              0 / {session.hours} hours
+            </div>
+
+            <p className="mt-3 text-sm text-gray-400">
+              Brew aborted. Your ingredients have been refunded.
+            </p>
             <div className="mt-4 flex justify-end">
               <button
-                onClick={handleBrew}
-                disabled={rolling}
-                className="border border-[#2A2A2A] bg-indigo-700 px-4 py-2 text-sm tracking-wide text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-[#1A1A1A] disabled:text-gray-500"
+                onClick={onClose}
+                className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
               >
-                {rolling ? "Rolling..." : "Brew 1 hour"}
+                Close
               </button>
             </div>
           </>
