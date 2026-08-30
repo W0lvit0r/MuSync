@@ -1,5 +1,8 @@
 import { api } from "@/services/authService";
 import {
+  BrewRollRequestDTO,
+  BrewRollResponseDTO,
+  BrewStartResponseDTO,
   LearnRequestDTO,
   LearnResponseDTO,
   PlayerIngredientDTO,
@@ -40,4 +43,43 @@ export async function learnRecipe(
     { params: { userId } },
   );
   return response.data;
+}
+
+export async function startBrew(
+  campaignId: string,
+  recipeId: number,
+  userId: number,
+): Promise<BrewStartResponseDTO> {
+  const response = await api.post<BrewStartResponseDTO>(
+    `/api/potioncraft/${campaignId}/recipes/${recipeId}/brew/start`,
+    null,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function rollBrew(
+  campaignId: string,
+  sessionId: number,
+  userId: number,
+  request: BrewRollRequestDTO,
+): Promise<BrewRollResponseDTO> {
+  const response = await api.post<BrewRollResponseDTO>(
+    `/api/potioncraft/${campaignId}/brew/${sessionId}/roll`,
+    request,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function abortBrew(
+  campaignId: string,
+  sessionId: number,
+  userId: number,
+): Promise<void> {
+  await api.post(
+    `/api/potioncraft/${campaignId}/brew/${sessionId}/abort`,
+    null,
+    { params: { userId } },
+  );
 }
