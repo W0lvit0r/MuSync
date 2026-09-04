@@ -6,6 +6,8 @@ import CampaignView from "./pages/Login/Campaign/CampaignView";
 import { loadAuthData } from "./utils/storage";
 import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper";
 import HomepageView from "./pages/Homepage/HomepageView";
+import InventoryView from "./pages/Inventory/InventoryView";
+import PotionCraftView from "./pages/PotionCraft/PotionCraftView";
 
 export default function App() {
   const [auth, setAuth] = useState<any | null>(null);
@@ -43,6 +45,16 @@ export default function App() {
           path="/musync/dashboard/:campaignId/:isOwner"
           element={
             auth ? <DashboardViewWrapper /> : <Navigate to="/login" replace />
+          }
+        />
+        <Route
+          path="/inventory/:campaignId/:isOwner"
+          element={auth ? <InventoryView /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/potioncraft/:campaignId/:isOwner"
+          element={
+            auth ? <PotionCraftView /> : <Navigate to="/login" replace />
           }
         />
         <Route path="*" element={<Navigate to="/login" replace />} />

@@ -6,13 +6,35 @@ export default function HomepageView() {
     isOwner: string;
   }>();
 
-  //const owningStatus = isOwner?.length == 1 && isOwner[0] === "1";
-
   const navigate = useNavigate();
 
-  const enterMuSync = () => {
-    navigate(`/musync/dashboard/${campaignId}/${isOwner}`);
-  };
+  const buttons: {
+    label: string;
+    active: boolean;
+    onClick?: () => void;
+  }[] = [
+    { label: "folgt", active: false },
+    { label: "folgt", active: false },
+    { label: "folgt", active: false },
+    {
+      label: "Inventory",
+      active: true,
+      onClick: () => navigate(`/inventory/${campaignId}/${isOwner}`),
+    },
+    {
+      label: "MuSync",
+      active: true,
+      onClick: () => navigate(`/musync/dashboard/${campaignId}/${isOwner}`),
+    },
+    {
+      label: "PotionCraft",
+      active: true,
+      onClick: () => navigate(`/potioncraft/${campaignId}/${isOwner}`),
+    },
+    { label: "folgt", active: false },
+    { label: "folgt", active: false },
+    { label: "folgt", active: false },
+  ];
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0B0B0B] text-[#EDEDED]">
@@ -29,10 +51,8 @@ export default function HomepageView() {
 
         {/* Button Grid */}
         <div className="grid grid-cols-3 place-items-center gap-6">
-          {Array.from({ length: 8 }).map((_, index) => {
-            const isActive = index === 4; // center tile
-
-            if (!isActive) {
+          {buttons.map((btn, index) => {
+            if (!btn.active) {
               return (
                 <button
                   key={index}
@@ -47,10 +67,10 @@ export default function HomepageView() {
             return (
               <button
                 key={index}
-                onClick={enterMuSync}
+                onClick={btn.onClick}
                 className="h-44 w-44 border border-black bg-[#151515] text-center text-2xl tracking-wide text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-2px_0_rgba(0,0,0,0.7)] transition hover:bg-[#1E1E1E] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
               >
-                MuSync
+                {btn.label}
               </button>
             );
           })}
