@@ -19,6 +19,7 @@ public class CatalogItemMapper {
         dto.setCategory(entity.getCategory());
         dto.setRarity(entity.getRarity());
         dto.setWeight(entity.getWeight());
+        dto.setCampaignId(entity.getCampaignId());
         return dto;
     }
 }

@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.enums.ItemCategory;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,5 +57,39 @@ class CatalogItemRepositoryTest {
         assertThat(found.get().getDescription()).isNull();
         assertThat(found.get().getRarity()).isNull();
         assertThat(found.get().getWeight()).isNull();
+    }
+
+    @Test
+    void findVisibleToCampaignReturnsGlobalAndCampaignScopedItemsOnly() {
+        catalogItemRepository.save(
+                new CatalogItem(null, "Global Torch", null, ItemCategory.MISC, "Common", 1.0));
+
+        CatalogItem campaignOneItem = new CatalogItem(null, "Homebrew Blade", null, ItemCategory.GEAR, "Rare", 4.0);
+        campaignOneItem.setCampaignId(1L);
+        catalogItemRepository.save(campaignOneItem);
+
+        CatalogItem campaignTwoItem = new CatalogItem(null, "Other Campaign's Item", null, ItemCategory.GEAR, "Rare", 4.0);
+        campaignTwoItem.setCampaignId(2L);
+        catalogItemRepository.save(campaignTwoItem);
+
+        List<CatalogItem> result = catalogItemRepository.findVisibleToCampaign(1L, null);
+
+        assertThat(result).extracting(CatalogItem::getName)
+                .containsExactlyInAnyOrder("Global Torch", "Homebrew Blade");
+    }
+
+    @Test
+    void findVisibleToCampaignFiltersByCategoryWhenProvided() {
+        CatalogItem gear = new CatalogItem(null, "Homebrew Blade", null, ItemCategory.GEAR, "Rare", 4.0);
+        gear.setCampaignId(1L);
+        catalogItemRepository.save(gear);
+
+        CatalogItem misc = new CatalogItem(null, "Homebrew Trinket", null, ItemCategory.MISC, "Rare", 0.5);
+        misc.setCampaignId(1L);
+        catalogItemRepository.save(misc);
+
+        List<CatalogItem> result = catalogItemRepository.findVisibleToCampaign(1L, ItemCategory.GEAR);
+
+        assertThat(result).extracting(CatalogItem::getName).containsExactly("Homebrew Blade");
     }
 }
