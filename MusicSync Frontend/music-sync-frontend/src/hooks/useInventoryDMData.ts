@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { getCampaignById } from "@/services/campaignService";
 import { getUserById } from "@/services/userService";
-import { getInventory } from "@/services/inventoryService";
-import { InventoryItemDTO, PARTY_USER_ID } from "@/types/InventoryTypes";
+import {
+  addInventoryItem,
+  getCatalog,
+  getInventory,
+  removeInventoryItem,
+} from "@/services/inventoryService";
+import {
+  CatalogItemDTO,
+  InventoryItemDTO,
+  PARTY_USER_ID,
+} from "@/types/InventoryTypes";
 import { loadAuthData } from "@/utils/storage";
 
 export interface InventoryPlayerOption {
@@ -20,6 +29,7 @@ export function useInventoryDMData(campaignId: number) {
   const [players, setPlayers] = useState<InventoryPlayerOption[]>([]);
   const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
   const [items, setItems] = useState<InventoryItemDTO[]>([]);
+  const [catalog, setCatalog] = useState<CatalogItemDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [itemsLoading, setItemsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,14 +106,70 @@ export function useInventoryDMData(campaignId: number) {
     [campaignId, dmUserId],
   );
 
+  const loadCatalog = useCallback(async () => {
+    if (dmUserId === null) return;
+    try {
+      const result = await getCatalog(campaignId, dmUserId);
+      setCatalog(result);
+    } catch (err) {
+      console.error("Failed to load catalog:", err);
+      setError("Failed to load item catalog.");
+    }
+  }, [campaignId, dmUserId]);
+
+  const addItem = useCallback(
+    async (catalogItemId: number, quantity: number) => {
+      if (dmUserId === null || selectedUserId === null) return;
+      const updated = await addInventoryItem(
+        campaignId,
+        selectedUserId,
+        dmUserId,
+        { catalogItemId, quantity },
+      );
+      setItems((prev) => {
+        const existing = prev.find((i) => i.id === updated.id);
+        return existing
+          ? prev.map((i) => (i.id === updated.id ? updated : i))
+          : [...prev, updated];
+      });
+    },
+    [campaignId, dmUserId, selectedUserId],
+  );
+
+  const removeItem = useCallback(
+    async (
+      catalogItemId: number,
+      inventoryItemId: number,
+      quantity: number,
+    ) => {
+      if (dmUserId === null || selectedUserId === null) return;
+      const updated = await removeInventoryItem(
+        campaignId,
+        selectedUserId,
+        dmUserId,
+        { catalogItemId, quantity },
+      );
+      setItems((prev) =>
+        updated
+          ? prev.map((i) => (i.id === updated.id ? updated : i))
+          : prev.filter((i) => i.id !== inventoryItemId),
+      );
+    },
+    [campaignId, dmUserId, selectedUserId],
+  );
+
   return {
     dmUserId,
     players,
     selectedUserId,
     items,
+    catalog,
     loading,
     itemsLoading,
     error,
     selectPlayer,
+    loadCatalog,
+    addItem,
+    removeItem,
   };
 }

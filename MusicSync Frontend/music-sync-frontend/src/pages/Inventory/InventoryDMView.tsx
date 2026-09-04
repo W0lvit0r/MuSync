@@ -2,7 +2,9 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useInventoryDMData } from "@/hooks/useInventoryDMData";
 import InventoryGrid from "./InventoryGrid";
-import { ItemCategory } from "@/types/InventoryTypes";
+import RemoveItemControl from "./RemoveItemControl";
+import AddItemToInventoryModal from "./AddItemToInventoryModal";
+import { ItemCategory, PARTY_USER_ID } from "@/types/InventoryTypes";
 
 interface InventoryDMViewProps {
   campaignId: number;
@@ -20,12 +22,25 @@ export default function InventoryDMView({
     players,
     selectedUserId,
     items,
+    catalog,
     loading,
     itemsLoading,
     error,
     selectPlayer,
+    loadCatalog,
+    addItem,
+    removeItem,
   } = useInventoryDMData(campaignId);
   const [filter, setFilter] = useState<FilterCategory>("ALL");
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  const canManage =
+    selectedUserId !== null && selectedUserId !== PARTY_USER_ID;
+
+  async function handleOpenAdd() {
+    await loadCatalog();
+    setShowAddModal(true);
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -36,12 +51,22 @@ export default function InventoryDMView({
             Campaign #{campaignId} &middot; DM view
           </p>
         </div>
-        <button
-          onClick={() => navigate(`/homepage/${campaignId}/${isOwner}`)}
-          className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
-        >
-          Back
-        </button>
+        <div className="flex gap-3">
+          {canManage && (
+            <button
+              onClick={handleOpenAdd}
+              className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
+            >
+              + Add Item
+            </button>
+          )}
+          <button
+            onClick={() => navigate(`/homepage/${campaignId}/${isOwner}`)}
+            className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+          >
+            Back
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -90,12 +115,27 @@ export default function InventoryDMView({
                     filter={filter}
                     onFilterChange={setFilter}
                     emptyMessage="No items in this category."
+                    renderRowAction={
+                      canManage
+                        ? (item) => (
+                            <RemoveItemControl item={item} onRemove={removeItem} />
+                          )
+                        : undefined
+                    }
                   />
                 )}
               </>
             )}
           </div>
         </div>
+      )}
+
+      {showAddModal && (
+        <AddItemToInventoryModal
+          catalog={catalog}
+          onClose={() => setShowAddModal(false)}
+          onAdd={addItem}
+        />
       )}
     </div>
   );
