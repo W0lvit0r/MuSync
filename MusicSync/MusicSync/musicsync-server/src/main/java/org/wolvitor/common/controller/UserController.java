@@ -6,10 +6,12 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.wolvitor.dtos.Auth.NewPasswordDTO;
 import org.wolvitor.dtos.Auth.UserCreateDTO;
-import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.common.UserSummaryDTO;
 import org.wolvitor.common.services.UserService;
+import org.wolvitor.common.utils.UserMapper;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("api/users/")
@@ -20,14 +22,17 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/")
-    public ResponseEntity<List<User>> getAllUsers(){
-        return ResponseEntity.ok().body(userService.getAllUsers());
+    public ResponseEntity<List<UserSummaryDTO>> getAllUsers(){
+        List<UserSummaryDTO> users = userService.getAllUsers().stream()
+                .map(UserMapper::toDto)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok().body(users);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getUserById(@PathVariable Integer id)
+    public ResponseEntity<UserSummaryDTO> getUserById(@PathVariable("id") Integer id)
     {
-        return ResponseEntity.ok().body(userService.getUserById(id));
+        return ResponseEntity.ok().body(UserMapper.toDto(userService.getUserById(id)));
     }
 
     @PostMapping("/create")
