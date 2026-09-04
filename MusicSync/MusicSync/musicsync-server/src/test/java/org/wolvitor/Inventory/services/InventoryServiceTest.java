@@ -16,6 +16,7 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
+import org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO;
 import org.wolvitor.dtos.Inventory.RemoveInventoryItemRequestDTO;
 import org.wolvitor.enums.ItemCategory;
 
@@ -214,5 +215,86 @@ class InventoryServiceTest {
         ResponseEntity<?> response = inventoryService.removeItem(1L, 5L, 7L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    // --- moveToParty ---
+
+    @Test
+    void moveToPartyDecrementsSourceAndCreatesPartyHolding() {
+        InventoryItem source = new InventoryItem(10L, 1L, 5L, sword(), 5);
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 5L, 1L))
+                .thenReturn(Optional.of(source));
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, InventoryItem.PARTY_USER_ID, 1L))
+                .thenReturn(Optional.empty());
+        when(inventoryItemRepository.save(any(InventoryItem.class))).thenAnswer(i -> i.getArgument(0));
+
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(2);
+        ResponseEntity<?> response = inventoryService.moveToParty(1L, 5L, 5L, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        InventoryItemDTO body = (InventoryItemDTO) response.getBody();
+        assertThat(body.getUserId()).isEqualTo(InventoryItem.PARTY_USER_ID);
+        assertThat(body.getQuantity()).isEqualTo(2);
+    }
+
+    @Test
+    void moveToPartyAddsToExistingPartyHolding() {
+        InventoryItem source = new InventoryItem(10L, 1L, 5L, sword(), 5);
+        InventoryItem existingParty = new InventoryItem(11L, 1L, InventoryItem.PARTY_USER_ID, sword(), 3);
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 5L, 1L))
+                .thenReturn(Optional.of(source));
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, InventoryItem.PARTY_USER_ID, 1L))
+                .thenReturn(Optional.of(existingParty));
+        when(inventoryItemRepository.save(any(InventoryItem.class))).thenAnswer(i -> i.getArgument(0));
+
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(2);
+        ResponseEntity<?> response = inventoryService.moveToParty(1L, 5L, 5L, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        InventoryItemDTO body = (InventoryItemDTO) response.getBody();
+        assertThat(body.getQuantity()).isEqualTo(5);
+    }
+
+    @Test
+    void moveToPartyDeletesSourceWhenFullyMoved() {
+        InventoryItem source = new InventoryItem(10L, 1L, 5L, sword(), 2);
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 5L, 1L))
+                .thenReturn(Optional.of(source));
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, InventoryItem.PARTY_USER_ID, 1L))
+                .thenReturn(Optional.empty());
+        when(inventoryItemRepository.save(any(InventoryItem.class))).thenAnswer(i -> i.getArgument(0));
+
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(2);
+        inventoryService.moveToParty(1L, 5L, 5L, 1L, request);
+
+        org.mockito.Mockito.verify(inventoryItemRepository).delete(source);
+    }
+
+    @Test
+    void moveToPartyInsufficientQuantityIsConflict() {
+        InventoryItem source = new InventoryItem(10L, 1L, 5L, sword(), 1);
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 5L, 1L))
+                .thenReturn(Optional.of(source));
+
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(2);
+        ResponseEntity<?> response = inventoryService.moveToParty(1L, 5L, 5L, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void moveToPartyNonSelfIsForbidden() {
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(1);
+        ResponseEntity<?> response = inventoryService.moveToParty(1L, 5L, 7L, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void moveToPartyFromPartyTargetIsBadRequest() {
+        MoveToPartyRequestDTO request = new MoveToPartyRequestDTO(1);
+        ResponseEntity<?> response = inventoryService.moveToParty(1L, InventoryItem.PARTY_USER_ID, InventoryItem.PARTY_USER_ID, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 }
