@@ -108,4 +108,37 @@ class InventoryControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void moveToPartyCallsServiceAndReturnsResult() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        InventoryItemDTO partyHolding = holding();
+        partyHolding.setUserId(0L);
+        doReturn(ResponseEntity.ok(partyHolding)).when(inventoryService)
+                .moveToParty(eq(1L), eq(5L), eq(5L), eq(1L), any(org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO.class));
+
+        org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO request = new org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO(2);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/1/inventory/5/items/1")
+                        .param("userId", "5")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value(0));
+    }
+
+    @Test
+    void moveToPartyReturnsForbiddenFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
+                .when(inventoryService).moveToParty(eq(1L), eq(5L), eq(7L), eq(1L), any(org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO.class));
+
+        org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO request = new org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO(1);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/1/inventory/5/items/1")
+                        .param("userId", "7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+    }
 }

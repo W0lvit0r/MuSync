@@ -39,4 +39,14 @@ public class InventoryController {
             @RequestBody RemoveInventoryItemRequestDTO request) {
         return inventoryService.removeItem(campaignId, targetUserId, userId, request);
     }
+
+    @PutMapping("/{campaignId}/inventory/{targetUserId}/items/{catalogItemId}")
+    public ResponseEntity<?> moveToParty(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("targetUserId") Long targetUserId,
+            @PathVariable("catalogItemId") Long catalogItemId,
+            @RequestParam("userId") Long userId,
+            @RequestBody org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO request) {
+        return inventoryService.moveToParty(campaignId, targetUserId, userId, catalogItemId, request);
+    }
 }
