@@ -22,3 +22,10 @@ export async function joinCampaign(joinDTO: JoinCampaignDTO): Promise<void> {
   const response = await api.put("/campaigns/join", joinDTO);
   return response.data;
 }
+
+export async function getCampaignById(
+  campaignId: number,
+): Promise<CampaignDTO> {
+  const response = await api.get<CampaignDTO>(`/campaigns/${campaignId}`);
+  return response.data;
+}
