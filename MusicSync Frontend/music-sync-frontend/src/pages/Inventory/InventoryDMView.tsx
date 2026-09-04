@@ -4,6 +4,7 @@ import { useInventoryDMData } from "@/hooks/useInventoryDMData";
 import InventoryGrid from "./InventoryGrid";
 import RemoveItemControl from "./RemoveItemControl";
 import AddItemToInventoryModal from "./AddItemToInventoryModal";
+import CreateCatalogItemModal from "./CreateCatalogItemModal";
 import { ItemCategory, PARTY_USER_ID } from "@/types/InventoryTypes";
 
 interface InventoryDMViewProps {
@@ -30,9 +31,11 @@ export default function InventoryDMView({
     loadCatalog,
     addItem,
     removeItem,
+    createItem,
   } = useInventoryDMData(campaignId);
   const [filter, setFilter] = useState<FilterCategory>("ALL");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const canManage =
     selectedUserId !== null && selectedUserId !== PARTY_USER_ID;
@@ -52,6 +55,12 @@ export default function InventoryDMView({
           </p>
         </div>
         <div className="flex gap-3">
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
+          >
+            + Create Item
+          </button>
           {canManage && (
             <button
               onClick={handleOpenAdd}
@@ -135,6 +144,13 @@ export default function InventoryDMView({
           catalog={catalog}
           onClose={() => setShowAddModal(false)}
           onAdd={addItem}
+        />
+      )}
+
+      {showCreateModal && (
+        <CreateCatalogItemModal
+          onClose={() => setShowCreateModal(false)}
+          onCreate={createItem}
         />
       )}
     </div>

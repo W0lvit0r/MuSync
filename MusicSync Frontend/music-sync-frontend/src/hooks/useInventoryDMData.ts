@@ -3,12 +3,14 @@ import { getCampaignById } from "@/services/campaignService";
 import { getUserById } from "@/services/userService";
 import {
   addInventoryItem,
+  createCatalogItem,
   getCatalog,
   getInventory,
   removeInventoryItem,
 } from "@/services/inventoryService";
 import {
   CatalogItemDTO,
+  CreateCatalogItemRequestDTO,
   InventoryItemDTO,
   PARTY_USER_ID,
 } from "@/types/InventoryTypes";
@@ -158,6 +160,15 @@ export function useInventoryDMData(campaignId: number) {
     [campaignId, dmUserId, selectedUserId],
   );
 
+  const createItem = useCallback(
+    async (dto: CreateCatalogItemRequestDTO) => {
+      if (dmUserId === null) return;
+      const created = await createCatalogItem(campaignId, dmUserId, dto);
+      setCatalog((prev) => [...prev, created]);
+    },
+    [campaignId, dmUserId],
+  );
+
   return {
     dmUserId,
     players,
@@ -171,5 +182,6 @@ export function useInventoryDMData(campaignId: number) {
     loadCatalog,
     addItem,
     removeItem,
+    createItem,
   };
 }
