@@ -68,9 +68,11 @@ public class InventoryService {
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), requesterUserId)) {
+        boolean isSelf = requesterUserId.equals(targetUserId);
+        boolean isDm = CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), requesterUserId);
+        if (!isSelf && !isDm) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("message", "only the campaign's DM can add items to a player's inventory"));
+                    .body(Map.of("message", "only the campaign's DM or the player themselves can add items to this inventory"));
         }
 
         Optional<CatalogItem> catalogItemOptional = catalogItemRepository.findById(request.getCatalogItemId());

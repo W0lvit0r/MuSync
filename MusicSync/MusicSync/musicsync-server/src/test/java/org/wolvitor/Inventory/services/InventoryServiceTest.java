@@ -140,6 +140,22 @@ class InventoryServiceTest {
     }
 
     @Test
+    void addItemBySelfIsAllowed() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(sword()));
+        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 5L, 1L))
+                .thenReturn(Optional.empty());
+        when(inventoryItemRepository.save(any(InventoryItem.class))).thenAnswer(i -> i.getArgument(0));
+
+        AddInventoryItemRequestDTO request = new AddInventoryItemRequestDTO(1L, 3);
+        ResponseEntity<?> response = inventoryService.addItem(1L, 5L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        InventoryItemDTO body = (InventoryItemDTO) response.getBody();
+        assertThat(body.getQuantity()).isEqualTo(3);
+    }
+
+    @Test
     void addItemByNonDmIsForbidden() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
