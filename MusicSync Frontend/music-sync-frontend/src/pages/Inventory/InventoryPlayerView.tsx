@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useInventoryPlayerData } from "@/hooks/useInventoryPlayerData";
 import InventoryGrid from "./InventoryGrid";
 import MoveToPartyControl from "./MoveToPartyControl";
+import AddItemToInventoryModal from "./AddItemToInventoryModal";
 import { ItemCategory } from "@/types/InventoryTypes";
 
 interface InventoryPlayerViewProps {
@@ -17,9 +18,24 @@ export default function InventoryPlayerView({
   isOwner,
 }: InventoryPlayerViewProps) {
   const navigate = useNavigate();
-  const { viewingParty, items, loading, error, toggleParty, moveItemToParty } =
-    useInventoryPlayerData(campaignId);
+  const {
+    viewingParty,
+    items,
+    catalog,
+    loading,
+    error,
+    toggleParty,
+    loadCatalog,
+    addItem,
+    moveItemToParty,
+  } = useInventoryPlayerData(campaignId);
   const [filter, setFilter] = useState<FilterCategory>("ALL");
+  const [showAddModal, setShowAddModal] = useState(false);
+
+  async function handleOpenAdd() {
+    await loadCatalog();
+    setShowAddModal(true);
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -31,6 +47,14 @@ export default function InventoryPlayerView({
           </p>
         </div>
         <div className="flex gap-3">
+          {!viewingParty && (
+            <button
+              onClick={handleOpenAdd}
+              className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
+            >
+              + Add Item
+            </button>
+          )}
           <button
             onClick={toggleParty}
             className={`border px-4 py-2 text-sm tracking-wide transition ${
@@ -71,6 +95,14 @@ export default function InventoryPlayerView({
                   <MoveToPartyControl item={item} onMove={moveItemToParty} />
                 )
           }
+        />
+      )}
+
+      {showAddModal && (
+        <AddItemToInventoryModal
+          catalog={catalog}
+          onClose={() => setShowAddModal(false)}
+          onAdd={addItem}
         />
       )}
     </div>

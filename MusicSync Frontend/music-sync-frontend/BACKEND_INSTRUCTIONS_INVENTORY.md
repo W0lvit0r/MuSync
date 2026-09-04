@@ -83,7 +83,7 @@ Response 400: {"message": "..."} if name or category missing
 Response 403: {"message": "..."} if requester isn't the campaign's DM
 ```
 
-### 4. Add an item to a player's inventory (DM only)
+### 4. Add an item to a player's inventory (DM, or the player themselves)
 
 ```
 POST /api/{campaignId}/inventory/{targetUserId}/items?userId={requesterId}
@@ -98,9 +98,13 @@ Body:
 
 Response 200: InventoryItemDTO (the updated/created row — quantity is cumulative, not overwritten)
 Response 400: if targetUserId is 0 (can't add directly to the party this way), or catalogItemId/quantity missing/invalid
-Response 403: if requester isn't the campaign's DM
+Response 403: if requester isn't the campaign's DM and isn't targetUserId themselves
 Response 404: if the campaign or the catalog item doesn't exist
 ```
+
+A player may add any campaign-visible catalog item (global or that
+campaign's homebrew — same set `GET /catalog` returns) to their own
+inventory this way; there's no DM-approval step.
 
 ### 5. Remove an item from a player's inventory (DM only)
 

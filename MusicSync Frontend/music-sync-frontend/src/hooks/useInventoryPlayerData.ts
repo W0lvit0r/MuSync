@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { getInventory, moveToParty } from "@/services/inventoryService";
-import { InventoryItemDTO, PARTY_USER_ID } from "@/types/InventoryTypes";
+import {
+  addInventoryItem,
+  getCatalog,
+  getInventory,
+  moveToParty,
+} from "@/services/inventoryService";
+import {
+  AddInventoryItemRequestDTO,
+  CatalogItemDTO,
+  InventoryItemDTO,
+  PARTY_USER_ID,
+} from "@/types/InventoryTypes";
 import { loadAuthData } from "@/utils/storage";
 
 export function useInventoryPlayerData(campaignId: number) {
   const [userId, setUserId] = useState<number | null>(null);
   const [viewingParty, setViewingParty] = useState(false);
   const [items, setItems] = useState<InventoryItemDTO[]>([]);
+  const [catalog, setCatalog] = useState<CatalogItemDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +74,32 @@ export function useInventoryPlayerData(campaignId: number) {
     fetchItems(next, userId);
   }
 
+  const loadCatalog = useCallback(async () => {
+    if (userId === null) return;
+    try {
+      const result = await getCatalog(campaignId, userId);
+      setCatalog(result);
+    } catch (err) {
+      console.error("Failed to load catalog:", err);
+      setError("Failed to load item catalog.");
+    }
+  }, [campaignId, userId]);
+
+  const addItem = useCallback(
+    async (catalogItemId: number, quantity: number) => {
+      if (userId === null) return;
+      const dto: AddInventoryItemRequestDTO = { catalogItemId, quantity };
+      const updated = await addInventoryItem(campaignId, userId, userId, dto);
+      setItems((prev) => {
+        const existing = prev.find((i) => i.id === updated.id);
+        return existing
+          ? prev.map((i) => (i.id === updated.id ? updated : i))
+          : [...prev, updated];
+      });
+    },
+    [campaignId, userId],
+  );
+
   const moveItemToParty = useCallback(
     async (catalogItemId: number, quantity: number) => {
       if (userId === null) return;
@@ -94,9 +131,12 @@ export function useInventoryPlayerData(campaignId: number) {
     userId,
     viewingParty,
     items,
+    catalog,
     loading,
     error,
     toggleParty,
+    loadCatalog,
+    addItem,
     moveItemToParty,
   };
 }
