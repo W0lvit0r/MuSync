@@ -45,6 +45,7 @@ export function CampaignSocketProvider({
     if (Number.isNaN(campaignId)) return;
 
     let cancelled = false;
+    let removeJoinHandler: (() => void) | null = null;
 
     campaignSocketService.connect(campaignId);
 
@@ -52,7 +53,10 @@ export function CampaignSocketProvider({
       const auth = await loadAuthData();
       if (cancelled || !auth) return;
 
-      campaignSocketService.onceConnected(() => {
+      // onConnected (not a one-shot) so a reconnect after a network blip
+      // re-sends presence/join instead of leaving this user silently absent
+      // from the players list.
+      removeJoinHandler = campaignSocketService.onConnected(() => {
         if (!cancelled) {
           campaignSocketService.send(
             `/app/campaign/${campaignId}/presence/join`,
@@ -80,6 +84,7 @@ export function CampaignSocketProvider({
 
     return () => {
       cancelled = true;
+      removeJoinHandler?.();
       unsubscribePlayers();
       campaignSocketService.send(
         `/app/campaign/${campaignId}/presence/leave`,

@@ -1,9 +1,15 @@
 import { Client, StompSubscription } from "@stomp/stompjs";
 import { SERVER_URL_WS } from "@/config";
 
+interface ConnectHandler {
+  id: number;
+  run: () => void;
+}
+
 let client: Client | null = null;
 let isConnected = false;
-let connectedCallbacks: (() => void)[] = [];
+let nextHandlerId = 0;
+let connectHandlers: ConnectHandler[] = [];
 
 export function connect(campaignId: number) {
   if (client && client.active) {
@@ -20,9 +26,9 @@ export function connect(campaignId: number) {
     onConnect: () => {
       console.log(`✅ Campaign socket connected (campaign ${campaignId}).`);
       isConnected = true;
-      const callbacks = connectedCallbacks;
-      connectedCallbacks = [];
-      callbacks.forEach((cb) => cb());
+      // Snapshot before running: a handler's own side effects may register
+      // (or remove) another handler, which must not affect this pass.
+      connectHandlers.slice().forEach((handler) => handler.run());
     },
     onStompError: (frame) => {
       console.error("❌ STOMP error:", frame);
@@ -43,15 +49,30 @@ export function disconnect() {
   }
   client = null;
   isConnected = false;
-  connectedCallbacks = [];
+  connectHandlers = [];
 }
 
-export function onceConnected(cb: () => void) {
-  if (isConnected) {
-    cb();
-  } else {
-    connectedCallbacks.push(cb);
-  }
+/**
+ * Registers `run` to fire immediately if the socket is already connected,
+ * and again on every future (re)connect — including stompjs's automatic
+ * reconnects (`reconnectDelay`). This keeps subscriptions and one-time
+ * handshake messages (e.g. presence join) alive across a network blip,
+ * instead of silently going dead after the first reconnect.
+ *
+ * Returns a function that de-registers `run` so it stops firing on future
+ * connects — callers must invoke this on their own teardown (e.g. a
+ * `subscribe()` consumer unmounting) or the registry leaks a growing list
+ * of dead callbacks across repeated mount/unmount cycles on one long-lived
+ * connection.
+ */
+export function onConnected(run: () => void): () => void {
+  const handler: ConnectHandler = { id: nextHandlerId++, run };
+  connectHandlers.push(handler);
+  if (isConnected) run();
+
+  return () => {
+    connectHandlers = connectHandlers.filter((h) => h.id !== handler.id);
+  };
 }
 
 export function subscribe(
@@ -59,10 +80,8 @@ export function subscribe(
   cb: (msg: any) => void,
 ): () => void {
   let subscription: StompSubscription | null = null;
-  let cancelled = false;
 
-  onceConnected(() => {
-    if (cancelled) return;
+  const removeHandler = onConnected(() => {
     subscription =
       client?.subscribe(topic, (message) => {
         let parsed;
@@ -80,7 +99,7 @@ export function subscribe(
   });
 
   return () => {
-    cancelled = true;
+    removeHandler();
     subscription?.unsubscribe();
   };
 }
