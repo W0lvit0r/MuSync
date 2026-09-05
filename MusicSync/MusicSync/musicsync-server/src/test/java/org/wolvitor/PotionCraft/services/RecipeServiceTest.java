@@ -2,22 +2,35 @@ package org.wolvitor.PotionCraft.services;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.wolvitor.PotionCraft.entities.PlayerRecipeProgress;
 import org.wolvitor.PotionCraft.entities.Recipe;
 import org.wolvitor.PotionCraft.entities.RecipeIngredient;
 import org.wolvitor.PotionCraft.repos.PlayerRecipeProgressRepository;
 import org.wolvitor.PotionCraft.repos.RecipeRepository;
+import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.common.repos.CatalogItemRepository;
+import org.wolvitor.dtos.PotionCraft.CreateRecipeIngredientRequestDTO;
+import org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeDTO;
 import org.wolvitor.enums.ItemCategory;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -29,8 +42,39 @@ class RecipeServiceTest {
     @Mock
     private PlayerRecipeProgressRepository playerRecipeProgressRepository;
 
+    @Mock
+    private CampaignRepository campaignRepository;
+
+    @Mock
+    private CatalogItemRepository catalogItemRepository;
+
     @InjectMocks
     private RecipeService recipeService;
+
+    private static final Long CAMPAIGN_ID = 99L;
+    private static final Long DM_ID = 1L;
+
+    private Campaign campaignWithOwner(long ownerId) {
+        User owner = new User(ownerId, "DM", "dm@example.invalid", null, null, true, null);
+        return new Campaign(CAMPAIGN_ID, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
+    }
+
+    private CatalogItem herb(Long id, Long campaignId) {
+        CatalogItem item = new CatalogItem(id, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1);
+        item.setCampaignId(campaignId);
+        return item;
+    }
+
+    private CatalogItem potion(Long id) {
+        return new CatalogItem(id, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+    }
+
+    private CreateRecipeRequestDTO validRequest() {
+        return new CreateRecipeRequestDTO(
+                "Minor Healing Potion",
+                List.of(new CreateRecipeIngredientRequestDTO(2L, 2)),
+                4, 10, 1L);
+    }
 
     @Test
     void mapsRecipeEntityToDtoWithNestedIngredientsAndResultItem() {
@@ -136,5 +180,205 @@ class RecipeServiceTest {
         assertThat(withProgress.getLearned()).isFalse();
         assertThat(withoutProgress.getLearnedAmount()).isEqualTo(0);
         assertThat(withoutProgress.getLearned()).isFalse();
+    }
+
+    // --- createRecipe ---
+
+    @Test
+    void createRecipeByDmSavesRecipeWithIngredientsAndResultItem() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(potion(1L)));
+        when(catalogItemRepository.findById(2L)).thenReturn(Optional.of(herb(2L, null)));
+        when(recipeRepository.save(any(Recipe.class))).thenAnswer(i -> {
+            Recipe r = i.getArgument(0);
+            r.setId(10L);
+            return r;
+        });
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ArgumentCaptor<Recipe> captor = ArgumentCaptor.forClass(Recipe.class);
+        verify(recipeRepository).save(captor.capture());
+        Recipe saved = captor.getValue();
+        assertThat(saved.getName()).isEqualTo("Minor Healing Potion");
+        assertThat(saved.getHours()).isEqualTo(4);
+        assertThat(saved.getDc()).isEqualTo(10);
+        assertThat(saved.getItemResult().getId()).isEqualTo(1L);
+        assertThat(saved.getIngredients()).hasSize(1);
+        assertThat(saved.getIngredients().get(0).getQuantity()).isEqualTo(2);
+        assertThat(saved.getIngredients().get(0).getCatalogItem().getId()).isEqualTo(2L);
+
+        RecipeDTO body = (RecipeDTO) response.getBody();
+        assertThat(body.getId()).isEqualTo(10L);
+        assertThat(body.getLearned()).isFalse();
+        assertThat(body.getLearnedAmount()).isEqualTo(0);
+    }
+
+    @Test
+    void createRecipeAcceptsAHomebrewIngredientBelongingToTheSameCampaign() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(potion(1L)));
+        when(catalogItemRepository.findById(2L)).thenReturn(Optional.of(herb(2L, CAMPAIGN_ID)));
+        when(recipeRepository.save(any(Recipe.class))).thenAnswer(i -> i.getArgument(0));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void createRecipeByNonDmIsForbidden() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, 2L, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void createRecipeCampaignNotFoundIs404() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void createRecipeMissingNameIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setName(" ");
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeMissingHoursIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setHours(null);
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeMissingDcIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setDc(null);
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeMissingResultItemIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setItemResultCatalogItemId(null);
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeWithNoIngredientsIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setIngredients(List.of());
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeWithMoreThanSixIngredientsIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setIngredients(List.of(
+                new CreateRecipeIngredientRequestDTO(2L, 1), new CreateRecipeIngredientRequestDTO(3L, 1),
+                new CreateRecipeIngredientRequestDTO(4L, 1), new CreateRecipeIngredientRequestDTO(5L, 1),
+                new CreateRecipeIngredientRequestDTO(6L, 1), new CreateRecipeIngredientRequestDTO(7L, 1),
+                new CreateRecipeIngredientRequestDTO(8L, 1)));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeWithDuplicateIngredientIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setIngredients(List.of(
+                new CreateRecipeIngredientRequestDTO(2L, 1), new CreateRecipeIngredientRequestDTO(2L, 3)));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeWithZeroQuantityIngredientIsBadRequest() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CreateRecipeRequestDTO request = validRequest();
+        request.setIngredients(List.of(new CreateRecipeIngredientRequestDTO(2L, 0)));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRecipeWithUnknownResultItemIs404() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void createRecipeWithUnknownIngredientItemIs404() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(potion(1L)));
+        when(catalogItemRepository.findById(2L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void createRecipeWithIngredientFromAnotherCampaignIs404() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(potion(1L)));
+        when(catalogItemRepository.findById(2L)).thenReturn(Optional.of(herb(2L, 12345L)));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void createRecipeWithResultItemFromAnotherCampaignIs404() {
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(campaignWithOwner(DM_ID)));
+        CatalogItem foreignPotion = potion(1L);
+        foreignPotion.setCampaignId(12345L);
+        when(catalogItemRepository.findById(1L)).thenReturn(Optional.of(foreignPotion));
+
+        ResponseEntity<?> response = recipeService.createRecipe(CAMPAIGN_ID, DM_ID, validRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

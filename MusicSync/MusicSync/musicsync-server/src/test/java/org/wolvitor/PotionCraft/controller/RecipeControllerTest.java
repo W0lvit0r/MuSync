@@ -1,23 +1,32 @@
 package org.wolvitor.PotionCraft.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.PotionCraft.services.RecipeService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.PotionCraft.CreateRecipeIngredientRequestDTO;
+import org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeIngredientDTO;
 import org.wolvitor.enums.ItemCategory;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +35,9 @@ class RecipeControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @MockitoBean
     private RecipeService recipeService;
@@ -75,5 +87,39 @@ class RecipeControllerTest {
 
         mockMvc.perform(get("/api/potioncraft/5/recipes"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createRecipeReturnsCreatedRecipe() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        RecipeDTO created = new RecipeDTO(10L, "Minor Healing Potion", resultItem, 4, 10, false, 0, List.of());
+        CreateRecipeRequestDTO request = new CreateRecipeRequestDTO(
+                "Minor Healing Potion", List.of(new CreateRecipeIngredientRequestDTO(2L, 2)), 4, 10, 1L);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(created))
+                .when(recipeService).createRecipe(eq(5L), eq(1L), any(CreateRecipeRequestDTO.class));
+
+        mockMvc.perform(post("/api/potioncraft/5/recipes")
+                        .param("userId", "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.name").value("Minor Healing Potion"));
+    }
+
+    @Test
+    void createRecipeReturnsForbiddenFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CreateRecipeRequestDTO request = new CreateRecipeRequestDTO(
+                "Minor Healing Potion", List.of(new CreateRecipeIngredientRequestDTO(2L, 2)), 4, 10, 1L);
+        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
+                .when(recipeService).createRecipe(eq(5L), eq(7L), any(CreateRecipeRequestDTO.class));
+
+        mockMvc.perform(post("/api/potioncraft/5/recipes")
+                        .param("userId", "7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
     }
 }
