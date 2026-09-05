@@ -10,11 +10,16 @@ import * as campaignSocketService from "@/services/campaignSocketService";
 import { getOnlinePlayers } from "@/services/presenceService";
 import { OnlinePlayerDTO } from "@/types/PresenceTypes";
 import { loadAuthData } from "@/utils/storage";
+import FloatingPlayerBoard from "@/pages/Homepage/FloatingPlayerBoard";
+
+export type BoardMode = "docked" | "floating" | "hidden";
 
 interface CampaignSocketContextValue {
   players: OnlinePlayerDTO[];
   subscribe: (topic: string, cb: (msg: any) => void) => () => void;
   send: (destination: string, body: unknown) => void;
+  boardMode: BoardMode;
+  setBoardMode: (mode: BoardMode) => void;
 }
 
 const CampaignSocketContext =
@@ -40,6 +45,7 @@ export function CampaignSocketProvider({
   children,
 }: CampaignSocketProviderProps) {
   const [players, setPlayers] = useState<OnlinePlayerDTO[]>([]);
+  const [boardMode, setBoardMode] = useState<BoardMode>("docked");
 
   useEffect(() => {
     if (Number.isNaN(campaignId)) return;
@@ -94,6 +100,17 @@ export function CampaignSocketProvider({
     };
   }, [campaignId]);
 
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setBoardMode((prev) => (prev === "floating" ? prev : "floating"));
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   const subscribe = useCallback(
     (topic: string, cb: (msg: any) => void) =>
       campaignSocketService.subscribe(topic, cb),
@@ -107,8 +124,17 @@ export function CampaignSocketProvider({
   );
 
   return (
-    <CampaignSocketContext.Provider value={{ players, subscribe, send }}>
+    <CampaignSocketContext.Provider
+      value={{ players, subscribe, send, boardMode, setBoardMode }}
+    >
       {children}
+      {boardMode === "floating" && (
+        <FloatingPlayerBoard
+          players={players}
+          onClose={() => setBoardMode("hidden")}
+          onPin={() => setBoardMode("docked")}
+        />
+      )}
     </CampaignSocketContext.Provider>
   );
 }
