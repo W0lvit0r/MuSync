@@ -9,13 +9,16 @@ import {
 import * as campaignSocketService from "@/services/campaignSocketService";
 import { getOnlinePlayers } from "@/services/presenceService";
 import { OnlinePlayerDTO } from "@/types/PresenceTypes";
+import { TeamUpSessionDTO } from "@/types/TeamUpTypes";
 import { loadAuthData } from "@/utils/storage";
 import FloatingPlayerBoard from "@/pages/Homepage/FloatingPlayerBoard";
+import TeamUpModal from "@/pages/PotionCraft/TeamUp/TeamUpModal";
 
 export type BoardMode = "docked" | "floating" | "hidden";
 
 interface CampaignSocketContextValue {
   players: OnlinePlayerDTO[];
+  currentUserId: number | null;
   subscribe: (topic: string, cb: (msg: any) => void) => () => void;
   send: (destination: string, body: unknown) => void;
   boardMode: BoardMode;
@@ -45,7 +48,11 @@ export function CampaignSocketProvider({
   children,
 }: CampaignSocketProviderProps) {
   const [players, setPlayers] = useState<OnlinePlayerDTO[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [boardMode, setBoardMode] = useState<BoardMode>("docked");
+  const [teamUpSession, setTeamUpSession] = useState<TeamUpSessionDTO | null>(
+    null,
+  );
 
   useEffect(() => {
     if (Number.isNaN(campaignId)) return;
@@ -58,6 +65,7 @@ export function CampaignSocketProvider({
     async function init() {
       const auth = await loadAuthData();
       if (cancelled || !auth) return;
+      setCurrentUserId(auth.id);
 
       // onConnected (not a one-shot) so a reconnect after a network blip
       // re-sends presence/join instead of leaving this user silently absent
@@ -88,10 +96,18 @@ export function CampaignSocketProvider({
       },
     );
 
+    const unsubscribeTeamUp = campaignSocketService.subscribe(
+      `/topic/campaign/${campaignId}/teamup`,
+      (msg: TeamUpSessionDTO) => {
+        if (!cancelled) setTeamUpSession(msg);
+      },
+    );
+
     return () => {
       cancelled = true;
       removeJoinHandler?.();
       unsubscribePlayers();
+      unsubscribeTeamUp();
       campaignSocketService.send(
         `/app/campaign/${campaignId}/presence/leave`,
         {},
@@ -123,9 +139,26 @@ export function CampaignSocketProvider({
     [],
   );
 
+  const dismissTeamUp = useCallback(() => setTeamUpSession(null), []);
+
+  const isDM =
+    players.find((p) => p.userId === currentUserId)?.dungeonMaster ?? false;
+  const showTeamUp =
+    teamUpSession !== null &&
+    currentUserId !== null &&
+    (isDM ||
+      teamUpSession.participants.some((p) => p.userId === currentUserId));
+
   return (
     <CampaignSocketContext.Provider
-      value={{ players, subscribe, send, boardMode, setBoardMode }}
+      value={{
+        players,
+        currentUserId,
+        subscribe,
+        send,
+        boardMode,
+        setBoardMode,
+      }}
     >
       {children}
       {boardMode === "floating" && (
@@ -133,6 +166,16 @@ export function CampaignSocketProvider({
           players={players}
           onClose={() => setBoardMode("hidden")}
           onPin={() => setBoardMode("docked")}
+        />
+      )}
+      {showTeamUp && teamUpSession && currentUserId !== null && (
+        <TeamUpModal
+          key={teamUpSession.id}
+          campaignId={campaignId}
+          currentUserId={currentUserId}
+          isDM={isDM}
+          session={teamUpSession}
+          onDismiss={dismissTeamUp}
         />
       )}
     </CampaignSocketContext.Provider>
