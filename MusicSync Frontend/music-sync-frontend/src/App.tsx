@@ -8,6 +8,7 @@ import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper"
 import HomepageView from "./pages/Homepage/HomepageView";
 import InventoryView from "./pages/Inventory/InventoryView";
 import PotionCraftView from "./pages/PotionCraft/PotionCraftView";
+import CampaignShellLayout from "./pages/CampaignShellLayout";
 
 export default function App() {
   const [auth, setAuth] = useState<any | null>(null);
@@ -37,26 +38,24 @@ export default function App() {
           path="/campaigns"
           element={auth ? <CampaignView /> : <Navigate to="/login" replace />}
         />
-        <Route
-          path="/homepage/:campaignId/:isOwner"
-          element={auth ? <HomepageView /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/musync/dashboard/:campaignId/:isOwner"
-          element={
-            auth ? <DashboardViewWrapper /> : <Navigate to="/login" replace />
-          }
-        />
-        <Route
-          path="/inventory/:campaignId/:isOwner"
-          element={auth ? <InventoryView /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/potioncraft/:campaignId/:isOwner"
-          element={
-            auth ? <PotionCraftView /> : <Navigate to="/login" replace />
-          }
-        />
+        <Route element={<CampaignShellLayout auth={auth} />}>
+          <Route
+            path="/homepage/:campaignId/:isOwner"
+            element={<HomepageView />}
+          />
+          <Route
+            path="/musync/dashboard/:campaignId/:isOwner"
+            element={<DashboardViewWrapper />}
+          />
+          <Route
+            path="/inventory/:campaignId/:isOwner"
+            element={<InventoryView />}
+          />
+          <Route
+            path="/potioncraft/:campaignId/:isOwner"
+            element={<PotionCraftView />}
+          />
+        </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </HashRouter>

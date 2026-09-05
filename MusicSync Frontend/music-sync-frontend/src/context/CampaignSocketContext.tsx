@@ -1,0 +1,109 @@
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import * as campaignSocketService from "@/services/campaignSocketService";
+import { getOnlinePlayers } from "@/services/presenceService";
+import { OnlinePlayerDTO } from "@/types/PresenceTypes";
+import { loadAuthData } from "@/utils/storage";
+
+interface CampaignSocketContextValue {
+  players: OnlinePlayerDTO[];
+  subscribe: (topic: string, cb: (msg: any) => void) => () => void;
+  send: (destination: string, body: unknown) => void;
+}
+
+const CampaignSocketContext =
+  createContext<CampaignSocketContextValue | null>(null);
+
+export function useCampaignSocket(): CampaignSocketContextValue {
+  const ctx = useContext(CampaignSocketContext);
+  if (!ctx) {
+    throw new Error(
+      "useCampaignSocket must be used within a CampaignSocketProvider",
+    );
+  }
+  return ctx;
+}
+
+interface CampaignSocketProviderProps {
+  campaignId: number;
+  children: ReactNode;
+}
+
+export function CampaignSocketProvider({
+  campaignId,
+  children,
+}: CampaignSocketProviderProps) {
+  const [players, setPlayers] = useState<OnlinePlayerDTO[]>([]);
+
+  useEffect(() => {
+    if (Number.isNaN(campaignId)) return;
+
+    let cancelled = false;
+
+    campaignSocketService.connect(campaignId);
+
+    async function init() {
+      const auth = await loadAuthData();
+      if (cancelled || !auth) return;
+
+      campaignSocketService.onceConnected(() => {
+        if (!cancelled) {
+          campaignSocketService.send(
+            `/app/campaign/${campaignId}/presence/join`,
+            { userId: auth.id },
+          );
+        }
+      });
+
+      try {
+        const result = await getOnlinePlayers(campaignId, auth.id);
+        if (!cancelled) setPlayers(result);
+      } catch (err) {
+        console.error("Failed to load online players:", err);
+      }
+    }
+
+    init();
+
+    const unsubscribePlayers = campaignSocketService.subscribe(
+      `/topic/campaign/${campaignId}/players`,
+      (msg: { players: OnlinePlayerDTO[] }) => {
+        if (!cancelled) setPlayers(msg.players);
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribePlayers();
+      campaignSocketService.send(
+        `/app/campaign/${campaignId}/presence/leave`,
+        {},
+      );
+      campaignSocketService.disconnect();
+    };
+  }, [campaignId]);
+
+  const subscribe = useCallback(
+    (topic: string, cb: (msg: any) => void) =>
+      campaignSocketService.subscribe(topic, cb),
+    [],
+  );
+
+  const send = useCallback(
+    (destination: string, body: unknown) =>
+      campaignSocketService.send(destination, body),
+    [],
+  );
+
+  return (
+    <CampaignSocketContext.Provider value={{ players, subscribe, send }}>
+      {children}
+    </CampaignSocketContext.Provider>
+  );
+}
