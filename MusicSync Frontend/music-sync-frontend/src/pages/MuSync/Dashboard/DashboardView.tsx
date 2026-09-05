@@ -20,6 +20,7 @@ import DownloadProgressModal from "./Service/DownloadProgressModal";
 import SettingsDialog from "./Service/SettingsDialog";
 import { SettingsDTO } from "@/types/SettingsTypes";
 import { PlaceHolderPanel } from "./Components/PlaceHolderPanel";
+import SongRequestQueuePanel from "./Components/SongRequestQueuePanel";
 import cogWheelIcon from "@/assets/cogwheel.png";
 
 interface DashboardViewProps {
@@ -243,7 +244,7 @@ export default function DashboardView({ campaignId }: DashboardViewProps) {
             />
           </div>
           <div className="flex-grow flex-col border-2 border-black bg-[#151515] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <PlaceHolderPanel />
+            <SongRequestQueuePanel campaignId={campaignId} />
           </div>
         </div>
       </div>
