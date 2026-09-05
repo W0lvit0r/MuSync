@@ -7,7 +7,9 @@ export interface SongRequestDTO {
   requestedByName: string;
   musicTrackId: number;
   title: string;
-  artist: string;
+  // Nullable on the backend (seed data ships tracks without one), matching
+  // MusicTrackDTO's convention.
+  artist?: string;
   sourceType: "LOCAL" | "REMOTE";
   requestedAt: string;
 }

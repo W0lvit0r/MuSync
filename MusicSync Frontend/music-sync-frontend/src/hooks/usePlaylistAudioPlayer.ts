@@ -45,12 +45,11 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
   const [currentSongState, setCurrentSong] = useState<MusicTrackDTO | null>(null);
 
   const loadAndPlay = async (forceNoResume: boolean) => {
-    if (
-      indexRef.current < 0 ||
-      indexRef.current >= playlistRef.current.length ||
-      !playingSongRef.current
-    )
-      return;
+    // The track to play is whatever `playSong` put in `playingSongRef` — it is
+    // not necessarily a member of the currently loaded playlist (a song request
+    // can target any track in the campaign catalog), so no index check here.
+    const track = playingSongRef.current;
+    if (!track) return;
 
     const audio = audioRef.current;
     if (!isPlayingRef.current && audio.src && !forceNoResume) {
@@ -62,14 +61,13 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
     try {
       let fileData;
       try {
-        fileData = await readFile(`music/${playingSongRef.current.title}.ogg`, {
+        fileData = await readFile(`music/${track.title}.ogg`, {
           baseDir: BaseDirectory.AppData,
         });
       } catch {
-        fileData = await readFile(
-          `local/music/${playingSongRef.current.title}.ogg`,
-          { baseDir: BaseDirectory.AppData },
-        );
+        fileData = await readFile(`local/music/${track.title}.ogg`, {
+          baseDir: BaseDirectory.AppData,
+        });
       }
 
       const blob = new Blob([fileData], { type: "audio/ogg" });
@@ -96,15 +94,37 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
   };
 
   const playSong = (fileName: string, forceNoResume: boolean) => {
+    // "Resume in place" is only correct when the requested track is the one
+    // already loaded in the audio element. `playingSongRef` still holds that
+    // track at this point (it is overwritten just below), so compare first:
+    // a request for a *different* title must always take the full load path,
+    // whatever `forceNoResume` says, or a paused player would silently resume
+    // the old track instead of playing the requested one.
+    const noResume = forceNoResume || playingSongRef.current?.title !== fileName;
+
     const index = playlistRef.current.findIndex((p) => p.title === fileName);
     if (index !== -1) {
       indexRef.current = index;
       playingSongRef.current = playlistRef.current[index];
       setCurrentSong(playlistRef.current[index]);
-      loadAndPlay(forceNoResume);
-    } else {
-      console.warn("Song not found in playlist:", fileName);
+      loadAndPlay(noResume);
+      return;
     }
+
+    // Not in the currently loaded playlist — e.g. a song request, which the
+    // player picks from the whole campaign catalog. Play it by title straight
+    // from the on-disk cache instead of bailing out, so the DM hears the same
+    // track the players do. `indexRef` is deliberately left untouched so the
+    // loaded playlist resumes where it was once this track ends.
+    const standaloneTrack: MusicTrackDTO = {
+      id: -1,
+      title: fileName,
+      filepath: "",
+      sourceType: "LOCAL",
+    };
+    playingSongRef.current = standaloneTrack;
+    setCurrentSong(standaloneTrack);
+    loadAndPlay(noResume);
   };
 
   const playSongByid = (id: number, forceNoResume: boolean) => {
@@ -164,7 +184,10 @@ export function usePlaylistAudioPlayer(listenerOnly?: boolean) {
   const triggerNextSong = () => {
     const name = getNextSongName();
     const artist = getNextSongArtist();
-    sendWebSocketMusicEvent("PLAY", name || "", artist || "", true);
+    // With no playlist loaded there is no next track (a standalone song request
+    // can now play without one) — don't broadcast a PLAY for an empty title.
+    if (!name) return;
+    sendWebSocketMusicEvent("PLAY", name, artist || "", true);
   };
 
   const updateSongList = (playlist: PlaylistDTO, randomized: boolean) => {

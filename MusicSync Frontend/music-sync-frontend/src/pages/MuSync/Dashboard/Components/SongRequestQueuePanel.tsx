@@ -102,7 +102,7 @@ export default function SongRequestQueuePanel({
                 <div>
                   <p className="text-sm text-[#EDEDED]">{request.title}</p>
                   <p className="text-xs text-gray-500">
-                    {request.artist} &middot; requested by{" "}
+                    {request.artist ?? "Unknown artist"} &middot; requested by{" "}
                     {request.requestedByName}
                   </p>
                 </div>

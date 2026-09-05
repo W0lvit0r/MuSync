@@ -104,7 +104,7 @@ export function CampaignSocketProvider({
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
         e.preventDefault();
-        setBoardMode((prev) => (prev === "floating" ? prev : "floating"));
+        setBoardMode("floating");
       }
     }
     window.addEventListener("keydown", handleKeyDown);

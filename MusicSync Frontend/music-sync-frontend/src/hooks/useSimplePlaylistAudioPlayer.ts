@@ -7,6 +7,10 @@ export function useSimplePlaylistAudioPlayer() {
   const audioRef = useRef<HTMLAudioElement>(new Audio());
   const playingSongRef = useRef<MusicTrackDTO>(null);
   const isPlayingRef = useRef<boolean>(false);
+  // Title actually loaded into the audio element. `playingSongRef` is never
+  // assigned in this hook (nothing here resolves a title to a MusicTrackDTO),
+  // so it cannot answer "is the requested track the one already loaded?".
+  const loadedTitleRef = useRef<string | null>(null);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -15,6 +19,9 @@ export function useSimplePlaylistAudioPlayer() {
     const handleEnded = () => {
       isPlayingRef.current = false;
       playingSongRef.current = null;
+      // The loaded track played out; a later request for it must restart it
+      // rather than "resume" at its end position.
+      loadedTitleRef.current = null;
     };
 
     audio.addEventListener("ended", handleEnded);
@@ -26,7 +33,15 @@ export function useSimplePlaylistAudioPlayer() {
 
   const loadAndPlay = async (fileName: string, forceNoResume: boolean) => {
     const audio = audioRef.current;
-    if (!isPlayingRef.current && audio.src && !forceNoResume) {
+    // Resume in place only when the requested track really is the loaded one;
+    // otherwise a paused player would resume the old track instead of playing
+    // the newly requested one (e.g. a song request played by the DM).
+    if (
+      !isPlayingRef.current &&
+      audio.src &&
+      !forceNoResume &&
+      loadedTitleRef.current === fileName
+    ) {
       await audio.play();
       isPlayingRef.current = true;
       return;
@@ -52,6 +67,7 @@ export function useSimplePlaylistAudioPlayer() {
       audio.src = "";
       audio.src = blobUrl;
       audio.load();
+      loadedTitleRef.current = fileName;
       await audio.play();
       isPlayingRef.current = true;
     } catch (err) {

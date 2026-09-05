@@ -7,9 +7,20 @@ interface ConnectHandler {
 }
 
 let client: Client | null = null;
-let isConnected = false;
 let nextHandlerId = 0;
 let connectHandlers: ConnectHandler[] = [];
+
+/**
+ * Connection readiness is read straight off the STOMP client instead of being
+ * mirrored in a module-level boolean: stompjs only calls `onDisconnect` on a
+ * *graceful* DISCONNECT receipt, so an ungraceful loss (backend restart,
+ * network blip, laptop sleep) would leave a hand-tracked flag stuck at `true`
+ * for the whole outage — and `Client.subscribe()` throws synchronously when
+ * there is no live connection, which inside a React effect blanks the window.
+ */
+function isConnected(): boolean {
+  return client?.connected === true;
+}
 
 export function connect(campaignId: number) {
   if (client && client.active) {
@@ -17,28 +28,37 @@ export function connect(campaignId: number) {
     return;
   }
 
-  isConnected = false;
-
-  client = new Client({
+  // `disconnect()` drops the reference without awaiting the asynchronous
+  // `deactivate()`, so a superseded client's lifecycle callbacks can still fire
+  // after a newer client took over (campaign-id change, StrictMode double
+  // mount). Capture this instance's identity and make every callback a no-op
+  // once it is no longer the current client.
+  const thisClient: Client = new Client({
     webSocketFactory: () => new WebSocket(`${SERVER_URL_WS}/ws`),
     reconnectDelay: 5000,
     debug: (msg) => console.log(msg),
     onConnect: () => {
+      if (client !== thisClient) return;
       console.log(`✅ Campaign socket connected (campaign ${campaignId}).`);
-      isConnected = true;
       // Snapshot before running: a handler's own side effects may register
       // (or remove) another handler, which must not affect this pass.
       connectHandlers.slice().forEach((handler) => handler.run());
     },
     onStompError: (frame) => {
+      if (client !== thisClient) return;
       console.error("❌ STOMP error:", frame);
     },
     onDisconnect: () => {
+      if (client !== thisClient) return;
       console.log("🔌 Campaign socket disconnected.");
-      isConnected = false;
+    },
+    onWebSocketClose: () => {
+      if (client !== thisClient) return;
+      console.log("🔌 Campaign socket closed (ungraceful or reconnecting).");
     },
   });
 
+  client = thisClient;
   client.activate();
 }
 
@@ -48,7 +68,6 @@ export function disconnect() {
     console.log("🔌 Deactivated campaign socket.");
   }
   client = null;
-  isConnected = false;
   connectHandlers = [];
 }
 
@@ -68,7 +87,7 @@ export function disconnect() {
 export function onConnected(run: () => void): () => void {
   const handler: ConnectHandler = { id: nextHandlerId++, run };
   connectHandlers.push(handler);
-  if (isConnected) run();
+  if (isConnected()) run();
 
   return () => {
     connectHandlers = connectHandlers.filter((h) => h.id !== handler.id);
