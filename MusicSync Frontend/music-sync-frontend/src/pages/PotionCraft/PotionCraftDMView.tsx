@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
 import BrewTogetherPanel from "./TeamUp/BrewTogetherPanel";
+import RecipeCreationPanel from "./RecipeCreation/RecipeCreationPanel";
 
 interface PotionCraftDMViewProps {
   campaignId: number;
@@ -13,6 +15,7 @@ export default function PotionCraftDMView({
 }: PotionCraftDMViewProps) {
   const navigate = useNavigate();
   const { currentUserId } = useCampaignSocket();
+  const [recipesVersion, setRecipesVersion] = useState(0);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -31,11 +34,22 @@ export default function PotionCraftDMView({
         </button>
       </div>
 
-      <div className="flex-1 p-8">
+      <div className="flex-1 flex-col gap-6 p-8">
         {currentUserId === null ? (
           <p className="text-gray-600">Loading...</p>
         ) : (
-          <BrewTogetherPanel campaignId={campaignId} dmUserId={currentUserId} />
+          <div className="flex flex-col gap-6">
+            <BrewTogetherPanel
+              campaignId={campaignId}
+              dmUserId={currentUserId}
+              refreshKey={recipesVersion}
+            />
+            <RecipeCreationPanel
+              campaignId={campaignId}
+              dmUserId={currentUserId}
+              onCreated={() => setRecipesVersion((v) => v + 1)}
+            />
+          </div>
         )}
       </div>
     </div>

@@ -95,3 +95,21 @@ export interface BrewRollResponseDTO {
   outcome: BrewOutcome;
   resultItem: CatalogItemDTO | null;
 }
+
+// Mirrors org.wolvitor.dtos.PotionCraft.CreateRecipeIngredientRequestDTO.
+export interface CreateRecipeIngredientRequestDTO {
+  catalogItemId: number;
+  quantity: number;
+}
+
+// Mirrors org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO (request body
+// for POST .../recipes). Validated server-side in RecipeService.createRecipe:
+// name non-blank, hours/dc >= 1, itemResultCatalogItemId required, 1-6
+// ingredients with distinct catalogItemIds and quantity >= 1 each.
+export interface CreateRecipeRequestDTO {
+  name: string;
+  ingredients: CreateRecipeIngredientRequestDTO[];
+  hours: number;
+  dc: number;
+  itemResultCatalogItemId: number;
+}

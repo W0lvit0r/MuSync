@@ -3,6 +3,7 @@ import {
   BrewRollRequestDTO,
   BrewRollResponseDTO,
   BrewStartResponseDTO,
+  CreateRecipeRequestDTO,
   LearnRequestDTO,
   LearnResponseDTO,
   PlayerIngredientDTO,
@@ -15,6 +16,19 @@ export async function getRecipes(
 ): Promise<RecipeDTO[]> {
   const response = await api.get<RecipeDTO[]>(
     `/potioncraft/${campaignId}/recipes`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function createRecipe(
+  campaignId: string,
+  userId: number,
+  request: CreateRecipeRequestDTO,
+): Promise<RecipeDTO> {
+  const response = await api.post<RecipeDTO>(
+    `/potioncraft/${campaignId}/recipes`,
+    request,
     { params: { userId } },
   );
   return response.data;

@@ -11,11 +11,16 @@ import arrowRightIcon from "@/assets/right-arrow.png";
 interface BrewTogetherPanelProps {
   campaignId: number;
   dmUserId: number;
+  // Bumped by the parent whenever a new recipe is created elsewhere on the
+  // DM view (RecipeCreationPanel), so this panel's recipe list picks it up
+  // without a page reload.
+  refreshKey: number;
 }
 
 export default function BrewTogetherPanel({
   campaignId,
   dmUserId,
+  refreshKey,
 }: BrewTogetherPanelProps) {
   const { players } = useCampaignSocket();
   const availablePlayers = players.filter((p) => !p.dungeonMaster);
@@ -41,7 +46,7 @@ export default function BrewTogetherPanel({
         console.error("Failed to load recipes:", err);
         setError("Failed to load recipes.");
       });
-  }, [campaignId, dmUserId]);
+  }, [campaignId, dmUserId, refreshKey]);
 
   // Lazily fetch each newly-selected player's own recipe list (for their
   // learned-status), caching by playerId so re-selecting doesn't refetch.
