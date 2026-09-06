@@ -1,4 +1,5 @@
 import { PossibleDateDTO } from "@/types/SchedulingTypes";
+import { isOpenEndTime } from "@/utils/schedulingTime";
 
 interface PossibleDatesListProps {
   possibleDates: PossibleDateDTO[];
@@ -8,7 +9,8 @@ interface PossibleDatesListProps {
 
 function formatWindow(entry: PossibleDateDTO): string {
   if (entry.allDay) return "Any time works";
-  return `${entry.startTime?.slice(0, 5)} – ${entry.endTime?.slice(0, 5)}`;
+  const end = isOpenEndTime(entry.endTime) ? "Open End" : entry.endTime?.slice(0, 5);
+  return `${entry.startTime?.slice(0, 5)} – ${end}`;
 }
 
 // Readable list of the considered players' overlapping availability
