@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createNotePage,
   deleteNotePage,
@@ -47,19 +47,23 @@ export function useNotesData(campaignId: number): UseNotesDataResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPageId, setSelectedPageId] = useState<number | null>(null);
+  const requestIdRef = useRef(0);
 
   const fetchTree = useCallback(
     async (userId: number, currentScope: NotesScope) => {
+      const requestId = ++requestIdRef.current;
       setLoading(true);
       setError(null);
       try {
         const result = await getNotesTree(campaignId, userId, currentScope);
+        if (requestIdRef.current !== requestId) return; // superseded by a newer call
         setTree(result);
       } catch (err) {
+        if (requestIdRef.current !== requestId) return;
         console.error("Failed to load notes tree:", err);
         setError(getErrorMessage(err, "Failed to load notes."));
       } finally {
-        setLoading(false);
+        if (requestIdRef.current === requestId) setLoading(false);
       }
     },
     [campaignId],
