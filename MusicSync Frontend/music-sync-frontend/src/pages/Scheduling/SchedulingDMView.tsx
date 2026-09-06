@@ -1,8 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useCampaignSocket } from "@/context/CampaignSocketContext";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
 import DMStrikeoutCalendarDay from "./DMStrikeoutCalendarDay";
+import PlayerSelectionList from "./PlayerSelectionList";
 
 interface SchedulingDMViewProps {
   campaignId: number;
@@ -18,6 +21,28 @@ export default function SchedulingDMView({
   const navigate = useNavigate();
   const { loading, error, isStruckOut, toggle } =
     useSchedulingStrikeouts(campaignId);
+
+  const { players } = useCampaignSocket();
+  const availablePlayers = players.filter((p) => !p.dungeonMaster);
+
+  // Default to considering every online player; the DM can then deselect
+  // some (e.g. to plan a duo session).
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<number[]>([]);
+  const defaultedRef = useRef(false);
+  useEffect(() => {
+    if (!defaultedRef.current && availablePlayers.length > 0) {
+      setSelectedPlayerIds(availablePlayers.map((p) => p.userId));
+      defaultedRef.current = true;
+    }
+  }, [availablePlayers]);
+
+  function togglePlayer(userId: number) {
+    setSelectedPlayerIds((prev) =>
+      prev.includes(userId)
+        ? prev.filter((id) => id !== userId)
+        : [...prev, userId],
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -70,6 +95,12 @@ export default function SchedulingDMView({
               ))}
             </div>
           </div>
+
+          <PlayerSelectionList
+            players={availablePlayers}
+            selectedIds={selectedPlayerIds}
+            onToggle={togglePlayer}
+          />
         </div>
       )}
     </div>
