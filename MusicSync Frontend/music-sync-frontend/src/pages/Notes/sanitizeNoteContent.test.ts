@@ -1,0 +1,23 @@
+import { describe, it, expect } from "vitest";
+import { sanitizeNoteContent } from "./sanitizeNoteContent";
+
+describe("sanitizeNoteContent", () => {
+  it("keeps allowed formatting tags", () => {
+    const html = "<h1>Recap</h1><ul><li>Killed the dragon</li></ul>";
+    expect(sanitizeNoteContent(html)).toBe(html);
+  });
+
+  it("strips script tags entirely", () => {
+    const html = "<p>Hello</p><script>alert('xss')</script>";
+    expect(sanitizeNoteContent(html)).toBe("<p>Hello</p>");
+  });
+
+  it("strips disallowed tags and event-handler attributes", () => {
+    const html = "<img src=x onerror=\"alert('xss')\"><p onclick=\"evil()\">Hi</p>";
+    expect(sanitizeNoteContent(html)).toBe("<p>Hi</p>");
+  });
+
+  it("returns an empty string for empty input", () => {
+    expect(sanitizeNoteContent("")).toBe("");
+  });
+});
