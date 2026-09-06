@@ -1,0 +1,173 @@
+import { useState, useEffect } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  MoveNotePageRequestDTO,
+  NotePageDTO,
+  NotesScope,
+} from "@/types/NotesTypes";
+import { computeDropTarget, DropZone } from "./computeDropTarget";
+import { wouldCreateCycle } from "./notesTreeUtils";
+import NoteTreeNode from "./NoteTreeNode";
+
+export interface NotesTreeProps {
+  tree: NotePageDTO[];
+  scope: NotesScope;
+  onScopeChange: (scope: NotesScope) => void;
+  selectedPageId: number | null;
+  onSelect: (pageId: number) => void;
+  currentUserId: number | null;
+  onCreatePage: () => void;
+  onMove: (pageId: number, dto: MoveNotePageRequestDTO) => Promise<void>;
+  onDelete: (pageId: number) => Promise<void>;
+}
+
+function findAncestorIds(tree: NotePageDTO[], targetId: number): Set<number> {
+  const ancestors = new Set<number>();
+
+  function traverse(nodes: NotePageDTO[]): boolean {
+    for (const node of nodes) {
+      if (node.id === targetId) return true;
+      if (traverse(node.children)) {
+        ancestors.add(node.id);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  traverse(tree);
+  return ancestors;
+}
+
+export default function NotesTree({
+  tree,
+  scope,
+  onScopeChange,
+  selectedPageId,
+  onSelect,
+  currentUserId,
+  onCreatePage,
+  onMove,
+  onDelete,
+}: NotesTreeProps) {
+  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
+  const [draggedId, setDraggedId] = useState<number | null>(null);
+  const [dropError, setDropError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (selectedPageId !== null) {
+      const ancestorIds = findAncestorIds(tree, selectedPageId);
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        ancestorIds.forEach((id) => next.add(id));
+        return next;
+      });
+    }
+  }, [selectedPageId, tree]);
+
+  function toggleExpand(id: number) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function handleDrop(hoveredNode: NotePageDTO, zone: DropZone) {
+    if (draggedId === null) return;
+    setDropError(null);
+    const newParentId = zone === "inside" ? hoveredNode.id : hoveredNode.parentPageId;
+    if (wouldCreateCycle(tree, draggedId, newParentId)) {
+      setDropError("Can't move a page into one of its own sub-pages.");
+      setDraggedId(null);
+      return;
+    }
+    const target = computeDropTarget(hoveredNode, zone);
+    try {
+      await onMove(draggedId, target);
+    } catch (err) {
+      setDropError((err as Error).message);
+    } finally {
+      setDraggedId(null);
+    }
+  }
+
+  async function handleDelete(pageId: number) {
+    setDropError(null);
+    try {
+      await onDelete(pageId);
+    } catch (err) {
+      setDropError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="flex w-72 shrink-0 flex-col border-r border-black bg-[#111111] text-[#EDEDED]">
+      <div className="border-b border-black p-3">
+        <h2 className="mb-2 text-lg font-semibold tracking-wide">NOTES</h2>
+        <div className="flex rounded-md bg-[#1A1A1A] p-1">
+          <button
+            onClick={() => onScopeChange("personal")}
+            className={cn(
+              "flex-1 rounded px-2 py-1 text-sm",
+              scope === "personal" ? "bg-[#333333]" : "text-gray-400",
+            )}
+          >
+            Personal
+          </button>
+          <button
+            onClick={() => onScopeChange("party")}
+            className={cn(
+              "flex-1 rounded px-2 py-1 text-sm",
+              scope === "party" ? "bg-[#333333]" : "text-gray-400",
+            )}
+          >
+            Party
+          </button>
+        </div>
+      </div>
+
+      {dropError && (
+        <div className="border-b border-black bg-red-950/40 px-3 py-2 text-xs text-red-300">
+          {dropError}
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto p-2">
+        {tree.map((node) => (
+          <NoteTreeNode
+            key={node.id}
+            node={node}
+            depth={0}
+            scope={scope}
+            currentUserId={currentUserId}
+            selectedPageId={selectedPageId}
+            expandedIds={expandedIds}
+            onToggleExpand={toggleExpand}
+            onSelect={onSelect}
+            draggedId={draggedId}
+            onDragStart={setDraggedId}
+            onDragEnd={() => setDraggedId(null)}
+            onDrop={handleDrop}
+            onDelete={handleDelete}
+          />
+        ))}
+      </div>
+
+      {scope === "personal" && (
+        <div className="border-t border-black p-2">
+          <Button
+            onClick={onCreatePage}
+            variant="ghost"
+            className="w-full justify-start gap-2"
+          >
+            <Plus className="size-4" /> New Page
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
