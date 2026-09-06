@@ -8,6 +8,7 @@ import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper"
 import HomepageView from "./pages/Homepage/HomepageView";
 import InventoryView from "./pages/Inventory/InventoryView";
 import PotionCraftView from "./pages/PotionCraft/PotionCraftView";
+import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 
 export default function App() {
@@ -54,6 +55,10 @@ export default function App() {
           <Route
             path="/potioncraft/:campaignId/:isOwner"
             element={<PotionCraftView />}
+          />
+          <Route
+            path="/consentsheets/:campaignId/:isOwner"
+            element={<ConsentSheetView />}
           />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

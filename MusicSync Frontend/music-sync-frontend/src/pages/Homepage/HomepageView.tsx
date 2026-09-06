@@ -34,7 +34,11 @@ export default function HomepageView() {
       active: true,
       onClick: () => navigate(`/potioncraft/${campaignId}/${isOwner}`),
     },
-    { label: "folgt", active: false },
+    {
+      label: "Consent Sheets",
+      active: true,
+      onClick: () => navigate(`/consentsheets/${campaignId}/${isOwner}`),
+    },
     { label: "folgt", active: false },
     { label: "folgt", active: false },
   ];
