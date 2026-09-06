@@ -23,13 +23,20 @@ export default function TimeSelect({
 }: TimeSelectProps) {
   const { hour, minute } = parseTime(value);
 
+  // appearance-none + a fixed narrow width: a default <select> reserves
+  // ~40-50px for its native dropdown arrow regardless of content, which
+  // is enough on its own to blow past a compact calendar cell and
+  // overflow into the next one.
+  const selectClass =
+    "w-7 shrink-0 appearance-none border border-[#2A2A2A] bg-[#0B0B0B] px-0 py-0 text-center text-[10px] text-[#EDEDED] disabled:opacity-40";
+
   return (
-    <div className={`flex items-center gap-0.5 ${className ?? ""}`}>
+    <div className={`flex shrink-0 items-center gap-px ${className ?? ""}`}>
       <select
         disabled={disabled}
         value={hour}
         onChange={(e) => onChange(formatTime(e.target.value, minute || "00"))}
-        className="min-w-0 border border-[#2A2A2A] bg-[#0B0B0B] text-[#EDEDED] disabled:opacity-40"
+        className={selectClass}
       >
         <option value="">--</option>
         {HOUR_OPTIONS.map((h) => (
@@ -43,7 +50,7 @@ export default function TimeSelect({
         disabled={disabled}
         value={minute}
         onChange={(e) => onChange(formatTime(hour || "00", e.target.value))}
-        className="min-w-0 border border-[#2A2A2A] bg-[#0B0B0B] text-[#EDEDED] disabled:opacity-40"
+        className={selectClass}
       >
         <option value="">--</option>
         {MINUTE_OPTIONS.map((m) => (
