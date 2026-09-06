@@ -109,30 +109,32 @@ export default function SchedulingDMView({
               are tinted by the considered players' worst pick for that
               date.
             </p>
-            <MonthSwitcher
-              months={CALENDAR_MONTHS}
-              activeIndex={activeMonthIndex}
-              onChange={setActiveMonthIndex}
-            />
-            <CalendarMonthGrid
-              month={CALENDAR_MONTHS[activeMonthIndex]}
-              renderDay={(date) => {
-                const iso = toISODate(date);
-                return (
-                  <DMStrikeoutCalendarDay
-                    date={date}
-                    struckOut={isStruckOut(iso)}
-                    onToggle={() => toggle(iso)}
-                    counts={dayColorCounts[iso]}
-                    worst={
-                      hasConsideredPlayers
-                        ? worstColor(dayColorCounts[iso])
-                        : null
-                    }
-                  />
-                );
-              }}
-            />
+            <div className="mx-auto w-full max-w-lg">
+              <MonthSwitcher
+                months={CALENDAR_MONTHS}
+                activeIndex={activeMonthIndex}
+                onChange={setActiveMonthIndex}
+              />
+              <CalendarMonthGrid
+                month={CALENDAR_MONTHS[activeMonthIndex]}
+                renderDay={(date) => {
+                  const iso = toISODate(date);
+                  return (
+                    <DMStrikeoutCalendarDay
+                      date={date}
+                      struckOut={isStruckOut(iso)}
+                      onToggle={() => toggle(iso)}
+                      counts={dayColorCounts[iso]}
+                      worst={
+                        hasConsideredPlayers
+                          ? worstColor(dayColorCounts[iso])
+                          : null
+                      }
+                    />
+                  );
+                }}
+              />
+            </div>
           </div>
 
           <PlayerSelectionList

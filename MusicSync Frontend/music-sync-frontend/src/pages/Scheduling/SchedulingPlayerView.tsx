@@ -79,7 +79,7 @@ export default function SchedulingPlayerView({
       ) : (
         <>
           <div className="flex flex-1 flex-col items-center gap-6 p-8">
-            <div className="w-full max-w-xl">
+            <div className="w-full max-w-6xl">
               <MonthSwitcher
                 months={CALENDAR_MONTHS}
                 activeIndex={activeMonthIndex}
@@ -106,7 +106,7 @@ export default function SchedulingPlayerView({
               />
             </div>
 
-            <div className="w-full max-w-xl">
+            <div className="w-full max-w-6xl">
               <WeekdayRulesPanel
                 rules={weekdayRules}
                 onChange={updateWeekdayRule}
