@@ -18,6 +18,8 @@ export default function SchedulingPlayerView({
 }: SchedulingPlayerViewProps) {
   const navigate = useNavigate();
   const {
+    loading,
+    error,
     getDayColor,
     selectDayColor,
     weekdayRules,
@@ -41,32 +43,44 @@ export default function SchedulingPlayerView({
         </button>
       </div>
 
-      <div className="flex flex-1 gap-6 p-8">
-        <div className="flex flex-1 flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4">
-            {CALENDAR_MONTHS.map((month) => (
-              <CalendarMonthGrid
-                key={month.label}
-                month={month}
-                renderDay={(date) => {
-                  const iso = toISODate(date);
-                  return (
-                    <PlayerCalendarDay
-                      date={date}
-                      color={getDayColor(iso)}
-                      onSelectColor={(color) => selectDayColor(iso, color)}
-                      override={getDayOverride(iso)}
-                      onOverrideChange={(patch) => updateDayOverride(iso, patch)}
-                    />
-                  );
-                }}
-              />
-            ))}
-          </div>
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-gray-600">Loading...</p>
         </div>
+      ) : error ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-red-500">{error}</p>
+        </div>
+      ) : (
+        <div className="flex flex-1 gap-6 p-8">
+          <div className="flex flex-1 flex-col gap-4">
+            <div className="grid grid-cols-2 gap-4">
+              {CALENDAR_MONTHS.map((month) => (
+                <CalendarMonthGrid
+                  key={month.label}
+                  month={month}
+                  renderDay={(date) => {
+                    const iso = toISODate(date);
+                    return (
+                      <PlayerCalendarDay
+                        date={date}
+                        color={getDayColor(iso)}
+                        onSelectColor={(color) => selectDayColor(iso, color)}
+                        override={getDayOverride(iso)}
+                        onOverrideChange={(patch) =>
+                          updateDayOverride(iso, patch)
+                        }
+                      />
+                    );
+                  }}
+                />
+              ))}
+            </div>
+          </div>
 
-        <WeekdayRulesPanel rules={weekdayRules} onChange={updateWeekdayRule} />
-      </div>
+          <WeekdayRulesPanel rules={weekdayRules} onChange={updateWeekdayRule} />
+        </div>
+      )}
     </div>
   );
 }

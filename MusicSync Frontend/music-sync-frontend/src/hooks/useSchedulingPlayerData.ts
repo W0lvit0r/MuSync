@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getSchedulingSheet } from "@/services/schedulingService";
 import {
   DayColor,
   DayColorDTO,
@@ -6,6 +7,7 @@ import {
   DayOverrideDTO,
   WeekdayRuleDTO,
 } from "@/types/SchedulingTypes";
+import { loadAuthData } from "@/utils/storage";
 
 type DayOverridePatch = Partial<Pick<DayOverrideDTO, "startTime" | "endTime">>;
 
@@ -13,15 +15,60 @@ type WeekdayRulePatch = Partial<
   Pick<WeekdayRuleDTO, "startTime" | "endTime" | "allDay">
 >;
 
-// Manages the Player-View's in-memory scheduling sheet. Loading (MUSYNC-65)
-// and saving (MUSYNC-66) are layered on in later changes; for now this
-// holds the day-colors and weekday-rules slices so the calendar
-// (MUSYNC-61) and weekday-rules panel (MUSYNC-63) have somewhere to keep
-// their state.
-export function useSchedulingPlayerData(_campaignId: number) {
+// Manages the Player-View's scheduling sheet: loads and pre-fills it on
+// mount (MUSYNC-65), keeps the 3 slices (day colors, weekday rules,
+// day overrides) in memory for the calendar (MUSYNC-61/64) and the
+// weekday-rules panel (MUSYNC-63) to read/write, and saves it back
+// (MUSYNC-66).
+export function useSchedulingPlayerData(campaignId: number) {
+  const [userId, setUserId] = useState<number | null>(null);
   const [dayColors, setDayColors] = useState<DayColorDTO[]>([]);
   const [weekdayRules, setWeekdayRules] = useState<WeekdayRuleDTO[]>([]);
   const [dayOverrides, setDayOverrides] = useState<DayOverrideDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Number.isNaN(campaignId)) {
+      setError("Invalid campaign.");
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function init() {
+      const auth = await loadAuthData();
+      if (cancelled) return;
+      if (!auth) {
+        setError("Not logged in.");
+        setLoading(false);
+        return;
+      }
+      setUserId(auth.id);
+      try {
+        // 200 OK always, even with nothing saved yet — each list is
+        // sparse, so an empty array here just means "nothing set yet".
+        const sheet = await getSchedulingSheet(campaignId, auth.id);
+        if (!cancelled) {
+          setDayColors(sheet.dayColors);
+          setWeekdayRules(sheet.weekdayRules);
+          setDayOverrides(sheet.dayOverrides);
+        }
+      } catch (err) {
+        console.error("Failed to load scheduling sheet:", err);
+        if (!cancelled) setError("Failed to load scheduling sheet.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    init();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignId]);
 
   function selectDayColor(date: string, color: DayColor) {
     setDayColors((prev) => {
@@ -82,6 +129,9 @@ export function useSchedulingPlayerData(_campaignId: number) {
   }
 
   return {
+    userId,
+    loading,
+    error,
     dayColors,
     getDayColor,
     selectDayColor,
