@@ -2,11 +2,22 @@
 // Player-View day-color calendar and the DM-View strike-out calendar —
 // the same horizon the possible-dates endpoint searches over.
 
+import { DAYS_OF_WEEK, DayOfWeek } from "@/types/SchedulingTypes";
+
 export function toISODate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+// Parsed as local-time components (not via `new Date(isoString)`, which
+// parses as UTC midnight and can land on the wrong day in negative-UTC
+// timezones) so this always agrees with toISODate's own local construction.
+export function dayOfWeekOf(isoDate: string): DayOfWeek {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const jsDay = new Date(year, month - 1, day).getDay(); // 0=Sun..6=Sat
+  return DAYS_OF_WEEK[(jsDay + 6) % 7]; // shift to 0=Mon..6=Sun
 }
 
 export interface CalendarMonthData {

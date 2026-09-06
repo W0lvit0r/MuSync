@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
 import { useSchedulingDayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
@@ -5,6 +6,7 @@ import { useSchedulingPlayerData } from "@/hooks/useSchedulingPlayerData";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
+import MonthSwitcher from "./MonthSwitcher";
 import PlayerCalendarDay from "./PlayerCalendarDay";
 import WeekdayRulesPanel from "./WeekdayRulesPanel";
 
@@ -37,6 +39,8 @@ export default function SchedulingPlayerView({
     save,
   } = useSchedulingPlayerData(campaignId);
   const { isStruckOut } = useSchedulingStrikeouts(campaignId);
+
+  const [activeMonthIndex, setActiveMonthIndex] = useState(0);
 
   // Aggregate GREEN/YELLOW/RED tallies across every player (including
   // yourself, via your own live in-progress edits rather than a re-fetch)
@@ -74,38 +78,40 @@ export default function SchedulingPlayerView({
         </div>
       ) : (
         <>
-          <div className="flex flex-1 gap-6 p-8">
-            <div className="flex flex-1 flex-col gap-4">
-              <div className="grid grid-cols-2 gap-4">
-                {CALENDAR_MONTHS.map((month) => (
-                  <CalendarMonthGrid
-                    key={month.label}
-                    month={month}
-                    renderDay={(date) => {
-                      const iso = toISODate(date);
-                      return (
-                        <PlayerCalendarDay
-                          date={date}
-                          color={getDayColor(iso)}
-                          onSelectColor={(color) => selectDayColor(iso, color)}
-                          override={getDayOverride(iso)}
-                          onOverrideChange={(patch) =>
-                            updateDayOverride(iso, patch)
-                          }
-                          struckOut={isStruckOut(iso)}
-                          counts={counts[iso]}
-                        />
-                      );
-                    }}
-                  />
-                ))}
-              </div>
+          <div className="flex flex-1 flex-col items-center gap-6 p-8">
+            <div className="w-full max-w-xl">
+              <MonthSwitcher
+                months={CALENDAR_MONTHS}
+                activeIndex={activeMonthIndex}
+                onChange={setActiveMonthIndex}
+              />
+              <CalendarMonthGrid
+                month={CALENDAR_MONTHS[activeMonthIndex]}
+                renderDay={(date) => {
+                  const iso = toISODate(date);
+                  return (
+                    <PlayerCalendarDay
+                      date={date}
+                      color={getDayColor(iso)}
+                      onSelectColor={(color) => selectDayColor(iso, color)}
+                      override={getDayOverride(iso)}
+                      onOverrideChange={(patch) =>
+                        updateDayOverride(iso, patch)
+                      }
+                      struckOut={isStruckOut(iso)}
+                      counts={counts[iso]}
+                    />
+                  );
+                }}
+              />
             </div>
 
-            <WeekdayRulesPanel
-              rules={weekdayRules}
-              onChange={updateWeekdayRule}
-            />
+            <div className="w-full max-w-xl">
+              <WeekdayRulesPanel
+                rules={weekdayRules}
+                onChange={updateWeekdayRule}
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-4 border-t border-[#1E1E1E] px-8 py-5">
