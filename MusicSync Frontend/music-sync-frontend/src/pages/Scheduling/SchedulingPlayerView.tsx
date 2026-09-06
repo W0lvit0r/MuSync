@@ -1,15 +1,22 @@
 import { useNavigate } from "react-router-dom";
+import { useSchedulingPlayerData } from "@/hooks/useSchedulingPlayerData";
+import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
+import CalendarMonthGrid from "./CalendarMonthGrid";
+import PlayerCalendarDay from "./PlayerCalendarDay";
 
 interface SchedulingPlayerViewProps {
   campaignId: number;
   isOwner: string;
 }
 
+const CALENDAR_MONTHS = getTwoMonthCalendar();
+
 export default function SchedulingPlayerView({
   campaignId,
   isOwner,
 }: SchedulingPlayerViewProps) {
   const navigate = useNavigate();
+  const { getDayColor, selectDayColor } = useSchedulingPlayerData(campaignId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -26,8 +33,27 @@ export default function SchedulingPlayerView({
         </button>
       </div>
 
-      <div className="flex flex-1 items-center justify-center">
-        <p className="text-gray-600">Coming soon.</p>
+      <div className="flex flex-1 gap-6 p-8">
+        <div className="flex flex-1 flex-col gap-4">
+          <div className="grid grid-cols-2 gap-4">
+            {CALENDAR_MONTHS.map((month) => (
+              <CalendarMonthGrid
+                key={month.label}
+                month={month}
+                renderDay={(date) => {
+                  const iso = toISODate(date);
+                  return (
+                    <PlayerCalendarDay
+                      date={date}
+                      color={getDayColor(iso)}
+                      onSelectColor={(color) => selectDayColor(iso, color)}
+                    />
+                  );
+                }}
+              />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
