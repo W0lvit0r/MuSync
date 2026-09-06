@@ -1,0 +1,152 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import NotesEditor from "./NotesEditor";
+import { NotePageDTO } from "@/types/NotesTypes";
+
+function page(overrides: Partial<NotePageDTO>): NotePageDTO {
+  return {
+    id: 1,
+    ownerId: 5,
+    title: "Session 2",
+    content: "<h1>Recap</h1><p>Last time...</p>",
+    parentPageId: null,
+    position: 0,
+    visibility: "PRIVATE",
+    children: [],
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("NotesEditor", () => {
+  it("shows an empty state when no page is selected", () => {
+    render(
+      <NotesEditor
+        page={null}
+        isOwnPage={false}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/select a page/i)).toBeInTheDocument();
+  });
+
+  it("renders the title and sanitized content for the selected page", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<h1>Recap</h1><script>evil()</script>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+    expect(screen.getByDisplayValue("Session 2")).toBeInTheDocument();
+    expect(document.querySelector("script")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Recap", level: 1 })).toBeInTheDocument();
+  });
+
+  it("hides the toolbar and disables editing for a page you don't own", () => {
+    render(
+      <NotesEditor
+        page={page({})}
+        isOwnPage={false}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "H1" })).toBeNull();
+    expect(screen.getByTestId("notes-content")).toHaveAttribute(
+      "contenteditable",
+      "false",
+    );
+    expect(screen.getByDisplayValue("Session 2")).toBeDisabled();
+  });
+
+  it("does not show a visibility toggle for a page you don't own", () => {
+    render(
+      <NotesEditor
+        page={page({})}
+        isOwnPage={false}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /private|public/i })).toBeNull();
+  });
+
+  it("debounces autosave and sends one combined update after typing stops", async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    render(
+      <NotesEditor
+        page={page({})}
+        isOwnPage={true}
+        onUpdate={onUpdate}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByDisplayValue("Session 2"), {
+      target: { value: "Session 2 (renamed)" },
+    });
+
+    expect(onUpdate).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(800);
+
+    expect(onUpdate).toHaveBeenCalledTimes(1);
+    expect(onUpdate).toHaveBeenCalledWith(1, {
+      title: "Session 2 (renamed)",
+      content: page({}).content,
+    });
+  });
+
+  it("invokes execCommand for the H1 and bullet-list toolbar buttons", () => {
+    const execCommandSpy = vi
+      .spyOn(document, "execCommand")
+      .mockReturnValue(true);
+    render(
+      <NotesEditor
+        page={page({})}
+        isOwnPage={true}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "H1" }));
+    expect(execCommandSpy).toHaveBeenCalledWith("formatBlock", false, "H1");
+
+    fireEvent.click(screen.getByRole("button", { name: /bullet list/i }));
+    expect(execCommandSpy).toHaveBeenCalledWith("insertUnorderedList", false, "");
+  });
+
+  it("toggles visibility optimistically and reverts on a 409", async () => {
+    vi.useRealTimers();
+    const onSetVisibility = vi
+      .fn()
+      .mockRejectedValue(new Error("Make the parent public first."));
+    render(
+      <NotesEditor
+        page={page({ visibility: "PRIVATE" })}
+        isOwnPage={true}
+        onUpdate={vi.fn()}
+        onSetVisibility={onSetVisibility}
+      />,
+    );
+
+    const toggle = screen.getByRole("button", { name: /private/i });
+    fireEvent.click(toggle);
+
+    expect(await screen.findByRole("button", { name: /public/i })).toBeInTheDocument();
+    await screen.findByText("Make the parent public first.");
+    expect(await screen.findByRole("button", { name: /private/i })).toBeInTheDocument();
+    vi.useFakeTimers();
+  });
+});

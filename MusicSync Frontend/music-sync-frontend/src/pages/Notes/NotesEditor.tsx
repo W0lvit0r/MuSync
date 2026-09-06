@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from "react";
+import { Heading1, Heading2, List, Lock, Unlock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
+import { sanitizeNoteContent } from "./sanitizeNoteContent";
+
+export interface NotesEditorProps {
+  page: NotePageDTO | null;
+  isOwnPage: boolean;
+  onUpdate: (pageId: number, dto: UpdateNotePageRequestDTO) => Promise<void>;
+  onSetVisibility: (pageId: number, visibility: NoteVisibility) => Promise<void>;
+}
+
+export default function NotesEditor({
+  page,
+  isOwnPage,
+  onUpdate,
+  onSetVisibility,
+}: NotesEditorProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState(page?.title ?? "");
+  const [content, setContent] = useState(page?.content ?? "");
+  const [dirty, setDirty] = useState(false);
+  const [visibility, setVisibilityState] = useState<NoteVisibility>(
+    page?.visibility ?? "PRIVATE",
+  );
+  const [visibilityError, setVisibilityError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTitle(page?.title ?? "");
+    setContent(page?.content ?? "");
+    setVisibilityState(page?.visibility ?? "PRIVATE");
+    setVisibilityError(null);
+    setDirty(false);
+    if (contentRef.current && page) {
+      contentRef.current.innerHTML = sanitizeNoteContent(page.content);
+    }
+    // Only reset when a *different* page is opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page?.id]);
+
+  useEffect(() => {
+    if (!dirty || !page) return;
+    const timeout = setTimeout(() => {
+      onUpdate(page.id, { title, content });
+      setDirty(false);
+    }, 800);
+    return () => clearTimeout(timeout);
+  }, [title, content, dirty, page, onUpdate]);
+
+  if (!page) {
+    return (
+      <div className="flex flex-1 items-center justify-center text-gray-400">
+        Select a page from the tree, or create a new one.
+      </div>
+    );
+  }
+
+  function handleContentInput() {
+    if (!contentRef.current) return;
+    setContent(contentRef.current.innerHTML);
+    setDirty(true);
+  }
+
+  function runCommand(command: string, value = "") {
+    document.execCommand(command, false, value);
+    handleContentInput();
+  }
+
+  async function handleToggleVisibility() {
+    const previous = visibility;
+    const next: NoteVisibility = previous === "PRIVATE" ? "PUBLIC" : "PRIVATE";
+    setVisibilityState(next);
+    setVisibilityError(null);
+    try {
+      await onSetVisibility(page!.id, next);
+    } catch (err) {
+      setVisibilityState(previous);
+      setVisibilityError((err as Error).message);
+    }
+  }
+
+  return (
+    <div className="flex flex-1 flex-col bg-[#0B0B0B] p-6 text-[#EDEDED]">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <input
+          value={title}
+          disabled={!isOwnPage}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setDirty(true);
+          }}
+          className="w-full bg-transparent text-3xl font-semibold outline-none disabled:opacity-80"
+        />
+        {isOwnPage && (
+          <Button
+            onClick={handleToggleVisibility}
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1"
+          >
+            {visibility === "PRIVATE" ? (
+              <>
+                <Lock className="size-3" /> Private
+              </>
+            ) : (
+              <>
+                <Unlock className="size-3" /> Public
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+
+      {visibilityError && (
+        <div className="mb-3 rounded bg-red-950/40 px-3 py-2 text-xs text-red-300">
+          {visibilityError}
+        </div>
+      )}
+
+      {isOwnPage && (
+        <div className="mb-2 flex gap-1 border-b border-[#222222] pb-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="H1"
+            onClick={() => runCommand("formatBlock", "H1")}
+          >
+            <Heading1 className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="H2"
+            onClick={() => runCommand("formatBlock", "H2")}
+          >
+            <Heading2 className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Bullet list"
+            onClick={() => runCommand("insertUnorderedList")}
+          >
+            <List className="size-4" />
+          </Button>
+        </div>
+      )}
+
+      <div
+        ref={contentRef}
+        data-testid="notes-content"
+        contentEditable={isOwnPage}
+        suppressContentEditableWarning
+        onInput={handleContentInput}
+        className="prose prose-invert flex-1 overflow-y-auto outline-none [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl"
+      />
+    </div>
+  );
+}
