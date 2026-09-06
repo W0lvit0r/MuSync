@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { useCampaignSocket } from "@/context/CampaignSocketContext";
+import { useSchedulingDayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
 import { useSchedulingPlayerData } from "@/hooks/useSchedulingPlayerData";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
@@ -19,8 +21,10 @@ export default function SchedulingPlayerView({
 }: SchedulingPlayerViewProps) {
   const navigate = useNavigate();
   const {
+    userId,
     loading,
     error,
+    dayColors,
     getDayColor,
     selectDayColor,
     weekdayRules,
@@ -33,6 +37,17 @@ export default function SchedulingPlayerView({
     save,
   } = useSchedulingPlayerData(campaignId);
   const { isStruckOut } = useSchedulingStrikeouts(campaignId);
+
+  // Aggregate GREEN/YELLOW/RED tallies across every player (including
+  // yourself, via your own live in-progress edits rather than a re-fetch)
+  // for the per-day count buttons.
+  const { players } = useCampaignSocket();
+  const availablePlayers = players.filter((p) => !p.dungeonMaster);
+  const { counts } = useSchedulingDayColorCounts(
+    campaignId,
+    availablePlayers.map((p) => p.userId),
+    userId !== null ? { userId, dayColors } : undefined,
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -78,6 +93,7 @@ export default function SchedulingPlayerView({
                             updateDayOverride(iso, patch)
                           }
                           struckOut={isStruckOut(iso)}
+                          counts={counts[iso]}
                         />
                       );
                     }}

@@ -1,12 +1,22 @@
+import { DayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
 import { DayColor, DayOverrideDTO } from "@/types/SchedulingTypes";
 import { fromTimeInputValue, toTimeInputValue } from "@/utils/schedulingTime";
 
 const COLOR_ORDER: DayColor[] = ["GREEN", "YELLOW", "RED"];
 
-const COLOR_STYLES: Record<DayColor, string> = {
-  GREEN: "border-green-700 bg-green-900/60 text-green-300",
-  YELLOW: "border-yellow-700 bg-yellow-900/60 text-yellow-300",
-  RED: "border-red-700 bg-red-900/60 text-red-300",
+// The 3 tally buttons are always filled with their color — the count
+// inside is everyone's (including your own) pick for this date.
+const BUTTON_FILL: Record<DayColor, string> = {
+  GREEN: "bg-green-700 hover:bg-green-600",
+  YELLOW: "bg-yellow-600 hover:bg-yellow-500",
+  RED: "bg-red-800 hover:bg-red-700",
+};
+
+// The whole day box tints towards whichever color you've picked.
+const SELECTED_BOX_STYLES: Record<DayColor, string> = {
+  GREEN: "border-green-700 bg-green-950/50",
+  YELLOW: "border-yellow-700 bg-yellow-950/50",
+  RED: "border-red-800 bg-red-950/50",
 };
 
 type DayOverridePatch = Partial<Pick<DayOverrideDTO, "startTime" | "endTime">>;
@@ -20,13 +30,15 @@ interface PlayerCalendarDayProps {
   // Struck out by the DM — greyed out, no color/override selection
   // possible (MUSYNC-62).
   struckOut: boolean;
+  // How many players (including you) picked each color for this date.
+  counts: DayColorCounts | undefined;
 }
 
-// A single Player-View calendar day: the date number, 3 small
-// GREEN/YELLOW/RED swatches to set that day's availability, and two
-// time inputs to override the weekday rule's start/end for this one date
-// (MUSYNC-64). Leaving both override fields empty means "use the
-// weekday rule".
+// A single Player-View calendar day: the date number on top, 3 always-
+// colored GREEN/YELLOW/RED tally buttons showing how many players picked
+// each (the whole box tints to your own pick), and the two override time
+// inputs on one row below (MUSYNC-64). Leaving both override fields
+// empty means "use the weekday rule".
 export default function PlayerCalendarDay({
   date,
   color,
@@ -34,12 +46,13 @@ export default function PlayerCalendarDay({
   override,
   onOverrideChange,
   struckOut,
+  counts,
 }: PlayerCalendarDayProps) {
   if (struckOut) {
     return (
       <div
         title="Struck out by the DM"
-        className="flex flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1 opacity-40"
+        className="flex min-h-[64px] flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1 opacity-40"
       >
         <span className="text-xs text-gray-600 line-through">
           {date.getDate()}
@@ -49,23 +62,29 @@ export default function PlayerCalendarDay({
   }
 
   return (
-    <div className="flex flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1">
-      <span className="text-xs text-gray-400">{date.getDate()}</span>
-      <div className="flex gap-0.5">
+    <div
+      className={`flex flex-col items-center gap-1 border p-1 transition ${
+        color ? SELECTED_BOX_STYLES[color] : "border-black bg-[#0B0B0B]"
+      }`}
+    >
+      <span className="text-xs text-gray-300">{date.getDate()}</span>
+
+      <div className="flex w-full gap-0.5">
         {COLOR_ORDER.map((c) => (
           <button
             key={c}
             title={c}
             onClick={() => onSelectColor(c)}
-            className={`h-3.5 w-3.5 border transition ${
-              color === c
-                ? COLOR_STYLES[c]
-                : "border-[#2A2A2A] bg-[#151515] hover:bg-[#1E1E1E]"
-            }`}
-          />
+            className={`flex-1 py-0.5 text-[10px] font-semibold text-white transition ${
+              BUTTON_FILL[c]
+            } ${color === c ? "ring-2 ring-inset ring-white" : "opacity-70 hover:opacity-100"}`}
+          >
+            {counts?.[c] ?? 0}
+          </button>
         ))}
       </div>
-      <div className="flex flex-col gap-0.5">
+
+      <div className="flex w-full gap-0.5">
         <input
           type="time"
           title="Override start time for this date"
@@ -73,7 +92,7 @@ export default function PlayerCalendarDay({
           onChange={(e) =>
             onOverrideChange({ startTime: fromTimeInputValue(e.target.value) })
           }
-          className="w-full border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
+          className="w-1/2 min-w-0 border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
         />
         <input
           type="time"
@@ -82,7 +101,7 @@ export default function PlayerCalendarDay({
           onChange={(e) =>
             onOverrideChange({ endTime: fromTimeInputValue(e.target.value) })
           }
-          className="w-full border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
+          className="w-1/2 min-w-0 border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
         />
       </div>
     </div>

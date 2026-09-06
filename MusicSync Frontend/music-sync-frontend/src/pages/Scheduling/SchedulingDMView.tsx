@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
+import { useSchedulingDayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
 import { useSchedulingPossibleDates } from "@/hooks/useSchedulingPossibleDates";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
@@ -52,6 +53,13 @@ export default function SchedulingDMView({
     error: possibleDatesError,
   } = useSchedulingPossibleDates(campaignId, currentUserId, selectedPlayerIds);
 
+  // GREEN/YELLOW/RED tallies per day, scoped to only the currently
+  // considered (selected) players.
+  const { counts: dayColorCounts } = useSchedulingDayColorCounts(
+    campaignId,
+    selectedPlayerIds,
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
       <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8 py-5">
@@ -96,6 +104,7 @@ export default function SchedulingDMView({
                         date={date}
                         struckOut={isStruckOut(iso)}
                         onToggle={() => toggle(iso)}
+                        counts={dayColorCounts[iso]}
                       />
                     );
                   }}
