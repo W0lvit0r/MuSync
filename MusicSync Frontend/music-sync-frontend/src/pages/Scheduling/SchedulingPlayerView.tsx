@@ -17,8 +17,14 @@ export default function SchedulingPlayerView({
   isOwner,
 }: SchedulingPlayerViewProps) {
   const navigate = useNavigate();
-  const { getDayColor, selectDayColor, weekdayRules, updateWeekdayRule } =
-    useSchedulingPlayerData(campaignId);
+  const {
+    getDayColor,
+    selectDayColor,
+    weekdayRules,
+    updateWeekdayRule,
+    getDayOverride,
+    updateDayOverride,
+  } = useSchedulingPlayerData(campaignId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -49,6 +55,8 @@ export default function SchedulingPlayerView({
                       date={date}
                       color={getDayColor(iso)}
                       onSelectColor={(color) => selectDayColor(iso, color)}
+                      override={getDayOverride(iso)}
+                      onOverrideChange={(patch) => updateDayOverride(iso, patch)}
                     />
                   );
                 }}

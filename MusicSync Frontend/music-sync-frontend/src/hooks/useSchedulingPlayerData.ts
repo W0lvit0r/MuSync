@@ -3,8 +3,11 @@ import {
   DayColor,
   DayColorDTO,
   DayOfWeek,
+  DayOverrideDTO,
   WeekdayRuleDTO,
 } from "@/types/SchedulingTypes";
+
+type DayOverridePatch = Partial<Pick<DayOverrideDTO, "startTime" | "endTime">>;
 
 type WeekdayRulePatch = Partial<
   Pick<WeekdayRuleDTO, "startTime" | "endTime" | "allDay">
@@ -18,6 +21,7 @@ type WeekdayRulePatch = Partial<
 export function useSchedulingPlayerData(_campaignId: number) {
   const [dayColors, setDayColors] = useState<DayColorDTO[]>([]);
   const [weekdayRules, setWeekdayRules] = useState<WeekdayRuleDTO[]>([]);
+  const [dayOverrides, setDayOverrides] = useState<DayOverrideDTO[]>([]);
 
   function selectDayColor(date: string, color: DayColor) {
     setDayColors((prev) => {
@@ -56,11 +60,35 @@ export function useSchedulingPlayerData(_campaignId: number) {
     });
   }
 
+  // Per-day override: overwrites the weekday rule's start/end for that one
+  // date. Leaving both fields empty ({startTime: null, endTime: null})
+  // reverts the date back to the weekday rule once saved, so this always
+  // upserts the entry rather than removing it — the null/null state is
+  // itself the "use the weekday rule" signal the BE expects.
+  function updateDayOverride(date: string, patch: DayOverridePatch) {
+    setDayOverrides((prev) => {
+      const existing = prev.find((entry) => entry.date === date);
+      if (existing) {
+        return prev.map((entry) =>
+          entry.date === date ? { ...entry, ...patch } : entry,
+        );
+      }
+      return [...prev, { date, startTime: null, endTime: null, ...patch }];
+    });
+  }
+
+  function getDayOverride(date: string): DayOverrideDTO | undefined {
+    return dayOverrides.find((entry) => entry.date === date);
+  }
+
   return {
     dayColors,
     getDayColor,
     selectDayColor,
     weekdayRules,
     updateWeekdayRule,
+    dayOverrides,
+    getDayOverride,
+    updateDayOverride,
   };
 }
