@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import NotesTree from "./NotesTree";
+import NotesTree, { NotesTreeProps } from "./NotesTree";
 import { NotePageDTO } from "@/types/NotesTypes";
 
 function page(overrides: Partial<NotePageDTO>): NotePageDTO {
@@ -30,10 +30,10 @@ const tree: NotePageDTO[] = [
   }),
 ];
 
-function baseProps() {
+function baseProps(): NotesTreeProps {
   return {
     tree,
-    scope: "personal" as const,
+    scope: "personal",
     onScopeChange: vi.fn(),
     selectedPageId: 2,
     onSelect: vi.fn(),
