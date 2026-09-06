@@ -9,6 +9,14 @@ const BUTTON_FILL: Record<DayColor, string> = {
   RED: "bg-red-800",
 };
 
+// The whole box tints to the worst color among the considered players'
+// votes for that date (red beats yellow beats green).
+const WORST_BOX_STYLES: Record<DayColor, string> = {
+  GREEN: "border-green-700 bg-green-950/50",
+  YELLOW: "border-yellow-700 bg-yellow-950/50",
+  RED: "border-red-800 bg-red-950/50",
+};
+
 interface DMStrikeoutCalendarDayProps {
   date: Date;
   struckOut: boolean;
@@ -16,17 +24,21 @@ interface DMStrikeoutCalendarDayProps {
   // GREEN/YELLOW/RED tally among the currently-considered players
   // (right-side checklist), undefined while still loading.
   counts: DayColorCounts | undefined;
+  // Worst color among the considered players for this date, or null when
+  // there are no considered players (renders neutral).
+  worst: DayColor | null;
 }
 
-// A single DM-View calendar day: click the date to toggle a strike-out
-// on/off (MUSYNC-69), with a clear visual indicator for struck-out days.
-// On non-struck-out days, shows how many considered players picked each
-// color that day.
+// A single DM-View calendar day: the whole box is the strike-out toggle
+// (MUSYNC-69) — the date is a plain label, not a nested button. On
+// non-struck-out days, the box tints to the considered players' worst
+// color for that date, and shows the GREEN/YELLOW/RED tally.
 export default function DMStrikeoutCalendarDay({
   date,
   struckOut,
   onToggle,
   counts,
+  worst,
 }: DMStrikeoutCalendarDayProps) {
   if (struckOut) {
     return (
@@ -41,14 +53,14 @@ export default function DMStrikeoutCalendarDay({
   }
 
   return (
-    <div className="flex min-h-[64px] flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1">
-      <button
-        onClick={onToggle}
-        title="Click to strike out"
-        className="text-xs text-gray-400 transition hover:text-red-400"
-      >
-        {date.getDate()}
-      </button>
+    <button
+      onClick={onToggle}
+      title="Click to strike out this day"
+      className={`flex min-h-[64px] w-full flex-col items-center gap-1 border p-1 transition hover:border-gray-500 ${
+        worst ? WORST_BOX_STYLES[worst] : "border-black bg-[#0B0B0B]"
+      }`}
+    >
+      <span className="text-xs text-gray-300">{date.getDate()}</span>
       <div className="flex w-full gap-0.5">
         {COLOR_ORDER.map((c) => (
           <div
@@ -59,6 +71,6 @@ export default function DMStrikeoutCalendarDay({
           </div>
         ))}
       </div>
-    </div>
+    </button>
   );
 }

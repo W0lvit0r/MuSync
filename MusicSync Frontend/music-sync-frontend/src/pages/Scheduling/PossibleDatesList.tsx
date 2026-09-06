@@ -1,5 +1,4 @@
 import { PossibleDateDTO } from "@/types/SchedulingTypes";
-import { toTimeInputValue } from "@/utils/schedulingTime";
 
 interface PossibleDatesListProps {
   possibleDates: PossibleDateDTO[];
@@ -9,7 +8,7 @@ interface PossibleDatesListProps {
 
 function formatWindow(entry: PossibleDateDTO): string {
   if (entry.allDay) return "Any time works";
-  return `${toTimeInputValue(entry.startTime)} – ${toTimeInputValue(entry.endTime)}`;
+  return `${entry.startTime?.slice(0, 5)} – ${entry.endTime?.slice(0, 5)}`;
 }
 
 // Readable list of the considered players' overlapping availability
@@ -22,7 +21,7 @@ export default function PossibleDatesList({
   error,
 }: PossibleDatesListProps) {
   return (
-    <div className="w-full max-w-xs border border-[#1E1E1E] bg-[#111111] p-4">
+    <div className="w-full border border-[#1E1E1E] bg-[#111111] p-4">
       <p className="mb-2 text-sm tracking-wide text-gray-400">
         Possible session dates
       </p>

@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { DayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
 import { DayColor, DayOverrideDTO } from "@/types/SchedulingTypes";
-import { fromTimeInputValue, toTimeInputValue } from "@/utils/schedulingTime";
+import TimeSelect from "./TimeSelect";
 
 const COLOR_ORDER: DayColor[] = ["GREEN", "YELLOW", "RED"];
 
@@ -36,9 +37,11 @@ interface PlayerCalendarDayProps {
 
 // A single Player-View calendar day: the date number on top, 3 always-
 // colored GREEN/YELLOW/RED tally buttons showing how many players picked
-// each (the whole box tints to your own pick), and the two override time
-// inputs on one row below (MUSYNC-64). Leaving both override fields
-// empty means "use the weekday rule".
+// each (the whole box tints to your own pick), and — once opened via the
+// small "Overwrite" button — the override start/end selects for this one
+// date (MUSYNC-64). Leaving both override fields empty means "use the
+// weekday rule"; setting only one is filled in from the weekday rule (or
+// a wide-open default) at save time, so a lone start/end still works.
 export default function PlayerCalendarDay({
   date,
   color,
@@ -48,6 +51,10 @@ export default function PlayerCalendarDay({
   struckOut,
   counts,
 }: PlayerCalendarDayProps) {
+  const hasOverride = override?.startTime != null || override?.endTime != null;
+  const [manuallyOpened, setManuallyOpened] = useState(false);
+  const showOverrideInputs = hasOverride || manuallyOpened;
+
   if (struckOut) {
     return (
       <div
@@ -84,26 +91,28 @@ export default function PlayerCalendarDay({
         ))}
       </div>
 
-      <div className="flex w-full gap-0.5">
-        <input
-          type="time"
-          title="Override start time for this date"
-          value={toTimeInputValue(override?.startTime ?? null)}
-          onChange={(e) =>
-            onOverrideChange({ startTime: fromTimeInputValue(e.target.value) })
-          }
-          className="w-1/2 min-w-0 border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
-        />
-        <input
-          type="time"
-          title="Override end time for this date"
-          value={toTimeInputValue(override?.endTime ?? null)}
-          onChange={(e) =>
-            onOverrideChange({ endTime: fromTimeInputValue(e.target.value) })
-          }
-          className="w-1/2 min-w-0 border border-[#2A2A2A] bg-[#151515] px-0.5 py-0 text-[9px] text-gray-300"
-        />
-      </div>
+      {showOverrideInputs ? (
+        <div className="flex w-full items-center justify-center gap-0.5">
+          <TimeSelect
+            className="text-[9px]"
+            value={override?.startTime ?? null}
+            onChange={(startTime) => onOverrideChange({ startTime })}
+          />
+          <TimeSelect
+            className="text-[9px]"
+            value={override?.endTime ?? null}
+            onChange={(endTime) => onOverrideChange({ endTime })}
+          />
+        </div>
+      ) : (
+        <button
+          onClick={() => setManuallyOpened(true)}
+          title="Override this date's start/end time"
+          className="w-full border border-[#2A2A2A] bg-[#151515] py-0.5 text-[9px] text-gray-500 transition hover:bg-[#1E1E1E] hover:text-gray-300"
+        >
+          Overwrite
+        </button>
+      )}
     </div>
   );
 }

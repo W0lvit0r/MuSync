@@ -21,7 +21,7 @@ export default function PlayerSelectionList({
   onToggle,
 }: PlayerSelectionListProps) {
   return (
-    <div className="w-full max-w-xs border border-[#1E1E1E] bg-[#111111] p-4">
+    <div className="w-full border border-[#1E1E1E] bg-[#111111] p-4">
       <p className="mb-2 text-sm tracking-wide text-gray-400">
         Consider players
       </p>

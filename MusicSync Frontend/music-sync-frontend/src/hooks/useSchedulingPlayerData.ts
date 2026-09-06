@@ -10,7 +10,36 @@ import {
   DayOverrideDTO,
   WeekdayRuleDTO,
 } from "@/types/SchedulingTypes";
+import { dayOfWeekOf } from "@/utils/schedulingCalendar";
 import { loadAuthData } from "@/utils/storage";
+
+// A day override needs both start and end, or neither (400 otherwise —
+// see SchedulingService.validateDayOverrides on the BE). The FE lets a
+// player fill in just one side for convenience; this fills the other
+// side in before it's sent, preferring that weekday's own rule (if it
+// still leaves start < end) and otherwise falling back to a wide-open
+// default.
+function fillPartialOverride(
+  override: DayOverrideDTO,
+  weekdayRules: WeekdayRuleDTO[],
+): DayOverrideDTO {
+  const bothSet = override.startTime !== null && override.endTime !== null;
+  const bothEmpty = override.startTime === null && override.endTime === null;
+  if (bothSet || bothEmpty) return override;
+
+  const rule = weekdayRules.find(
+    (r) => r.dayOfWeek === dayOfWeekOf(override.date),
+  );
+  const ruleStart = rule && !rule.allDay ? rule.startTime : null;
+  const ruleEnd = rule && !rule.allDay ? rule.endTime : null;
+
+  if (override.startTime === null) {
+    const candidate = ruleStart && ruleStart < override.endTime! ? ruleStart : "00:00:00";
+    return { ...override, startTime: candidate };
+  }
+  const candidate = ruleEnd && ruleEnd > override.startTime! ? ruleEnd : "23:59:00";
+  return { ...override, endTime: candidate };
+}
 
 type DayOverridePatch = Partial<Pick<DayOverrideDTO, "startTime" | "endTime">>;
 
@@ -148,7 +177,9 @@ export function useSchedulingPlayerData(campaignId: number) {
       const refreshed = await saveSchedulingSheet(campaignId, userId, {
         dayColors,
         weekdayRules,
-        dayOverrides,
+        dayOverrides: dayOverrides.map((o) =>
+          fillPartialOverride(o, weekdayRules),
+        ),
       });
       setDayColors(refreshed.dayColors);
       setWeekdayRules(refreshed.weekdayRules);

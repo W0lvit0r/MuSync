@@ -1,10 +1,10 @@
+import { useState } from "react";
 import {
   DAY_OF_WEEK_LABELS,
-  DAYS_OF_WEEK,
   DayOfWeek,
   WeekdayRuleDTO,
 } from "@/types/SchedulingTypes";
-import { fromTimeInputValue, toTimeInputValue } from "@/utils/schedulingTime";
+import WeekdayRuleRow from "./WeekdayRuleRow";
 
 type WeekdayRulePatch = Partial<
   Pick<WeekdayRuleDTO, "startTime" | "endTime" | "allDay">
@@ -15,72 +15,78 @@ interface WeekdayRulesPanelProps {
   onChange: (day: DayOfWeek, patch: WeekdayRulePatch) => void;
 }
 
-// Right-side panel: one row per weekday with a start-time input, an
-// end-time input, and an All-Day checkbox that disables both times for
-// that weekday (MUSYNC-63). A weekday with no saved rule yet renders
-// blank, per the contract.
+// Mon-Fri only, per the "All Weekdays the same" checkbox — Saturday and
+// Sunday keep their own rows regardless, since they're commonly
+// different from the rest of the week.
+const WEEKDAYS: DayOfWeek[] = [
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+];
+const WEEKEND_DAYS: DayOfWeek[] = ["SATURDAY", "SUNDAY"];
+
+// Panel listing MONDAY through SUNDAY, each with a "Start possible from"
+// time, a "Session-End until" time, and an All-Day checkbox that
+// disables both times for that weekday (MUSYNC-63). A weekday with no
+// saved rule yet renders blank, per the contract.
+//
+// "All Weekdays the same" collapses Monday-Friday into one merged row;
+// this is purely a FE convenience — toggling it (or editing the merged
+// row) just fans the same patch out to all 5 weekday entries, so the BE
+// still sees 5 ordinary, independent WeekdayRule rows.
 export default function WeekdayRulesPanel({
   rules,
   onChange,
 }: WeekdayRulesPanelProps) {
-  return (
-    <div className="flex w-full max-w-sm flex-col gap-2 border border-[#1E1E1E] bg-[#111111] p-4">
-      <p className="mb-1 text-sm tracking-wide text-gray-400">Weekday rules</p>
-      {DAYS_OF_WEEK.map((day) => {
-        const rule = rules.find((r) => r.dayOfWeek === day);
-        const allDay = rule?.allDay ?? false;
+  const [groupWeekdays, setGroupWeekdays] = useState(false);
 
-        return (
-          <div
+  function handleGroupedChange(patch: WeekdayRulePatch) {
+    for (const day of WEEKDAYS) onChange(day, patch);
+  }
+
+  const mondayRule = rules.find((r) => r.dayOfWeek === "MONDAY");
+
+  return (
+    <div className="flex w-full flex-col gap-2 border border-[#1E1E1E] bg-[#111111] p-4">
+      <div className="mb-1 flex items-center justify-between">
+        <p className="text-sm tracking-wide text-gray-400">Weekday rules</p>
+        <label className="flex items-center gap-1.5 text-xs text-gray-500">
+          <input
+            type="checkbox"
+            checked={groupWeekdays}
+            onChange={(e) => setGroupWeekdays(e.target.checked)}
+          />
+          All Weekdays the same
+        </label>
+      </div>
+
+      {groupWeekdays ? (
+        <WeekdayRuleRow
+          label="Weekdays (Mon–Fri)"
+          rule={mondayRule}
+          onChange={handleGroupedChange}
+        />
+      ) : (
+        WEEKDAYS.map((day) => (
+          <WeekdayRuleRow
             key={day}
-            className="flex flex-col gap-1.5 border-b border-[#1E1E1E] py-2 last:border-b-0"
-          >
-            <span className="text-xs tracking-wide text-gray-500">
-              {DAY_OF_WEEK_LABELS[day]}
-            </span>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
-              <label className="flex items-center gap-1.5">
-                Start possible from:
-                <input
-                  type="time"
-                  disabled={allDay}
-                  value={toTimeInputValue(rule?.startTime ?? null)}
-                  onChange={(e) =>
-                    onChange(day, {
-                      startTime: fromTimeInputValue(e.target.value),
-                    })
-                  }
-                  className="border border-[#2A2A2A] bg-[#0B0B0B] px-1.5 py-0.5 text-[#EDEDED] disabled:opacity-40"
-                />
-              </label>
-              <label className="flex items-center gap-1.5">
-                Session-End until:
-                <input
-                  type="time"
-                  disabled={allDay}
-                  value={toTimeInputValue(rule?.endTime ?? null)}
-                  onChange={(e) =>
-                    onChange(day, {
-                      endTime: fromTimeInputValue(e.target.value),
-                    })
-                  }
-                  className="border border-[#2A2A2A] bg-[#0B0B0B] px-1.5 py-0.5 text-[#EDEDED] disabled:opacity-40"
-                />
-              </label>
-              <label className="flex items-center gap-1.5">
-                All-Day:
-                <input
-                  type="checkbox"
-                  checked={allDay}
-                  onChange={(e) =>
-                    onChange(day, { allDay: e.target.checked })
-                  }
-                />
-              </label>
-            </div>
-          </div>
-        );
-      })}
+            label={DAY_OF_WEEK_LABELS[day]}
+            rule={rules.find((r) => r.dayOfWeek === day)}
+            onChange={(patch) => onChange(day, patch)}
+          />
+        ))
+      )}
+
+      {WEEKEND_DAYS.map((day) => (
+        <WeekdayRuleRow
+          key={day}
+          label={DAY_OF_WEEK_LABELS[day]}
+          rule={rules.find((r) => r.dayOfWeek === day)}
+          onChange={(patch) => onChange(day, patch)}
+        />
+      ))}
     </div>
   );
 }
