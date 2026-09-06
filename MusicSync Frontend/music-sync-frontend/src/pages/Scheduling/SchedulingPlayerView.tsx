@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useSchedulingPlayerData } from "@/hooks/useSchedulingPlayerData";
+import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
 import PlayerCalendarDay from "./PlayerCalendarDay";
@@ -31,6 +32,7 @@ export default function SchedulingPlayerView({
     saveSuccess,
     save,
   } = useSchedulingPlayerData(campaignId);
+  const { isStruckOut } = useSchedulingStrikeouts(campaignId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -75,6 +77,7 @@ export default function SchedulingPlayerView({
                           onOverrideChange={(patch) =>
                             updateDayOverride(iso, patch)
                           }
+                          struckOut={isStruckOut(iso)}
                         />
                       );
                     }}

@@ -17,6 +17,9 @@ interface PlayerCalendarDayProps {
   onSelectColor: (color: DayColor) => void;
   override: DayOverrideDTO | undefined;
   onOverrideChange: (patch: DayOverridePatch) => void;
+  // Struck out by the DM — greyed out, no color/override selection
+  // possible (MUSYNC-62).
+  struckOut: boolean;
 }
 
 // A single Player-View calendar day: the date number, 3 small
@@ -30,7 +33,21 @@ export default function PlayerCalendarDay({
   onSelectColor,
   override,
   onOverrideChange,
+  struckOut,
 }: PlayerCalendarDayProps) {
+  if (struckOut) {
+    return (
+      <div
+        title="Struck out by the DM"
+        className="flex flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1 opacity-40"
+      >
+        <span className="text-xs text-gray-600 line-through">
+          {date.getDate()}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center justify-center gap-1 border border-black bg-[#0B0B0B] p-1">
       <span className="text-xs text-gray-400">{date.getDate()}</span>
