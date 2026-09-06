@@ -1,15 +1,21 @@
 import {
   HOUR_OPTIONS,
   MINUTE_OPTIONS,
+  OPEN_END_TIME,
   formatTime,
   parseTime,
 } from "@/utils/schedulingTime";
+
+const OPEN_END_OPTION = "OPEN_END";
 
 interface TimeSelectProps {
   value: string | null; // "HH:mm:ss" or null
   onChange: (value: string | null) => void;
   disabled?: boolean;
   className?: string;
+  // Adds an "OP:EN" option to the hour dropdown — for a day override's
+  // end time, shorthand for "runs until whenever" (23:59).
+  showOpenEnd?: boolean;
 }
 
 // Hour + minute dropdowns instead of a native <input type="time"> —
@@ -20,8 +26,19 @@ export default function TimeSelect({
   onChange,
   disabled,
   className,
+  showOpenEnd,
 }: TimeSelectProps) {
+  const openEnd = Boolean(showOpenEnd) && value === OPEN_END_TIME;
   const { hour, minute } = parseTime(value);
+  const hourValue = openEnd ? OPEN_END_OPTION : hour;
+
+  function handleHourChange(newHour: string) {
+    if (newHour === OPEN_END_OPTION) {
+      onChange(OPEN_END_TIME);
+      return;
+    }
+    onChange(formatTime(newHour, minute || "00"));
+  }
 
   // appearance-none + a fixed narrow width: a default <select> reserves
   // ~40-50px for its native dropdown arrow regardless of content, which
@@ -34,11 +51,12 @@ export default function TimeSelect({
     <div className={`flex shrink-0 items-center gap-px ${className ?? ""}`}>
       <select
         disabled={disabled}
-        value={hour}
-        onChange={(e) => onChange(formatTime(e.target.value, minute || "00"))}
+        value={hourValue}
+        onChange={(e) => handleHourChange(e.target.value)}
         className={selectClass}
       >
         <option value="">--</option>
+        {showOpenEnd && <option value={OPEN_END_OPTION}>OP:EN</option>}
         {HOUR_OPTIONS.map((h) => (
           <option key={h} value={h}>
             {h}
@@ -47,8 +65,8 @@ export default function TimeSelect({
       </select>
       <span className="text-gray-500">:</span>
       <select
-        disabled={disabled}
-        value={minute}
+        disabled={disabled || openEnd}
+        value={openEnd ? "" : minute}
         onChange={(e) => onChange(formatTime(hour || "00", e.target.value))}
         className={selectClass}
       >

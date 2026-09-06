@@ -8,6 +8,16 @@ export const HOUR_OPTIONS: string[] = Array.from({ length: 24 }, (_, h) =>
 
 export const MINUTE_OPTIONS: string[] = ["00", "15", "30", "45"];
 
+// "Open End" is a plain FE convention, not a BE concept: a session that
+// runs until whenever is just encoded as the literal end time 23:59 —
+// the BE has no null/open-ended end time. Displayed and offered as
+// "Open End" wherever an end time is shown or picked.
+export const OPEN_END_TIME = "23:59:00";
+
+export function isOpenEndTime(time: string | null): boolean {
+  return time === OPEN_END_TIME;
+}
+
 // Floors an arbitrary minute (e.g. from a value saved before this
 // restriction existed) down to the nearest allowed option, so display
 // never shows a value outside MINUTE_OPTIONS. Deliberately floors rather

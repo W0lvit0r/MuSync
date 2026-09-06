@@ -102,6 +102,7 @@ export default function PlayerCalendarDay({
             className="text-[9px]"
             value={override?.endTime ?? null}
             onChange={(endTime) => onOverrideChange({ endTime })}
+            showOpenEnd
           />
         </div>
       ) : (
