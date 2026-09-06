@@ -16,7 +16,11 @@ export default function HomepageView() {
     active: boolean;
     onClick?: () => void;
   }[] = [
-    { label: "folgt", active: false },
+    {
+      label: "Notes",
+      active: true,
+      onClick: () => navigate(`/notes/${campaignId}/${isOwner}`),
+    },
     { label: "folgt", active: false },
     { label: "folgt", active: false },
     {
