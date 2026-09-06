@@ -25,12 +25,27 @@ export default function NotesEditor({
     page?.visibility ?? "PRIVATE",
   );
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const pendingRef = useRef<{
+    pageId: number;
+    title: string;
+    content: string;
+  } | null>(null);
+
+  function markDirty(nextTitle: string, nextContent: string) {
+    if (!page) return;
+    pendingRef.current = { pageId: page.id, title: nextTitle, content: nextContent };
+    setSaveError(null);
+    setDirty(true);
+  }
 
   useEffect(() => {
+    pendingRef.current = null;
     setTitle(page?.title ?? "");
     setContent(page?.content ?? "");
     setVisibilityState(page?.visibility ?? "PRIVATE");
     setVisibilityError(null);
+    setSaveError(null);
     setDirty(false);
     if (contentRef.current && page) {
       contentRef.current.innerHTML = sanitizeNoteContent(page.content);
@@ -42,11 +57,34 @@ export default function NotesEditor({
   useEffect(() => {
     if (!dirty || !page) return;
     const timeout = setTimeout(() => {
-      onUpdate(page.id, { title, content });
+      onUpdate(page.id, { title, content })
+        .then(() => {
+          pendingRef.current = null;
+        })
+        .catch((err) => {
+          setSaveError((err as Error).message);
+        });
       setDirty(false);
     }, 800);
     return () => clearTimeout(timeout);
   }, [title, content, dirty, page, onUpdate]);
+
+  // Flush any pending unsaved edit when switching away from this page or
+  // unmounting, so edits typed within the debounce window are never lost.
+  useEffect(() => {
+    return () => {
+      if (pendingRef.current) {
+        const pending = pendingRef.current;
+        pendingRef.current = null;
+        onUpdate(pending.pageId, { title: pending.title, content: pending.content }).catch(
+          (err) => {
+            setSaveError((err as Error).message);
+          },
+        );
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page?.id, onUpdate]);
 
   if (!page) {
     return (
@@ -58,8 +96,9 @@ export default function NotesEditor({
 
   function handleContentInput() {
     if (!contentRef.current) return;
-    setContent(contentRef.current.innerHTML);
-    setDirty(true);
+    const newContent = contentRef.current.innerHTML;
+    setContent(newContent);
+    markDirty(title, newContent);
   }
 
   function runCommand(command: string, value = "") {
@@ -88,7 +127,7 @@ export default function NotesEditor({
           disabled={!isOwnPage}
           onChange={(e) => {
             setTitle(e.target.value);
-            setDirty(true);
+            markDirty(e.target.value, content);
           }}
           className="w-full bg-transparent text-3xl font-semibold outline-none disabled:opacity-80"
         />
@@ -118,12 +157,19 @@ export default function NotesEditor({
         </div>
       )}
 
+      {saveError && (
+        <div className="mb-3 rounded bg-red-950/40 px-3 py-2 text-xs text-red-300">
+          {saveError}
+        </div>
+      )}
+
       {isOwnPage && (
         <div className="mb-2 flex gap-1 border-b border-[#222222] pb-2">
           <Button
             variant="ghost"
             size="sm"
             aria-label="H1"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => runCommand("formatBlock", "H1")}
           >
             <Heading1 className="size-4" />
@@ -132,6 +178,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="H2"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => runCommand("formatBlock", "H2")}
           >
             <Heading2 className="size-4" />
@@ -140,6 +187,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Bullet list"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => runCommand("insertUnorderedList")}
           >
             <List className="size-4" />

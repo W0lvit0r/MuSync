@@ -18,7 +18,7 @@ export interface NotesTreeProps {
   selectedPageId: number | null;
   onSelect: (pageId: number) => void;
   currentUserId: number | null;
-  onCreatePage: () => void;
+  onCreatePage: () => Promise<void>;
   onMove: (pageId: number, dto: MoveNotePageRequestDTO) => Promise<void>;
   onDelete: (pageId: number) => Promise<void>;
 }
@@ -54,7 +54,7 @@ export default function NotesTree({
 }: NotesTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dropError, setDropError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (selectedPageId !== null) {
@@ -78,10 +78,10 @@ export default function NotesTree({
 
   async function handleDrop(hoveredNode: NotePageDTO, zone: DropZone) {
     if (draggedId === null) return;
-    setDropError(null);
+    setActionError(null);
     const newParentId = zone === "inside" ? hoveredNode.id : hoveredNode.parentPageId;
     if (wouldCreateCycle(tree, draggedId, newParentId)) {
-      setDropError("Can't move a page into one of its own sub-pages.");
+      setActionError("Can't move a page into one of its own sub-pages.");
       setDraggedId(null);
       return;
     }
@@ -89,18 +89,27 @@ export default function NotesTree({
     try {
       await onMove(draggedId, target);
     } catch (err) {
-      setDropError((err as Error).message);
+      setActionError((err as Error).message);
     } finally {
       setDraggedId(null);
     }
   }
 
   async function handleDelete(pageId: number) {
-    setDropError(null);
+    setActionError(null);
     try {
       await onDelete(pageId);
     } catch (err) {
-      setDropError((err as Error).message);
+      setActionError((err as Error).message);
+    }
+  }
+
+  async function handleCreatePage() {
+    setActionError(null);
+    try {
+      await onCreatePage();
+    } catch (err) {
+      setActionError((err as Error).message);
     }
   }
 
@@ -130,9 +139,9 @@ export default function NotesTree({
         </div>
       </div>
 
-      {dropError && (
+      {actionError && (
         <div className="border-b border-black bg-red-950/40 px-3 py-2 text-xs text-red-300">
-          {dropError}
+          {actionError}
         </div>
       )}
 
@@ -160,7 +169,7 @@ export default function NotesTree({
       {scope === "personal" && (
         <div className="border-t border-black p-2">
           <Button
-            onClick={onCreatePage}
+            onClick={handleCreatePage}
             variant="ghost"
             className="w-full justify-start gap-2"
           >

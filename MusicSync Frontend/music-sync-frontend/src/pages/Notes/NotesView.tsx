@@ -11,6 +11,22 @@ export default function NotesView() {
     notes.selectedPage !== null &&
     notes.selectedPage.ownerId === notes.currentUserId;
 
+  if (notes.loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0B0B0B]">
+        <p className="text-gray-600">Loading...</p>
+      </div>
+    );
+  }
+
+  if (notes.error) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0B0B0B]">
+        <p className="text-red-500">{notes.error}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen">
       <NotesTree

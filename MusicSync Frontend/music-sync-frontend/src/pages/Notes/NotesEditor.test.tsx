@@ -107,6 +107,44 @@ describe("NotesEditor", () => {
     });
   });
 
+  it("flushes a pending edit when switching to a different page before the debounce fires", async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    const pageA = page({ id: 1, title: "Session 2" });
+    const pageB = page({ id: 2, title: "Session 3" });
+
+    const { rerender } = render(
+      <NotesEditor
+        page={pageA}
+        isOwnPage={true}
+        onUpdate={onUpdate}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByDisplayValue("Session 2"), {
+      target: { value: "Session 2 (renamed)" },
+    });
+
+    // Advance less than the 800ms debounce window, so the timer has not fired.
+    await vi.advanceTimersByTimeAsync(200);
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    // Simulate the parent switching the selected page.
+    rerender(
+      <NotesEditor
+        page={pageB}
+        isOwnPage={true}
+        onUpdate={onUpdate}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    expect(onUpdate).toHaveBeenCalledWith(1, {
+      title: "Session 2 (renamed)",
+      content: pageA.content,
+    });
+  });
+
   it("invokes execCommand for the H1 and bullet-list toolbar buttons", () => {
     const execCommandSpy = vi
       .spyOn(document, "execCommand")
@@ -115,7 +153,7 @@ describe("NotesEditor", () => {
       <NotesEditor
         page={page({})}
         isOwnPage={true}
-        onUpdate={vi.fn()}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
       />,
     );

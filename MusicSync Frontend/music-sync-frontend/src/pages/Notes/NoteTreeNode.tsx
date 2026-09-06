@@ -58,7 +58,11 @@ export default function NoteTreeNode({
         data-page-id={node.id}
         data-selected={node.id === selectedPageId}
         draggable={isDraggable}
-        onDragStart={() => onDragStart(node.id)}
+        onDragStart={(e) => {
+          e.dataTransfer.setData("text/plain", String(node.id));
+          e.dataTransfer.effectAllowed = "move";
+          onDragStart(node.id);
+        }}
         onDragEnd={onDragEnd}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
