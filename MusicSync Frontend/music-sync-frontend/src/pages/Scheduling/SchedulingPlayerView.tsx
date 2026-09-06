@@ -3,6 +3,7 @@ import { useSchedulingPlayerData } from "@/hooks/useSchedulingPlayerData";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
 import PlayerCalendarDay from "./PlayerCalendarDay";
+import WeekdayRulesPanel from "./WeekdayRulesPanel";
 
 interface SchedulingPlayerViewProps {
   campaignId: number;
@@ -16,7 +17,8 @@ export default function SchedulingPlayerView({
   isOwner,
 }: SchedulingPlayerViewProps) {
   const navigate = useNavigate();
-  const { getDayColor, selectDayColor } = useSchedulingPlayerData(campaignId);
+  const { getDayColor, selectDayColor, weekdayRules, updateWeekdayRule } =
+    useSchedulingPlayerData(campaignId);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -54,6 +56,8 @@ export default function SchedulingPlayerView({
             ))}
           </div>
         </div>
+
+        <WeekdayRulesPanel rules={weekdayRules} onChange={updateWeekdayRule} />
       </div>
     </div>
   );
