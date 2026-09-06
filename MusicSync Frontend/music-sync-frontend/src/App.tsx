@@ -8,6 +8,7 @@ import DashboardViewWrapper from "./pages/MuSync/Dashboard/DashboardViewWrapper"
 import HomepageView from "./pages/Homepage/HomepageView";
 import InventoryView from "./pages/Inventory/InventoryView";
 import PotionCraftView from "./pages/PotionCraft/PotionCraftView";
+import SchedulingView from "./pages/Scheduling/SchedulingView";
 import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 
@@ -55,6 +56,10 @@ export default function App() {
           <Route
             path="/potioncraft/:campaignId/:isOwner"
             element={<PotionCraftView />}
+          />
+          <Route
+            path="/scheduling/:campaignId/:isOwner"
+            element={<SchedulingView />}
           />
           <Route
             path="/consentsheets/:campaignId/:isOwner"
