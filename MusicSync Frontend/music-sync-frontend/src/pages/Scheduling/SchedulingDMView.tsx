@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
-import { useSchedulingDayColorCounts } from "@/hooks/useSchedulingDayColorCounts";
+import {
+  DayColorCounts,
+  useSchedulingDayColorCounts,
+} from "@/hooks/useSchedulingDayColorCounts";
 import { useSchedulingPossibleDates } from "@/hooks/useSchedulingPossibleDates";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
+import { DayColor } from "@/types/SchedulingTypes";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
 import DMStrikeoutCalendarDay from "./DMStrikeoutCalendarDay";
+import MonthSwitcher from "./MonthSwitcher";
 import PlayerSelectionList from "./PlayerSelectionList";
 import PossibleDatesList from "./PossibleDatesList";
 
@@ -17,6 +22,13 @@ interface SchedulingDMViewProps {
 
 const CALENDAR_MONTHS = getTwoMonthCalendar();
 
+function worstColor(counts: DayColorCounts | undefined): DayColor {
+  if (!counts) return "GREEN";
+  if (counts.RED > 0) return "RED";
+  if (counts.YELLOW > 0) return "YELLOW";
+  return "GREEN";
+}
+
 export default function SchedulingDMView({
   campaignId,
   isOwner,
@@ -24,6 +36,8 @@ export default function SchedulingDMView({
   const navigate = useNavigate();
   const { loading, error, isStruckOut, toggle } =
     useSchedulingStrikeouts(campaignId);
+
+  const [activeMonthIndex, setActiveMonthIndex] = useState(0);
 
   const { players, currentUserId } = useCampaignSocket();
   const availablePlayers = players.filter((p) => !p.dungeonMaster);
@@ -59,6 +73,7 @@ export default function SchedulingDMView({
     campaignId,
     selectedPlayerIds,
   );
+  const hasConsideredPlayers = selectedPlayerIds.length > 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -86,45 +101,51 @@ export default function SchedulingDMView({
           <p className="text-red-500">{error}</p>
         </div>
       ) : (
-        <div className="flex flex-1 gap-6 p-8">
-          <div className="flex-1">
+        <div className="grid grid-cols-[1fr_280px] gap-6 p-8">
+          <div>
             <p className="mb-3 text-sm tracking-wide text-gray-400">
               Click a day to strike it out — struck-out days are hidden
-              from players and excluded from possible-session search.
+              from players and excluded from possible-session search. Days
+              are tinted by the considered players' worst pick for that
+              date.
             </p>
-            <div className="grid grid-cols-2 gap-4">
-              {CALENDAR_MONTHS.map((month) => (
-                <CalendarMonthGrid
-                  key={month.label}
-                  month={month}
-                  renderDay={(date) => {
-                    const iso = toISODate(date);
-                    return (
-                      <DMStrikeoutCalendarDay
-                        date={date}
-                        struckOut={isStruckOut(iso)}
-                        onToggle={() => toggle(iso)}
-                        counts={dayColorCounts[iso]}
-                      />
-                    );
-                  }}
-                />
-              ))}
-            </div>
+            <MonthSwitcher
+              months={CALENDAR_MONTHS}
+              activeIndex={activeMonthIndex}
+              onChange={setActiveMonthIndex}
+            />
+            <CalendarMonthGrid
+              month={CALENDAR_MONTHS[activeMonthIndex]}
+              renderDay={(date) => {
+                const iso = toISODate(date);
+                return (
+                  <DMStrikeoutCalendarDay
+                    date={date}
+                    struckOut={isStruckOut(iso)}
+                    onToggle={() => toggle(iso)}
+                    counts={dayColorCounts[iso]}
+                    worst={
+                      hasConsideredPlayers
+                        ? worstColor(dayColorCounts[iso])
+                        : null
+                    }
+                  />
+                );
+              }}
+            />
           </div>
 
-          <div className="flex flex-col gap-6">
-            <PlayerSelectionList
-              players={availablePlayers}
-              selectedIds={selectedPlayerIds}
-              onToggle={togglePlayer}
-            />
-            <PossibleDatesList
-              possibleDates={possibleDates}
-              loading={possibleDatesLoading}
-              error={possibleDatesError}
-            />
-          </div>
+          <PlayerSelectionList
+            players={availablePlayers}
+            selectedIds={selectedPlayerIds}
+            onToggle={togglePlayer}
+          />
+
+          <PossibleDatesList
+            possibleDates={possibleDates}
+            loading={possibleDatesLoading}
+            error={possibleDatesError}
+          />
         </div>
       )}
     </div>
