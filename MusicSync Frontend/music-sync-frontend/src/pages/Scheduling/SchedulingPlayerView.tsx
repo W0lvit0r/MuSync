@@ -26,6 +26,10 @@ export default function SchedulingPlayerView({
     updateWeekdayRule,
     getDayOverride,
     updateDayOverride,
+    saving,
+    saveError,
+    saveSuccess,
+    save,
   } = useSchedulingPlayerData(campaignId);
 
   return (
@@ -52,34 +56,53 @@ export default function SchedulingPlayerView({
           <p className="text-red-500">{error}</p>
         </div>
       ) : (
-        <div className="flex flex-1 gap-6 p-8">
-          <div className="flex flex-1 flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              {CALENDAR_MONTHS.map((month) => (
-                <CalendarMonthGrid
-                  key={month.label}
-                  month={month}
-                  renderDay={(date) => {
-                    const iso = toISODate(date);
-                    return (
-                      <PlayerCalendarDay
-                        date={date}
-                        color={getDayColor(iso)}
-                        onSelectColor={(color) => selectDayColor(iso, color)}
-                        override={getDayOverride(iso)}
-                        onOverrideChange={(patch) =>
-                          updateDayOverride(iso, patch)
-                        }
-                      />
-                    );
-                  }}
-                />
-              ))}
+        <>
+          <div className="flex flex-1 gap-6 p-8">
+            <div className="flex flex-1 flex-col gap-4">
+              <div className="grid grid-cols-2 gap-4">
+                {CALENDAR_MONTHS.map((month) => (
+                  <CalendarMonthGrid
+                    key={month.label}
+                    month={month}
+                    renderDay={(date) => {
+                      const iso = toISODate(date);
+                      return (
+                        <PlayerCalendarDay
+                          date={date}
+                          color={getDayColor(iso)}
+                          onSelectColor={(color) => selectDayColor(iso, color)}
+                          override={getDayOverride(iso)}
+                          onOverrideChange={(patch) =>
+                            updateDayOverride(iso, patch)
+                          }
+                        />
+                      );
+                    }}
+                  />
+                ))}
+              </div>
             </div>
+
+            <WeekdayRulesPanel
+              rules={weekdayRules}
+              onChange={updateWeekdayRule}
+            />
           </div>
 
-          <WeekdayRulesPanel rules={weekdayRules} onChange={updateWeekdayRule} />
-        </div>
+          <div className="flex items-center justify-end gap-4 border-t border-[#1E1E1E] px-8 py-5">
+            {saveError && <p className="text-sm text-red-500">{saveError}</p>}
+            {saveSuccess && !saveError && (
+              <p className="text-sm text-green-500">Saved.</p>
+            )}
+            <button
+              onClick={save}
+              disabled={saving}
+              className="border border-[#2A2A2A] bg-[#151515] px-6 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

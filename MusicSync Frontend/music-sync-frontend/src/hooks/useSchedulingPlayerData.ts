@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
-import { getSchedulingSheet } from "@/services/schedulingService";
+import { useCallback, useEffect, useState } from "react";
+import {
+  getSchedulingSheet,
+  saveSchedulingSheet,
+} from "@/services/schedulingService";
 import {
   DayColor,
   DayColorDTO,
@@ -27,6 +30,9 @@ export function useSchedulingPlayerData(campaignId: number) {
   const [dayOverrides, setDayOverrides] = useState<DayOverrideDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
     if (Number.isNaN(campaignId)) {
@@ -128,6 +134,36 @@ export function useSchedulingPlayerData(campaignId: number) {
     return dayOverrides.find((entry) => entry.date === date);
   }
 
+  // Sends the form's full current state for all 3 lists every time — per
+  // the contract there's no need to diff, the SAVE button just resends
+  // everything. On success, resyncs from the server's authoritative,
+  // refreshed sheet; on failure, the user's in-progress changes are left
+  // untouched so nothing is lost.
+  const save = useCallback(async () => {
+    if (userId === null) return;
+    setSaving(true);
+    setSaveError(null);
+    setSaveSuccess(false);
+    try {
+      const refreshed = await saveSchedulingSheet(campaignId, userId, {
+        dayColors,
+        weekdayRules,
+        dayOverrides,
+      });
+      setDayColors(refreshed.dayColors);
+      setWeekdayRules(refreshed.weekdayRules);
+      setDayOverrides(refreshed.dayOverrides);
+      setSaveSuccess(true);
+    } catch (err) {
+      console.error("Failed to save scheduling sheet:", err);
+      setSaveError(
+        "Failed to save. Your changes have not been lost — try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }, [campaignId, userId, dayColors, weekdayRules, dayOverrides]);
+
   return {
     userId,
     loading,
@@ -140,5 +176,9 @@ export function useSchedulingPlayerData(campaignId: number) {
     dayOverrides,
     getDayOverride,
     updateDayOverride,
+    saving,
+    saveError,
+    saveSuccess,
+    save,
   };
 }
