@@ -12,6 +12,11 @@ vi.mock("react-router-dom", async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
+vi.mock("@/context/CampaignSocketContext", () => ({
+  CampaignSocketProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+
 beforeEach(() => {
   navigateMock.mockClear();
 });
