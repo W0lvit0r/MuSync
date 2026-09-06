@@ -10,6 +10,7 @@ import InventoryView from "./pages/Inventory/InventoryView";
 import PotionCraftView from "./pages/PotionCraft/PotionCraftView";
 import SchedulingView from "./pages/Scheduling/SchedulingView";
 import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
+import NotesView from "./pages/Notes/NotesView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 
 export default function App() {
@@ -64,6 +65,10 @@ export default function App() {
           <Route
             path="/consentsheets/:campaignId/:isOwner"
             element={<ConsentSheetView />}
+          />
+          <Route
+            path="/notes/:campaignId/:isOwner"
+            element={<NotesView />}
           />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
