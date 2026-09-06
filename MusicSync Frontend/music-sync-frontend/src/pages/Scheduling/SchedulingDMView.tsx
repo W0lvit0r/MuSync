@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
+import { useSchedulingPossibleDates } from "@/hooks/useSchedulingPossibleDates";
 import { useSchedulingStrikeouts } from "@/hooks/useSchedulingStrikeouts";
 import { getTwoMonthCalendar, toISODate } from "@/utils/schedulingCalendar";
 import CalendarMonthGrid from "./CalendarMonthGrid";
 import DMStrikeoutCalendarDay from "./DMStrikeoutCalendarDay";
 import PlayerSelectionList from "./PlayerSelectionList";
+import PossibleDatesList from "./PossibleDatesList";
 
 interface SchedulingDMViewProps {
   campaignId: number;
@@ -22,7 +24,7 @@ export default function SchedulingDMView({
   const { loading, error, isStruckOut, toggle } =
     useSchedulingStrikeouts(campaignId);
 
-  const { players } = useCampaignSocket();
+  const { players, currentUserId } = useCampaignSocket();
   const availablePlayers = players.filter((p) => !p.dungeonMaster);
 
   // Default to considering every online player; the DM can then deselect
@@ -43,6 +45,12 @@ export default function SchedulingDMView({
         : [...prev, userId],
     );
   }
+
+  const {
+    possibleDates,
+    loading: possibleDatesLoading,
+    error: possibleDatesError,
+  } = useSchedulingPossibleDates(campaignId, currentUserId, selectedPlayerIds);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -96,11 +104,18 @@ export default function SchedulingDMView({
             </div>
           </div>
 
-          <PlayerSelectionList
-            players={availablePlayers}
-            selectedIds={selectedPlayerIds}
-            onToggle={togglePlayer}
-          />
+          <div className="flex flex-col gap-6">
+            <PlayerSelectionList
+              players={availablePlayers}
+              selectedIds={selectedPlayerIds}
+              onToggle={togglePlayer}
+            />
+            <PossibleDatesList
+              possibleDates={possibleDates}
+              loading={possibleDatesLoading}
+              error={possibleDatesError}
+            />
+          </div>
         </div>
       )}
     </div>
