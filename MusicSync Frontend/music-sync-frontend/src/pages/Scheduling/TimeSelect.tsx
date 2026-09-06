@@ -13,8 +13,8 @@ interface TimeSelectProps {
   onChange: (value: string | null) => void;
   disabled?: boolean;
   className?: string;
-  // Adds an "OPEN:END" option to the hour dropdown — for a day
-  // override's end time, shorthand for "runs until whenever" (23:59).
+  // Adds an "OP:EN" option to the hour dropdown — for a day override's
+  // end time, shorthand for "runs until whenever" (23:59).
   showOpenEnd?: boolean;
 }
 
@@ -56,7 +56,7 @@ export default function TimeSelect({
         className={selectClass}
       >
         <option value="">--</option>
-        {showOpenEnd && <option value={OPEN_END_OPTION}>OPEN:END</option>}
+        {showOpenEnd && <option value={OPEN_END_OPTION}>OP:EN</option>}
         {HOUR_OPTIONS.map((h) => (
           <option key={h} value={h}>
             {h}
