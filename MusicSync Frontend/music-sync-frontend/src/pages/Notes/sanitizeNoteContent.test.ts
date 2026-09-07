@@ -25,4 +25,9 @@ describe("sanitizeNoteContent", () => {
     const html = "<h3>Old heading</h3><p>Text</p>";
     expect(sanitizeNoteContent(html)).toBe("Old heading<p>Text</p>");
   });
+
+  it("keeps underline now that the toolbar can produce it", () => {
+    const html = "<p><u>Underlined</u></p>";
+    expect(sanitizeNoteContent(html)).toBe(html);
+  });
 });

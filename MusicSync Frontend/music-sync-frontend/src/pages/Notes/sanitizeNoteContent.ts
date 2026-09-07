@@ -12,6 +12,7 @@ const ALLOWED_TAGS = [
   "strong",
   "i",
   "em",
+  "u",
 ];
 
 export function sanitizeNoteContent(rawHtml: string): string {

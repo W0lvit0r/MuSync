@@ -215,6 +215,83 @@ describe("NotesEditor", () => {
     expect(bulletButton).toHaveClass("bg-[#333333]");
   });
 
+  it("toggles bold, italic, and underline from the toolbar", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<p>Some text</p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    const boldButton = screen.getByRole("button", { name: "Bold" });
+    fireEvent.click(boldButton);
+    expect(boldButton).toHaveClass("bg-[#333333]");
+
+    const italicButton = screen.getByRole("button", { name: "Italic" });
+    fireEvent.click(italicButton);
+    expect(italicButton).toHaveClass("bg-[#333333]");
+
+    const underlineButton = screen.getByRole("button", { name: "Underline" });
+    fireEvent.click(underlineButton);
+    expect(underlineButton).toHaveClass("bg-[#333333]");
+  });
+
+  it("toggles a numbered list from the toolbar", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<p>Some text</p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /numbered list/i }));
+    const list = screen.getByRole("list");
+    expect(list.tagName).toBe("OL");
+  });
+
+  it("undoes and redoes a toolbar action", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<p>Some text</p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "H1" }));
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Redo" }));
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("disables Undo when there is nothing to undo yet", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<p>Some text</p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    // Loading the page's initial content is itself an undoable history
+    // entry in Tiptap (setContent's emitUpdate: false only suppresses the
+    // "update" event, not history tracking), so Undo starts out enabled.
+    // Consume that one entry first to get to a true "nothing to undo" state.
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
   it("sets visibility optimistically and reverts on a 409", async () => {
     vi.useRealTimers();
     const onSetVisibility = vi

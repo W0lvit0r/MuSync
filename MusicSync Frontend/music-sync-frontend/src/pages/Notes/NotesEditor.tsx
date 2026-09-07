@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Heading1, Heading2, List, Lock, Unlock } from "lucide-react";
+import {
+  Bold as BoldIcon,
+  Heading1,
+  Heading2,
+  Italic as ItalicIcon,
+  List,
+  ListOrdered,
+  Lock,
+  Redo as RedoIcon,
+  Underline as UnderlineIcon,
+  Undo as UndoIcon,
+  Unlock,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
@@ -47,6 +59,12 @@ export default function NotesEditor({
     extensions: [StarterKit.configure({ heading: { levels: [1, 2] } })],
     content: "",
     editable: isOwnPage,
+    // Tiptap v3's useEditor no longer force-rerenders the component on every
+    // transaction by default. Toolbar state (isActive/can().undo()) depends
+    // on picking up transactions that don't touch the document at all (e.g.
+    // toggling a mark on a collapsed selection just updates stored marks),
+    // so opt back in to the legacy always-rerender behavior.
+    shouldRerenderOnTransaction: true,
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       setContent(html);
@@ -191,6 +209,36 @@ export default function NotesEditor({
           <Button
             variant="ghost"
             size="sm"
+            aria-label="Bold"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+            className={cn(editor?.isActive("bold") && activeToolbarButtonClasses)}
+          >
+            <BoldIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Italic"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().toggleItalic().run()}
+            className={cn(editor?.isActive("italic") && activeToolbarButtonClasses)}
+          >
+            <ItalicIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Underline"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().toggleUnderline().run()}
+            className={cn(editor?.isActive("underline") && activeToolbarButtonClasses)}
+          >
+            <UnderlineIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             aria-label="H1"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -218,11 +266,39 @@ export default function NotesEditor({
             aria-label="Bullet list"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={cn(
-              editor?.isActive("bulletList") && activeToolbarButtonClasses,
-            )}
+            className={cn(editor?.isActive("bulletList") && activeToolbarButtonClasses)}
           >
             <List className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Numbered list"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+            className={cn(editor?.isActive("orderedList") && activeToolbarButtonClasses)}
+          >
+            <ListOrdered className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Undo"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().undo().run()}
+            disabled={!editor?.can().undo()}
+          >
+            <UndoIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="Redo"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => editor?.chain().focus().redo().run()}
+            disabled={!editor?.can().redo()}
+          >
+            <RedoIcon className="size-4" />
           </Button>
         </div>
       )}
