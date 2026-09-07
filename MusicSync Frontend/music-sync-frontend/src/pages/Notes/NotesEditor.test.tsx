@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import NotesEditor from "./NotesEditor";
 import { NotePageDTO } from "@/types/NotesTypes";
 
@@ -165,7 +165,7 @@ describe("NotesEditor", () => {
     expect(execCommandSpy).toHaveBeenCalledWith("insertUnorderedList", false, "");
   });
 
-  it("toggles visibility optimistically and reverts on a 409", async () => {
+  it("sets visibility optimistically and reverts on a 409", async () => {
     vi.useRealTimers();
     const onSetVisibility = vi
       .fn()
@@ -179,12 +179,38 @@ describe("NotesEditor", () => {
       />,
     );
 
-    const toggle = screen.getByRole("button", { name: /private/i });
-    fireEvent.click(toggle);
+    const publicSegment = screen.getByRole("button", { name: /public/i });
+    fireEvent.click(publicSegment);
 
-    expect(await screen.findByRole("button", { name: /public/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /public/i })).toHaveAttribute(
+        "data-active",
+        "true",
+      ),
+    );
     await screen.findByText("Make the parent public first.");
-    expect(await screen.findByRole("button", { name: /private/i })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /private/i })).toHaveAttribute(
+        "data-active",
+        "true",
+      ),
+    );
     vi.useFakeTimers();
+  });
+
+  it("does not call onSetVisibility when clicking the already-active segment", () => {
+    const onSetVisibility = vi.fn();
+    render(
+      <NotesEditor
+        page={page({ visibility: "PRIVATE" })}
+        isOwnPage={true}
+        onUpdate={vi.fn()}
+        onSetVisibility={onSetVisibility}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /private/i }));
+
+    expect(onSetVisibility).not.toHaveBeenCalled();
   });
 });

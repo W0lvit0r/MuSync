@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Heading1, Heading2, List, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -88,7 +89,7 @@ export default function NotesEditor({
 
   if (!page) {
     return (
-      <div className="flex flex-1 items-center justify-center text-gray-400">
+      <div className="flex flex-1 items-center justify-center bg-[#0B0B0B] text-gray-400">
         Select a page from the tree, or create a new one.
       </div>
     );
@@ -106,9 +107,9 @@ export default function NotesEditor({
     handleContentInput();
   }
 
-  async function handleToggleVisibility() {
+  async function handleSetVisibility(next: NoteVisibility) {
+    if (next === visibility) return;
     const previous = visibility;
-    const next: NoteVisibility = previous === "PRIVATE" ? "PUBLIC" : "PRIVATE";
     setVisibilityState(next);
     setVisibilityError(null);
     try {
@@ -129,25 +130,37 @@ export default function NotesEditor({
             setTitle(e.target.value);
             markDirty(e.target.value, content);
           }}
-          className="w-full bg-transparent text-3xl font-semibold outline-none disabled:opacity-80"
+          className="w-full bg-transparent text-3xl font-semibold text-[#EDEDED] outline-none disabled:opacity-80"
         />
         {isOwnPage && (
-          <Button
-            onClick={handleToggleVisibility}
-            variant="outline"
-            size="sm"
-            className="shrink-0 gap-1"
-          >
-            {visibility === "PRIVATE" ? (
-              <>
-                <Lock className="size-3" /> Private
-              </>
-            ) : (
-              <>
-                <Unlock className="size-3" /> Public
-              </>
-            )}
-          </Button>
+          <div className="flex shrink-0 rounded-md bg-[#1A1A1A] p-1">
+            <button
+              type="button"
+              data-active={visibility === "PRIVATE"}
+              onClick={() => handleSetVisibility("PRIVATE")}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-1 text-xs",
+                visibility === "PRIVATE"
+                  ? "bg-[#333333] text-[#EDEDED]"
+                  : "text-gray-400",
+              )}
+            >
+              <Lock className="size-3" /> Private
+            </button>
+            <button
+              type="button"
+              data-active={visibility === "PUBLIC"}
+              onClick={() => handleSetVisibility("PUBLIC")}
+              className={cn(
+                "flex items-center gap-1 rounded px-2 py-1 text-xs",
+                visibility === "PUBLIC"
+                  ? "bg-[#333333] text-[#EDEDED]"
+                  : "text-gray-400",
+              )}
+            >
+              <Unlock className="size-3" /> Public
+            </button>
+          </div>
         )}
       </div>
 

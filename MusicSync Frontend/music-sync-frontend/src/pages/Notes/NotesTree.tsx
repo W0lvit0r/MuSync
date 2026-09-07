@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   MoveNotePageRequestDTO,
@@ -168,13 +167,13 @@ export default function NotesTree({
 
       {scope === "personal" && (
         <div className="border-t border-black p-2">
-          <Button
+          <button
+            type="button"
             onClick={handleCreatePage}
-            variant="ghost"
-            className="w-full justify-start gap-2"
+            className="flex w-full items-center gap-2 rounded-md bg-[#1A1A1A] px-3 py-2 text-sm text-[#EDEDED] hover:bg-[#2A2A2A]"
           >
             <Plus className="size-4" /> New Page
-          </Button>
+          </button>
         </div>
       )}
     </div>
