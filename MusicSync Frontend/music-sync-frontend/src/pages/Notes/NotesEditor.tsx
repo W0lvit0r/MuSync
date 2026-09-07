@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useEditor, EditorContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import { Heading1, Heading2, List, Lock, Unlock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -12,13 +14,14 @@ export interface NotesEditorProps {
   onSetVisibility: (pageId: number, visibility: NoteVisibility) => Promise<void>;
 }
 
+const activeToolbarButtonClasses = "bg-[#333333] text-[#EDEDED]";
+
 export default function NotesEditor({
   page,
   isOwnPage,
   onUpdate,
   onSetVisibility,
 }: NotesEditorProps) {
-  const contentRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState(page?.title ?? "");
   const [content, setContent] = useState(page?.content ?? "");
   const [dirty, setDirty] = useState(false);
@@ -40,6 +43,17 @@ export default function NotesEditor({
     setDirty(true);
   }
 
+  const editor = useEditor({
+    extensions: [StarterKit.configure({ heading: { levels: [1, 2] } })],
+    content: "",
+    editable: isOwnPage,
+    onUpdate: ({ editor }) => {
+      const html = editor.getHTML();
+      setContent(html);
+      markDirty(title, html);
+    },
+  });
+
   useEffect(() => {
     pendingRef.current = null;
     setTitle(page?.title ?? "");
@@ -48,12 +62,20 @@ export default function NotesEditor({
     setVisibilityError(null);
     setSaveError(null);
     setDirty(false);
-    if (contentRef.current && page) {
-      contentRef.current.innerHTML = sanitizeNoteContent(page.content);
-    }
+    editor?.commands.setContent(sanitizeNoteContent(page?.content ?? ""), {
+      emitUpdate: false,
+    });
     // Only reset when a *different* page is opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page?.id]);
+
+  useEffect(() => {
+    // Pass `false` for emitUpdate: Tiptap's setEditable fires an "update"
+    // event by default even though the document content hasn't changed,
+    // which would otherwise mark the page dirty and trigger a spurious
+    // autosave whenever isOwnPage/editor identity settles after mount.
+    editor?.setEditable(isOwnPage, false);
+  }, [isOwnPage, editor]);
 
   useEffect(() => {
     if (!dirty || !page) return;
@@ -93,18 +115,6 @@ export default function NotesEditor({
         Select a page from the tree, or create a new one.
       </div>
     );
-  }
-
-  function handleContentInput() {
-    if (!contentRef.current) return;
-    const newContent = contentRef.current.innerHTML;
-    setContent(newContent);
-    markDirty(title, newContent);
-  }
-
-  function runCommand(command: string, value = "") {
-    document.execCommand(command, false, value);
-    handleContentInput();
   }
 
   async function handleSetVisibility(next: NoteVisibility) {
@@ -177,13 +187,16 @@ export default function NotesEditor({
       )}
 
       {isOwnPage && (
-        <div className="mb-2 flex gap-1 border-b border-[#222222] pb-2">
+        <div className="mb-2 flex flex-wrap gap-1 border-b border-[#222222] pb-2">
           <Button
             variant="ghost"
             size="sm"
             aria-label="H1"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => runCommand("formatBlock", "H1")}
+            onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+            className={cn(
+              editor?.isActive("heading", { level: 1 }) && activeToolbarButtonClasses,
+            )}
           >
             <Heading1 className="size-4" />
           </Button>
@@ -192,7 +205,10 @@ export default function NotesEditor({
             size="sm"
             aria-label="H2"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => runCommand("formatBlock", "H2")}
+            onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+            className={cn(
+              editor?.isActive("heading", { level: 2 }) && activeToolbarButtonClasses,
+            )}
           >
             <Heading2 className="size-4" />
           </Button>
@@ -201,20 +217,20 @@ export default function NotesEditor({
             size="sm"
             aria-label="Bullet list"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => runCommand("insertUnorderedList")}
+            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+            className={cn(
+              editor?.isActive("bulletList") && activeToolbarButtonClasses,
+            )}
           >
             <List className="size-4" />
           </Button>
         </div>
       )}
 
-      <div
-        ref={contentRef}
+      <EditorContent
+        editor={editor}
         data-testid="notes-content"
-        contentEditable={isOwnPage}
-        suppressContentEditableWarning
-        onInput={handleContentInput}
-        className="prose prose-invert flex-1 overflow-y-auto outline-none [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl"
+        className="prose prose-invert flex-1 overflow-y-auto [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl"
       />
     </div>
   );

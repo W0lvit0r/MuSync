@@ -17,6 +17,13 @@ function page(overrides: Partial<NotePageDTO>): NotePageDTO {
   };
 }
 
+function getEditableElement(): HTMLElement {
+  const wrapper = screen.getByTestId("notes-content");
+  const editable = wrapper.querySelector("[contenteditable]");
+  if (!editable) throw new Error("No contenteditable element found");
+  return editable as HTMLElement;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -63,10 +70,7 @@ describe("NotesEditor", () => {
       />,
     );
     expect(screen.queryByRole("button", { name: "H1" })).toBeNull();
-    expect(screen.getByTestId("notes-content")).toHaveAttribute(
-      "contenteditable",
-      "false",
-    );
+    expect(getEditableElement()).toHaveAttribute("contenteditable", "false");
     expect(screen.getByDisplayValue("Session 2")).toBeDisabled();
   });
 
@@ -125,11 +129,9 @@ describe("NotesEditor", () => {
       target: { value: "Session 2 (renamed)" },
     });
 
-    // Advance less than the 800ms debounce window, so the timer has not fired.
     await vi.advanceTimersByTimeAsync(200);
     expect(onUpdate).not.toHaveBeenCalled();
 
-    // Simulate the parent switching the selected page.
     rerender(
       <NotesEditor
         page={pageB}
@@ -145,13 +147,37 @@ describe("NotesEditor", () => {
     });
   });
 
-  it("invokes execCommand for the H1 and bullet-list toolbar buttons", () => {
-    const execCommandSpy = vi
-      .spyOn(document, "execCommand")
-      .mockReturnValue(true);
+  it("does not fire onUpdate just from loading a different page's content", async () => {
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    const pageA = page({ id: 1, content: "<p>A</p>" });
+    const pageB = page({ id: 2, content: "<p>B</p>" });
+
+    const { rerender } = render(
+      <NotesEditor
+        page={pageA}
+        isOwnPage={true}
+        onUpdate={onUpdate}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    rerender(
+      <NotesEditor
+        page={pageB}
+        isOwnPage={true}
+        onUpdate={onUpdate}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    await vi.advanceTimersByTimeAsync(800);
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("toggles a heading and a bullet list from the toolbar", () => {
     render(
       <NotesEditor
-        page={page({})}
+        page={page({ content: "<p>Some text</p>" })}
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
@@ -159,10 +185,34 @@ describe("NotesEditor", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "H1" }));
-    expect(execCommandSpy).toHaveBeenCalledWith("formatBlock", false, "H1");
+    expect(
+      screen.getByRole("heading", { name: "Some text", level: 1 }),
+    ).toBeInTheDocument();
+
+    // Clicking the same heading level again toggles it back off.
+    fireEvent.click(screen.getByRole("button", { name: "H1" }));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /bullet list/i }));
-    expect(execCommandSpy).toHaveBeenCalledWith("insertUnorderedList", false, "");
+    const list = screen.getByRole("list");
+    expect(list.tagName).toBe("UL");
+    expect(screen.getByText("Some text").closest("li")).not.toBeNull();
+  });
+
+  it("shows active state on the bullet-list button after toggling it on", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<p>Some text</p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    const bulletButton = screen.getByRole("button", { name: /bullet list/i });
+    fireEvent.click(bulletButton);
+
+    expect(bulletButton).toHaveClass("bg-[#333333]");
   });
 
   it("sets visibility optimistically and reverts on a 409", async () => {
