@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import NotesEditor from "./NotesEditor";
+import { Editor } from "@tiptap/core";
+import NotesEditor, { noteEditorExtensions } from "./NotesEditor";
 import { NotePageDTO } from "@/types/NotesTypes";
 
 function page(overrides: Partial<NotePageDTO>): NotePageDTO {
@@ -212,7 +213,7 @@ describe("NotesEditor", () => {
     const bulletButton = screen.getByRole("button", { name: /bullet list/i });
     fireEvent.click(bulletButton);
 
-    expect(bulletButton).toHaveClass("bg-[#333333]");
+    expect(bulletButton).toHaveAttribute("aria-pressed", "true");
   });
 
   it("toggles bold, italic, and underline from the toolbar", () => {
@@ -227,15 +228,15 @@ describe("NotesEditor", () => {
 
     const boldButton = screen.getByRole("button", { name: "Bold" });
     fireEvent.click(boldButton);
-    expect(boldButton).toHaveClass("bg-[#333333]");
+    expect(boldButton).toHaveAttribute("aria-pressed", "true");
 
     const italicButton = screen.getByRole("button", { name: "Italic" });
     fireEvent.click(italicButton);
-    expect(italicButton).toHaveClass("bg-[#333333]");
+    expect(italicButton).toHaveAttribute("aria-pressed", "true");
 
     const underlineButton = screen.getByRole("button", { name: "Underline" });
     fireEvent.click(underlineButton);
-    expect(underlineButton).toHaveClass("bg-[#333333]");
+    expect(underlineButton).toHaveAttribute("aria-pressed", "true");
   });
 
   it("toggles a numbered list from the toolbar", () => {
@@ -323,6 +324,39 @@ describe("NotesEditor", () => {
       ),
     );
     vi.useFakeTimers();
+  });
+
+  it("does not register content types beyond what the toolbar exposes", () => {
+    // Build a real Tiptap Editor from the exact extension list NotesEditor
+    // uses (imported, not re-declared, so this can't drift from the
+    // component) and inspect its schema directly. This is more robust than
+    // simulating each markdown input rule (`> `, backticks, "---", "~~x~~",
+    // a pasted URL) in jsdom, which is fragile and doesn't prove the
+    // extension is actually absent versus just not triggered correctly by
+    // the simulated input.
+    const editor = new Editor({ extensions: noteEditorExtensions });
+
+    const nodeNames = Object.keys(editor.schema.nodes);
+    const markNames = Object.keys(editor.schema.marks);
+
+    // Disallowed: reachable via input rules/paste but produce tags that
+    // sanitizeNoteContent.ts's allowlist would strip on reload.
+    expect(nodeNames).not.toContain("blockquote");
+    expect(nodeNames).not.toContain("codeBlock");
+    expect(nodeNames).not.toContain("horizontalRule");
+    expect(markNames).not.toContain("code");
+    expect(markNames).not.toContain("link");
+    expect(markNames).not.toContain("strike");
+
+    // Sanity check: the toolbar-exposed content types are still present.
+    expect(nodeNames).toContain("heading");
+    expect(nodeNames).toContain("bulletList");
+    expect(nodeNames).toContain("orderedList");
+    expect(markNames).toContain("bold");
+    expect(markNames).toContain("italic");
+    expect(markNames).toContain("underline");
+
+    editor.destroy();
   });
 
   it("does not call onSetVisibility when clicking the already-active segment", () => {

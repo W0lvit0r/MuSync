@@ -28,6 +28,28 @@ export interface NotesEditorProps {
 
 const activeToolbarButtonClasses = "bg-[#333333] text-[#EDEDED]";
 
+// The toolbar only exposes bold/italic/underline/H1/H2/bullet/numbered-list/
+// undo/redo, but StarterKit enables several other content producers by
+// default (blockquote via "> ", code via backticks, code blocks via "```",
+// horizontal rules via "---", strikethrough via "~~x~~", and autolinking of
+// pasted/typed URLs). None of their tags are in sanitizeNoteContent's
+// allowlist, so anything typed via those input rules would render, autosave
+// unsanitized, and then silently lose its formatting (or vanish entirely,
+// for horizontal rules) the next time the page loads and gets sanitized.
+// Disable them explicitly so the schema never accepts more than the toolbar
+// can produce. Exported for the schema regression test.
+export const noteEditorExtensions = [
+  StarterKit.configure({
+    heading: { levels: [1, 2] },
+    blockquote: false,
+    code: false,
+    codeBlock: false,
+    horizontalRule: false,
+    link: false,
+    strike: false,
+  }),
+];
+
 export default function NotesEditor({
   page,
   isOwnPage,
@@ -56,7 +78,7 @@ export default function NotesEditor({
   }
 
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [1, 2] } })],
+    extensions: noteEditorExtensions,
     content: "",
     editable: isOwnPage,
     // Tiptap v3's useEditor no longer force-rerenders the component on every
@@ -210,6 +232,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Bold"
+            aria-pressed={editor?.isActive("bold") ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleBold().run()}
             className={cn(editor?.isActive("bold") && activeToolbarButtonClasses)}
@@ -220,6 +243,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Italic"
+            aria-pressed={editor?.isActive("italic") ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             className={cn(editor?.isActive("italic") && activeToolbarButtonClasses)}
@@ -230,6 +254,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Underline"
+            aria-pressed={editor?.isActive("underline") ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleUnderline().run()}
             className={cn(editor?.isActive("underline") && activeToolbarButtonClasses)}
@@ -240,6 +265,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="H1"
+            aria-pressed={editor?.isActive("heading", { level: 1 }) ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
             className={cn(
@@ -252,6 +278,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="H2"
+            aria-pressed={editor?.isActive("heading", { level: 2 }) ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
             className={cn(
@@ -264,6 +291,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Bullet list"
+            aria-pressed={editor?.isActive("bulletList") ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
             className={cn(editor?.isActive("bulletList") && activeToolbarButtonClasses)}
@@ -274,6 +302,7 @@ export default function NotesEditor({
             variant="ghost"
             size="sm"
             aria-label="Numbered list"
+            aria-pressed={editor?.isActive("orderedList") ?? false}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
             className={cn(editor?.isActive("orderedList") && activeToolbarButtonClasses)}
