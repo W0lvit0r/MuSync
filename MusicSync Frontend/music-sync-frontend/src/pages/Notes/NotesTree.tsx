@@ -8,7 +8,7 @@ import {
 } from "@/types/NotesTypes";
 import { computeDropTarget, DropZone } from "./computeDropTarget";
 import { wouldCreateCycle } from "./notesTreeUtils";
-import NoteTreeNode from "./NoteTreeNode";
+import NoteTreeNode, { DragOverTarget } from "./NoteTreeNode";
 
 export interface NotesTreeProps {
   tree: NotePageDTO[];
@@ -53,6 +53,9 @@ export default function NotesTree({
 }: NotesTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [draggedId, setDraggedId] = useState<number | null>(null);
+  const [dragOverTarget, setDragOverTarget] = useState<DragOverTarget | null>(
+    null,
+  );
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,7 +78,12 @@ export default function NotesTree({
     });
   }
 
+  function handleDragOverNode(node: NotePageDTO, zone: DropZone) {
+    setDragOverTarget({ nodeId: node.id, zone });
+  }
+
   async function handleDrop(hoveredNode: NotePageDTO, zone: DropZone) {
+    setDragOverTarget(null);
     if (draggedId === null) return;
     setActionError(null);
     const newParentId = zone === "inside" ? hoveredNode.id : hoveredNode.parentPageId;
@@ -157,8 +165,13 @@ export default function NotesTree({
             onToggleExpand={toggleExpand}
             onSelect={onSelect}
             draggedId={draggedId}
+            dragOverTarget={dragOverTarget}
             onDragStart={setDraggedId}
-            onDragEnd={() => setDraggedId(null)}
+            onDragEnd={() => {
+              setDraggedId(null);
+              setDragOverTarget(null);
+            }}
+            onDragOverNode={handleDragOverNode}
             onDrop={handleDrop}
             onDelete={handleDelete}
           />

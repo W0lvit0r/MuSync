@@ -116,4 +116,26 @@ describe("NotesTree", () => {
     expect(row).toHaveAttribute("draggable", "false");
     expect(row?.querySelector("[data-delete-button]")).toBeNull();
   });
+
+  it("shows a drop indicator on the hovered row while dragging, and clears it when the drag ends", () => {
+    const props = baseProps();
+    render(<NotesTree {...props} />);
+    const sourceRow = screen
+      .getByText("A Very Long Page Title That Should Truncate Visually")
+      .closest("[data-page-id]")!;
+    const targetRow = screen.getByText("Sessions").closest("[data-page-id]")!;
+    const dataTransfer = { setData: vi.fn(), effectAllowed: "" };
+
+    fireEvent.dragStart(sourceRow, { dataTransfer });
+    // jsdom's getBoundingClientRect defaults to a zero-height rect, which
+    // getDropZone treats as "inside" - enough to prove the indicator wires
+    // up end-to-end without needing to mock layout geometry.
+    fireEvent.dragOver(targetRow, { dataTransfer, clientY: 5 });
+
+    expect(targetRow).toHaveClass("ring-blue-400");
+
+    fireEvent.dragEnd(sourceRow, { dataTransfer });
+
+    expect(targetRow).not.toHaveClass("ring-blue-400");
+  });
 });

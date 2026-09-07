@@ -3,6 +3,11 @@ import { cn } from "@/lib/utils";
 import { NotePageDTO, NotesScope } from "@/types/NotesTypes";
 import { DropZone, getDropZone } from "./computeDropTarget";
 
+export interface DragOverTarget {
+  nodeId: number;
+  zone: DropZone;
+}
+
 export interface NoteTreeNodeProps {
   node: NotePageDTO;
   depth: number;
@@ -13,8 +18,10 @@ export interface NoteTreeNodeProps {
   onToggleExpand: (id: number) => void;
   onSelect: (id: number) => void;
   draggedId: number | null;
+  dragOverTarget: DragOverTarget | null;
   onDragStart: (id: number) => void;
   onDragEnd: () => void;
+  onDragOverNode: (node: NotePageDTO, zone: DropZone) => void;
   onDrop: (hoveredNode: NotePageDTO, zone: DropZone) => void;
   onDelete: (id: number) => void;
 }
@@ -29,8 +36,10 @@ export default function NoteTreeNode({
   onToggleExpand,
   onSelect,
   draggedId,
+  dragOverTarget,
   onDragStart,
   onDragEnd,
+  onDragOverNode,
   onDrop,
   onDelete,
 }: NoteTreeNodeProps) {
@@ -38,10 +47,15 @@ export default function NoteTreeNode({
   const isDraggable = scope === "personal" && isOwn;
   const isExpanded = expandedIds.has(node.id);
   const hasChildren = node.children.length > 0;
+  const dropZone =
+    dragOverTarget?.nodeId === node.id ? dragOverTarget.zone : null;
 
   function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
     if (draggedId === null || draggedId === node.id) return;
     e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const zone = getDropZone(e.clientY - rect.top, rect.height);
+    onDragOverNode(node, zone);
   }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
@@ -69,8 +83,11 @@ export default function NoteTreeNode({
         onClick={() => onSelect(node.id)}
         style={{ paddingLeft: depth * 16 }}
         className={cn(
-          "group flex cursor-pointer items-center gap-1 rounded px-2 py-1 hover:bg-[#1E1E1E]",
+          "group flex cursor-pointer items-center gap-1 rounded border-y-2 border-transparent px-2 py-1 hover:bg-[#1E1E1E]",
           node.id === selectedPageId && "bg-[#2A2A2A]",
+          dropZone === "before" && "border-t-blue-400",
+          dropZone === "after" && "border-b-blue-400",
+          dropZone === "inside" && "bg-[#26344A] ring-1 ring-inset ring-blue-400",
         )}
       >
         {hasChildren ? (
@@ -124,8 +141,10 @@ export default function NoteTreeNode({
             onToggleExpand={onToggleExpand}
             onSelect={onSelect}
             draggedId={draggedId}
+            dragOverTarget={dragOverTarget}
             onDragStart={onDragStart}
             onDragEnd={onDragEnd}
+            onDragOverNode={onDragOverNode}
             onDrop={onDrop}
             onDelete={onDelete}
           />

@@ -2,16 +2,23 @@ import { describe, it, expect } from "vitest";
 import { getDropZone, computeDropTarget } from "./computeDropTarget";
 
 describe("getDropZone", () => {
-  it("is 'before' in the top third", () => {
+  it("is 'before' in the top quarter", () => {
     expect(getDropZone(5, 30)).toBe("before");
   });
 
-  it("is 'inside' in the middle third", () => {
+  it("is 'inside' in the middle half", () => {
     expect(getDropZone(15, 30)).toBe("inside");
   });
 
-  it("is 'after' in the bottom third", () => {
+  it("is 'after' in the bottom quarter", () => {
     expect(getDropZone(25, 30)).toBe("after");
+  });
+
+  it("widens the 'inside' zone beyond an even three-way split", () => {
+    // ratio 0.3 - would have been "before" under an even 1/3 split, but
+    // the "inside" zone is intentionally wider (nesting is otherwise
+    // fiddly to hit on a short row).
+    expect(getDropZone(9, 30)).toBe("inside");
   });
 
   it("falls back to 'inside' for a zero-height element", () => {

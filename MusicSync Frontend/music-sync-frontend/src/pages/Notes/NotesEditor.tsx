@@ -141,8 +141,8 @@ export default function NotesEditor({
               className={cn(
                 "flex items-center gap-1 rounded px-2 py-1 text-xs",
                 visibility === "PRIVATE"
-                  ? "bg-[#333333] text-[#EDEDED]"
-                  : "text-gray-400",
+                  ? "bg-[#333333] font-bold text-[#EDEDED]"
+                  : "text-gray-500",
               )}
             >
               <Lock className="size-3" /> Private
@@ -154,8 +154,8 @@ export default function NotesEditor({
               className={cn(
                 "flex items-center gap-1 rounded px-2 py-1 text-xs",
                 visibility === "PUBLIC"
-                  ? "bg-[#333333] text-[#EDEDED]"
-                  : "text-gray-400",
+                  ? "bg-[#333333] font-bold text-[#EDEDED]"
+                  : "text-gray-500",
               )}
             >
               <Unlock className="size-3" /> Public
