@@ -20,4 +20,9 @@ describe("sanitizeNoteContent", () => {
   it("returns an empty string for empty input", () => {
     expect(sanitizeNoteContent("")).toBe("");
   });
+
+  it("strips h3 now that only h1/h2 are exposed in the editor toolbar", () => {
+    const html = "<h3>Old heading</h3><p>Text</p>";
+    expect(sanitizeNoteContent(html)).toBe("Old heading<p>Text</p>");
+  });
 });
