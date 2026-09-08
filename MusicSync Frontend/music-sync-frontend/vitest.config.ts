@@ -17,5 +17,14 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    env: {
+      // A real, well-formed value so any test file that imports
+      // sanitizeNoteContent.ts transitively (e.g. via NotesEditor.tsx)
+      // without mocking "@/config" doesn't hit the module-load validation
+      // sanitizeNoteContent.ts now performs on NOTES_IMAGE_URL_PREFIX.
+      // Files that need a specific/invalid value for their own assertions
+      // (sanitizeNoteContent.test.ts) override it via vi.mock("@/config", ...).
+      VITE_NOTES_IMAGE_URL_PREFIX: "https://notes-images.test/notes-images/",
+    },
   },
 });

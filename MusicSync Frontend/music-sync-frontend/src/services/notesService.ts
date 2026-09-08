@@ -82,6 +82,9 @@ export async function deleteNotePage(
   await api.delete(`/${campaignId}/notes/${pageId}`, { params: { userId } });
 }
 
+// As of this commit, the backend endpoint this calls (POST
+// /{campaignId}/notes/{pageId}/images) does not exist yet -- this feature
+// is not yet wired end-to-end in production.
 export async function uploadNotePageImage(
   campaignId: number,
   userId: number,

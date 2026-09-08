@@ -476,6 +476,40 @@ describe("NotesEditor", () => {
     editor.destroy();
   });
 
+  it("keeps a resized image's width/height through the full sanitize -> setContent -> reload round trip", () => {
+    // Complements the two unit-level checks above: updateAttributes ->
+    // getHTML() (this file) and the sanitizer preserving width/height on
+    // an img (sanitizeNoteContent.test.ts). Neither proves the full path a
+    // real reload takes -- stored HTML run through sanitizeNoteContent and
+    // loaded via setContent -- still carries the resized dimensions. The
+    // image URL matches vitest.config.ts's VITE_NOTES_IMAGE_URL_PREFIX
+    // ("https://notes-images.test/notes-images/"), the same domain
+    // sanitizeNoteContent.test.ts uses, so it survives the sanitizer's
+    // src-prefix check.
+    render(
+      <NotesEditor
+        page={page({
+          content:
+            '<p><img src="https://notes-images.test/notes-images/resized.png" width="300" height="200"></p>',
+        })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
+      />,
+    );
+
+    // The resizable Image extension's node view renders the doc node's
+    // width/height attrs onto the live img element as inline pixel
+    // dimensions (verified directly: the rendered DOM carries
+    // `style="width: 300px; height: 200px;"`, not width/height HTML
+    // attributes) -- checking the style is what actually proves the
+    // resized dimensions survived the round trip and reached the screen.
+    const img = getEditableElement().querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img).toHaveStyle({ width: "300px", height: "200px" });
+  });
+
   it("inserts a heading via the slash-command menu and removes the typed query", async () => {
     vi.useRealTimers();
     render(
@@ -670,12 +704,16 @@ describe("NotesEditor", () => {
     // this project's jsdom environment).
     //
     // Deviation from the brief: the brief's mocked clipboardData only
-    // provided `items`. Tiptap's own core ClipboardTextSerializer plugin
-    // registers a `handleDOMEvents.paste` hook (separate from, and always
-    // invoked alongside, the `handlePaste` prop our ImageUpload plugin
-    // uses) that unconditionally calls `event.clipboardData.getData(
-    // "text/html")` on every paste, regardless of whether another
-    // plugin's handlePaste already consumed the event. Without a
+    // provided `items`. The paste-rules tracking plugin (registered because
+    // Bold/Italic/Strike/Code/Link define `addPasteRules()` --see
+    // node_modules/@tiptap/core/dist/index.js's `pasteRulesPlugin` /
+    // PasteRule.ts) registers a `handleDOMEvents.paste` hook (separate
+    // from, and always invoked alongside, the `handlePaste` prop our
+    // ImageUpload plugin uses) that unconditionally calls
+    // `event.clipboardData.getData("text/html")` on every paste, regardless
+    // of whether another plugin's handlePaste already consumed the event.
+    // (Tiptap's core ClipboardTextSerializer plugin is not the source here --
+    // it only handles copy and has no `handleDOMEvents` at all.) Without a
     // `getData` method the real editor throws
     // `TypeError: clipboardData.getData is not a function` -- a genuine
     // gap in the plan's mock shape, not something to work around by

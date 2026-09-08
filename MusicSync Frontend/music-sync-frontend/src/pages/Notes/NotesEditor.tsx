@@ -343,17 +343,19 @@ export default function NotesEditor({
         data-testid="notes-content"
         className="prose prose-invert flex-1 overflow-y-auto [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_th]:border [&_td]:border-[#333] [&_th]:border-[#333] [&_td]:p-2 [&_th]:p-2 [&_th]:bg-[#1A1A1A] [&_.tableWrapper]:overflow-x-auto"
       />
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) uploadAndInsert(file);
-          e.target.value = "";
-        }}
-      />
+      {isOwnPage && editor && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) uploadAndInsert(file);
+            e.target.value = "";
+          }}
+        />
+      )}
     </div>
   );
 }

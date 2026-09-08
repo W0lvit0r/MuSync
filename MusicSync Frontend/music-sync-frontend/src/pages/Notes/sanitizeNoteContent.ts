@@ -1,6 +1,28 @@
 import DOMPurify from "dompurify";
 import { NOTES_IMAGE_URL_PREFIX } from "@/config";
 
+// Fail loudly rather than silently reopening the tracking-pixel vector this
+// hook exists to close. If NOTES_IMAGE_URL_PREFIX is blank (e.g. a blank
+// `VITE_NOTES_IMAGE_URL_PREFIX=` line in `.env`, or an empty field on a
+// deploy platform), `"anything".startsWith("")` is always true, so every
+// `src` would silently survive sanitization with no visible symptom (images
+// still render fine, so nobody notices).
+//
+// The trailing "/" is required, not cosmetic: without it, a prefix like
+// "https://cdn.example.com" would let "https://cdn.example.com.attacker.test/..."
+// through, since .startsWith() doesn't respect URL/path boundaries.
+export function isValidImageUrlPrefix(value: string): boolean {
+  return /^https?:\/\/[^/]+\/.*\/$/.test(value);
+}
+
+if (!isValidImageUrlPrefix(NOTES_IMAGE_URL_PREFIX)) {
+  throw new Error(
+    "VITE_NOTES_IMAGE_URL_PREFIX must be an absolute http(s) URL ending in '/' " +
+      "(e.g. https://cdn.example.com/notes-images/) -- got: " +
+      JSON.stringify(NOTES_IMAGE_URL_PREFIX),
+  );
+}
+
 const ALLOWED_TAGS = [
   "h1",
   "h2",

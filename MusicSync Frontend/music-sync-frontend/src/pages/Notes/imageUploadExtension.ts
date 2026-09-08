@@ -21,12 +21,17 @@ export function extractPastedImageFile(event: {
 const imageUploadPluginKey = new PluginKey<DecorationSet>("imageUpload");
 
 export function showUploadingDecoration(editor: Editor, pos: number) {
+  // Defensive guard: the editor may have been destroyed (e.g. the user
+  // navigated away mid-upload) by the time a caller invokes this. Dispatching
+  // against a destroyed editor's view throws.
+  if (editor.isDestroyed) return;
   editor.view.dispatch(
     editor.view.state.tr.setMeta(imageUploadPluginKey, { type: "show", pos }),
   );
 }
 
 export function hideUploadingDecoration(editor: Editor) {
+  if (editor.isDestroyed) return;
   editor.view.dispatch(
     editor.view.state.tr.setMeta(imageUploadPluginKey, { type: "hide" }),
   );
@@ -63,6 +68,9 @@ export const ImageUpload = Extension.create({
         key: imageUploadPluginKey,
         state: {
           init: () => DecorationSet.empty,
+          // Multi-image upload is out of scope (see spec) -- concurrent uploads share
+          // this single decoration slot, so the first to finish hides the indicator
+          // for any still-in-flight upload. Acceptable for v1.
           apply(tr, old) {
             const meta = tr.getMeta(imageUploadPluginKey) as
               | { type: "show"; pos: number }
