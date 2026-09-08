@@ -355,6 +355,10 @@ describe("NotesEditor", () => {
     expect(markNames).toContain("bold");
     expect(markNames).toContain("italic");
     expect(markNames).toContain("underline");
+    expect(nodeNames).toContain("table");
+    expect(nodeNames).toContain("tableRow");
+    expect(nodeNames).toContain("tableCell");
+    expect(nodeNames).toContain("tableHeader");
 
     editor.destroy();
   });

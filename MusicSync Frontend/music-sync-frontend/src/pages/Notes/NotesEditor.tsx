@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import ToolbarButton from "./ToolbarButton";
 import NotesBubbleMenu from "./NotesBubbleMenu";
 import { SlashCommand } from "./slashCommandExtension";
+import { TableKit } from "@tiptap/extension-table";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -49,6 +50,13 @@ export const noteEditorExtensions = [
     strike: false,
   }),
   SlashCommand,
+  // resizable is already Table's own default; set it explicitly anyway so a
+  // future Tiptap version changing that default can't silently turn column
+  // resizing on (the same lesson Phase A's review drew from StarterKit's own
+  // unlisted defaults).
+  TableKit.configure({
+    table: { resizable: false },
+  }),
 ];
 
 export default function NotesEditor({
