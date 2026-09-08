@@ -13,6 +13,13 @@ const ALLOWED_TAGS = [
   "i",
   "em",
   "u",
+  "table",
+  "tbody",
+  "tr",
+  "td",
+  "th",
+  "colgroup",
+  "col",
 ];
 
 export function sanitizeNoteContent(rawHtml: string): string {

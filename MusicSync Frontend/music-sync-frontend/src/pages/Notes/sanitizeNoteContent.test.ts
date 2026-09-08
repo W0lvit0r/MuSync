@@ -30,4 +30,18 @@ describe("sanitizeNoteContent", () => {
     const html = "<p><u>Underlined</u></p>";
     expect(sanitizeNoteContent(html)).toBe(html);
   });
+
+  it("keeps table structural tags now that Phase C adds table support", () => {
+    const html =
+      "<table><colgroup><col><col></colgroup><tbody><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></tbody></table>";
+    expect(sanitizeNoteContent(html)).toBe(html);
+  });
+
+  it("strips colspan/rowspan attributes from table cells", () => {
+    const html =
+      '<table><tbody><tr><td colspan="2" rowspan="1">Cell</td></tr></tbody></table>';
+    expect(sanitizeNoteContent(html)).toBe(
+      "<table><tbody><tr><td>Cell</td></tr></tbody></table>",
+    );
+  });
 });
