@@ -28,6 +28,12 @@ describe("filterSlashCommandItems", () => {
     expect(filterSlashCommandItems("xyz")).toEqual([]);
   });
 
+  it("matches a keyword prefix, not just an exact keyword", () => {
+    expect(filterSlashCommandItems("ord").map((i) => i.id)).toEqual([
+      "orderedList",
+    ]);
+  });
+
   it("trims whitespace before matching", () => {
     expect(filterSlashCommandItems("  h1  ").map((i) => i.id)).toEqual([
       "heading1",

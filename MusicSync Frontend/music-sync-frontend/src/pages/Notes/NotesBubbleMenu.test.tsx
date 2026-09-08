@@ -1,8 +1,29 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Editor } from "@tiptap/react";
 import NotesBubbleMenu from "./NotesBubbleMenu";
 import { noteEditorExtensions } from "./NotesEditor";
+
+// Spy on the `appendTo`/`options` props NotesBubbleMenu passes to @tiptap/
+// react's <BubbleMenu> component -- which is what actually configures the
+// underlying BubbleMenuPlugin's appendTo/scrollTarget -- rather than trying
+// to simulate real scroll/reposition geometry, which depends on floating-
+// ui's own layout math and isn't reliably observable in jsdom. (Mocking
+// @tiptap/extension-bubble-menu itself, one level deeper, doesn't get
+// intercepted here -- it's a transitive dependency of @tiptap/react/menus
+// rather than something NotesBubbleMenu.tsx or this test file imports
+// directly -- so spy at the boundary this file/component actually controls.)
+const { bubbleMenuPropsSpy } = vi.hoisted(() => ({ bubbleMenuPropsSpy: vi.fn() }));
+vi.mock("@tiptap/react/menus", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@tiptap/react/menus")>();
+  const RealBubbleMenu = actual.BubbleMenu;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function SpiedBubbleMenu(props: any) {
+    bubbleMenuPropsSpy(props);
+    return <RealBubbleMenu {...props} />;
+  }
+  return { ...actual, BubbleMenu: SpiedBubbleMenu };
+});
 
 describe("NotesBubbleMenu", () => {
   let editor: Editor;
@@ -42,6 +63,7 @@ describe("NotesBubbleMenu", () => {
   afterEach(() => {
     editor?.destroy();
     container?.remove();
+    bubbleMenuPropsSpy.mockClear();
   });
 
   it("renders Bold, Italic, and Underline controls", () => {
@@ -66,5 +88,33 @@ describe("NotesBubbleMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bold", hidden: true }));
 
     expect(editor.isActive("bold")).toBe(true);
+  });
+
+  it("passes appendTo (-> document.body) and options.scrollTarget (-> the scroll container) to BubbleMenu", () => {
+    editor = createMountedEditorWithSelection();
+    const scrollContainer = document.createElement("div");
+    document.body.appendChild(scrollContainer);
+
+    render(<NotesBubbleMenu editor={editor} scrollContainer={scrollContainer} />);
+
+    expect(bubbleMenuPropsSpy).toHaveBeenCalled();
+    const props = bubbleMenuPropsSpy.mock.calls[0][0];
+    expect(props.options?.scrollTarget).toBe(scrollContainer);
+    expect(props.appendTo).toEqual(expect.any(Function));
+    expect(props.appendTo()).toBe(document.body);
+
+    scrollContainer.remove();
+  });
+
+  it("omits options (falling back to the plugin's window scrollTarget default) when no scrollContainer is provided", () => {
+    editor = createMountedEditorWithSelection();
+
+    render(<NotesBubbleMenu editor={editor} />);
+
+    expect(bubbleMenuPropsSpy).toHaveBeenCalled();
+    const props = bubbleMenuPropsSpy.mock.calls[0][0];
+    expect(props.options).toBeUndefined();
+    expect(props.appendTo).toEqual(expect.any(Function));
+    expect(props.appendTo()).toBe(document.body);
   });
 });

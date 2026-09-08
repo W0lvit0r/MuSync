@@ -40,6 +40,6 @@ export function filterSlashCommandItems(query: string): SlashCommandItem[] {
   return slashCommandItems.filter(
     (item) =>
       item.label.toLowerCase().includes(q) ||
-      item.keywords.some((keyword) => keyword === q),
+      item.keywords.some((keyword) => keyword.startsWith(q)),
   );
 }

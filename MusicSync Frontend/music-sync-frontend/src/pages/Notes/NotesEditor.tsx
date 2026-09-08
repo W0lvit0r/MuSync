@@ -70,6 +70,7 @@ export default function NotesEditor({
     title: string;
     content: string;
   } | null>(null);
+  const editorContentRef = useRef<HTMLDivElement>(null);
 
   function markDirty(nextTitle: string, nextContent: string) {
     if (!page) return;
@@ -290,9 +291,12 @@ export default function NotesEditor({
         </div>
       )}
 
-      {isOwnPage && editor && <NotesBubbleMenu editor={editor} />}
+      {isOwnPage && editor && (
+        <NotesBubbleMenu editor={editor} scrollContainer={editorContentRef.current} />
+      )}
 
       <EditorContent
+        ref={editorContentRef}
         editor={editor}
         data-testid="notes-content"
         className="prose prose-invert flex-1 overflow-y-auto [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl"
