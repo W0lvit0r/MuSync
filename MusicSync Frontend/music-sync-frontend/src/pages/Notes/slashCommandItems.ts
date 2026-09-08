@@ -38,6 +38,12 @@ export const slashCommandItems: SlashCommandItem[] = [
     keywords: ["table", "grid"],
     run: (editor) => editor.chain().focus().insertTable().run(),
   },
+  {
+    id: "image",
+    label: "Image",
+    keywords: ["image", "picture", "photo"],
+    run: (editor) => editor.storage.imageUpload.triggerFilePicker(),
+  },
 ];
 
 export function filterSlashCommandItems(query: string): SlashCommandItem[] {

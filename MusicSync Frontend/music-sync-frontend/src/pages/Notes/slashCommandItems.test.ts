@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Editor } from "@tiptap/react";
 import {
   slashCommandItems,
@@ -78,6 +78,17 @@ describe("slashCommandItems' run functions", () => {
     const editor = makeEditor("<p></p>");
     slashCommandItems.find((i) => i.id === "table")!.run(editor);
     expect(editor.isActive("table")).toBe(true);
+    editor.destroy();
+  });
+
+  it("image triggers the file picker via editor.storage", () => {
+    const editor = makeEditor("<p></p>");
+    const triggerFilePicker = vi.fn();
+    editor.storage.imageUpload.triggerFilePicker = triggerFilePicker;
+
+    slashCommandItems.find((i) => i.id === "image")!.run(editor);
+
+    expect(triggerFilePicker).toHaveBeenCalledTimes(1);
     editor.destroy();
   });
 });
