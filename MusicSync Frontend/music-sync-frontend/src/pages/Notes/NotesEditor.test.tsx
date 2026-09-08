@@ -640,6 +640,59 @@ describe("NotesEditor", () => {
     vi.useFakeTimers();
   });
 
+  it("uploads and inserts an image pasted from the clipboard", async () => {
+    // Same jsdom/fake-timers interaction as the other async image tests
+    // above: waitFor/findBy poll via real setTimeout, which never fires
+    // while the suite's default vi.useFakeTimers() (see beforeEach) is
+    // active.
+    vi.useRealTimers();
+    const onUploadImage = vi.fn().mockResolvedValue("https://cdn.test/notes-images/pasted.png");
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+        onUploadImage={onUploadImage}
+      />,
+    );
+
+    const editable = getEditableElement();
+    const file = new File(["fake-bytes"], "clipboard.png", { type: "image/png" });
+
+    // Testing Library's fireEvent.paste attaches the given clipboardData
+    // as a plain property on a synthetic event and dispatches it for
+    // real -- verified directly that a real addEventListener("paste", ...)
+    // observes the exact object passed here, items array and getAsFile()
+    // intact. This reaches ImageUpload's real, registered ProseMirror
+    // plugin (handlePaste), not a mock -- no real ClipboardEvent/
+    // DataTransfer construction needed (neither exists as a global in
+    // this project's jsdom environment).
+    //
+    // Deviation from the brief: the brief's mocked clipboardData only
+    // provided `items`. Tiptap's own core ClipboardTextSerializer plugin
+    // registers a `handleDOMEvents.paste` hook (separate from, and always
+    // invoked alongside, the `handlePaste` prop our ImageUpload plugin
+    // uses) that unconditionally calls `event.clipboardData.getData(
+    // "text/html")` on every paste, regardless of whether another
+    // plugin's handlePaste already consumed the event. Without a
+    // `getData` method the real editor throws
+    // `TypeError: clipboardData.getData is not a function` -- a genuine
+    // gap in the plan's mock shape, not something to work around by
+    // mocking further up the stack. Adding a real (if empty) `getData`
+    // makes the mock satisfy the real, unmodified code path.
+    fireEvent.paste(editable, {
+      clipboardData: {
+        items: [{ type: "image/png", getAsFile: () => file }],
+        getData: () => "",
+      },
+    });
+
+    await waitFor(() => expect(onUploadImage).toHaveBeenCalledWith(1, file));
+    await screen.findByAltText("clipboard.png");
+    vi.useFakeTimers();
+  });
+
   it("does not call onSetVisibility when clicking the already-active segment", () => {
     const onSetVisibility = vi.fn();
     render(
