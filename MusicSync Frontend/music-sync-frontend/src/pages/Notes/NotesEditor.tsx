@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import ToolbarButton from "./ToolbarButton";
 import NotesBubbleMenu from "./NotesBubbleMenu";
+import NotesTableMenu from "./NotesTableMenu";
 import { SlashCommand } from "./slashCommandExtension";
 import { TableKit } from "@tiptap/extension-table";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
@@ -301,6 +302,9 @@ export default function NotesEditor({
 
       {isOwnPage && editor && (
         <NotesBubbleMenu editor={editor} scrollContainer={editorContentRef.current} />
+      )}
+      {isOwnPage && editor && (
+        <NotesTableMenu editor={editor} scrollContainer={editorContentRef.current} />
       )}
 
       <EditorContent

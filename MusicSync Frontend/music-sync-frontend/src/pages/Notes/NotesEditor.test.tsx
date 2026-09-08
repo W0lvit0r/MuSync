@@ -216,6 +216,53 @@ describe("NotesEditor", () => {
     expect(bulletButton).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("renders table controls when a table is present in the editor", async () => {
+    // Use useRealTimers for this test since the slash command interaction is async
+    vi.useRealTimers();
+
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    const editable = getEditableElement();
+    editable.focus();
+
+    // Insert a table using the slash command
+    const paragraph = editable.querySelector("p")!;
+    const placeholderBreak = paragraph.querySelector("br");
+    const textNode = document.createTextNode("/table");
+    if (placeholderBreak) {
+      paragraph.replaceChild(textNode, placeholderBreak);
+    } else {
+      paragraph.appendChild(textNode);
+    }
+    const range = document.createRange();
+    range.setStart(textNode, textNode.length);
+    range.collapse(true);
+    const domSelection = window.getSelection()!;
+    domSelection.removeAllRanges();
+    domSelection.addRange(range);
+
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+
+    await screen.findByText("Table");
+    fireEvent.click(screen.getByText("Table"));
+
+    // Now the table controls should be in the DOM (even if hidden)
+    expect(
+      screen.getByRole("button", { name: "Add row", hidden: true }),
+    ).toBeInTheDocument();
+
+    vi.useFakeTimers();
+  });
+
   it("toggles bold, italic, and underline from the toolbar", () => {
     render(
       <NotesEditor
