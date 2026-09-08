@@ -461,6 +461,7 @@ describe("NotesEditor", () => {
     expect(nodeNames).toContain("tableCell");
     expect(nodeNames).toContain("tableHeader");
     expect(nodeNames).toContain("image");
+    expect(editor.storage.imageUpload).toBeDefined();
 
     editor.destroy();
   });

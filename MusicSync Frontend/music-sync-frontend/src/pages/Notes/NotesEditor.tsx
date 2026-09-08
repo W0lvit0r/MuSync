@@ -21,6 +21,7 @@ import NotesTableMenu from "./NotesTableMenu";
 import { SlashCommand } from "./slashCommandExtension";
 import { TableKit } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
+import { ImageUpload } from "./imageUploadExtension";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -72,6 +73,7 @@ export const noteEditorExtensions = [
       alwaysPreserveAspectRatio: true,
     },
   }),
+  ImageUpload,
 ];
 
 export default function NotesEditor({
