@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
     "@radix-ui/react-slot": "^1.2.3",
     "@stomp/stompjs": "^7.2.1",
     "@tauri-apps/api": "^2.9.0",
@@ -19,6 +20,7 @@
     "@tauri-apps/plugin-http": "^2.5.4",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-store": "^2.4.1",
+    "@tiptap/extension-bubble-menu": "^3.31.3",
     "@tiptap/pm": "^3.31.3",
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",

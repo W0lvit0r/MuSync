@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ToolbarButton from "./ToolbarButton";
+import NotesBubbleMenu from "./NotesBubbleMenu";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -286,6 +287,8 @@ export default function NotesEditor({
           />
         </div>
       )}
+
+      {isOwnPage && editor && <NotesBubbleMenu editor={editor} />}
 
       <EditorContent
         editor={editor}
