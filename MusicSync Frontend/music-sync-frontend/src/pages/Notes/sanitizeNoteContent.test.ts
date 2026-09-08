@@ -1,4 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+vi.mock("@/config", () => ({
+  NOTES_IMAGE_URL_PREFIX: "https://notes-images.test/notes-images/",
+}));
+
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
 describe("sanitizeNoteContent", () => {
@@ -13,7 +18,7 @@ describe("sanitizeNoteContent", () => {
   });
 
   it("strips disallowed tags and event-handler attributes", () => {
-    const html = "<img src=x onerror=\"alert('xss')\"><p onclick=\"evil()\">Hi</p>";
+    const html = "<iframe src=\"evil\"></iframe><p onclick=\"evil()\">Hi</p>";
     expect(sanitizeNoteContent(html)).toBe("<p>Hi</p>");
   });
 
@@ -43,5 +48,16 @@ describe("sanitizeNoteContent", () => {
     expect(sanitizeNoteContent(html)).toBe(
       "<table><tbody><tr><td>Cell</td></tr></tbody></table>",
     );
+  });
+
+  it("keeps an img tag whose src matches our own storage prefix", () => {
+    const html =
+      '<p><img src="https://notes-images.test/notes-images/abc123.png" alt="A screenshot" width="300" height="200"></p>';
+    expect(sanitizeNoteContent(html)).toBe(html);
+  });
+
+  it("strips the src of an img pointing at a domain other than our storage prefix", () => {
+    const html = '<p><img src="https://attacker.example/pixel.gif" alt="tracker"></p>';
+    expect(sanitizeNoteContent(html)).toBe('<p><img alt="tracker"></p>');
   });
 });
