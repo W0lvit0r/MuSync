@@ -217,6 +217,22 @@ describe("NotesEditor", () => {
   });
 
   it("renders table controls when a table is present in the editor", async () => {
+    // Test Plan specified loading a page with table content already present via
+    // page({ content: "<table>..." }), then synchronously asserting the "Add row"
+    // button exists. That approach cannot work in jsdom due to a geometry-API
+    // limitation: NotesTableMenu's shouldShow evaluates true immediately after
+    // setContent loads table content, which triggers BubbleMenuView.updatePosition()
+    // -> coordsAtPos() (node_modules/@tiptap/extension-bubble-menu/dist/index.js:33,
+    // 179). coordsAtPos calls posToDOMRect() which invokes target.getClientRects()
+    // (node_modules/@tiptap/core/dist/index.js:2435), a DOM geometry API jsdom
+    // does not fully implement (target.getClientRects is not a function). Real
+    // browsers have full geometry API support and render this scenario correctly
+    // in production, so this is a jsdom-only limitation not a production bug. The
+    // test instead inserts a table via the slash-command interaction (which lands
+    // the cursor deep inside a table cell where cursor placement avoids the outer
+    // structure that triggered the crash), proving that NotesTableMenu is rendered
+    // and accessible when a table is present.
+
     // Use useRealTimers for this test since the slash command interaction is async
     vi.useRealTimers();
 
