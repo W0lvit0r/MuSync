@@ -75,6 +75,18 @@ describe("NotesEditor", () => {
     expect(screen.getByDisplayValue("Session 2")).toBeDisabled();
   });
 
+  it("does not render table controls for a page you don't own", () => {
+    render(
+      <NotesEditor
+        page={page({ content: "<table><tbody><tr><td>Cell</td></tr></tbody></table>" })}
+        isOwnPage={false}
+        onUpdate={vi.fn()}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Add row" })).toBeNull();
+  });
+
   it("does not show a visibility toggle for a page you don't own", () => {
     render(
       <NotesEditor
@@ -220,18 +232,26 @@ describe("NotesEditor", () => {
     // Test Plan specified loading a page with table content already present via
     // page({ content: "<table>..." }), then synchronously asserting the "Add row"
     // button exists. That approach cannot work in jsdom due to a geometry-API
-    // limitation: NotesTableMenu's shouldShow evaluates true immediately after
-    // setContent loads table content, which triggers BubbleMenuView.updatePosition()
-    // -> coordsAtPos() (node_modules/@tiptap/extension-bubble-menu/dist/index.js:33,
-    // 179). coordsAtPos calls posToDOMRect() which invokes target.getClientRects()
-    // (node_modules/@tiptap/core/dist/index.js:2435), a DOM geometry API jsdom
+    // limitation. NotesTableMenu's shouldShow requires `view.hasFocus()` (see
+    // NotesTableMenu.tsx), so simply loading the page's content is not enough
+    // to trigger it -- but the moment the editor actually gets focused (exactly
+    // what a real user does by clicking into a note that already contains a
+    // table), BubbleMenuView.update() -> updateHandler() -> updatePosition()
+    // (node_modules/@tiptap/extension-bubble-menu/dist/index.js:137,179) calls
+    // posToDOMRect() (node_modules/@tiptap/core/dist/index.js:2435), which
+    // itself calls coordsAtPos(), which in turn invokes getClientRects() inside
+    // prosemirror-view's own singleRect() helper
+    // (node_modules/prosemirror-view/dist/index.js) -- a DOM geometry API jsdom
     // does not fully implement (target.getClientRects is not a function). Real
-    // browsers have full geometry API support and render this scenario correctly
-    // in production, so this is a jsdom-only limitation not a production bug. The
-    // test instead inserts a table via the slash-command interaction (which lands
-    // the cursor deep inside a table cell where cursor placement avoids the outer
-    // structure that triggered the crash), proving that NotesTableMenu is rendered
-    // and accessible when a table is present.
+    // browsers have full geometry API support and render this scenario
+    // correctly in production, so this is a jsdom-only limitation, not a
+    // production bug -- and it is not eliminated by the shouldShow focus guard,
+    // only moved from firing at mount to firing at focus (confirmed by testing
+    // both against this suite). The test instead inserts a table via the
+    // slash-command interaction (which already focuses the editor first, and
+    // lands the cursor deep inside a table cell where cursor placement avoids
+    // the outer structure that triggered the crash), proving that
+    // NotesTableMenu is rendered and accessible when a table is present.
 
     // Use useRealTimers for this test since the slash command interaction is async
     vi.useRealTimers();

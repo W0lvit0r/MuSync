@@ -17,6 +17,14 @@ describe("NotesTableMenu", () => {
   // index.cjs's insertTable command: it sets a TextSelection near
   // `tr.selection.from + 1`, i.e. just inside the inserted table), so no
   // extra selection setup is needed for editor.isActive("table") to be true.
+  //
+  // NotesTableMenu's shouldShow also requires view.hasFocus() (see
+  // NotesTableMenu.tsx's Finding-2 fix), so -- exactly as
+  // NotesBubbleMenu.test.tsx's createMountedEditorWithSelection() does --
+  // focus is established via `editor.view.focus()` directly rather than the
+  // `focus` chain command, which defers the actual `view.dom.focus()` call
+  // to `requestAnimationFrame` and would leave `document.activeElement`
+  // unset by the time this synchronous setup returns.
   function createMountedEditorWithTable() {
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -25,7 +33,8 @@ describe("NotesTableMenu", () => {
       extensions: noteEditorExtensions,
       content: "<p></p>",
     });
-    instance.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run();
+    instance.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: true });
+    instance.view.focus();
     return instance;
   }
 
