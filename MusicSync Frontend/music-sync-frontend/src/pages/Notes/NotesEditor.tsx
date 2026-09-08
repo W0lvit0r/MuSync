@@ -20,6 +20,7 @@ import NotesBubbleMenu from "./NotesBubbleMenu";
 import NotesTableMenu from "./NotesTableMenu";
 import { SlashCommand } from "./slashCommandExtension";
 import { TableKit } from "@tiptap/extension-table";
+import Image from "@tiptap/extension-image";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -57,6 +58,18 @@ export const noteEditorExtensions = [
   // unlisted defaults).
   TableKit.configure({
     table: { resizable: false },
+  }),
+  // Corner-only handles with aspect ratio always preserved, matching the
+  // most common resize UX (Google Docs, Word) -- no free-form
+  // width/height distortion, which nothing in this app calls for.
+  Image.configure({
+    resize: {
+      enabled: true,
+      directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+      minWidth: 80,
+      minHeight: 80,
+      alwaysPreserveAspectRatio: true,
+    },
   }),
 ];
 

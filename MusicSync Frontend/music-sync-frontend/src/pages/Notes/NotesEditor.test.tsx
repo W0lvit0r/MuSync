@@ -442,7 +442,18 @@ describe("NotesEditor", () => {
     expect(nodeNames).toContain("tableRow");
     expect(nodeNames).toContain("tableCell");
     expect(nodeNames).toContain("tableHeader");
+    expect(nodeNames).toContain("image");
 
+    editor.destroy();
+  });
+
+  it("persists a resized image's width and height as plain HTML attributes", () => {
+    const editor = new Editor({ extensions: noteEditorExtensions, content: "<p></p>" });
+    editor.chain().focus().setImage({ src: "https://cdn.test/notes-images/x.png" }).run();
+
+    editor.chain().updateAttributes("image", { width: 300, height: 200 }).run();
+
+    expect(editor.getHTML()).toContain('width="300" height="200"');
     editor.destroy();
   });
 
