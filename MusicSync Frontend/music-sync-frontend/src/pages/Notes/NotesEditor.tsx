@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import ToolbarButton from "./ToolbarButton";
 import NotesBubbleMenu from "./NotesBubbleMenu";
+import { SlashCommand } from "./slashCommandExtension";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -47,6 +48,7 @@ export const noteEditorExtensions = [
     link: false,
     strike: false,
   }),
+  SlashCommand,
 ];
 
 export default function NotesEditor({

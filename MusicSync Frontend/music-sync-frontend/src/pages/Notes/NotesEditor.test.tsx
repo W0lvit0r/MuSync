@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import NotesEditor, { noteEditorExtensions } from "./NotesEditor";
 import { NotePageDTO } from "@/types/NotesTypes";
@@ -357,6 +357,75 @@ describe("NotesEditor", () => {
     expect(markNames).toContain("underline");
 
     editor.destroy();
+  });
+
+  it("inserts a heading via the slash-command menu and removes the typed query", async () => {
+    vi.useRealTimers();
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    const editable = getEditableElement();
+    editable.focus();
+
+    // A raw `fireEvent.input(editable, { data: "/head" })` does NOT reach
+    // @tiptap/suggestion's real match detection in jsdom: the suggestion
+    // plugin's state is entirely transaction-driven (see
+    // node_modules/@tiptap/suggestion/dist/index.js, createSuggestionState.
+    // apply(), which inspects `selection.$from`/`$position.nodeBefore` on
+    // whatever transaction comes through) and ProseMirror's own
+    // DOMObserver — not a synthetic "input" event — is what turns real
+    // browser keystrokes into that transaction: it watches `view.dom` with
+    // a MutationObserver and, on a DOM mutation, diffs the changed region
+    // and dispatches an insert-text transaction
+    // (node_modules/prosemirror-view/src/domobserver.ts's flush() ->
+    // handleDOMChange). A plain synthetic "input" event never mutates the
+    // contenteditable DOM in jsdom, so no MutationObserver record is ever
+    // produced and the suggestion plugin never sees a transaction at all.
+    //
+    // So the simulation that actually exercises the real plugin is to
+    // perform the same kind of DOM mutation a real keystroke performs
+    // (replace the empty paragraph's placeholder <br> with a text node
+    // containing "/head" and place the caret after it), then let
+    // ProseMirror's real MutationObserver callback pick it up and dispatch
+    // the transaction exactly as it would for genuine typing.
+    const paragraph = editable.querySelector("p")!;
+    const placeholderBreak = paragraph.querySelector("br");
+    const textNode = document.createTextNode("/head");
+    if (placeholderBreak) {
+      paragraph.replaceChild(textNode, placeholderBreak);
+    } else {
+      paragraph.appendChild(textNode);
+    }
+    const range = document.createRange();
+    range.setStart(textNode, textNode.length);
+    range.collapse(true);
+    const domSelection = window.getSelection()!;
+    domSelection.removeAllRanges();
+    domSelection.addRange(range);
+
+    // ProseMirror's DOMObserver normally flushes queued MutationObserver
+    // records on its own microtask callback, but it also flushes
+    // synchronously (via MutationObserver.takeRecords()) whenever the
+    // document's "selectionchange" event fires while the view has focus —
+    // which is exactly what happens right after a real keystroke moves the
+    // caret. Dispatching that event drives the real flush()/handleDOMChange
+    // path deterministically instead of racing a MutationObserver microtask.
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+
+    await screen.findByText("Heading 1");
+    fireEvent.click(screen.getByText("Heading 1"));
+
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText("/head")).toBeNull();
+    vi.useFakeTimers();
   });
 
   it("does not call onSetVisibility when clicking the already-active segment", () => {
