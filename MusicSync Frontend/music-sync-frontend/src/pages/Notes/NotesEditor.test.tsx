@@ -432,6 +432,53 @@ describe("NotesEditor", () => {
     vi.useFakeTimers();
   });
 
+  it("inserts a table via the slash-command menu", async () => {
+    vi.useRealTimers();
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+      />,
+    );
+
+    const editable = getEditableElement();
+    editable.focus();
+
+    // Same jsdom limitation as the heading test above: a synthetic "input"
+    // event never mutates the contenteditable DOM, so @tiptap/suggestion's
+    // transaction-based match detection never sees it. Replace the empty
+    // paragraph's placeholder <br> with a text node containing "/table" and
+    // dispatch "selectionchange" to drive ProseMirror's real DOMObserver
+    // flush -> handleDOMChange path.
+    const paragraph = editable.querySelector("p")!;
+    const placeholderBreak = paragraph.querySelector("br");
+    const textNode = document.createTextNode("/table");
+    if (placeholderBreak) {
+      paragraph.replaceChild(textNode, placeholderBreak);
+    } else {
+      paragraph.appendChild(textNode);
+    }
+    const range = document.createRange();
+    range.setStart(textNode, textNode.length);
+    range.collapse(true);
+    const domSelection = window.getSelection()!;
+    domSelection.removeAllRanges();
+    domSelection.addRange(range);
+
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+
+    await screen.findByText("Table");
+    fireEvent.click(screen.getByText("Table"));
+
+    expect(editable.querySelector("table")).not.toBeNull();
+    expect(screen.queryByText("/table")).toBeNull();
+    vi.useFakeTimers();
+  });
+
   it("does not call onSetVisibility when clicking the already-active segment", () => {
     const onSetVisibility = vi.fn();
     render(

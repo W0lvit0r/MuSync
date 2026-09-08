@@ -32,6 +32,12 @@ export const slashCommandItems: SlashCommandItem[] = [
     keywords: ["ol", "numbered", "ordered", "list"],
     run: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
+  {
+    id: "table",
+    label: "Table",
+    keywords: ["table", "grid"],
+    run: (editor) => editor.chain().focus().insertTable().run(),
+  },
 ];
 
 export function filterSlashCommandItems(query: string): SlashCommandItem[] {

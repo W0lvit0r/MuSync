@@ -73,4 +73,11 @@ describe("slashCommandItems' run functions", () => {
     expect(editor.isActive("orderedList")).toBe(true);
     editor.destroy();
   });
+
+  it("table inserts a table", () => {
+    const editor = makeEditor("<p></p>");
+    slashCommandItems.find((i) => i.id === "table")!.run(editor);
+    expect(editor.isActive("table")).toBe(true);
+    editor.destroy();
+  });
 });
