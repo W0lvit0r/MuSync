@@ -19,6 +19,7 @@ import ToolbarButton from "./ToolbarButton";
 import NotesBubbleMenu from "./NotesBubbleMenu";
 import NotesTableMenu from "./NotesTableMenu";
 import { SlashCommand } from "./slashCommandExtension";
+import { useImageUpload } from "./useImageUpload";
 import { TableKit } from "@tiptap/extension-table";
 import Image from "@tiptap/extension-image";
 import { ImageUpload } from "./imageUploadExtension";
@@ -81,6 +82,7 @@ export default function NotesEditor({
   isOwnPage,
   onUpdate,
   onSetVisibility,
+  onUploadImage,
 }: NotesEditorProps) {
   const [title, setTitle] = useState(page?.title ?? "");
   const [content, setContent] = useState(page?.content ?? "");
@@ -120,6 +122,12 @@ export default function NotesEditor({
       markDirty(title, html);
     },
   });
+
+  const { fileInputRef, imageError, uploadAndInsert } = useImageUpload(
+    editor,
+    onUploadImage,
+    page?.id,
+  );
 
   useEffect(() => {
     pendingRef.current = null;
@@ -253,6 +261,12 @@ export default function NotesEditor({
         </div>
       )}
 
+      {imageError && (
+        <div className="mb-3 rounded bg-red-950/40 px-3 py-2 text-xs text-red-300">
+          {imageError}
+        </div>
+      )}
+
       {isOwnPage && (
         <div className="mb-2 flex flex-wrap gap-1 border-b border-[#222222] pb-2">
           <ToolbarButton
@@ -328,6 +342,17 @@ export default function NotesEditor({
         editor={editor}
         data-testid="notes-content"
         className="prose prose-invert flex-1 overflow-y-auto [&_ul]:list-disc [&_ul]:pl-6 [&_h1]:text-2xl [&_h2]:text-xl [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_th]:border [&_td]:border-[#333] [&_th]:border-[#333] [&_td]:p-2 [&_th]:p-2 [&_th]:bg-[#1A1A1A] [&_.tableWrapper]:overflow-x-auto"
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/gif,image/webp"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) uploadAndInsert(file);
+          e.target.value = "";
+        }}
       />
     </div>
   );

@@ -594,6 +594,52 @@ describe("NotesEditor", () => {
     vi.useFakeTimers();
   });
 
+  it("uploads and inserts an image when a file is chosen from the hidden file input", async () => {
+    // Same jsdom/fake-timers interaction as the slash-command tests above:
+    // waitFor/findBy poll via real setTimeout, which never fires while the
+    // suite's default vi.useFakeTimers() (see beforeEach) is active.
+    vi.useRealTimers();
+    const onUploadImage = vi.fn().mockResolvedValue("https://cdn.test/notes-images/xyz.png");
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+        onUploadImage={onUploadImage}
+      />,
+    );
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["fake-bytes"], "screenshot.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await waitFor(() => expect(onUploadImage).toHaveBeenCalledWith(1, file));
+    await screen.findByAltText("screenshot.png");
+    vi.useFakeTimers();
+  });
+
+  it("shows an error banner when an image upload fails", async () => {
+    vi.useRealTimers();
+    const onUploadImage = vi.fn().mockRejectedValue(new Error("Image too large."));
+    render(
+      <NotesEditor
+        page={page({ content: "<p></p>" })}
+        isOwnPage={true}
+        onUpdate={vi.fn().mockResolvedValue(undefined)}
+        onSetVisibility={vi.fn()}
+        onUploadImage={onUploadImage}
+      />,
+    );
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["fake-bytes"], "screenshot.png", { type: "image/png" });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await screen.findByText("Image too large.");
+    vi.useFakeTimers();
+  });
+
   it("does not call onSetVisibility when clicking the already-active segment", () => {
     const onSetVisibility = vi.fn();
     render(
