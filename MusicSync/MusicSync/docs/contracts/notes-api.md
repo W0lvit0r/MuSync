@@ -188,6 +188,52 @@ now since it's a one-way decision affecting the tree endpoint's shape.
 
 ---
 
+## 7. Upload an image for a page
+
+```
+POST /api/{campaignId}/notes/{pageId}/images?userId={playerId}
+Content-Type: multipart/form-data
+Body: file (the image, field name "file")
+```
+
+Backs the Notes Editor's Phase D (Images). Stores the file on disk under a
+generated, opaque filename and returns a stable, publicly-reachable URL —
+no `Authorization` header is needed to `GET` that URL back (see section 8
+below), since the frontend renders it as a plain `<img src>`.
+
+- `201 Created`: `{ "url": "https://<host>/notes-images/<uuid>.<ext>" }`
+- `400` if the file is larger than 5MB, or its declared content type isn't
+  one of `image/jpeg`, `image/png`, `image/gif`, `image/webp`.
+- `403` if you don't own the page. `404` if the page or campaign doesn't
+  exist.
+- No DB record is kept per image — the returned URL's filename is the only
+  identity a file has. Deleting the page, or removing the image from its
+  content, does not delete the stored file; there is no cleanup job yet
+  (a known, deliberate gap, not a bug).
+
+---
+
+## 8. Fetch an uploaded image
+
+```
+GET /notes-images/{filename}
+```
+
+Not under `/api/**` and does **not** require a JWT — a deliberate
+exception, not an oversight (see section 7: the frontend needs a plain,
+directly-fetchable URL for `<img src>`). Security comes from `filename`
+being an unguessable UUID rather than from authentication: anyone who
+obtains the URL (e.g. from a page shared in Party-Notes) can view the
+image without being re-checked against the note's current visibility.
+
+`filename` must be exactly what a section-7 upload returned. Anything
+else — a made-up name, a path-traversal attempt, a well-formed name that
+was never actually issued — gets a plain `404`, same as a file that
+existed but was somehow removed from disk.
+```
+
+---
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **Cascade delete.** Deleting a page removes its entire subtree, not
@@ -214,3 +260,9 @@ now since it's a one-way decision affecting the tree endpoint's shape.
    among the resulting siblings (clamped if out of range) - confirm this
    is enough for your drag-and-drop library's drop-index calculation, or
    tell us if you need something else (e.g. "insert before/after page X").
+7. **No per-viewer authorization on uploaded images (section 8).** Once an
+   image's URL is known, it's fetchable by anyone with no auth check
+   against the note's current visibility or the requester's identity —
+   the same trust model as an unlisted-but-unauthenticated file link.
+   Flag it if Party-Notes needs images to be re-checked against page
+   visibility on every fetch.
