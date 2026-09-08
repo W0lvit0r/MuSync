@@ -14,8 +14,8 @@ import {
   Undo as UndoIcon,
   Unlock,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import ToolbarButton from "./ToolbarButton";
 import { NotePageDTO, NoteVisibility, UpdateNotePageRequestDTO } from "@/types/NotesTypes";
 import { sanitizeNoteContent } from "./sanitizeNoteContent";
 
@@ -25,8 +25,6 @@ export interface NotesEditorProps {
   onUpdate: (pageId: number, dto: UpdateNotePageRequestDTO) => Promise<void>;
   onSetVisibility: (pageId: number, visibility: NoteVisibility) => Promise<void>;
 }
-
-const activeToolbarButtonClasses = "bg-[#333333] text-[#EDEDED]";
 
 // The toolbar only exposes bold/italic/underline/H1/H2/bullet/numbered-list/
 // undo/redo, but StarterKit enables several other content producers by
@@ -228,107 +226,64 @@ export default function NotesEditor({
 
       {isOwnPage && (
         <div className="mb-2 flex flex-wrap gap-1 border-b border-[#222222] pb-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Bold"
-            aria-pressed={editor?.isActive("bold") ?? false}
-            onMouseDown={(e) => e.preventDefault()}
+          <ToolbarButton
+            ariaLabel="Bold"
+            icon={BoldIcon}
+            isActive={editor?.isActive("bold") ?? false}
             onClick={() => editor?.chain().focus().toggleBold().run()}
-            className={cn(editor?.isActive("bold") && activeToolbarButtonClasses)}
-          >
-            <BoldIcon className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Italic"
-            aria-pressed={editor?.isActive("italic") ?? false}
-            onMouseDown={(e) => e.preventDefault()}
+          />
+          <ToolbarButton
+            ariaLabel="Italic"
+            icon={ItalicIcon}
+            isActive={editor?.isActive("italic") ?? false}
             onClick={() => editor?.chain().focus().toggleItalic().run()}
-            className={cn(editor?.isActive("italic") && activeToolbarButtonClasses)}
-          >
-            <ItalicIcon className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Underline"
-            aria-pressed={editor?.isActive("underline") ?? false}
-            onMouseDown={(e) => e.preventDefault()}
+          />
+          <ToolbarButton
+            ariaLabel="Underline"
+            icon={UnderlineIcon}
+            isActive={editor?.isActive("underline") ?? false}
             onClick={() => editor?.chain().focus().toggleUnderline().run()}
-            className={cn(editor?.isActive("underline") && activeToolbarButtonClasses)}
-          >
-            <UnderlineIcon className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="H1"
-            aria-pressed={editor?.isActive("heading", { level: 1 }) ?? false}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-            className={cn(
-              editor?.isActive("heading", { level: 1 }) && activeToolbarButtonClasses,
-            )}
-          >
-            <Heading1 className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="H2"
-            aria-pressed={editor?.isActive("heading", { level: 2 }) ?? false}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-            className={cn(
-              editor?.isActive("heading", { level: 2 }) && activeToolbarButtonClasses,
-            )}
-          >
-            <Heading2 className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Bullet list"
-            aria-pressed={editor?.isActive("bulletList") ?? false}
-            onMouseDown={(e) => e.preventDefault()}
+          />
+          <ToolbarButton
+            ariaLabel="H1"
+            icon={Heading1}
+            isActive={editor?.isActive("heading", { level: 1 }) ?? false}
+            onClick={() =>
+              editor?.chain().focus().toggleHeading({ level: 1 }).run()
+            }
+          />
+          <ToolbarButton
+            ariaLabel="H2"
+            icon={Heading2}
+            isActive={editor?.isActive("heading", { level: 2 }) ?? false}
+            onClick={() =>
+              editor?.chain().focus().toggleHeading({ level: 2 }).run()
+            }
+          />
+          <ToolbarButton
+            ariaLabel="Bullet list"
+            icon={List}
+            isActive={editor?.isActive("bulletList") ?? false}
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
-            className={cn(editor?.isActive("bulletList") && activeToolbarButtonClasses)}
-          >
-            <List className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Numbered list"
-            aria-pressed={editor?.isActive("orderedList") ?? false}
-            onMouseDown={(e) => e.preventDefault()}
+          />
+          <ToolbarButton
+            ariaLabel="Numbered list"
+            icon={ListOrdered}
+            isActive={editor?.isActive("orderedList") ?? false}
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-            className={cn(editor?.isActive("orderedList") && activeToolbarButtonClasses)}
-          >
-            <ListOrdered className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Undo"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => editor?.chain().focus().undo().run()}
+          />
+          <ToolbarButton
+            ariaLabel="Undo"
+            icon={UndoIcon}
             disabled={!editor?.can().undo()}
-          >
-            <UndoIcon className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Redo"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => editor?.chain().focus().redo().run()}
+            onClick={() => editor?.chain().focus().undo().run()}
+          />
+          <ToolbarButton
+            ariaLabel="Redo"
+            icon={RedoIcon}
             disabled={!editor?.can().redo()}
-          >
-            <RedoIcon className="size-4" />
-          </Button>
+            onClick={() => editor?.chain().focus().redo().run()}
+          />
         </div>
       )}
 
