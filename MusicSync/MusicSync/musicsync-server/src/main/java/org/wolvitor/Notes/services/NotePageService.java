@@ -13,8 +13,11 @@ import org.wolvitor.dtos.Notes.MoveNotePageRequestDTO;
 import org.wolvitor.dtos.Notes.NotePageDTO;
 import org.wolvitor.dtos.Notes.SetNoteVisibilityRequestDTO;
 import org.wolvitor.dtos.Notes.UpdateNotePageRequestDTO;
+import org.wolvitor.dtos.Notes.UploadNoteImageResponseDTO;
 import org.wolvitor.enums.NoteVisibility;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -33,6 +36,7 @@ public class NotePageService {
 
     private final NotePageRepository notePageRepository;
     private final CampaignRepository campaignRepository;
+    private final NoteImageStorageService noteImageStorageService;
 
     public ResponseEntity<?> getTree(Long campaignId, Long userId, String scope) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -212,6 +216,26 @@ public class NotePageService {
         notePageRepository.saveAll(siblings);
 
         return ResponseEntity.noContent().build();
+    }
+
+    public ResponseEntity<?> uploadImage(Long campaignId, Long userId, Long pageId, MultipartFile file) {
+        Optional<NotePage> pageOptional = findInCampaign(campaignId, pageId);
+        if (pageOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        NotePage page = pageOptional.get();
+        if (!page.getOwnerId().equals(userId)) {
+            return forbidden("only the page's owner can upload images to it");
+        }
+        try {
+            String url = noteImageStorageService.store(file);
+            return ResponseEntity.status(HttpStatus.CREATED).body(new UploadNoteImageResponseDTO(url));
+        } catch (InvalidImageException e) {
+            return badRequest(e.getMessage());
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Failed to store image."));
+        }
     }
 
     // Cascade delete: removing a page removes every descendant page too

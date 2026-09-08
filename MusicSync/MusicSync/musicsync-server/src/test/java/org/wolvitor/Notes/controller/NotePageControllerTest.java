@@ -7,8 +7,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.Notes.services.NotePageService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Notes.CreateNotePageRequestDTO;
@@ -16,6 +18,7 @@ import org.wolvitor.dtos.Notes.MoveNotePageRequestDTO;
 import org.wolvitor.dtos.Notes.NotePageDTO;
 import org.wolvitor.dtos.Notes.SetNoteVisibilityRequestDTO;
 import org.wolvitor.dtos.Notes.UpdateNotePageRequestDTO;
+import org.wolvitor.dtos.Notes.UploadNoteImageResponseDTO;
 import org.wolvitor.enums.NoteVisibility;
 
 import java.util.List;
@@ -185,5 +188,31 @@ class NotePageControllerTest {
 
         mockMvc.perform(delete("/api/1/notes/2").param("userId", "6"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void uploadImageReturnsCreatedUrl() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED)
+                .body(new UploadNoteImageResponseDTO("https://cdn.test/notes-images/abc.png")))
+                .when(notePageService).uploadImage(eq(1L), eq(5L), eq(2L), any(MultipartFile.class));
+
+        MockMultipartFile file = new MockMultipartFile("file", "screenshot.png", "image/png", "fake-bytes".getBytes());
+
+        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).param("userId", "5"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.url").value("https://cdn.test/notes-images/abc.png"));
+    }
+
+    @Test
+    void uploadImageReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "Image is larger than 5MB.")))
+                .when(notePageService).uploadImage(eq(1L), eq(5L), eq(2L), any(MultipartFile.class));
+
+        MockMultipartFile file = new MockMultipartFile("file", "big.png", "image/png", "fake-bytes".getBytes());
+
+        mockMvc.perform(multipart("/api/1/notes/2/images").file(file).param("userId", "5"))
+                .andExpect(status().isBadRequest());
     }
 }

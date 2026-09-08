@@ -16,10 +16,14 @@ import org.wolvitor.dtos.Notes.MoveNotePageRequestDTO;
 import org.wolvitor.dtos.Notes.NotePageDTO;
 import org.wolvitor.dtos.Notes.SetNoteVisibilityRequestDTO;
 import org.wolvitor.dtos.Notes.UpdateNotePageRequestDTO;
+import org.wolvitor.dtos.Notes.UploadNoteImageResponseDTO;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.enums.NoteVisibility;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,13 +39,16 @@ class NotePageServiceTest {
     @Mock
     private CampaignRepository campaignRepository;
 
+    @Mock
+    private NoteImageStorageService noteImageStorageService;
+
     private NotePageService notePageService;
 
     // ExtendWith(MockitoExtension) doesn't wire constructors, so build the
     // service by hand rather than via @InjectMocks - keeps the field order
     // irrelevant to the test.
     private NotePageService service() {
-        return new NotePageService(notePageRepository, campaignRepository);
+        return new NotePageService(notePageRepository, campaignRepository, noteImageStorageService);
     }
 
     private Campaign campaign() {
@@ -500,5 +507,59 @@ class NotePageServiceTest {
         verify(notePageRepository).deleteAll(deleteCaptor.capture());
         assertThat(deleteCaptor.getValue()).extracting(NotePage::getId).containsExactlyInAnyOrder(1L, 2L, 3L);
         assertThat(remainingSibling.getPosition()).isEqualTo(0);
+    }
+
+    // --- uploadImage ---
+
+    @Test
+    void uploadImageSuccessReturns201WithUrl() throws Exception {
+        NotePage page = page(2, null, 0, 5, NoteVisibility.PRIVATE);
+        when(notePageRepository.findById(2L)).thenReturn(Optional.of(page));
+        MultipartFile file = new MockMultipartFile("file", "x.png", "image/png", "bytes".getBytes());
+        when(noteImageStorageService.store(file)).thenReturn("https://cdn.test/notes-images/abc.png");
+        notePageService = service();
+
+        ResponseEntity<?> response = notePageService.uploadImage(1L, 5L, 2L, file);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(((UploadNoteImageResponseDTO) response.getBody()).getUrl())
+                .isEqualTo("https://cdn.test/notes-images/abc.png");
+    }
+
+    @Test
+    void uploadImageNonOwnerIsForbidden() {
+        NotePage page = page(2, null, 0, 5, NoteVisibility.PRIVATE);
+        when(notePageRepository.findById(2L)).thenReturn(Optional.of(page));
+        notePageService = service();
+
+        ResponseEntity<?> response = notePageService.uploadImage(
+                1L, 6L, 2L, new MockMultipartFile("file", "x.png", "image/png", "bytes".getBytes()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void uploadImageMissingPageIs404() {
+        when(notePageRepository.findById(2L)).thenReturn(Optional.empty());
+        notePageService = service();
+
+        ResponseEntity<?> response = notePageService.uploadImage(
+                1L, 5L, 2L, new MockMultipartFile("file", "x.png", "image/png", "bytes".getBytes()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void uploadImageInvalidFileIsBadRequestWithStorageServicesMessage() throws Exception {
+        NotePage page = page(2, null, 0, 5, NoteVisibility.PRIVATE);
+        when(notePageRepository.findById(2L)).thenReturn(Optional.of(page));
+        MultipartFile file = new MockMultipartFile("file", "big.png", "image/png", "bytes".getBytes());
+        when(noteImageStorageService.store(file)).thenThrow(new InvalidImageException("Image is larger than 5MB."));
+        notePageService = service();
+
+        ResponseEntity<?> response = notePageService.uploadImage(1L, 5L, 2L, file);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(((Map<?, ?>) response.getBody()).get("message")).isEqualTo("Image is larger than 5MB.");
     }
 }

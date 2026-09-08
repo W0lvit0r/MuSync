@@ -3,6 +3,7 @@ package org.wolvitor.Notes.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.Notes.services.NotePageService;
 import org.wolvitor.dtos.Notes.CreateNotePageRequestDTO;
 import org.wolvitor.dtos.Notes.MoveNotePageRequestDTO;
@@ -65,5 +66,14 @@ public class NotePageController {
             @PathVariable("pageId") Long pageId,
             @RequestParam("userId") Long userId) {
         return notePageService.deletePage(campaignId, userId, pageId);
+    }
+
+    @PostMapping("/{campaignId}/notes/{pageId}/images")
+    public ResponseEntity<?> uploadImage(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("pageId") Long pageId,
+            @RequestParam("userId") Long userId,
+            @RequestParam("file") MultipartFile file) {
+        return notePageService.uploadImage(campaignId, userId, pageId, file);
     }
 }
