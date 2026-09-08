@@ -30,3 +30,7 @@ export interface MoveNotePageRequestDTO {
 export interface SetNoteVisibilityRequestDTO {
   visibility: NoteVisibility;
 }
+
+export interface UploadNoteImageResponseDTO {
+  url: string;
+}

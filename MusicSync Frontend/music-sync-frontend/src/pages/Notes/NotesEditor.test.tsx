@@ -42,6 +42,7 @@ describe("NotesEditor", () => {
         isOwnPage={false}
         onUpdate={vi.fn()}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
     expect(screen.getByText(/select a page/i)).toBeInTheDocument();
@@ -54,6 +55,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn()}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
     expect(screen.getByDisplayValue("Session 2")).toBeInTheDocument();
@@ -68,6 +70,7 @@ describe("NotesEditor", () => {
         isOwnPage={false}
         onUpdate={vi.fn()}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "H1" })).toBeNull();
@@ -82,6 +85,7 @@ describe("NotesEditor", () => {
         isOwnPage={false}
         onUpdate={vi.fn()}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: "Add row" })).toBeNull();
@@ -94,6 +98,7 @@ describe("NotesEditor", () => {
         isOwnPage={false}
         onUpdate={vi.fn()}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button", { name: /private|public/i })).toBeNull();
@@ -107,6 +112,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={onUpdate}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -135,6 +141,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={onUpdate}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -151,6 +158,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={onUpdate}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -171,6 +179,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={onUpdate}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -180,6 +189,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={onUpdate}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -194,6 +204,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -219,6 +230,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -262,6 +274,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -306,6 +319,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -329,6 +343,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -344,6 +359,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -364,6 +380,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -387,6 +404,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn()}
         onSetVisibility={onSetVisibility}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -465,6 +483,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -534,6 +553,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn().mockResolvedValue(undefined)}
         onSetVisibility={vi.fn()}
+        onUploadImage={vi.fn()}
       />,
     );
 
@@ -581,6 +601,7 @@ describe("NotesEditor", () => {
         isOwnPage={true}
         onUpdate={vi.fn()}
         onSetVisibility={onSetVisibility}
+        onUploadImage={vi.fn()}
       />,
     );
 

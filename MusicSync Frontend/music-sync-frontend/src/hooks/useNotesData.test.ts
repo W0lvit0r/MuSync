@@ -19,6 +19,7 @@ vi.mock("@/services/notesService", async (importOriginal) => {
     moveNotePage: vi.fn(),
     setNotePageVisibility: vi.fn(),
     deleteNotePage: vi.fn(),
+    uploadNotePageImage: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
@@ -155,6 +156,39 @@ describe("useNotesData", () => {
     await act(async () => result.current.deletePage(1));
 
     expect(result.current.tree).toHaveLength(0);
+  });
+
+  it("uploadImage uploads a file for the given page and returns its URL", async () => {
+    vi.mocked(notesService.getNotesTree).mockResolvedValue([page({ id: 1 })]);
+    vi.mocked(notesService.uploadNotePageImage).mockResolvedValue({
+      url: "https://cdn.test/notes-images/abc.png",
+    });
+    const { result } = renderHook(() => useNotesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const file = new File(["fake-bytes"], "screenshot.png", { type: "image/png" });
+    let url: string | undefined;
+    await act(async () => {
+      url = await result.current.uploadImage(1, file);
+    });
+
+    expect(notesService.uploadNotePageImage).toHaveBeenCalledWith(7, 5, 1, file);
+    expect(url).toBe("https://cdn.test/notes-images/abc.png");
+  });
+
+  it("uploadImage throws the BE's message on failure", async () => {
+    vi.mocked(notesService.getNotesTree).mockResolvedValue([page({ id: 1 })]);
+    vi.mocked(notesService.uploadNotePageImage).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: "Image too large." } },
+    });
+    const { result } = renderHook(() => useNotesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const file = new File(["fake-bytes"], "screenshot.png", { type: "image/png" });
+    await expect(
+      act(async () => result.current.uploadImage(1, file)),
+    ).rejects.toThrow("Image too large.");
   });
 
   it("setVisibility patches visibility in place", async () => {

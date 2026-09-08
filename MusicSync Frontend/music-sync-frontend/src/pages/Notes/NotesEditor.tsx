@@ -29,6 +29,7 @@ export interface NotesEditorProps {
   isOwnPage: boolean;
   onUpdate: (pageId: number, dto: UpdateNotePageRequestDTO) => Promise<void>;
   onSetVisibility: (pageId: number, visibility: NoteVisibility) => Promise<void>;
+  onUploadImage: (pageId: number, file: File) => Promise<string>;
 }
 
 // The toolbar only exposes bold/italic/underline/H1/H2/bullet/numbered-list/

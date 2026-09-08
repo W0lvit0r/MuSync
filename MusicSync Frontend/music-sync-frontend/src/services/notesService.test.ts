@@ -7,6 +7,7 @@ import {
   moveNotePage,
   setNotePageVisibility,
   deleteNotePage,
+  uploadNotePageImage,
   getErrorMessage,
 } from "./notesService";
 
@@ -86,6 +87,24 @@ describe("notesService", () => {
     expect(mockedApi.delete).toHaveBeenCalledWith("/7/notes/20", {
       params: { userId: 5 },
     });
+  });
+
+  it("uploadNotePageImage posts multipart form data to the page's images URL", async () => {
+    const file = new File(["fake-bytes"], "screenshot.png", { type: "image/png" });
+    mockedApi.post.mockResolvedValue({ data: { url: "https://cdn.test/notes-images/abc.png" } });
+
+    const result = await uploadNotePageImage(7, 5, 20, file);
+
+    expect(mockedApi.post).toHaveBeenCalledTimes(1);
+    const [url, formData, config] = mockedApi.post.mock.calls[0];
+    expect(url).toBe("/7/notes/20/images");
+    expect(formData).toBeInstanceOf(FormData);
+    expect((formData as FormData).get("file")).toBe(file);
+    expect(config).toEqual({
+      params: { userId: 5 },
+      headers: { "Content-Type": undefined },
+    });
+    expect(result).toEqual({ url: "https://cdn.test/notes-images/abc.png" });
   });
 
   it("getErrorMessage extracts the BE message from a 409 response", () => {

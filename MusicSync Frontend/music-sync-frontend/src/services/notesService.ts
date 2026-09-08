@@ -7,6 +7,7 @@ import {
   NotesScope,
   SetNoteVisibilityRequestDTO,
   UpdateNotePageRequestDTO,
+  UploadNoteImageResponseDTO,
 } from "@/types/NotesTypes";
 
 export async function getNotesTree(
@@ -79,6 +80,27 @@ export async function deleteNotePage(
   pageId: number,
 ): Promise<void> {
   await api.delete(`/${campaignId}/notes/${pageId}`, { params: { userId } });
+}
+
+export async function uploadNotePageImage(
+  campaignId: number,
+  userId: number,
+  pageId: number,
+  file: File,
+): Promise<UploadNoteImageResponseDTO> {
+  const formData = new FormData();
+  formData.append("file", file);
+  // The shared `api` instance defaults to Content-Type: application/json
+  // (authService.ts), which silently overrides FormData's own multipart
+  // detection unless explicitly cleared here -- verified directly against
+  // this axios version: without this override, the request still goes out
+  // as application/json instead of multipart/form-data.
+  const response = await api.post<UploadNoteImageResponseDTO>(
+    `/${campaignId}/notes/${pageId}/images`,
+    formData,
+    { params: { userId }, headers: { "Content-Type": undefined } },
+  );
+  return response.data;
 }
 
 export function getErrorMessage(err: unknown, fallback: string): string {

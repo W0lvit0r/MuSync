@@ -44,6 +44,7 @@ describe("NotesView", () => {
       movePage: vi.fn(),
       setVisibility: vi.fn(),
       deletePage: vi.fn(),
+      uploadImage: vi.fn(),
     });
 
     renderAt("/notes/7/1");

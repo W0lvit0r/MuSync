@@ -7,6 +7,7 @@ import {
   moveNotePage,
   setNotePageVisibility,
   updateNotePage,
+  uploadNotePageImage,
 } from "@/services/notesService";
 import {
   MoveNotePageRequestDTO,
@@ -38,6 +39,7 @@ export interface UseNotesDataResult {
   movePage: (pageId: number, dto: MoveNotePageRequestDTO) => Promise<void>;
   setVisibility: (pageId: number, visibility: NoteVisibility) => Promise<void>;
   deletePage: (pageId: number) => Promise<void>;
+  uploadImage: (pageId: number, file: File) => Promise<string>;
 }
 
 export function useNotesData(campaignId: number): UseNotesDataResult {
@@ -183,6 +185,19 @@ export function useNotesData(campaignId: number): UseNotesDataResult {
     [campaignId, currentUserId],
   );
 
+  const uploadImage = useCallback(
+    async (pageId: number, file: File) => {
+      if (currentUserId === null) throw new Error("Not signed in.");
+      try {
+        const { url } = await uploadNotePageImage(campaignId, currentUserId, pageId, file);
+        return url;
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to upload image."));
+      }
+    },
+    [campaignId, currentUserId],
+  );
+
   const selectedPage =
     selectedPageId === null ? null : findNodeById(tree, selectedPageId);
 
@@ -201,5 +216,6 @@ export function useNotesData(campaignId: number): UseNotesDataResult {
     movePage,
     setVisibility,
     deletePage,
+    uploadImage,
   };
 }

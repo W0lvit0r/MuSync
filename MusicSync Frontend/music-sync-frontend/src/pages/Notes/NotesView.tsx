@@ -45,6 +45,7 @@ export default function NotesView() {
         isOwnPage={isOwnPage}
         onUpdate={notes.updatePage}
         onSetVisibility={notes.setVisibility}
+        onUploadImage={notes.uploadImage}
       />
     </div>
   );
