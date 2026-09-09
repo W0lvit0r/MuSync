@@ -54,6 +54,14 @@ public class NoteImageController {
                 .contentType(MediaTypeFactory.getMediaType(resource)
                         .orElse(MediaType.APPLICATION_OCTET_STREAM))
                 .contentLength(resource.contentLength())
+                // Defense-in-depth: this is the one endpoint in the app that
+                // serves attacker-influenced bytes (a client controls the
+                // uploaded file's actual content, only its declared
+                // Content-Type is validated) from the app's own origin,
+                // unauthenticated. Pin browsers to the Content-Type above --
+                // never let them content-sniff the response into something
+                // else (e.g. HTML/script) based on the bytes themselves.
+                .header("X-Content-Type-Options", "nosniff")
                 .body(resource);
     }
 }

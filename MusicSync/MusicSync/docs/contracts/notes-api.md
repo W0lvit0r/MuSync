@@ -230,7 +230,6 @@ image without being re-checked against the note's current visibility.
 else — a made-up name, a path-traversal attempt, a well-formed name that
 was never actually issued — gets a plain `404`, same as a file that
 existed but was somehow removed from disk.
-```
 
 ---
 
