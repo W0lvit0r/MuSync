@@ -31,6 +31,6 @@ class NoteImageExceptionHandlerTest {
                 handler.handleMaxUploadSizeExceeded(new MaxUploadSizeExceededException(8L * 1024 * 1024));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).isEqualTo(Map.of("message", "Image is larger than 5MB."));
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "Uploaded file exceeds the maximum allowed size."));
     }
 }

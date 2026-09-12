@@ -34,6 +34,13 @@ public class CharacterService {
             return ResponseEntity.status(HttpStatus.CREATED).body(CharacterMapper.toDto(character));
         } catch (IOException e) {
             return badRequest("Could not read the uploaded PDF: " + e.getMessage());
+        } catch (RuntimeException e) {
+            // Several realistic failure paths aren't IOException: a malformed
+            // PDF throwing from PDFBox, an unseeded-skill IllegalStateException,
+            // a NumberFormatException, etc. The design doc promises a 400 for
+            // "a non-PDF or unparseable file" -- without this, any of those
+            // would propagate as an uncaught 500 instead.
+            return badRequest("Could not import the uploaded PDF: " + e.getMessage());
         }
     }
 

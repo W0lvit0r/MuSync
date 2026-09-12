@@ -23,6 +23,6 @@ public class NoteImageExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("message", "Image is larger than 5MB."));
+                .body(Map.of("message", "Uploaded file exceeds the maximum allowed size."));
     }
 }

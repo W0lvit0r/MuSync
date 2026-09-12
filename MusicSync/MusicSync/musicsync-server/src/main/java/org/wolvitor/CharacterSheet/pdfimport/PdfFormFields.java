@@ -60,6 +60,15 @@ public class PdfFormFields {
         if (base instanceof COSString cosString) {
             return cosString.getString();
         }
+        // A checkbox/radio-style widget can carry a COSName value instead
+        // (e.g. /Off, /Yes) rather than a COSString -- none of the three
+        // real sample PDFs use this shape, but treat it as a real value
+        // when present. "/Off" is the PDF convention for "unchecked", so
+        // it's treated the same as absent (null), same as today's
+        // behavior for a missing value.
+        if (base instanceof COSName cosName) {
+            return "Off".equals(cosName.getName()) ? null : cosName.getName();
+        }
         return null;
     }
 }

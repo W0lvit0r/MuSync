@@ -122,6 +122,40 @@ class PdfFormFieldsTest {
     }
 
     @Test
+    void aCosNameValuedCheckboxWidgetReadsItsName() throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage();
+            document.addPage(page);
+            PDAnnotationWidget widget = new PDAnnotationWidget();
+            widget.setRectangle(new PDRectangle(0, 0, 10, 10));
+            widget.getCOSObject().setItem(COSName.T, new COSString("Inspiration"));
+            widget.getCOSObject().setItem(COSName.V, COSName.YES);
+            page.setAnnotations(List.of(widget));
+
+            Map<String, String> fields = PdfFormFields.read(document);
+
+            assertThat(fields).containsEntry("Inspiration", "Yes");
+        }
+    }
+
+    @Test
+    void aCosNameOffValuedCheckboxWidgetReadsAsBlankNotAsTheLiteralOffText() throws IOException {
+        try (PDDocument document = new PDDocument()) {
+            PDPage page = new PDPage();
+            document.addPage(page);
+            PDAnnotationWidget widget = new PDAnnotationWidget();
+            widget.setRectangle(new PDRectangle(0, 0, 10, 10));
+            widget.getCOSObject().setItem(COSName.T, new COSString("Inspiration"));
+            widget.getCOSObject().setItem(COSName.V, COSName.Off);
+            page.setAnnotations(List.of(widget));
+
+            Map<String, String> fields = PdfFormFields.read(document);
+
+            assertThat(fields.get("Inspiration")).isEmpty();
+        }
+    }
+
+    @Test
     void anAnnotationThatIsNotAWidgetIsIgnored() throws IOException {
         try (PDDocument document = new PDDocument()) {
             PDPage page = new PDPage();

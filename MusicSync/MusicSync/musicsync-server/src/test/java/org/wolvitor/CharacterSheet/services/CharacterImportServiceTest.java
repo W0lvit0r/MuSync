@@ -88,6 +88,7 @@ class CharacterImportServiceTest {
                 .anyMatch(s -> "Ki-Energy".equals(s.getSkillDefinition().getName())))
                 .isTrue();
         assertThat(character.getDarkvision()).isEqualTo(60);
+        assertThat(character.isManualReview()).isFalse();
     }
 
     @Test
@@ -97,5 +98,6 @@ class CharacterImportServiceTest {
         assertThat(character.getClasses()).hasSize(1);
         assertThat(character.getToolProficiencies()).isEmpty();
         assertThat(character.getSize()).isEqualTo(SizeEnum.MEDIUM);
+        assertThat(character.isManualReview()).isFalse();
     }
 }

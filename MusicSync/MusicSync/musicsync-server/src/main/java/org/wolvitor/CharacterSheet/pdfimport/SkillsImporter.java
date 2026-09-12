@@ -74,11 +74,19 @@ public class SkillsImporter {
             Matcher matcher = CUSTOM_SKILL_NAME.matcher(rawName.trim());
             String name = matcher.matches() ? matcher.group(1).trim() : rawName.trim();
             Ability mainAbility = matcher.matches() ? parseAbility(matcher.group(2)) : null;
-            // A custom skill's SkillDefinition is brand new (never seeded)
-            // -- saved explicitly here since CharacterSkill.skillDefinition
-            // has no cascade (see that field's comment in Task 3).
-            SkillDefinition definition = skillDefinitionRepository.save(
-                    new SkillDefinition(null, name, mainAbility, Set.<CharacterSheetView>of()));
+            // A custom skill's SkillDefinition is usually brand new (never
+            // seeded) -- saved explicitly here since CharacterSkill.skillDefinition
+            // has no cascade (see that field's comment in Task 3). But a
+            // player-typed name can collide with an existing definition (a
+            // standard skill's name, or another user's earlier custom skill
+            // of the same name) -- findByNameIgnoreCase returns Optional, so
+            // saving a second row unconditionally would leave two rows
+            // sharing a name and break every future lookup for it with
+            // IncorrectResultSizeDataAccessException. Reuse the existing
+            // definition when one already matches instead.
+            SkillDefinition definition = skillDefinitionRepository.findByNameIgnoreCase(name)
+                    .orElseGet(() -> skillDefinitionRepository.save(
+                            new SkillDefinition(null, name, mainAbility, Set.<CharacterSheetView>of())));
             Integer modifier = PdfValueParsing.parseSignedInt(fields.getOrDefault("Custom Skill Bonus " + i, ""));
             ProficencyLevel proficiency = parseProficiency(fields.getOrDefault("CustomProf" + i, ""));
             skills.add(newSkill(character, definition, modifier, proficiency));

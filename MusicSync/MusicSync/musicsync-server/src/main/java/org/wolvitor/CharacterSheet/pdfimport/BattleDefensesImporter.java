@@ -46,7 +46,7 @@ public class BattleDefensesImporter {
         if (raw.isBlank()) {
             return entries;
         }
-        for (String line : raw.split("\n")) {
+        for (String line : raw.split("\\R")) {
             String trimmedLine = line.trim();
             if (trimmedLine.isEmpty()) {
                 continue;
@@ -115,7 +115,14 @@ public class BattleDefensesImporter {
         }
         Matcher matcher = SPEED_ENTRY.matcher(raw);
         while (matcher.find()) {
-            int amount = Integer.parseInt(matcher.group(1));
+            Integer amount = PdfValueParsing.parseSignedInt(matcher.group(1));
+            if (amount == null) {
+                // Regex-guarded to digits-only, but an absurdly long
+                // digit string can still overflow int -- skip rather than
+                // let a null propagate into a primitive field (leaves the
+                // already-applied default of 0 for that speed type).
+                continue;
+            }
             String type = matcher.group(2).toUpperCase();
             switch (type) {
                 case "WALKING" -> character.setWalkingSpeed(amount);
@@ -142,7 +149,14 @@ public class BattleDefensesImporter {
             if (!amountMatcher.find()) {
                 continue;
             }
-            int amount = Integer.parseInt(amountMatcher.group(1));
+            Integer amount = PdfValueParsing.parseSignedInt(amountMatcher.group(1));
+            if (amount == null) {
+                // Regex-guarded to digits-only, but an absurdly long
+                // digit string can still overflow int -- skip rather than
+                // let a null propagate into a primitive field (leaves the
+                // already-applied default of 0 for that sense).
+                continue;
+            }
             if (upper.startsWith("DARKVISION")) {
                 character.setDarkvision(amount);
             } else if (upper.startsWith("TRUESIGHT")) {

@@ -43,7 +43,11 @@ public class ClassSpellcastingImporter {
                 continue;
             }
             String name = matcher.group(1).trim();
-            int level = Integer.parseInt(matcher.group(2));
+            // Regex-guarded to digits-only, but an absurdly long digit
+            // string can still overflow int -- Class.level is a nullable
+            // Integer, so an unparseable level just ends up null instead
+            // of crashing the whole import.
+            Integer level = PdfValueParsing.parseSignedInt(matcher.group(2));
             Class characterClass = new Class();
             characterClass.setCharacter(character);
             characterClass.setLevel(level);

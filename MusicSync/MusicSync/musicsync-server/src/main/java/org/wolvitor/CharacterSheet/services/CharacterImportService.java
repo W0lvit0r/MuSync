@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.services;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
@@ -48,6 +49,11 @@ public class CharacterImportService {
         this.inventoryProficienciesImporter = inventoryProficienciesImporter;
     }
 
+    // @Transactional: this method performs multiple independent writes (the
+    // custom SkillDefinition saves inside SkillsImporter, then the final
+    // characterRepository.save below) -- without a shared transaction
+    // boundary, a failure partway through would leave orphan rows.
+    @Transactional
     public Character importFromPdf(MultipartFile file, Long campaignId, Long ownerId) throws IOException {
         Character character = new Character();
         character.setCampaignId(campaignId);
@@ -61,9 +67,11 @@ public class CharacterImportService {
             inventoryProficienciesImporter.apply(fields, character);
 
             List<Class> classes = classSpellcastingImporter.importClasses(fields, character);
+            // Safe only because `character` is always fresh here and no other importer touches these collections; revisit if a future re-import/edit flow ever reuses an existing Character.
             character.getClasses().addAll(classes);
 
             Set<CharacterSkill> skills = skillsImporter.importSkills(fields, character);
+            // Safe only because `character` is always fresh here and no other importer touches these collections; revisit if a future re-import/edit flow ever reuses an existing Character.
             character.getSkills().addAll(skills);
         }
 

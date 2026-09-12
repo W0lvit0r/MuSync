@@ -1,0 +1,264 @@
+package org.wolvitor.CharacterSheet.utils;
+
+import org.junit.jupiter.api.Test;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.CharacterSheet.entities.DefenseEntry;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.wolvitor.dtos.CharacterSheet.ClassDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.CharacterSheetView;
+import org.wolvitor.enums.DefenseTypes;
+import org.wolvitor.enums.Defendables;
+import org.wolvitor.enums.Die;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.SizeEnum;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// Direct unit coverage of the ~75-field entity->DTO mapping, which up to
+// now was only incidentally exercised (one field) via CharacterServiceTest.
+// Builds a fully-populated Character by hand, covering both the standard
+// (non-null ClassDefinition) and homebrew (null ClassDefinition) branches
+// of toClassDto, since a swapped/skipped field there is easy to miss.
+class CharacterMapperTest {
+
+    @Test
+    void toDtoOfNullReturnsNull() {
+        assertThat(CharacterMapper.toDto(null)).isNull();
+    }
+
+    @Test
+    void mapsAFullyPopulatedCharacterToItsDto() {
+        Character character = new Character();
+
+        // --- Identity ---
+        character.setId(1L);
+        character.setCampaignId(2L);
+        character.setOwnerId(3L);
+        character.setName("Gordon Tumbleweed");
+        character.setSpecies("Lightfoot Halfling");
+        character.setBackground("Sailor");
+        character.setGender("Male");
+        character.setAge("34");
+        character.setSize(SizeEnum.SMALL);
+        character.setHeight("3'4\"");
+        character.setWeight("42 lb.");
+        character.setAlignment(AlignmentEnum.CHAOTIC_GOOD);
+        character.setFaith("None");
+        character.setSkin("Tan");
+        character.setEyes("Brown");
+        character.setHair("Black");
+
+        // --- Abilities ---
+        character.setStrength(10);
+        character.setDexterity(18);
+        character.setConstitution(14);
+        character.setIntelligence(12);
+        character.setWisdom(16);
+        character.setCharisma(8);
+
+        // --- Saving throws ---
+        character.setSavingThrowStrength(0);
+        character.setSavingThrowDexterity(4);
+        character.setSavingThrowConstitution(2);
+        character.setSavingThrowIntelligence(1);
+        character.setSavingThrowWisdom(3);
+        character.setSavingThrowCharisma(-1);
+        character.setSavingThrowStrengthProficient(false);
+        character.setSavingThrowDexterityProficient(true);
+        character.setSavingThrowConstitutionProficient(false);
+        character.setSavingThrowIntelligenceProficient(false);
+        character.setSavingThrowWisdomProficient(true);
+        character.setSavingThrowCharismaProficient(false);
+        character.setSavingThrowModifiers("Advantage vs. poison");
+        character.setProficiencyBonus(3);
+
+        // --- Battle ---
+        character.setMaxHp(83);
+        character.setCurrentHp(50);
+        character.setTempHp(5);
+        character.setInitiative(4);
+        character.setArmorClass(19);
+
+        // --- Movement ---
+        character.setWalkingSpeed(30);
+        character.setClimbingSpeed(15);
+        character.setSwimmingSpeed(20);
+        character.setFlyingSpeed(60);
+        character.setBurrowingSpeed(10);
+
+        // --- Senses ---
+        character.setDarkvision(60);
+        character.setTruesight(30);
+        character.setTremorsense(10);
+
+        // --- Passives (order matters -- a swapped passiveInsight/
+        // passiveInvestigation was specifically named as a risk) ---
+        character.setPassivePerception(23);
+        character.setPassiveInsight(18);
+        character.setPassiveInvestigation(16);
+
+        character.setManualReview(true);
+        character.setManualReviewReason("Spellcasting header fields have mismatched token counts");
+
+        // --- Proficiencies / inventory strings ---
+        character.setArmorProficiencies("Light, Medium");
+        character.setWeaponProficiencies("Simple, Martial");
+        character.setToolProficiencies("Thieves' Tools");
+        character.setLanguages("Common, Halfling");
+        character.setCopper(10);
+        character.setSilver(20);
+        character.setGold(150);
+        character.setElectrum(0);
+        character.setPlatinum(2);
+        character.setCarriedWeight(80);
+        character.setEncumberedWeight(150);
+        character.setPushWeight(300);
+        character.setItems("Bag of Holding");
+        character.setAttunedItems("Molaesmyrian Weave Engine");
+
+        // --- Skill ---
+        SkillDefinition skillDefinition = new SkillDefinition(101L, "Stealth", Ability.DEX, Set.of(CharacterSheetView.COMBAT));
+        CharacterSkill skill = new CharacterSkill();
+        skill.setId(201L);
+        skill.setCharacter(character);
+        skill.setSkillDefinition(skillDefinition);
+        skill.setModifier(7);
+        skill.setProficiency(ProficencyLevel.EXPERTISE);
+        skill.setDisadvantage(true);
+        character.getSkills().add(skill);
+
+        // --- Classes: one with a ClassDefinition, one homebrew (null) ---
+        ClassDefinition classDefinition = new ClassDefinition(301L, "Rogue", List.of(Ability.DEX), Die.D8);
+        Class rogueClass = new Class();
+        rogueClass.setId(401L);
+        rogueClass.setCharacter(character);
+        rogueClass.setClassDefinition(classDefinition);
+        rogueClass.setLevel(5);
+
+        SpellClass spellClass = new SpellClass();
+        spellClass.setId(501L);
+        spellClass.setCharacterClass(rogueClass);
+        spellClass.setName("Rogue");
+        spellClass.setSpellcastingAbility(Ability.INT);
+        spellClass.setSpellSaveDC(13);
+        spellClass.setSpellAttackBonus(5);
+        rogueClass.getSpellcasting().add(spellClass);
+
+        Class homebrewClass = new Class();
+        homebrewClass.setId(402L);
+        homebrewClass.setCharacter(character);
+        homebrewClass.setClassDefinition(null);
+        homebrewClass.setLevel(3);
+
+        character.getClasses().add(rogueClass);
+        character.getClasses().add(homebrewClass);
+
+        // --- Defense entry ---
+        character.getDefenses().add(new DefenseEntry(DefenseTypes.RESISTANCE, Defendables.FIRE));
+
+        CharacterDTO dto = CharacterMapper.toDto(character);
+
+        assertThat(dto).isNotNull();
+
+        // Representative scalar sample
+        assertThat(dto.getId()).isEqualTo(1L);
+        assertThat(dto.getCampaignId()).isEqualTo(2L);
+        assertThat(dto.getOwnerId()).isEqualTo(3L);
+        assertThat(dto.getName()).isEqualTo("Gordon Tumbleweed");
+        assertThat(dto.getSpecies()).isEqualTo("Lightfoot Halfling");
+        assertThat(dto.getSize()).isEqualTo(SizeEnum.SMALL);
+        assertThat(dto.getAlignment()).isEqualTo(AlignmentEnum.CHAOTIC_GOOD);
+
+        assertThat(dto.getStrength()).isEqualTo(10);
+        assertThat(dto.getDexterity()).isEqualTo(18);
+        assertThat(dto.getConstitution()).isEqualTo(14);
+        assertThat(dto.getIntelligence()).isEqualTo(12);
+        assertThat(dto.getWisdom()).isEqualTo(16);
+        assertThat(dto.getCharisma()).isEqualTo(8);
+
+        assertThat(dto.isSavingThrowDexterityProficient()).isTrue();
+        assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
+        assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
+        assertThat(dto.getSavingThrowModifiers()).isEqualTo("Advantage vs. poison");
+        assertThat(dto.getProficiencyBonus()).isEqualTo(3);
+
+        assertThat(dto.getMaxHp()).isEqualTo(83);
+        assertThat(dto.getCurrentHp()).isEqualTo(50);
+        assertThat(dto.getTempHp()).isEqualTo(5);
+        assertThat(dto.getInitiative()).isEqualTo(4);
+        assertThat(dto.getArmorClass()).isEqualTo(19);
+
+        // Movement speeds, in order
+        assertThat(dto.getWalkingSpeed()).isEqualTo(30);
+        assertThat(dto.getClimbingSpeed()).isEqualTo(15);
+        assertThat(dto.getSwimmingSpeed()).isEqualTo(20);
+        assertThat(dto.getFlyingSpeed()).isEqualTo(60);
+        assertThat(dto.getBurrowingSpeed()).isEqualTo(10);
+
+        assertThat(dto.getDarkvision()).isEqualTo(60);
+        assertThat(dto.getTruesight()).isEqualTo(30);
+        assertThat(dto.getTremorsense()).isEqualTo(10);
+
+        // Passives, in order -- guards against a passiveInsight/
+        // passiveInvestigation transposition
+        assertThat(dto.getPassivePerception()).isEqualTo(23);
+        assertThat(dto.getPassiveInsight()).isEqualTo(18);
+        assertThat(dto.getPassiveInvestigation()).isEqualTo(16);
+
+        assertThat(dto.getArmorProficiencies()).isEqualTo("Light, Medium");
+        assertThat(dto.getWeaponProficiencies()).isEqualTo("Simple, Martial");
+        assertThat(dto.getToolProficiencies()).isEqualTo("Thieves' Tools");
+        assertThat(dto.getLanguages()).isEqualTo("Common, Halfling");
+        assertThat(dto.getItems()).isEqualTo("Bag of Holding");
+        assertThat(dto.getAttunedItems()).isEqualTo("Molaesmyrian Weave Engine");
+
+        assertThat(dto.isManualReview()).isTrue();
+        assertThat(dto.getManualReviewReason()).isEqualTo("Spellcasting header fields have mismatched token counts");
+
+        // --- Skill ---
+        assertThat(dto.getSkills()).hasSize(1);
+        assertThat(dto.getSkills().get(0).getSkillDefinitionId()).isEqualTo(101L);
+        assertThat(dto.getSkills().get(0).getSkillName()).isEqualTo("Stealth");
+        assertThat(dto.getSkills().get(0).getMainAbility()).isEqualTo(Ability.DEX);
+        assertThat(dto.getSkills().get(0).getModifier()).isEqualTo(7);
+        assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
+
+        // --- Classes ---
+        assertThat(dto.getClasses()).hasSize(2);
+        ClassDTO rogueDto = dto.getClasses().stream()
+                .filter(c -> Long.valueOf(401L).equals(c.getId())).findFirst().orElseThrow();
+        assertThat(rogueDto.getClassDefinitionId()).isEqualTo(301L);
+        assertThat(rogueDto.getClassName()).isEqualTo("Rogue");
+        assertThat(rogueDto.getHitDie()).isEqualTo(Die.D8);
+        assertThat(rogueDto.getLevel()).isEqualTo(5);
+        assertThat(rogueDto.getSpellcasting()).hasSize(1);
+        assertThat(rogueDto.getSpellcasting().get(0).getName()).isEqualTo("Rogue");
+        assertThat(rogueDto.getSpellcasting().get(0).getSpellcastingAbility()).isEqualTo(Ability.INT);
+        assertThat(rogueDto.getSpellcasting().get(0).getSpellSaveDC()).isEqualTo(13);
+        assertThat(rogueDto.getSpellcasting().get(0).getSpellAttackBonus()).isEqualTo(5);
+
+        ClassDTO homebrewDto = dto.getClasses().stream()
+                .filter(c -> Long.valueOf(402L).equals(c.getId())).findFirst().orElseThrow();
+        assertThat(homebrewDto.getClassDefinitionId()).isNull();
+        assertThat(homebrewDto.getClassName()).isNull();
+        assertThat(homebrewDto.getHitDie()).isNull();
+        assertThat(homebrewDto.getLevel()).isEqualTo(3);
+        assertThat(homebrewDto.getSpellcasting()).isEmpty();
+
+        // --- Defenses ---
+        assertThat(dto.getDefenses()).hasSize(1);
+        assertThat(dto.getDefenses().get(0).getDefenseType()).isEqualTo(DefenseTypes.RESISTANCE);
+        assertThat(dto.getDefenses().get(0).getDefendable()).isEqualTo(Defendables.FIRE);
+    }
+}

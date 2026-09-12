@@ -83,4 +83,17 @@ class CharacterServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(((Map<?, ?>) response.getBody()).get("message")).isEqualTo("Could not read the uploaded PDF: bad pdf");
     }
+
+    @Test
+    void importCharacterRuntimeExceptionFromImporterIsBadRequest() throws Exception {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign()));
+        MultipartFile file = new MockMultipartFile("file", "sheet.pdf", "application/pdf", "bytes".getBytes());
+        when(characterImportService.importFromPdf(file, 1L, 5L)).thenThrow(new IllegalStateException("SkillDefinition not seeded"));
+
+        ResponseEntity<?> response = service().importCharacter(1L, 5L, file);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(((Map<?, ?>) response.getBody()).get("message"))
+                .isEqualTo("Could not import the uploaded PDF: SkillDefinition not seeded");
+    }
 }
