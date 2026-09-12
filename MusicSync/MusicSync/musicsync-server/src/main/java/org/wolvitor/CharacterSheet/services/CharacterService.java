@@ -1,0 +1,43 @@
+package org.wolvitor.CharacterSheet.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.utils.CharacterMapper;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.repos.CampaignRepository;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class CharacterService {
+
+    private final CampaignRepository campaignRepository;
+    private final CharacterImportService characterImportService;
+
+    public ResponseEntity<?> importCharacter(Long campaignId, Long userId, MultipartFile file) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (file == null || file.isEmpty()) {
+            return badRequest("file is required");
+        }
+        try {
+            Character character = characterImportService.importFromPdf(file, campaignId, userId);
+            return ResponseEntity.status(HttpStatus.CREATED).body(CharacterMapper.toDto(character));
+        } catch (IOException e) {
+            return badRequest("Could not read the uploaded PDF: " + e.getMessage());
+        }
+    }
+
+    private ResponseEntity<?> badRequest(String message) {
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+}
