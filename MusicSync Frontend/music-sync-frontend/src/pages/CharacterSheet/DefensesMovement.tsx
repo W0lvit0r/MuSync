@@ -6,26 +6,24 @@ interface DefensesMovementProps {
   character: CharacterDTO;
 }
 
+function StatBlock({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2">
+      <span className="text-lg font-semibold">{value}</span>
+      <span className="text-xs tracking-wide text-gray-500">{label}</span>
+    </div>
+  );
+}
+
 export default function DefensesMovement({ character }: DefensesMovementProps) {
   const movementEntries = buildMovementEntries(character);
 
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-6">
       <div className="flex items-center gap-8">
-        <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2">
-          <span className="text-lg font-semibold">
-            {character.currentHp} / {character.maxHp}
-          </span>
-          <span className="text-xs tracking-wide text-gray-500">HP</span>
-        </div>
-        <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2">
-          <span className="text-lg font-semibold">{character.armorClass}</span>
-          <span className="text-xs tracking-wide text-gray-500">AC</span>
-        </div>
-        <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2">
-          <span className="text-lg font-semibold">{formatModifier(character.initiative)}</span>
-          <span className="text-xs tracking-wide text-gray-500">Initiative</span>
-        </div>
+        <StatBlock label="HP" value={`${character.currentHp} / ${character.maxHp}`} />
+        <StatBlock label="AC" value={character.armorClass} />
+        <StatBlock label="Initiative" value={formatModifier(character.initiative)} />
       </div>
 
       <div className="grid w-full grid-cols-2 gap-8">
