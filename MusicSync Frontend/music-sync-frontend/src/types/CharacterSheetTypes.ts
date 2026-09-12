@@ -55,6 +55,104 @@ export type Conditions =
 export type Defendables = DamageTypes | Conditions;
 export type DefenseTypes = "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
 
+// MUSYNC-118/119/120: armorProficiencies/weaponProficiencies/
+// toolProficiencies/languages moved from comma-joined free text to arrays of
+// these enum constants (see the ⚠️ Breaking change callout in the backend
+// contract, docs/contracts/character-sheet-api.md).
+export type ArmorProficiency = "HEAVY_ARMOR" | "MEDIUM_ARMOR" | "LIGHT_ARMOR" | "SHIELDS";
+export type WeaponProficiency =
+  | "MARTIAL_WEAPONS"
+  | "SIMPLE_WEAPONS"
+  | "CLUB"
+  | "DAGGER"
+  | "GREATCLUB"
+  | "HANDAXE"
+  | "JAVELIN"
+  | "LIGHT_HAMMER"
+  | "MACE"
+  | "QUARTERSTAFF"
+  | "SICKLE"
+  | "SPEAR"
+  | "CROSSBOW_LIGHT"
+  | "DART"
+  | "SHORTBOW"
+  | "SLING"
+  | "BATTLEAXE"
+  | "FLAIL"
+  | "GLAIVE"
+  | "GREATAXE"
+  | "GREATSWORD"
+  | "HALBERD"
+  | "LANCE"
+  | "LONGSWORD"
+  | "MAUL"
+  | "MORNINGSTAR"
+  | "PIKE"
+  | "RAPIER"
+  | "SCIMITAR"
+  | "SHORTSWORD"
+  | "TRIDENT"
+  | "WAR_PICK"
+  | "WARHAMMER"
+  | "WHIP"
+  | "BLOWGUN"
+  | "CROSSBOW_HAND"
+  | "CROSSBOW_HEAVY"
+  | "LONGBOW"
+  | "NET";
+export type ToolProficiency =
+  | "ALCHEMISTS_SUPPLIES"
+  | "BREWERS_SUPPLIES"
+  | "CALLIGRAPHERS_SUPPLIES"
+  | "CARPENTERS_TOOLS"
+  | "CARTOGRAPHERS_TOOLS"
+  | "COBBLERS_TOOLS"
+  | "COOKS_UTENSILS"
+  | "GLASSBLOWERS_TOOLS"
+  | "JEWELERS_TOOLS"
+  | "LEATHERWORKERS_TOOLS"
+  | "MASONS_TOOLS"
+  | "PAINTERS_SUPPLIES"
+  | "POTTERS_TOOLS"
+  | "SMITHS_TOOLS"
+  | "TINKERS_TOOLS"
+  | "WEAVERS_TOOLS"
+  | "WOODCARVERS_TOOLS"
+  | "DICE_SET"
+  | "PLAYING_CARD_SET"
+  | "BAGPIPES"
+  | "DRUM"
+  | "DULCIMER"
+  | "FLUTE"
+  | "LUTE"
+  | "LYRE"
+  | "HORN"
+  | "PAN_FLUTE"
+  | "SHAWM"
+  | "VIOL"
+  | "NAVIGATORS_TOOLS"
+  | "THIEVES_TOOLS"
+  | "HERBALISM_KIT";
+export type Language =
+  | "COMMON"
+  | "DWARVISH"
+  | "ELVISH"
+  | "GIANT"
+  | "GNOMISH"
+  | "GOBLIN"
+  | "HALFLING"
+  | "ORC"
+  | "ABYSSAL"
+  | "CELESTIAL"
+  | "DEEP_SPEECH"
+  | "DRACONIC"
+  | "INFERNAL"
+  | "PRIMORDIAL"
+  | "SYLVAN"
+  | "UNDERCOMMON"
+  | "DRUIDIC"
+  | "THIEVES_CANT";
+
 export interface SpellClassDTO {
   id: number;
   name: string;
@@ -160,10 +258,10 @@ export interface CharacterDTO {
   strain: number;
   tenacity: number;
 
-  armorProficiencies: string;
-  weaponProficiencies: string;
-  toolProficiencies: string;
-  languages: string;
+  armorProficiencies: ArmorProficiency[];
+  weaponProficiencies: WeaponProficiency[];
+  toolProficiencies: ToolProficiency[];
+  languages: Language[];
 
   copper: number;
   silver: number;
