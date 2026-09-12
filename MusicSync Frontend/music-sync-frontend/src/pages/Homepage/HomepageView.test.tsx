@@ -26,4 +26,27 @@ describe("HomepageView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Notes" }));
     expect(screen.getByText("Notes page")).toBeInTheDocument();
   });
+
+  it("navigates to the Character Sheet view when the Character Sheet button is clicked", () => {
+    vi.mocked(CampaignSocketModule.useCampaignSocket).mockReturnValue({
+      players: [],
+      boardMode: "floating",
+      setBoardMode: vi.fn(),
+    } as any);
+
+    render(
+      <MemoryRouter initialEntries={["/homepage/7/1"]}>
+        <Routes>
+          <Route path="/homepage/:campaignId/:isOwner" element={<HomepageView />} />
+          <Route
+            path="/charactersheet/:campaignId/:isOwner"
+            element={<div>Character Sheet page</div>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Character Sheet" }));
+    expect(screen.getByText("Character Sheet page")).toBeInTheDocument();
+  });
 });

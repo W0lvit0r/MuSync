@@ -48,7 +48,11 @@ export default function HomepageView() {
       active: true,
       onClick: () => navigate(`/consentsheets/${campaignId}/${isOwner}`),
     },
-    { label: "folgt", active: false },
+    {
+      label: "Character Sheet",
+      active: true,
+      onClick: () => navigate(`/charactersheet/${campaignId}/${isOwner}`),
+    },
   ];
 
   return (
