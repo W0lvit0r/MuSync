@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
+
 interface CharacterImportPanelProps {
   importing: boolean;
   importError: string | null;
@@ -20,6 +22,11 @@ export default function CharacterImportPanel({
     if (!file) return;
     if (file.type !== "application/pdf") {
       setClientError("Please choose a PDF file.");
+      setSelectedFile(null);
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      setClientError("File is larger than 20MB.");
       setSelectedFile(null);
       return;
     }

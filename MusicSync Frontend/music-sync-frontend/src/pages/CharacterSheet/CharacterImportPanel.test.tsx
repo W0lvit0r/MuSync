@@ -38,6 +38,29 @@ describe("CharacterImportPanel", () => {
     expect(onImport).not.toHaveBeenCalled();
   });
 
+  it("rejects a PDF file larger than 20MB client-side without calling onImport", () => {
+    const onImport = vi.fn();
+    render(
+      <CharacterImportPanel
+        importing={false}
+        importError={null}
+        onImport={onImport}
+      />,
+    );
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const largeFile = new File([new Uint8Array(21 * 1024 * 1024)], "large.pdf", {
+      type: "application/pdf",
+    });
+    selectFile(input, largeFile);
+
+    expect(screen.getByText("File is larger than 20MB.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    expect(onImport).not.toHaveBeenCalled();
+  });
+
   it("calls onImport with the chosen PDF file", () => {
     const onImport = vi.fn();
     render(
