@@ -3,7 +3,7 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { useCharacterSheetData } from "./useCharacterSheetData";
 import * as characterSheetService from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
-import { CharacterDTO } from "@/types/CharacterSheetTypes";
+import { buildCharacterDTO as character } from "@/test/characterSheetFixtures";
 
 vi.mock("@/services/characterSheetService", async (importOriginal) => {
   const actual =
@@ -15,89 +15,6 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
   };
 });
 vi.mock("@/utils/storage");
-
-function character(overrides: Partial<CharacterDTO> = {}): CharacterDTO {
-  return {
-    id: 1,
-    campaignId: 7,
-    ownerId: 5,
-    name: "Gordon Tumbleweed",
-    species: "Lightfoot Halfling",
-    background: "Sailor",
-    gender: "Female",
-    age: "34",
-    size: "SMALL",
-    height: "2'10\"",
-    weight: "35 lb.",
-    alignment: "LAWFUL_NEUTRAL",
-    faith: "Yondalla",
-    skin: "Tan",
-    eyes: "Hazel",
-    hair: "Black",
-    strength: 15,
-    dexterity: 18,
-    constitution: 14,
-    intelligence: 10,
-    wisdom: 12,
-    charisma: 8,
-    savingThrowStrength: 2,
-    savingThrowDexterity: 7,
-    savingThrowConstitution: 2,
-    savingThrowIntelligence: 0,
-    savingThrowWisdom: 1,
-    savingThrowCharisma: -1,
-    savingThrowStrengthProficient: false,
-    savingThrowDexterityProficient: true,
-    savingThrowConstitutionProficient: false,
-    savingThrowIntelligenceProficient: false,
-    savingThrowWisdomProficient: false,
-    savingThrowCharismaProficient: false,
-    savingThrowModifiers: null,
-    proficiencyBonus: 3,
-    skills: [],
-    classes: [],
-    maxHp: 83,
-    currentHp: 83,
-    tempHp: 0,
-    initiative: 4,
-    armorClass: 16,
-    defenses: [],
-    walkingSpeed: 45,
-    climbingSpeed: 0,
-    swimmingSpeed: 70,
-    flyingSpeed: 0,
-    burrowingSpeed: 0,
-    darkvision: 60,
-    truesight: 0,
-    tremorsense: 0,
-    passivePerception: 13,
-    passiveInsight: 11,
-    passiveInvestigation: 10,
-    heroicInspiration: false,
-    deathSaveSuccesses: 0,
-    deathSaveFailures: 0,
-    conditions: [],
-    strain: 0,
-    tenacity: 10,
-    armorProficiencies: "Light, Medium",
-    weaponProficiencies: "Simple, Martial",
-    toolProficiencies: "Thieves' Tools",
-    languages: "Common, Elvish",
-    copper: 0,
-    silver: 0,
-    gold: 120,
-    electrum: 0,
-    platinum: 0,
-    carriedWeight: 45,
-    encumberedWeight: 150,
-    pushWeight: 300,
-    items: "",
-    attunedItems: "",
-    manualReview: false,
-    manualReviewReason: null,
-    ...overrides,
-  };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
