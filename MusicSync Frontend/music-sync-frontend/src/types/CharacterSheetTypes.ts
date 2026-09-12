@@ -9,6 +9,9 @@ export type SizeEnum =
   | "HUGE"
   | "GARGANTUAN";
 export type ProficencyLevel = "NONE" | "HALF" | "FULL" | "EXPERTISE";
+// Named SkillPanel (not CharacterSheetView, the BE enum's own name) to avoid
+// colliding with the CharacterSheetView page component.
+export type SkillPanel = "COMBAT" | "EXPLORATION" | "SOCIAL";
 export type AlignmentEnum =
   | "LAWFUL_GOOD"
   | "NEUTRAL_GOOD"
@@ -77,6 +80,7 @@ export interface CharacterSkillDTO {
   modifier: number;
   proficiency: ProficencyLevel;
   disadvantage: boolean;
+  views: SkillPanel[];
 }
 
 export interface DefenseEntryDTO {
