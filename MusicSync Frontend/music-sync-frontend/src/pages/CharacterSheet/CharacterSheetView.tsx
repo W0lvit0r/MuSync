@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useCharacterSheetData } from "@/hooks/useCharacterSheetData";
 import CharacterImportPanel from "./CharacterImportPanel";
+import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
 
 export default function CharacterSheetView() {
   const { campaignId, isOwner } = useParams<{
@@ -49,12 +50,10 @@ export default function CharacterSheetView() {
           onImport={importCharacter}
         />
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2">
-          <p className="text-xl">
-            {character.name} — {character.species}
-          </p>
-          <div className="mt-6 flex h-64 w-full max-w-md items-center justify-center border-2 border-black bg-[#1E1E1E] text-lg tracking-wide text-gray-500 shadow-[inset_0_-1px_0_rgba(0,0,0,0.8)]">
-            Full character sheet coming soon
+        <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto px-8 py-8">
+          <AbilitiesSavingThrows character={character} />
+          <div className="flex h-64 w-full max-w-md items-center justify-center border-2 border-black bg-[#1E1E1E] text-lg tracking-wide text-gray-500 shadow-[inset_0_-1px_0_rgba(0,0,0,0.8)]">
+            Defenses, movement, and skills coming soon
           </div>
         </div>
       )}
