@@ -73,6 +73,7 @@ export default function SkillPanels({ character }: SkillPanelsProps) {
           <button
             key={panel}
             onClick={() => setSelectedPanel(panel)}
+            aria-pressed={selectedPanel === panel}
             className={`flex-1 py-2 text-sm tracking-wide transition ${
               selectedPanel === panel
                 ? "bg-[#2A2A2A] font-semibold text-[#EDEDED]"

@@ -26,6 +26,28 @@ describe("SkillPanels", () => {
     expect(screen.getByRole("button", { name: "Social" })).toBeInTheDocument();
   });
 
+  it("marks exactly the selected tab as aria-pressed", () => {
+    render(<SkillPanels character={buildCharacterDTO({ skills: [] })} />);
+    expect(screen.getByRole("button", { name: "Combat" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Exploration" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Social" }));
+    expect(screen.getByRole("button", { name: "Combat" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "Social" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("defaults to the Combat panel, showing only Combat-view skills", () => {
     render(
       <SkillPanels
