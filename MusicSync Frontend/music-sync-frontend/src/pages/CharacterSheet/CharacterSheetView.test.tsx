@@ -72,6 +72,15 @@ describe("CharacterSheetView", () => {
     expect(screen.getByText("Cleric 5")).toBeInTheDocument();
   });
 
+  it("shows the loaded character's battle stats (Defenses & Movement)", () => {
+    mockHook({
+      character: buildCharacterDTO({ currentHp: 83, maxHp: 83, armorClass: 19 }),
+    });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByText("83 / 83")).toBeInTheDocument();
+    expect(screen.getByText("19")).toBeInTheDocument();
+  });
+
   it("navigates back to the homepage", () => {
     mockHook({ character: null });
     renderAt("/charactersheet/7/1");
