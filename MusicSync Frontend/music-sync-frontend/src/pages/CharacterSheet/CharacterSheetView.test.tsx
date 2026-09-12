@@ -81,6 +81,14 @@ describe("CharacterSheetView", () => {
     expect(screen.getByText("19")).toBeInTheDocument();
   });
 
+  it("shows the loaded character's skill panel tabs", () => {
+    mockHook({ character: buildCharacterDTO() });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByRole("button", { name: "Combat" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exploration" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Social" })).toBeInTheDocument();
+  });
+
   it("navigates back to the homepage", () => {
     mockHook({ character: null });
     renderAt("/charactersheet/7/1");
