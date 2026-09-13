@@ -167,6 +167,7 @@ export default function ActionFormModal({
           Parent action
           <select
             value={parentActionId ?? ""}
+            disabled={isAttackLocked}
             onChange={(e) =>
               setParentActionId(e.target.value === "" ? null : Number(e.target.value))
             }
@@ -192,7 +193,8 @@ export default function ActionFormModal({
         </label>
         {isAttackLocked && (
           <p className="text-xs text-gray-600">
-            This action can&apos;t become an attack while it has its own Sub-Actions.
+            This action can&apos;t become an attack or be given a parent while it
+            has its own Sub-Actions.
           </p>
         )}
 

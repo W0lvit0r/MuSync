@@ -58,4 +58,29 @@ describe("ClassList", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /delete/i })[0]);
     expect(props.onDelete).not.toHaveBeenCalled();
   });
+
+  it("surfaces the error message inline when onDelete rejects", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const props = baseProps();
+    props.onDelete = vi.fn().mockRejectedValue(new Error("Cannot delete class in use."));
+    render(<ClassList {...props} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /delete/i })[0]);
+    expect(await screen.findByText("Cannot delete class in use.")).toBeInTheDocument();
+  });
+
+  it("surfaces the error message inline when onRename rejects", async () => {
+    const props = baseProps();
+    props.onRename = vi.fn().mockRejectedValue(
+      new Error("A class with that name already exists."),
+    );
+    render(<ClassList {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Rename Barbarian" }));
+    fireEvent.change(screen.getByDisplayValue("Barbarian"), {
+      target: { value: "Wizard" },
+    });
+    fireEvent.keyDown(screen.getByDisplayValue("Wizard"), { key: "Enter" });
+    expect(
+      await screen.findByText("A class with that name already exists."),
+    ).toBeInTheDocument();
+  });
 });

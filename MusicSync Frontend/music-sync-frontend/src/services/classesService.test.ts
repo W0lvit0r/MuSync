@@ -126,6 +126,27 @@ describe("classesService", () => {
     );
   });
 
+  it("createAction strips attack-only fields from a non-attack body even if the caller mistakenly set them", async () => {
+    const cls = { id: 1 };
+    mockedApi.post.mockResolvedValue({ data: cls });
+    const dto = {
+      actionType: "BONUS_ACTION" as const,
+      isAttack: false,
+      description: "Rage",
+      mainAbility: "STR" as const,
+      range: 5,
+      durationAmount: 1,
+      durationUnit: "ROUNDS" as const,
+      damages: [{ die: "D6" as const, amount: 1, baseDamage: null, damageType: "SLASHING" as const }],
+    };
+    await createAction(7, 5, 1, 10, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/actions",
+      { actionType: "BONUS_ACTION", isAttack: false, description: "Rage" },
+      { params: { userId: 5 } },
+    );
+  });
+
   it("createAction posts an attack body with all attack-only fields and damages", async () => {
     const cls = { id: 1 };
     mockedApi.post.mockResolvedValue({ data: cls });
@@ -155,6 +176,26 @@ describe("classesService", () => {
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/classes/1/features/10/actions/100",
       dto,
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("updateAction strips attack-only fields from a non-attack body even if the caller mistakenly set them", async () => {
+    mockedApi.put.mockResolvedValue({ data: {} });
+    const dto = {
+      actionType: "ACTION" as const,
+      isAttack: false,
+      description: "Renamed",
+      mainAbility: "STR" as const,
+      range: 5,
+      durationAmount: 1,
+      durationUnit: "ROUNDS" as const,
+      damages: [{ die: "D6" as const, amount: 1, baseDamage: null, damageType: "SLASHING" as const }],
+    };
+    await updateAction(7, 5, 1, 10, 100, dto);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/actions/100",
+      { actionType: "ACTION", isAttack: false, description: "Renamed" },
       { params: { userId: 5 } },
     );
   });

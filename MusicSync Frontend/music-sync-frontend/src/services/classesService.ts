@@ -107,6 +107,23 @@ export async function deleteFeature(
   return response.data;
 }
 
+// Defense-in-depth: the attack-only fields must never be sent when
+// isAttack is false, matching the design spec's contract. ActionFormModal
+// already builds its request body conditionally, but the service strips
+// them again here so any other future caller gets the same guarantee.
+export function stripAttackOnlyFields(dto: ActionRequestDTO): ActionRequestDTO {
+  if (dto.isAttack) return dto;
+  const {
+    mainAbility,
+    range,
+    durationAmount,
+    durationUnit,
+    damages,
+    ...rest
+  } = dto;
+  return rest;
+}
+
 export async function createAction(
   campaignId: number,
   dmId: number,
@@ -116,7 +133,7 @@ export async function createAction(
 ): Promise<ClassDTO> {
   const response = await api.post<ClassDTO>(
     `/${campaignId}/classes/${classId}/features/${featureId}/actions`,
-    dto,
+    stripAttackOnlyFields(dto),
     { params: { userId: dmId } },
   );
   return response.data;
@@ -132,7 +149,7 @@ export async function updateAction(
 ): Promise<ClassDTO> {
   const response = await api.put<ClassDTO>(
     `/${campaignId}/classes/${classId}/features/${featureId}/actions/${actionId}`,
-    dto,
+    stripAttackOnlyFields(dto),
     { params: { userId: dmId } },
   );
   return response.data;

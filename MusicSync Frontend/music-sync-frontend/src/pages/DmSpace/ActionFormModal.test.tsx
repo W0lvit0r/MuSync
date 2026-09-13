@@ -92,4 +92,19 @@ describe("ActionFormModal", () => {
     expect(screen.getByLabelText("Is attack?")).toBeDisabled();
     expect(screen.getByText(/can't become an attack/i)).toBeInTheDocument();
   });
+
+  it("disables the Parent action picker when editing an action that has Sub-Actions", () => {
+    const editing = action({ id: 1, description: "Channel Divinity", isAttack: false });
+    const siblings = [action({ id: 2, description: "Turn Undead", parentActionId: 1 })];
+    render(
+      <ActionFormModal
+        initial={editing}
+        siblingActions={siblings}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText("Parent action")).toBeDisabled();
+  });
 });

@@ -24,6 +24,7 @@ export default function ClassList({
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [renamingId, setRenamingId] = useState<number | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
 
   function startRename(cls: ClassDTO) {
     setRenamingId(cls.id);
@@ -34,7 +35,21 @@ export default function ClassList({
     const trimmed = renameValue.trim();
     setRenamingId(null);
     if (trimmed) {
-      await onRename(classId, trimmed);
+      setActionError(null);
+      try {
+        await onRename(classId, trimmed);
+      } catch (err) {
+        setActionError((err as Error).message);
+      }
+    }
+  }
+
+  async function handleDelete(classId: number) {
+    setActionError(null);
+    try {
+      await onDelete(classId);
+    } catch (err) {
+      setActionError((err as Error).message);
     }
   }
 
@@ -43,6 +58,9 @@ export default function ClassList({
       <h2 className="px-4 pb-2 text-xs tracking-widest text-gray-500">
         CLASSES
       </h2>
+      {actionError && (
+        <p className="px-4 pb-2 text-xs text-red-500">{actionError}</p>
+      )}
       {classes.map((cls) => (
         <div
           key={cls.id}
@@ -90,7 +108,7 @@ export default function ClassList({
                   `Delete "${cls.name}" and every Feature/Action/Damage under it?`,
                 )
               ) {
-                onDelete(cls.id);
+                handleDelete(cls.id);
               }
             }}
             className="hidden shrink-0 group-hover:block"

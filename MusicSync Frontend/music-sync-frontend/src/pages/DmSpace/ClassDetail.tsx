@@ -51,6 +51,7 @@ export default function ClassDetail({
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
   const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
   const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   function toggleExpand(id: number) {
     setExpandedIds((prev) => {
@@ -59,6 +60,28 @@ export default function ClassDetail({
       else next.add(id);
       return next;
     });
+  }
+
+  async function handleDeleteFeature(classId: number, featureId: number) {
+    setActionError(null);
+    try {
+      await onDeleteFeature(classId, featureId);
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
+  }
+
+  async function handleDeleteAction(
+    classId: number,
+    featureId: number,
+    actionId: number,
+  ) {
+    setActionError(null);
+    try {
+      await onDeleteAction(classId, featureId, actionId);
+    } catch (err) {
+      setActionError((err as Error).message);
+    }
   }
 
   return (
@@ -72,6 +95,8 @@ export default function ClassDetail({
           + Add Feature
         </button>
       </div>
+
+      {actionError && <p className="mb-4 text-xs text-red-500">{actionError}</p>}
 
       <div className="flex flex-col gap-2">
         {cls.features.map((feature) => {
@@ -114,7 +139,7 @@ export default function ClassDetail({
                         `Delete "${feature.description}" and every Action/Damage under it?`,
                       )
                     ) {
-                      onDeleteFeature(cls.id, feature.id);
+                      handleDeleteFeature(cls.id, feature.id);
                     }
                   }}
                   className="hidden shrink-0 group-hover:block"
@@ -145,7 +170,7 @@ export default function ClassDetail({
                             onEdit={() => setEditingAction({ feature, action: topAction })}
                             onDelete={() =>
                               window.confirm(`Delete "${topAction.description}"?`) &&
-                              onDeleteAction(cls.id, feature.id, topAction.id)
+                              handleDeleteAction(cls.id, feature.id, topAction.id)
                             }
                           />
                           {feature.actions
@@ -158,7 +183,7 @@ export default function ClassDetail({
                                 onEdit={() => setEditingAction({ feature, action: sub })}
                                 onDelete={() =>
                                   window.confirm(`Delete "${sub.description}"?`) &&
-                                  onDeleteAction(cls.id, feature.id, sub.id)
+                                  handleDeleteAction(cls.id, feature.id, sub.id)
                                 }
                               />
                             ))}

@@ -97,4 +97,23 @@ describe("ClassDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete action/i }));
     expect(props.onDeleteAction).toHaveBeenCalledWith(1, 10, 100);
   });
+
+  it("surfaces the error message inline when onDeleteFeature rejects", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const props = baseProps();
+    props.onDeleteFeature = vi.fn().mockRejectedValue(new Error("Feature is in use."));
+    render(<ClassDetail {...props} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /delete feature/i })[0]);
+    expect(await screen.findByText("Feature is in use.")).toBeInTheDocument();
+  });
+
+  it("surfaces the error message inline when onDeleteAction rejects", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const props = baseProps();
+    props.onDeleteAction = vi.fn().mockRejectedValue(new Error("Action is in use."));
+    render(<ClassDetail {...props} />);
+    fireEvent.click(screen.getByText("Level 1 — Rage"));
+    fireEvent.click(screen.getByRole("button", { name: /delete action/i }));
+    expect(await screen.findByText("Action is in use.")).toBeInTheDocument();
+  });
 });
