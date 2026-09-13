@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.Classes.startup.BarbarianClassSeeder;
 import org.wolvitor.MuSync.services.MusicSyncService;
 import org.wolvitor.dtos.Campaign.CampaignDTO;
 import org.wolvitor.dtos.Campaign.JoinCampaignDTO;
@@ -32,6 +33,9 @@ public class CampaignService {
 
     @Autowired
     private final MusicSyncService musicSyncService;
+
+    @Autowired
+    private final BarbarianClassSeeder barbarianClassSeeder;
 
     public List<CampaignDTO> getAllCampaigns() {
         List<Campaign> campaigns = campaignRepository.findAll();
@@ -78,13 +82,16 @@ public class CampaignService {
 
         SettingsEntity settingsEntity = settingsService.createDefaultSettings(dto.getName());
 
-        return ResponseEntity.ok(toDto(campaignRepository.save(new Campaign(
+        Campaign saved = campaignRepository.save(new Campaign(
                 dto.getName(),
                 dto.getPasscode(),
                 Collections.singletonList(owner),
                 owner,
                 Collections.emptyList(),
-                settingsEntity))));
+                settingsEntity));
+        barbarianClassSeeder.seedForCampaign(saved.getId());
+
+        return ResponseEntity.ok(toDto(saved));
     }
 
     public ResponseEntity<?> joinCampaign (JoinCampaignDTO dto) {
