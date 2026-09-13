@@ -19,5 +19,14 @@
         <version>1.18.36</version>
         <scope>provided</scope>
     </dependency>
+    <!-- Annotations only, no databind runtime needed to compile this module.
+         ActionDTO/ActionRequestDTO use @JsonProperty to pin their wire name to
+         "isAttack" regardless of the Java-side "attack" field/accessor names.
+         Version comes from the spring-boot-dependencies BOM imported by the
+         parent pom, matching every other unversioned dependency in this repo. -->
+    <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-annotations</artifactId>
+    </dependency>
 </dependencies>
 </project>
