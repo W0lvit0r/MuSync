@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.FeatureDTO;
 
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,105 @@ class ClassControllerTest {
         doReturn(ResponseEntity.ok().build()).when(classManagementService).deleteClass(eq(1L), eq(99L), eq(5L));
 
         mockMvc.perform(delete("/api/1/classes/5").param("userId", "99"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void getClassReturnsIt() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
+
+        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Barbarian"));
+    }
+
+    @Test
+    void renameClassPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Berserker", List.of())))
+                .when(classManagementService).renameClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Berserker\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Berserker"));
+    }
+
+    @Test
+    void addFeaturePostsAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ClassDTO(5L, 1L, "Barbarian", List.of(new FeatureDTO(20L, 1, "Rage", 2, null, List.of())))))
+                .when(classManagementService).addFeature(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/features")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"level\":1,\"description\":\"Rage\",\"maxUses\":2,\"regainAt\":\"LONG_REST\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.features[0].description").value("Rage"));
+    }
+
+    @Test
+    void editFeaturePutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).editFeature(eq(1L), eq(99L), eq(5L), eq(20L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/features/20")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"level\":2,\"description\":\"Rage (updated)\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void removeFeatureReturnsOk() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).removeFeature(eq(1L), eq(99L), eq(5L), eq(20L));
+
+        mockMvc.perform(delete("/api/1/classes/5/features/20").param("userId", "99"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void addActionPostsAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).addAction(eq(1L), eq(99L), eq(5L), eq(20L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/features/20/actions")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"description\":\"Rage\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void editActionPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).editAction(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/features/20/actions/30")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"description\":\"Rage\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void removeActionReturnsOk() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).removeAction(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L));
+
+        mockMvc.perform(delete("/api/1/classes/5/features/20/actions/30").param("userId", "99"))
                 .andExpect(status().isOk());
     }
 }

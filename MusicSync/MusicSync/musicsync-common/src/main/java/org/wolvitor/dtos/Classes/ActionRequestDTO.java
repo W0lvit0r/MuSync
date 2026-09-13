@@ -21,8 +21,12 @@ import java.util.List;
 public class ActionRequestDTO {
     private ActionType actionType;
 
+    // Named "attack", not "isAttack" -- same reasoning as ActionDTO's
+    // "attack" field (see the plan's Global Constraints): keeps every
+    // boolean field in this domain free of an "is" prefix on the Java
+    // side, with @JsonProperty alone responsible for the wire name.
     @JsonProperty("isAttack")
-    private Boolean isAttack;
+    private Boolean attack;
 
     private String description;
     private Long parentActionId;

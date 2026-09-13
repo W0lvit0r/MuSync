@@ -483,4 +483,123 @@ class ClassManagementServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(feature.getActions()).isEmpty();
     }
+
+    @Test
+    void removeActionOrphansChildrenInsteadOfLeavingThemDangling() {
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
+        Action child = new Action(2L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(container, child)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().removeAction(1L, 99L, 5L, 20L, 1L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(feature.getActions()).containsExactly(child);
+        assertThat(child.getParentAction()).isNull();
+    }
+
+    // --- editAction ---
+
+    @Test
+    void editActionNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, List.of());
+        ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void editActionUpdatesFieldsAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Action action = new Action(30L, feature, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(action)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
+                Ability.STR, 5, 1, TimeUnit.ROUNDS, List.of(new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING)));
+
+        ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(action.getActionType()).isEqualTo(ActionType.ACTION);
+        assertThat(action.isAttack()).isTrue();
+        assertThat(action.getDescription()).isEqualTo("Greataxe Swing");
+        assertThat(action.getMainAbility()).isEqualTo(Ability.STR);
+        assertThat(action.getDamages()).hasSize(1);
+    }
+
+    @Test
+    void editActionTogglingBackToNonAttackClearsAttackOnlyFieldsAndDamages() {
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        Action action = new Action(30L, feature, ActionType.ACTION, true, "Greataxe Swing", null,
+                Ability.STR, 5, 1, TimeUnit.ROUNDS, new ArrayList<>(List.of(
+                        new Damage(200L, null, DamageDie.D12, 1, null, DamageTypes.SLASHING))));
+        feature.setActions(new ArrayList<>(List.of(action)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, List.of());
+
+        ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(action.isAttack()).isFalse();
+        assertThat(action.getMainAbility()).isNull();
+        assertThat(action.getRange()).isNull();
+        assertThat(action.getDamages()).isEmpty();
+    }
+
+    @Test
+    void editActionCannotMarkAttackWhileItHasChildren() {
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
+        Action child = new Action(2L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(container, child)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.existsByParentAction_Id(1L)).thenReturn(true);
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Channel Divinity", null,
+                Ability.WIS, 5, 1, TimeUnit.ROUNDS, List.of());
+
+        ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 1L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void editActionCannotBeReparentedWhileItHasItsOwnChildren() {
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Action otherContainer = new Action(1L, feature, ActionType.ACTION, false, "Other Container", null, null, null, null, null, new ArrayList<>());
+        Action container = new Action(2L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
+        Action child = new Action(3L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(otherContainer, container, child)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.existsByParentAction_Id(2L)).thenReturn(true);
+
+        // Trying to re-parent "container" (which already has "child" beneath
+        // it) under "otherContainer" -- would create a 2-level-deep chain.
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Channel Divinity", 1L, null, null, null, null, List.of());
+
+        ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 2L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
 }

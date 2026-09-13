@@ -254,7 +254,7 @@ public class ClassManagementService {
         }
         Action parent = (Action) parentOrError;
 
-        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
+        boolean isAttack = Boolean.TRUE.equals(request.getAttack());
         Action action = new Action(null, feature, request.getActionType(), isAttack, request.getDescription(), parent,
                 request.getMainAbility(), request.getRange(), request.getDurationAmount(), request.getDurationUnit(), new ArrayList<>());
         if (isAttack) {
@@ -295,9 +295,18 @@ public class ClassManagementService {
         if (fieldValidation != null) {
             return fieldValidation;
         }
-        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
-        if (isAttack && actionRepository.existsByParentAction_Id(actionId)) {
+        boolean isAttack = Boolean.TRUE.equals(request.getAttack());
+        boolean hasChildren = actionRepository.existsByParentAction_Id(actionId);
+        if (isAttack && hasChildren) {
             return badRequest("an action with existing sub-actions cannot be marked as an attack");
+        }
+        // An action that already has its own children can't become someone
+        // else's child either -- that would create a 2-level-deep chain,
+        // violating "max 1 level deep" just as surely as chaining the other
+        // direction (checked in resolveParent via the *candidate parent's*
+        // own parentAction).
+        if (request.getParentActionId() != null && hasChildren) {
+            return badRequest("an action with existing sub-actions cannot itself become a sub-action");
         }
         Object parentOrError = resolveParent(feature, request.getParentActionId(), actionId);
         if (parentOrError instanceof ResponseEntity<?> error) {
@@ -351,7 +360,15 @@ public class ClassManagementService {
         // its parentAction is left with parentAction=null (a plain @ManyToOne
         // FK, not a cascade-owning side) rather than being deleted itself --
         // deleting a "Top" container never silently deletes its children.
-        feature.getActions().remove(actionOptional.get());
+        // That reparenting-to-null must happen explicitly and be saved
+        // *before* the parent is orphaned: leaving a child's in-memory
+        // parentAction pointing at an about-to-be-deleted instance throws
+        // TransientObjectException on flush instead of just working.
+        Action toRemove = actionOptional.get();
+        feature.getActions().stream()
+                .filter(a -> a.getParentAction() != null && a.getParentAction().getId().equals(toRemove.getId()))
+                .forEach(a -> a.setParentAction(null));
+        feature.getActions().remove(toRemove);
         featureRepository.save(feature);
 
         return ResponseEntity.ok(toDto(characterClass));
@@ -403,7 +420,7 @@ public class ClassManagementService {
         if (request.getDescription() == null || request.getDescription().isBlank()) {
             return badRequest("description is required");
         }
-        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
+        boolean isAttack = Boolean.TRUE.equals(request.getAttack());
         if (isAttack) {
             if (request.getMainAbility() == null) {
                 return badRequest("mainAbility is required when isAttack is true");
