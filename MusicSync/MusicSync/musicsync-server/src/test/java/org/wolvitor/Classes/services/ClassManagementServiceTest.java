@@ -7,7 +7,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
@@ -15,10 +17,17 @@ import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.TimeUnit;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -318,5 +327,160 @@ class ClassManagementServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(((ClassDTO) response.getBody()).getFeatures()).isEmpty();
         assertThat(clazz.getFeatures()).isEmpty();
+    }
+
+    private CharacterClass classWithFeature(Feature feature) {
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(feature)));
+        feature.setCharacterClass(clazz);
+        return clazz;
+    }
+
+    // --- addAction ---
+
+    @Test
+    void addActionNonAttackWithDamageIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null,
+                List.of(new DamageRequestDTO(DamageDie.D6, 1, null, DamageTypes.SLASHING)));
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addActionAttackMissingMainAbilityIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
+                null, 5, 1, TimeUnit.ROUNDS, List.of());
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addActionAttackWithMoreThanTwoDamagesIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
+                Ability.STR, 5, 1, TimeUnit.ROUNDS, List.of(
+                        new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING),
+                        new DamageRequestDTO(DamageDie.D6, 1, null, DamageTypes.FIRE),
+                        new DamageRequestDTO(DamageDie.D4, 1, null, DamageTypes.ACID)));
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addActionSavesAttackActionWithDamagesAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> {
+            Action a = inv.getArgument(0);
+            a.setId(30L);
+            return a;
+        });
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
+                Ability.STR, 5, 1, TimeUnit.ROUNDS, List.of(new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING)));
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getFeatures().get(0).getActions()).hasSize(1);
+        assertThat(body.getFeatures().get(0).getActions().get(0).getDamages()).hasSize(1);
+        assertThat(body.getFeatures().get(0).getActions().get(0).isAttack()).isTrue();
+    }
+
+    @Test
+    void addActionWithParentThatHasItsOwnParentIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        Action grandparent = new Action(1L, feature, ActionType.ACTION, false, "Top", null, null, null, null, null, new ArrayList<>());
+        Action parent = new Action(2L, feature, ActionType.ACTION, false, "Middle", grandparent, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(grandparent, parent)));
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.findById(2L)).thenReturn(Optional.of(parent));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Leaf", 2L, null, null, null, null, List.of());
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addActionWithAttackParentIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        Action attackParent = new Action(1L, feature, ActionType.ACTION, true, "Smite", null, Ability.STR, 5, 1, TimeUnit.ROUNDS, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(attackParent)));
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.findById(1L)).thenReturn(Optional.of(attackParent));
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Leaf", 1L, null, null, null, null, List.of());
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addActionUnderContainerParentSucceeds() {
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(container)));
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.findById(1L)).thenReturn(Optional.of(container));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> {
+            Action a = inv.getArgument(0);
+            a.setId(31L);
+            return a;
+        });
+
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Turn Undead", 1L, null, null, null, null, List.of());
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    // --- removeAction ---
+
+    @Test
+    void removeActionDeletesItAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Action action = new Action(30L, feature, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, new ArrayList<>());
+        feature.setActions(new ArrayList<>(List.of(action)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().removeAction(1L, 99L, 5L, 20L, 30L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(feature.getActions()).isEmpty();
     }
 }

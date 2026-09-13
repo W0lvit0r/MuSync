@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 
@@ -80,5 +81,36 @@ public class ClassController {
             @PathVariable("featureId") Long featureId,
             @RequestParam("userId") Long userId) {
         return classManagementService.removeFeature(campaignId, userId, classId, featureId);
+    }
+
+    @PostMapping("/{campaignId}/classes/{classId}/features/{featureId}/actions")
+    public ResponseEntity<?> addAction(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @RequestParam("userId") Long userId,
+            @RequestBody ActionRequestDTO request) {
+        return classManagementService.addAction(campaignId, userId, classId, featureId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/features/{featureId}/actions/{actionId}")
+    public ResponseEntity<?> editAction(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("actionId") Long actionId,
+            @RequestParam("userId") Long userId,
+            @RequestBody ActionRequestDTO request) {
+        return classManagementService.editAction(campaignId, userId, classId, featureId, actionId, request);
+    }
+
+    @DeleteMapping("/{campaignId}/classes/{classId}/features/{featureId}/actions/{actionId}")
+    public ResponseEntity<?> removeAction(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("actionId") Long actionId,
+            @RequestParam("userId") Long userId) {
+        return classManagementService.removeAction(campaignId, userId, classId, featureId, actionId);
     }
 }

@@ -17,7 +17,9 @@ import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
+import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 
@@ -220,6 +222,224 @@ public class ClassManagementService {
         characterClassRepository.save(characterClass);
 
         return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> addAction(Long campaignId, Long userId, Long classId, Long featureId, ActionRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can add actions");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+
+        ResponseEntity<?> fieldValidation = validateActionRequest(request);
+        if (fieldValidation != null) {
+            return fieldValidation;
+        }
+        Object parentOrError = resolveParent(feature, request.getParentActionId(), null);
+        if (parentOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        Action parent = (Action) parentOrError;
+
+        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
+        Action action = new Action(null, feature, request.getActionType(), isAttack, request.getDescription(), parent,
+                request.getMainAbility(), request.getRange(), request.getDurationAmount(), request.getDurationUnit(), new ArrayList<>());
+        if (isAttack) {
+            action.setDamages(buildDamages(request.getDamages(), action));
+        }
+        Action saved = actionRepository.save(action);
+        feature.getActions().add(saved);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> editAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId, ActionRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can edit actions");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Action> actionOptional = feature.getActions().stream().filter(a -> a.getId().equals(actionId)).findFirst();
+        if (actionOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Action action = actionOptional.get();
+
+        ResponseEntity<?> fieldValidation = validateActionRequest(request);
+        if (fieldValidation != null) {
+            return fieldValidation;
+        }
+        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
+        if (isAttack && actionRepository.existsByParentAction_Id(actionId)) {
+            return badRequest("an action with existing sub-actions cannot be marked as an attack");
+        }
+        Object parentOrError = resolveParent(feature, request.getParentActionId(), actionId);
+        if (parentOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        Action parent = (Action) parentOrError;
+
+        action.setActionType(request.getActionType());
+        action.setAttack(isAttack);
+        action.setDescription(request.getDescription());
+        action.setParentAction(parent);
+        action.setMainAbility(isAttack ? request.getMainAbility() : null);
+        action.setRange(isAttack ? request.getRange() : null);
+        action.setDurationAmount(isAttack ? request.getDurationAmount() : null);
+        action.setDurationUnit(isAttack ? request.getDurationUnit() : null);
+        action.getDamages().clear();
+        if (isAttack) {
+            action.getDamages().addAll(buildDamages(request.getDamages(), action));
+        }
+        actionRepository.save(action);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can remove actions");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Action> actionOptional = feature.getActions().stream().filter(a -> a.getId().equals(actionId)).findFirst();
+        if (actionOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // orphanRemoval=true on Feature.actions (and Action.damages beneath
+        // it) cascades this delete. Any Sub-Action pointing at this one as
+        // its parentAction is left with parentAction=null (a plain @ManyToOne
+        // FK, not a cascade-owning side) rather than being deleted itself --
+        // deleting a "Top" container never silently deletes its children.
+        feature.getActions().remove(actionOptional.get());
+        featureRepository.save(feature);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    // Returns either the resolved parent Action (possibly null, meaning "no
+    // parent") or a ResponseEntity error to return as-is. excludeActionId is
+    // the action currently being edited (null when adding), so it can't be
+    // set as its own parent.
+    private Object resolveParent(Feature feature, Long parentActionId, Long excludeActionId) {
+        if (parentActionId == null) {
+            return null;
+        }
+        if (parentActionId.equals(excludeActionId)) {
+            return badRequest("an action cannot be its own parent");
+        }
+        Optional<Action> parentOptional = actionRepository.findById(parentActionId);
+        if (parentOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Action parent = parentOptional.get();
+        if (!parent.getFeature().getId().equals(feature.getId())) {
+            return badRequest("parentAction must belong to the same feature");
+        }
+        if (parent.getParentAction() != null) {
+            return badRequest("parentAction cannot itself be a sub-action (max 1 level deep)");
+        }
+        if (parent.isAttack()) {
+            return badRequest("parentAction cannot be an attack action");
+        }
+        return parent;
+    }
+
+    private List<Damage> buildDamages(List<DamageRequestDTO> requests, Action owner) {
+        if (requests == null) {
+            return new ArrayList<>();
+        }
+        List<Damage> damages = new ArrayList<>();
+        for (DamageRequestDTO request : requests) {
+            damages.add(new Damage(null, owner, request.getDie(), request.getAmount(), request.getBaseDamage(), request.getDamageType()));
+        }
+        return damages;
+    }
+
+    private ResponseEntity<?> validateActionRequest(ActionRequestDTO request) {
+        if (request.getActionType() == null) {
+            return badRequest("actionType is required");
+        }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            return badRequest("description is required");
+        }
+        boolean isAttack = Boolean.TRUE.equals(request.getIsAttack());
+        if (isAttack) {
+            if (request.getMainAbility() == null) {
+                return badRequest("mainAbility is required when isAttack is true");
+            }
+            if (request.getRange() == null || request.getRange() < 0) {
+                return badRequest("range is required when isAttack is true");
+            }
+            if (request.getDurationAmount() == null || request.getDurationAmount() < 1) {
+                return badRequest("durationAmount is required when isAttack is true");
+            }
+            if (request.getDurationUnit() == null) {
+                return badRequest("durationUnit is required when isAttack is true");
+            }
+            List<DamageRequestDTO> damages = request.getDamages() == null ? List.of() : request.getDamages();
+            if (damages.size() > 2) {
+                return badRequest("an action can have at most two Damages");
+            }
+            for (DamageRequestDTO damage : damages) {
+                if (damage.getDie() == null) {
+                    return badRequest("die is required for every Damage");
+                }
+                if (damage.getAmount() == null || damage.getAmount() < 0) {
+                    return badRequest("amount is required for every Damage");
+                }
+                if (damage.getDamageType() == null) {
+                    return badRequest("damageType is required for every Damage");
+                }
+            }
+        } else {
+            if (request.getMainAbility() != null || request.getRange() != null
+                    || request.getDurationAmount() != null || request.getDurationUnit() != null
+                    || (request.getDamages() != null && !request.getDamages().isEmpty())) {
+                return badRequest("attack-only fields (mainAbility, range, duration, damages) must be omitted when isAttack is false");
+            }
+        }
+        return null;
     }
 
     private Optional<Feature> findFeatureInClass(CharacterClass characterClass, Long featureId) {
