@@ -36,6 +36,9 @@ function baseProps() {
     onCreateFeature: vi.fn().mockResolvedValue(undefined),
     onUpdateFeature: vi.fn().mockResolvedValue(undefined),
     onDeleteFeature: vi.fn().mockResolvedValue(undefined),
+    onCreateAction: vi.fn().mockResolvedValue(undefined),
+    onUpdateAction: vi.fn().mockResolvedValue(undefined),
+    onDeleteAction: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -71,5 +74,27 @@ describe("ClassDetail", () => {
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getAllByRole("button", { name: /delete feature/i })[0]);
     expect(props.onDeleteFeature).toHaveBeenCalledWith(1, 10);
+  });
+
+  it("opens the create-action modal from an expanded feature and calls onCreateAction", async () => {
+    const props = baseProps();
+    render(<ClassDetail {...props} />);
+    fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Action" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Passive" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(props.onCreateAction).toHaveBeenCalledWith(
+      1, 11,
+      expect.objectContaining({ description: "Passive" }),
+    );
+  });
+
+  it("deletes an action after confirmation", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const props = baseProps();
+    render(<ClassDetail {...props} />);
+    fireEvent.click(screen.getByText("Level 1 — Rage"));
+    fireEvent.click(screen.getByRole("button", { name: /delete action/i }));
+    expect(props.onDeleteAction).toHaveBeenCalledWith(1, 10, 100);
   });
 });

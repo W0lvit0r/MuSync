@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
+  ActionDTO,
+  ActionRequestDTO,
   ClassDTO,
   FeatureDTO,
   FeatureRequestDTO,
 } from "@/types/ClassesTypes";
+import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
 
 export interface ClassDetailProps {
@@ -16,6 +19,22 @@ export interface ClassDetailProps {
     dto: FeatureRequestDTO,
   ) => Promise<void>;
   onDeleteFeature: (classId: number, featureId: number) => Promise<void>;
+  onCreateAction: (
+    classId: number,
+    featureId: number,
+    dto: ActionRequestDTO,
+  ) => Promise<void>;
+  onUpdateAction: (
+    classId: number,
+    featureId: number,
+    actionId: number,
+    dto: ActionRequestDTO,
+  ) => Promise<void>;
+  onDeleteAction: (
+    classId: number,
+    featureId: number,
+    actionId: number,
+  ) => Promise<void>;
 }
 
 export default function ClassDetail({
@@ -23,10 +42,15 @@ export default function ClassDetail({
   onCreateFeature,
   onUpdateFeature,
   onDeleteFeature,
+  onCreateAction,
+  onUpdateAction,
+  onDeleteAction,
 }: ClassDetailProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
+  const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
+  const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
 
   function toggleExpand(id: number) {
     setExpandedIds((prev) => {
@@ -101,6 +125,14 @@ export default function ClassDetail({
 
               {isExpanded && (
                 <div className="border-t border-[#1E1E1E] px-4 py-2">
+                  <div className="flex justify-end pb-2">
+                    <button
+                      onClick={() => setActionModalFeature(feature)}
+                      className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                    >
+                      + Add Action
+                    </button>
+                  </div>
                   {feature.actions.length === 0 ? (
                     <p className="py-1 text-xs text-gray-600">No actions yet.</p>
                   ) : (
@@ -108,24 +140,27 @@ export default function ClassDetail({
                       .filter((a) => a.parentActionId === null)
                       .map((topAction) => (
                         <div key={topAction.id}>
-                          <p className="flex items-center gap-2 py-1 text-sm text-gray-300">
-                            <span>{`${topAction.actionType} — ${topAction.description}`}</span>
-                            {topAction.isAttack && (
-                              <span className="text-xs text-red-400">ATK</span>
-                            )}
-                          </p>
+                          <ActionRow
+                            action={topAction}
+                            onEdit={() => setEditingAction({ feature, action: topAction })}
+                            onDelete={() =>
+                              window.confirm(`Delete "${topAction.description}"?`) &&
+                              onDeleteAction(cls.id, feature.id, topAction.id)
+                            }
+                          />
                           {feature.actions
                             .filter((a) => a.parentActionId === topAction.id)
                             .map((sub) => (
-                              <p
+                              <ActionRow
                                 key={sub.id}
-                                className="flex items-center gap-2 py-1 pl-6 text-sm text-gray-400"
-                              >
-                                <span>{`${sub.actionType} — ${sub.description}`}</span>
-                                {sub.isAttack && (
-                                  <span className="text-xs text-red-400">ATK</span>
-                                )}
-                              </p>
+                                action={sub}
+                                indent
+                                onEdit={() => setEditingAction({ feature, action: sub })}
+                                onDelete={() =>
+                                  window.confirm(`Delete "${sub.description}"?`) &&
+                                  onDeleteAction(cls.id, feature.id, sub.id)
+                                }
+                              />
                             ))}
                         </div>
                       ))
@@ -151,6 +186,61 @@ export default function ClassDetail({
           onSubmit={(dto) => onUpdateFeature(cls.id, editingFeature.id, dto)}
         />
       )}
+
+      {actionModalFeature && (
+        <ActionFormModal
+          siblingActions={actionModalFeature.actions}
+          onClose={() => setActionModalFeature(null)}
+          onSubmit={(dto) => onCreateAction(cls.id, actionModalFeature.id, dto)}
+        />
+      )}
+
+      {editingAction && (
+        <ActionFormModal
+          initial={editingAction.action}
+          siblingActions={editingAction.feature.actions.filter(
+            (a) => a.id !== editingAction.action.id,
+          )}
+          onClose={() => setEditingAction(null)}
+          onSubmit={(dto) =>
+            onUpdateAction(cls.id, editingAction.feature.id, editingAction.action.id, dto)
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+interface ActionRowProps {
+  action: ActionDTO;
+  indent?: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+function ActionRow({ action, indent, onEdit, onDelete }: ActionRowProps) {
+  return (
+    <div
+      className={`group flex items-center gap-2 py-1 text-sm text-gray-300 ${indent ? "pl-6" : ""}`}
+    >
+      <span className="flex-1">
+        {`${action.actionType} — ${action.description}`}
+      </span>
+      {action.isAttack && <span className="text-xs text-red-400">ATK</span>}
+      <button
+        aria-label={`Edit action ${action.description}`}
+        onClick={onEdit}
+        className="hidden shrink-0 group-hover:block"
+      >
+        <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
+      </button>
+      <button
+        aria-label={`Delete action ${action.description}`}
+        onClick={onDelete}
+        className="hidden shrink-0 group-hover:block"
+      >
+        <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
+      </button>
     </div>
   );
 }

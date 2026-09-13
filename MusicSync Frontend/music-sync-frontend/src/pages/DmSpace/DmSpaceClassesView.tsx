@@ -22,6 +22,9 @@ export default function DmSpaceClassesView() {
     createFeature,
     updateFeature,
     deleteFeature,
+    createAction,
+    updateAction,
+    deleteAction,
   } = useClassesData(Number(campaignId));
 
   if (isOwner !== "1") {
@@ -70,6 +73,9 @@ export default function DmSpaceClassesView() {
                 onCreateFeature={createFeature}
                 onUpdateFeature={updateFeature}
                 onDeleteFeature={deleteFeature}
+                onCreateAction={createAction}
+                onUpdateAction={updateAction}
+                onDeleteAction={deleteAction}
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">
