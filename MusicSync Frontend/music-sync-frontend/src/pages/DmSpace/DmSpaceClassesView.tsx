@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useClassesData } from "@/hooks/useClassesData";
 import ClassList from "./ClassList";
+import ClassDetail from "./ClassDetail";
 
 export default function DmSpaceClassesView() {
   const { campaignId, isOwner } = useParams<{
@@ -13,10 +14,14 @@ export default function DmSpaceClassesView() {
     loading,
     error,
     selectedClassId,
+    selectedClass,
     selectClass,
     createClass,
     renameClass,
     deleteClass,
+    createFeature,
+    updateFeature,
+    deleteFeature,
   } = useClassesData(Number(campaignId));
 
   if (isOwner !== "1") {
@@ -58,10 +63,19 @@ export default function DmSpaceClassesView() {
             onRename={renameClass}
             onDelete={deleteClass}
           />
-          <div className="flex-1 px-8 py-6">
-            <p className="text-sm text-gray-500">
-              Select a class, or create one.
-            </p>
+          <div className="flex-1">
+            {selectedClass ? (
+              <ClassDetail
+                cls={selectedClass}
+                onCreateFeature={createFeature}
+                onUpdateFeature={updateFeature}
+                onDeleteFeature={deleteFeature}
+              />
+            ) : (
+              <p className="px-8 py-6 text-sm text-gray-500">
+                Select a class, or create one.
+              </p>
+            )}
           </div>
         </div>
       )}
