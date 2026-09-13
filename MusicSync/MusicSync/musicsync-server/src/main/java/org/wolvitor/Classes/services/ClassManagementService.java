@@ -19,6 +19,7 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -131,6 +132,119 @@ public class ClassManagementService {
         // Action.damages) cascades this delete all the way down.
         characterClassRepository.delete(classOptional.get());
         return ResponseEntity.ok().build();
+    }
+
+    public ResponseEntity<?> addFeature(Long campaignId, Long userId, Long classId, FeatureRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can add features");
+        }
+        ResponseEntity<?> validation = validateFeatureRequest(request);
+        if (validation != null) {
+            return validation;
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+
+        Feature feature = new Feature(null, characterClass, request.getLevel(), request.getDescription(),
+                request.getMaxUses(), request.getRegainAt(), new ArrayList<>());
+        Feature saved = featureRepository.save(feature);
+        characterClass.getFeatures().add(saved);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long classId, Long featureId, FeatureRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can edit features");
+        }
+        ResponseEntity<?> validation = validateFeatureRequest(request);
+        if (validation != null) {
+            return validation;
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Feature feature = featureOptional.get();
+        feature.setLevel(request.getLevel());
+        feature.setDescription(request.getDescription());
+        feature.setMaxUses(request.getMaxUses());
+        feature.setRegainAt(request.getRegainAt());
+        featureRepository.save(feature);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long classId, Long featureId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can remove features");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // orphanRemoval=true on CharacterClass.features deletes the row (and,
+        // via Feature.actions' own orphanRemoval, every Action/Damage beneath
+        // it) once it's removed from this collection and the class is saved.
+        characterClass.getFeatures().remove(featureOptional.get());
+        characterClassRepository.save(characterClass);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    private Optional<Feature> findFeatureInClass(CharacterClass characterClass, Long featureId) {
+        return characterClass.getFeatures().stream()
+                .filter(f -> f.getId().equals(featureId))
+                .findFirst();
+    }
+
+    private ResponseEntity<?> validateFeatureRequest(FeatureRequestDTO request) {
+        if (request.getLevel() == null || request.getLevel() < 1) {
+            return badRequest("level must be a positive integer");
+        }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            return badRequest("description is required");
+        }
+        if (request.getMaxUses() != null && request.getRegainAt() == null) {
+            return badRequest("regainAt is required when maxUses is set");
+        }
+        if (request.getMaxUses() == null && request.getRegainAt() != null) {
+            return badRequest("maxUses is required when regainAt is set");
+        }
+        if (request.getMaxUses() != null && request.getMaxUses() < 1) {
+            return badRequest("maxUses must be a positive integer");
+        }
+        return null;
     }
 
     Optional<CharacterClass> findInCampaign(Long campaignId, Long classId) {

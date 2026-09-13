@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 
 @RestController
 @RequestMapping("api")
@@ -51,5 +52,33 @@ public class ClassController {
             @PathVariable("classId") Long classId,
             @RequestParam("userId") Long userId) {
         return classManagementService.deleteClass(campaignId, userId, classId);
+    }
+
+    @PostMapping("/{campaignId}/classes/{classId}/features")
+    public ResponseEntity<?> addFeature(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @RequestParam("userId") Long userId,
+            @RequestBody FeatureRequestDTO request) {
+        return classManagementService.addFeature(campaignId, userId, classId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/features/{featureId}")
+    public ResponseEntity<?> editFeature(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @RequestParam("userId") Long userId,
+            @RequestBody FeatureRequestDTO request) {
+        return classManagementService.editFeature(campaignId, userId, classId, featureId, request);
+    }
+
+    @DeleteMapping("/{campaignId}/classes/{classId}/features/{featureId}")
+    public ResponseEntity<?> removeFeature(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @RequestParam("userId") Long userId) {
+        return classManagementService.removeFeature(campaignId, userId, classId, featureId);
     }
 }
