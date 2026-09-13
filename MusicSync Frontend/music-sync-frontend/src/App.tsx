@@ -13,6 +13,7 @@ import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
 import NotesView from "./pages/Notes/NotesView";
 import CharacterSheetView from "./pages/CharacterSheet/CharacterSheetView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
+import DmSpaceView from "./pages/DmSpace/DmSpaceView";
 
 export default function App() {
   const [auth, setAuth] = useState<any | null>(null);
@@ -74,6 +75,14 @@ export default function App() {
           <Route
             path="/notes/:campaignId/:isOwner"
             element={<NotesView />}
+          />
+          <Route
+            path="/dm-space/:campaignId/:isOwner"
+            element={<DmSpaceView />}
+          />
+          <Route
+            path="/dm-space/:campaignId/:isOwner/classes"
+            element={<div>Classes page placeholder — replaced in Task 5</div>}
           />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

@@ -22,7 +22,13 @@ export default function HomepageView() {
       onClick: () => navigate(`/notes/${campaignId}/${isOwner}`),
     },
     { label: "folgt", active: false },
-    { label: "folgt", active: false },
+    isOwner === "1"
+      ? {
+          label: "DM-Space",
+          active: true,
+          onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}`),
+        }
+      : { label: "folgt", active: false },
     {
       label: "Inventory",
       active: true,

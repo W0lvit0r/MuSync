@@ -49,4 +49,42 @@ describe("HomepageView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Character Sheet" }));
     expect(screen.getByText("Character Sheet page")).toBeInTheDocument();
   });
+
+  it("shows the DM-Space tile and navigates to it for the owner", () => {
+    vi.mocked(CampaignSocketModule.useCampaignSocket).mockReturnValue({
+      players: [],
+      boardMode: "floating",
+      setBoardMode: vi.fn(),
+    } as any);
+
+    render(
+      <MemoryRouter initialEntries={["/homepage/7/1"]}>
+        <Routes>
+          <Route path="/homepage/:campaignId/:isOwner" element={<HomepageView />} />
+          <Route path="/dm-space/:campaignId/:isOwner" element={<div>DM-Space page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "DM-Space" }));
+    expect(screen.getByText("DM-Space page")).toBeInTheDocument();
+  });
+
+  it("does not show a DM-Space tile for a non-owner", () => {
+    vi.mocked(CampaignSocketModule.useCampaignSocket).mockReturnValue({
+      players: [],
+      boardMode: "floating",
+      setBoardMode: vi.fn(),
+    } as any);
+
+    render(
+      <MemoryRouter initialEntries={["/homepage/7/0"]}>
+        <Routes>
+          <Route path="/homepage/:campaignId/:isOwner" element={<HomepageView />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("button", { name: "DM-Space" })).toBeNull();
+  });
 });
