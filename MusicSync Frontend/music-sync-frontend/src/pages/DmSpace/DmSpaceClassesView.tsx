@@ -1,0 +1,70 @@
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useClassesData } from "@/hooks/useClassesData";
+import ClassList from "./ClassList";
+
+export default function DmSpaceClassesView() {
+  const { campaignId, isOwner } = useParams<{
+    campaignId: string;
+    isOwner: string;
+  }>();
+  const navigate = useNavigate();
+  const {
+    classes,
+    loading,
+    error,
+    selectedClassId,
+    selectClass,
+    createClass,
+    renameClass,
+    deleteClass,
+  } = useClassesData(Number(campaignId));
+
+  if (isOwner !== "1") {
+    return <Navigate to={`/homepage/${campaignId}/${isOwner}`} replace />;
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
+      <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8 py-5">
+        <div>
+          <h1 className="text-2xl tracking-wide">Classes</h1>
+          <p className="mt-0.5 text-sm text-gray-500">
+            Campaign #{campaignId} &middot; DM-Space
+          </p>
+        </div>
+        <button
+          onClick={() => navigate(`/dm-space/${campaignId}/${isOwner}`)}
+          className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+        >
+          Back
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      ) : error && classes.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-red-500">{error}</p>
+        </div>
+      ) : (
+        <div className="flex flex-1">
+          <ClassList
+            classes={classes}
+            selectedClassId={selectedClassId}
+            onSelect={selectClass}
+            onCreate={createClass}
+            onRename={renameClass}
+            onDelete={deleteClass}
+          />
+          <div className="flex-1 px-8 py-6">
+            <p className="text-sm text-gray-500">
+              Select a class, or create one.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
