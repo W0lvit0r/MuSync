@@ -1,0 +1,294 @@
+# Classes API (Backend)
+
+Covers the `[BE]` subtasks of epic **MUSYNC-123 "Data Model - Classes"**:
+`MUSYNC-125` (data model), `MUSYNC-127` (DM-only authorization),
+`MUSYNC-130` (CRUD API), and `MUSYNC-133` (Barbarian seed data) — backing
+the DM-Space stories `MUSYNC-126` and `MUSYNC-129`, and the two `[FE]`
+subtasks `MUSYNC-128` (DM-Space nav/landing page) and `MUSYNC-131`
+(Class/Feature/Action management UI).
+
+## Conventions shared with the rest of the API
+
+- Every `/api/**` route requires the existing `Authorization: Bearer <jwt>`
+  header (checked by `JwtInterceptor`); it does **not** identify the caller.
+- The caller's identity is always passed explicitly as a `userId` query
+  param, exactly like every other endpoint in this API.
+- **Every endpoint below is DM-only** — not just the mutating ones. The
+  epic's AC frames DM-Space itself as DM-restricted ("Access is restricted
+  to the DM"), so even the read (`GET`) endpoints reject a non-DM caller.
+  "DM" means the campaign's `owner` only, **not** co-owners — same rule as
+  every other DM-gated endpoint in this API (e.g. the consent-sheet
+  summary, the catalog's create endpoint).
+- Error bodies are `{"message": "..."}` on 400/403/404/409 unless noted.
+- `404` if `campaignId` doesn't exist, checked before the DM check.
+  `403 {"message": "..."}` if the caller isn't that campaign's DM.
+
+---
+
+## Data shape
+
+A `Class` is a DM-authored, **per-campaign** container of `Feature`s; each
+`Feature` has zero or more `Action`s; an `Action` that is an attack
+(`isAttack: true`) carries up to two `Damage`s plus targeting/timing
+fields. Every mutation below returns the **full, refreshed `Class`** (the
+whole tree, not just the piece you changed) — same "return the whole
+parent" convention as the consent-sheet save endpoint — so re-render your
+whole view from the response instead of patching state locally.
+
+```json
+{
+  "id": 1,
+  "campaignId": 1,
+  "name": "Barbarian",
+  "features": [
+    {
+      "id": 10,
+      "level": 1,
+      "description": "Rage",
+      "maxUses": 2,
+      "regainAt": "LONG_REST",
+      "actions": [
+        {
+          "id": 100,
+          "actionType": "BONUS_ACTION",
+          "isAttack": false,
+          "description": "Rage",
+          "parentActionId": null,
+          "mainAbility": null,
+          "range": null,
+          "durationAmount": null,
+          "durationUnit": null,
+          "damages": []
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "level": 1,
+      "description": "Unarmored Defense",
+      "maxUses": null,
+      "regainAt": null,
+      "actions": []
+    }
+  ]
+}
+```
+
+An attack Action looks like this (`Damage` amounts are dice counts, not
+totals — `{"die":"D12","amount":1,...}` means "roll 1d12"):
+
+```json
+{
+  "id": 101,
+  "actionType": "ACTION",
+  "isAttack": true,
+  "description": "Greataxe Swing",
+  "parentActionId": null,
+  "mainAbility": "STR",
+  "range": 5,
+  "durationAmount": 1,
+  "durationUnit": "ROUNDS",
+  "damages": [
+    { "id": 200, "die": "D12", "amount": 1, "baseDamage": null, "damageType": "SLASHING" }
+  ]
+}
+```
+
+**`isAttack` is spelled exactly that on the wire**, both in responses and
+in every request body below — pinned there deliberately (the underlying
+Java field is named differently internally; this is invisible to you and
+just means "trust the field name below, it won't ever come back as
+`attack`").
+
+### Enums
+
+- `ActionType`: `ACTION`, `BONUS_ACTION`, `REACTION`, `FREE_ACTION`
+- `RegainAt`: `LONG_REST`, `SHORT_REST`, `DAWN`, `NEVER`
+- `TimeUnit` (Duration unit): `SECONDS`, `MINUTES`, `HOURS`, `DAYS`, `ROUNDS`
+- `Die` (Damage die): `NONE`, `D4`, `D6`, `D8`, `D10`, `D12`, `D20`
+- `MainAbility`: `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA`
+- `DamageType`: `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`,
+  `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`,
+  `THUNDER`
+
+### Field rules the FE forms need to enforce (also enforced server-side)
+
+- A `Feature`'s `maxUses` and `regainAt` are **both-or-neither** — set
+  neither for a purely passive feature (e.g. Unarmored Defense), or set
+  both together for a limited-use one (e.g. Rage). Sending only one of the
+  two is a `400`.
+- An `Action` with `isAttack: false` must **omit** `mainAbility`, `range`,
+  `durationAmount`, `durationUnit`, and `damages` (send them `null`/absent,
+  not empty-but-present-with-zeros) — sending any of them is a `400`.
+- An `Action` with `isAttack: true` **requires** `mainAbility`, `range`,
+  `durationAmount`, and `durationUnit`, and allows 0-2 entries in
+  `damages` (not required to be non-empty — a pure to-hit action with no
+  damage dice is valid).
+- `parentActionId` (optional, for Parent/Sub-Actions like Channel Divinity
+  → Turn Undead): the referenced Action must belong to the **same
+  Feature**, must itself have no parent (max 1 level deep — you can't
+  nest three levels), and must not itself be `isAttack: true` (a Sub-Action's
+  parent is always a pure container). Violating any of these is a `400`;
+  a `parentActionId` that doesn't exist at all is a `404`. Marking an
+  Action `isAttack: true` while it currently has its own Sub-Actions is
+  also a `400` — a container can't retroactively become a leaf attack.
+
+---
+
+## 1. List a campaign's classes
+
+```
+GET /api/{campaignId}/classes?userId={dmId}
+```
+
+`200 OK` with an array of the full shape above (each entry's `features`
+fully populated, same as endpoint 2) — not paginated, not a summary. Given
+the expected number of homebrew classes per campaign, this returns
+everything in one call; flag it if a campaign ever needs enough classes
+that this becomes a problem.
+
+## 2. Get one class
+
+```
+GET /api/{campaignId}/classes/{classId}?userId={dmId}
+```
+
+`200 OK` with the full shape above. `404` if `classId` doesn't exist, or
+exists but belongs to a different campaign (never a cross-campaign leak).
+
+## 3. Create a class
+
+```
+POST /api/{campaignId}/classes?userId={dmId}
+body: { "name": "Barbarian" }
+```
+
+- `201 Created`: the new class (empty `features: []`).
+- `400` if `name` is missing/blank.
+- `409` if a class with that name (case-insensitive) already exists in
+  this campaign.
+
+## 4. Rename a class
+
+```
+PUT /api/{campaignId}/classes/{classId}?userId={dmId}
+body: { "name": "Berserker" }
+```
+
+- `200 OK`: the refreshed class.
+- `400`/`409`/`404` same rules as create (the `409` check excludes the
+  class's own current name, so renaming to the same name is a no-op, not
+  a conflict).
+
+## 5. Delete a class
+
+```
+DELETE /api/{campaignId}/classes/{classId}?userId={dmId}
+```
+
+`200 OK` with no body. Deletes every Feature/Action/Damage beneath it —
+this is a hard, cascading delete with no confirmation step server-side;
+put one in the UI.
+
+## 6. Add / edit / remove a Feature
+
+```
+POST   /api/{campaignId}/classes/{classId}/features?userId={dmId}
+PUT    /api/{campaignId}/classes/{classId}/features/{featureId}?userId={dmId}
+DELETE /api/{campaignId}/classes/{classId}/features/{featureId}?userId={dmId}
+```
+
+Body (POST and PUT, same shape):
+
+```json
+{ "level": 1, "description": "Rage", "maxUses": 2, "regainAt": "LONG_REST" }
+```
+
+- `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's **full
+  refreshed tree**, same shape as endpoint 2.
+- `400` on the field rules above. `404` if the class or (for PUT/DELETE)
+  the feature doesn't exist under it.
+- Deleting a Feature deletes every Action/Damage beneath it.
+
+## 7. Add / edit / remove an Action
+
+```
+POST   /api/{campaignId}/classes/{classId}/features/{featureId}/actions?userId={dmId}
+PUT    /api/{campaignId}/classes/{classId}/features/{featureId}/actions/{actionId}?userId={dmId}
+DELETE /api/{campaignId}/classes/{classId}/features/{featureId}/actions/{actionId}?userId={dmId}
+```
+
+Body (POST and PUT, same shape — a non-attack example and an attack
+example):
+
+```json
+{ "actionType": "BONUS_ACTION", "isAttack": false, "description": "Rage" }
+```
+
+```json
+{
+  "actionType": "ACTION",
+  "isAttack": true,
+  "description": "Greataxe Swing",
+  "parentActionId": null,
+  "mainAbility": "STR",
+  "range": 5,
+  "durationAmount": 1,
+  "durationUnit": "ROUNDS",
+  "damages": [{ "die": "D12", "amount": 1, "baseDamage": null, "damageType": "SLASHING" }]
+}
+```
+
+- `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's full
+  refreshed tree.
+- `400` on the field rules above (isAttack-dependent fields, Parent/Sub
+  rules, at-most-two-Damages). `404` if the class, feature, or (for
+  PUT/DELETE) the action doesn't exist under them, or if a given
+  `parentActionId` doesn't exist at all.
+- Deleting an Action that is itself a "Top" container (has Sub-Actions
+  pointing at it) does **not** delete its children — they're left with
+  `parentActionId: null` instead of being cascaded away. Re-parent or
+  delete them explicitly if that's not what you want.
+
+---
+
+## Seeded reference data (MUSYNC-133)
+
+Every **newly created** campaign automatically gets a "Barbarian" class
+seeded with Features for levels 1-5 (Rage, Unarmored Defense, Danger
+Sense, Extra Attack, Fast Movement), matching the epic's seed-data table.
+This happens once, at campaign-creation time — it is not re-run or
+backfilled.
+
+---
+
+## Open items for the FE worker to flag back if wrong
+
+1. **Seed data doesn't backfill existing campaigns.** Any campaign created
+   before this backend change deploys has no Barbarian and never will
+   unless a DM creates one manually, or a one-off migration is run later.
+   Flag it if existing campaigns need this retroactively.
+2. **`Rage`'s seeded `maxUses` is a fixed `2`, not the real PHB
+   progression** (2/3/4/5/6→unlimited as the Barbarian levels up) — the
+   schema has no notion of a level-scaling formula, only a single static
+   `maxUses` per Feature. If DM-Space needs to show/edit a per-level
+   progression for limited-use resources, that's a schema change beyond
+   this plan's scope.
+3. **Every Class/Feature/Action endpoint (including reads) is DM-only.**
+   If any part of the FE needs a non-DM (e.g. a player) to ever read class
+   data — for character creation, say — that's not supported yet; flag it
+   rather than assuming a future story covers it.
+4. **List endpoint isn't paginated and always returns full nested data.**
+   Fine for the expected handful of homebrew classes per campaign; flag if
+   DM-Space needs to browse a large number of classes.
+5. **No target/AoE modeling** (per the epic's explicit scope) — every
+   Action is implicitly single-target. Don't build a target-picker against
+   this API yet.
+6. **Two unrelated "class" concepts now exist in the backend.** The
+   `ClassDefinition` entity (Cleric/Wizard/etc., seeded for the
+   Character-Sheet PDF importer, exposed via `CharacterDTO.classes[]`) is
+   completely separate from this epic's `Class` — same word, no link
+   between them. A DM's homebrew "Barbarian" here does not affect, and
+   isn't affected by, a player's imported "Barbarian" character class.
+   Flag it if DM-Space content is expected to eventually drive character
+   sheets.
