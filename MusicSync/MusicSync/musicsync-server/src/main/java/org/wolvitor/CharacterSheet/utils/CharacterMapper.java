@@ -57,7 +57,6 @@ public class CharacterMapper {
         dto.setSavingThrowIntelligenceProficient(entity.isSavingThrowIntelligenceProficient());
         dto.setSavingThrowWisdomProficient(entity.isSavingThrowWisdomProficient());
         dto.setSavingThrowCharismaProficient(entity.isSavingThrowCharismaProficient());
-        dto.setSavingThrowModifiers(entity.getSavingThrowModifiers());
         dto.setProficiencyBonus(entity.getProficiencyBonus());
 
         dto.setSkills(entity.getSkills().stream().map(CharacterMapper::toSkillDto).toList());

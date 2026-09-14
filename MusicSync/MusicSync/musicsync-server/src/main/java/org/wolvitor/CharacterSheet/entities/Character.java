@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.SizeEnum;
@@ -94,6 +95,9 @@ public class Character {
     // Modifications each live on their own more specific owner instead.
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CharacterValueModification> valueModifications = new ArrayList<>();
+
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SavingThrowModification> savingThrowModifications = new ArrayList<>();
 
     // --- Skills & classes ---
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)

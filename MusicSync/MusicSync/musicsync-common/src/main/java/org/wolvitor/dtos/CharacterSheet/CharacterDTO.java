@@ -54,7 +54,6 @@ public class CharacterDTO {
     private boolean savingThrowIntelligenceProficient;
     private boolean savingThrowWisdomProficient;
     private boolean savingThrowCharismaProficient;
-    private String savingThrowModifiers;
     private Integer proficiencyBonus;
 
     private List<CharacterSkillDTO> skills;

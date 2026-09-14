@@ -79,7 +79,6 @@ class CharacterMapperTest {
         character.setSavingThrowIntelligenceProficient(false);
         character.setSavingThrowWisdomProficient(true);
         character.setSavingThrowCharismaProficient(false);
-        character.setSavingThrowModifiers("Advantage vs. poison");
         character.setProficiencyBonus(3);
 
         // --- Battle ---
@@ -177,7 +176,6 @@ class CharacterMapperTest {
         assertThat(dto.isSavingThrowDexterityProficient()).isTrue();
         assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
         assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
-        assertThat(dto.getSavingThrowModifiers()).isEqualTo("Advantage vs. poison");
         assertThat(dto.getProficiencyBonus()).isEqualTo(3);
 
         assertThat(dto.getMaxHp()).isEqualTo(83);

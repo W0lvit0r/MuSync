@@ -15,6 +15,7 @@ import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
@@ -168,5 +169,33 @@ class CharacterRepositoryTest {
         assertThat(reloaded.getSenses()).hasSize(1);
         assertThat(reloaded.getSenses().get(0).getType()).isEqualTo(SenseType.DARKVISION);
         assertThat(reloaded.getSenses().get(0).getBaseValue()).isEqualTo(60);
+    }
+
+    @Test
+    void savesAndReloadsSavingThrowModifications() {
+        Character character = new Character();
+        character.setCampaignId(1L);
+        character.setOwnerId(5L);
+        character.setSavingThrowWisdom(4);
+        character.setSavingThrowWisdomProficient(true);
+
+        SavingThrowModification resistance = new SavingThrowModification();
+        resistance.setCharacter(character);
+        resistance.setAbility(Ability.WIS);
+        resistance.setType(ModificationType.BONUS);
+        resistance.setValue(2);
+        resistance.setLabel("Cloak of Protection");
+        character.getSavingThrowModifications().add(resistance);
+
+        Character saved = characterRepository.save(character);
+        characterRepository.flush();
+        entityManager.clear();
+
+        Character reloaded = characterRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getSavingThrowModifications()).hasSize(1);
+        SavingThrowModification reloadedModification = reloaded.getSavingThrowModifications().get(0);
+        assertThat(reloadedModification.getAbility()).isEqualTo(Ability.WIS);
+        assertThat(reloadedModification.getValue()).isEqualTo(2);
+        assertThat(reloadedModification.getLabel()).isEqualTo("Cloak of Protection");
     }
 }
