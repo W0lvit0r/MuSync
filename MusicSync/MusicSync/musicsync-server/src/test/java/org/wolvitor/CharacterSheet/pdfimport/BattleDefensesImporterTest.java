@@ -3,13 +3,18 @@ package org.wolvitor.CharacterSheet.pdfimport;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SpeedType;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class BattleDefensesImporterTest {
 
@@ -84,31 +89,53 @@ class BattleDefensesImporterTest {
     }
 
     @Test
-    void parsesSpeedFieldsDefaultingUnmentionedTypesToZero() {
+    void parsesSpeedFieldsCreatingOnlyTheMentionedTypes() {
         Map<String, String> fields = new HashMap<>();
         fields.put("Speed", "45 ft. (Walking), 70 ft. (Swimming)");
         Character character = new Character();
 
         importer.apply(fields, character);
 
-        assertThat(character.getWalkingSpeed()).isEqualTo(45);
-        assertThat(character.getSwimmingSpeed()).isEqualTo(70);
-        assertThat(character.getClimbingSpeed()).isZero();
-        assertThat(character.getFlyingSpeed()).isZero();
-        assertThat(character.getBurrowingSpeed()).isZero();
+        assertThat(character.getSpeeds()).extracting(SpeedEntry::getType, SpeedEntry::getBaseValue)
+                .containsExactlyInAnyOrder(
+                        tuple(SpeedType.WALKING, 45),
+                        tuple(SpeedType.SWIMMING, 70));
+    }
+
+    @Test
+    void blankSpeedFieldCreatesNoSpeedEntries() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("Speed", "");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getSpeeds()).isEmpty();
     }
 
     @Test
     void parsesRecognizedSensesAndIgnoresAnUnrecognizedOne() {
         Map<String, String> fields = new HashMap<>();
-        fields.put("AdditionalSenses", "Darkvision 60 ft., Unknown 5 ft.");
+        fields.put("AdditionalSenses", "Darkvision 60 ft., Blindsight 10 ft., Unknown 5 ft.");
         Character character = new Character();
 
         importer.apply(fields, character);
 
-        assertThat(character.getDarkvision()).isEqualTo(60);
-        assertThat(character.getTruesight()).isZero();
-        assertThat(character.getTremorsense()).isZero();
+        assertThat(character.getSenses()).extracting(SenseEntry::getType, SenseEntry::getBaseValue)
+                .containsExactlyInAnyOrder(
+                        tuple(SenseType.DARKVISION, 60),
+                        tuple(SenseType.BLINDSIGHT, 10));
+    }
+
+    @Test
+    void blankAdditionalSensesFieldCreatesNoSenseEntries() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("AdditionalSenses", "");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getSenses()).isEmpty();
     }
 
     @Test

@@ -72,16 +72,6 @@ public class CharacterMapper {
                 .map(d -> new DefenseEntryDTO(d.getDefenseType(), d.getDefendable()))
                 .toList());
 
-        dto.setWalkingSpeed(entity.getWalkingSpeed());
-        dto.setClimbingSpeed(entity.getClimbingSpeed());
-        dto.setSwimmingSpeed(entity.getSwimmingSpeed());
-        dto.setFlyingSpeed(entity.getFlyingSpeed());
-        dto.setBurrowingSpeed(entity.getBurrowingSpeed());
-
-        dto.setDarkvision(entity.getDarkvision());
-        dto.setTruesight(entity.getTruesight());
-        dto.setTremorsense(entity.getTremorsense());
-
         dto.setPassivePerception(entity.getPassivePerception());
         dto.setPassiveInsight(entity.getPassiveInsight());
         dto.setPassiveInvestigation(entity.getPassiveInvestigation());

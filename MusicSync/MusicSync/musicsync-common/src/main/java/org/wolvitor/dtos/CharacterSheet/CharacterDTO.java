@@ -67,16 +67,6 @@ public class CharacterDTO {
     private Integer armorClass;
     private List<DefenseEntryDTO> defenses;
 
-    private Integer walkingSpeed;
-    private Integer climbingSpeed;
-    private Integer swimmingSpeed;
-    private Integer flyingSpeed;
-    private Integer burrowingSpeed;
-
-    private Integer darkvision;
-    private Integer truesight;
-    private Integer tremorsense;
-
     private Integer passivePerception;
     private Integer passiveInsight;
     private Integer passiveInvestigation;

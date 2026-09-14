@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.pdfimport.BattleDefensesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
@@ -16,12 +18,15 @@ import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpeedType;
 
 import java.io.IOException;
 import java.io.InputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @DataJpaTest
 class CharacterImportServiceTest {
@@ -69,8 +74,10 @@ class CharacterImportServiceTest {
         assertThat(character.getClasses()).hasSize(2);
         assertThat(character.getClasses().stream().mapToInt(c -> c.getSpellcasting().size()).sum()).isEqualTo(2);
         assertThat(character.getSkills()).hasSize(18);
-        assertThat(character.getWalkingSpeed()).isEqualTo(45);
-        assertThat(character.getSwimmingSpeed()).isEqualTo(70);
+        assertThat(character.getSpeeds()).extracting(SpeedEntry::getType, SpeedEntry::getBaseValue)
+                .containsExactlyInAnyOrder(
+                        tuple(SpeedType.WALKING, 45),
+                        tuple(SpeedType.SWIMMING, 70));
         assertThat(character.getDefenses()).hasSize(1);
         assertThat(character.getItems()).contains("Bag of Holding");
         assertThat(character.getAttunedItems()).contains("Molaesmyrian Weave Engine");
@@ -87,7 +94,8 @@ class CharacterImportServiceTest {
         assertThat(character.getSkills().stream()
                 .anyMatch(s -> "Ki-Energy".equals(s.getSkillDefinition().getName())))
                 .isTrue();
-        assertThat(character.getDarkvision()).isEqualTo(60);
+        assertThat(character.getSenses()).extracting(SenseEntry::getType, SenseEntry::getBaseValue)
+                .contains(tuple(SenseType.DARKVISION, 60));
         assertThat(character.isManualReview()).isFalse();
     }
 

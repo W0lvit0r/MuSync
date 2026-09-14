@@ -3,8 +3,12 @@ package org.wolvitor.CharacterSheet.pdfimport;
 import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SpeedType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,11 +109,6 @@ public class BattleDefensesImporter {
     }
 
     private void applySpeeds(String raw, Character character) {
-        character.setWalkingSpeed(0);
-        character.setClimbingSpeed(0);
-        character.setSwimmingSpeed(0);
-        character.setFlyingSpeed(0);
-        character.setBurrowingSpeed(0);
         if (raw.isBlank()) {
             return;
         }
@@ -119,32 +118,35 @@ public class BattleDefensesImporter {
             if (amount == null) {
                 // Regex-guarded to digits-only, but an absurdly long
                 // digit string can still overflow int -- skip rather than
-                // let a null propagate into a primitive field (leaves the
-                // already-applied default of 0 for that speed type).
+                // create an entry with a null base value.
                 continue;
             }
-            String type = matcher.group(2).toUpperCase();
-            switch (type) {
-                case "WALKING" -> character.setWalkingSpeed(amount);
-                case "CLIMBING" -> character.setClimbingSpeed(amount);
-                case "SWIMMING" -> character.setSwimmingSpeed(amount);
-                case "FLYING" -> character.setFlyingSpeed(amount);
-                case "BURROWING" -> character.setBurrowingSpeed(amount);
-                default -> { /* unrecognized movement type -- ignored */ }
+            SpeedType type = parseSpeedType(matcher.group(2));
+            if (type == null) {
+                continue;
             }
+            SpeedEntry entry = new SpeedEntry();
+            entry.setCharacter(character);
+            entry.setType(type);
+            entry.setBaseValue(amount);
+            character.getSpeeds().add(entry);
+        }
+    }
+
+    private SpeedType parseSpeedType(String value) {
+        try {
+            return SpeedType.valueOf(value.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 
     private void applySenses(String raw, Character character) {
-        character.setDarkvision(0);
-        character.setTruesight(0);
-        character.setTremorsense(0);
         if (raw.isBlank()) {
             return;
         }
         for (String segment : raw.split(",")) {
             String trimmed = segment.trim();
-            String upper = trimmed.toUpperCase();
             Matcher amountMatcher = SENSE_AMOUNT.matcher(trimmed);
             if (!amountMatcher.find()) {
                 continue;
@@ -153,19 +155,37 @@ public class BattleDefensesImporter {
             if (amount == null) {
                 // Regex-guarded to digits-only, but an absurdly long
                 // digit string can still overflow int -- skip rather than
-                // let a null propagate into a primitive field (leaves the
-                // already-applied default of 0 for that sense).
+                // create an entry with a null base value.
                 continue;
             }
-            if (upper.startsWith("DARKVISION")) {
-                character.setDarkvision(amount);
-            } else if (upper.startsWith("TRUESIGHT")) {
-                character.setTruesight(amount);
-            } else if (upper.startsWith("TREMORSENSE")) {
-                character.setTremorsense(amount);
+            SenseType type = parseSenseType(trimmed);
+            if (type == null) {
+                // Any other segment (e.g. "Unknown 5 ft.") doesn't match a
+                // known sense name and is ignored, per MUSYNC-101's AC.
+                continue;
             }
-            // any other segment (e.g. "Unknown 5 ft.") doesn't match a
-            // known sense name and is ignored, per MUSYNC-101's AC.
+            SenseEntry entry = new SenseEntry();
+            entry.setCharacter(character);
+            entry.setType(type);
+            entry.setBaseValue(amount);
+            character.getSenses().add(entry);
         }
+    }
+
+    private SenseType parseSenseType(String segment) {
+        String upper = segment.toUpperCase();
+        if (upper.startsWith("DARKVISION")) {
+            return SenseType.DARKVISION;
+        }
+        if (upper.startsWith("BLINDSIGHT")) {
+            return SenseType.BLINDSIGHT;
+        }
+        if (upper.startsWith("TRUESIGHT")) {
+            return SenseType.TRUESIGHT;
+        }
+        if (upper.startsWith("TREMORSENSE")) {
+            return SenseType.TREMORSENSE;
+        }
+        return null;
     }
 }

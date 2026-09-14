@@ -89,18 +89,6 @@ class CharacterMapperTest {
         character.setInitiative(4);
         character.setArmorClass(19);
 
-        // --- Movement ---
-        character.setWalkingSpeed(30);
-        character.setClimbingSpeed(15);
-        character.setSwimmingSpeed(20);
-        character.setFlyingSpeed(60);
-        character.setBurrowingSpeed(10);
-
-        // --- Senses ---
-        character.setDarkvision(60);
-        character.setTruesight(30);
-        character.setTremorsense(10);
-
         // --- Passives (order matters -- a swapped passiveInsight/
         // passiveInvestigation was specifically named as a risk) ---
         character.setPassivePerception(23);
@@ -197,17 +185,6 @@ class CharacterMapperTest {
         assertThat(dto.getTempHp()).isEqualTo(5);
         assertThat(dto.getInitiative()).isEqualTo(4);
         assertThat(dto.getArmorClass()).isEqualTo(19);
-
-        // Movement speeds, in order
-        assertThat(dto.getWalkingSpeed()).isEqualTo(30);
-        assertThat(dto.getClimbingSpeed()).isEqualTo(15);
-        assertThat(dto.getSwimmingSpeed()).isEqualTo(20);
-        assertThat(dto.getFlyingSpeed()).isEqualTo(60);
-        assertThat(dto.getBurrowingSpeed()).isEqualTo(10);
-
-        assertThat(dto.getDarkvision()).isEqualTo(60);
-        assertThat(dto.getTruesight()).isEqualTo(30);
-        assertThat(dto.getTremorsense()).isEqualTo(10);
 
         // Passives, in order -- guards against a passiveInsight/
         // passiveInvestigation transposition

@@ -113,23 +113,10 @@ public class Character {
     @CollectionTable(name = "character_defenses", joinColumns = @JoinColumn(name = "character_id"))
     private List<DefenseEntry> defenses = new ArrayList<>();
 
-    // --- Movement ---
-    private Integer walkingSpeed = 0;
-    private Integer climbingSpeed = 0;
-    private Integer swimmingSpeed = 0;
-    private Integer flyingSpeed = 0;
-    private Integer burrowingSpeed = 0;
-
-    // --- Senses ---
-    private Integer darkvision = 0;
-    private Integer truesight = 0;
-    private Integer tremorsense = 0;
-
     // --- Movement & Senses (Modifications) ---
     // Sparse lists (MUSYNC-139): one row per type the character actually
-    // has. Task 6 removes the always-present zero-defaulted scalar fields
-    // above once BattleDefensesImporter is rewritten to populate these
-    // instead.
+    // has. Replaces the always-present zero-defaulted scalar fields this
+    // used to be (see git history).
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SpeedEntry> speeds = new ArrayList<>();
 
