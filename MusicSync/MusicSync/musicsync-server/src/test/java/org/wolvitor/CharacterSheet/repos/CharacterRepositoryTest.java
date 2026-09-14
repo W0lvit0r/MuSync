@@ -8,9 +8,12 @@ import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
@@ -21,7 +24,9 @@ import org.wolvitor.enums.Die;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpeedType;
 
 import java.util.List;
 import java.util.Set;
@@ -117,5 +122,45 @@ class CharacterRepositoryTest {
         assertThat(reloadedModification.getType()).isEqualTo(ModificationType.BONUS);
         assertThat(reloadedModification.getValue()).isEqualTo(2);
         assertThat(reloadedModification.getLabel()).isEqualTo("Bull's Strength");
+    }
+
+    @Test
+    void savesAndReloadsSpeedsAndSensesWithTheirModifications() {
+        Character character = new Character();
+        character.setCampaignId(1L);
+        character.setOwnerId(5L);
+
+        SpeedEntry walking = new SpeedEntry();
+        walking.setCharacter(character);
+        walking.setType(SpeedType.WALKING);
+        walking.setBaseValue(30);
+        SpeedModification walkingBonus = new SpeedModification();
+        walkingBonus.setSpeedEntry(walking);
+        walkingBonus.setType(ModificationType.BONUS);
+        walkingBonus.setValue(10);
+        walkingBonus.setLabel("Longstrider");
+        walking.getModifications().add(walkingBonus);
+        character.getSpeeds().add(walking);
+
+        SenseEntry darkvision = new SenseEntry();
+        darkvision.setCharacter(character);
+        darkvision.setType(SenseType.DARKVISION);
+        darkvision.setBaseValue(60);
+        character.getSenses().add(darkvision);
+
+        Character saved = characterRepository.save(character);
+        characterRepository.flush();
+
+        Character reloaded = characterRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getSpeeds()).hasSize(1);
+        SpeedEntry reloadedWalking = reloaded.getSpeeds().get(0);
+        assertThat(reloadedWalking.getType()).isEqualTo(SpeedType.WALKING);
+        assertThat(reloadedWalking.getBaseValue()).isEqualTo(30);
+        assertThat(reloadedWalking.getModifications()).hasSize(1);
+        assertThat(reloadedWalking.getModifications().get(0).getLabel()).isEqualTo("Longstrider");
+
+        assertThat(reloaded.getSenses()).hasSize(1);
+        assertThat(reloaded.getSenses().get(0).getType()).isEqualTo(SenseType.DARKVISION);
+        assertThat(reloaded.getSenses().get(0).getBaseValue()).isEqualTo(60);
     }
 }

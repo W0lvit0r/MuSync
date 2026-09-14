@@ -125,6 +125,17 @@ public class Character {
     private Integer truesight = 0;
     private Integer tremorsense = 0;
 
+    // --- Movement & Senses (Modifications) ---
+    // Sparse lists (MUSYNC-139): one row per type the character actually
+    // has. Task 6 removes the always-present zero-defaulted scalar fields
+    // above once BattleDefensesImporter is rewritten to populate these
+    // instead.
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SpeedEntry> speeds = new ArrayList<>();
+
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SenseEntry> senses = new ArrayList<>();
+
     // --- Passives ---
     private Integer passivePerception;
     private Integer passiveInsight;
