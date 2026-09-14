@@ -1,5 +1,6 @@
 package org.wolvitor.Modifications.entities;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -41,6 +42,12 @@ public class Modification {
     @Enumerated(EnumType.STRING)
     private ModificationOrigin origin;
 
+    // Quoted column name: "value" is a reserved keyword in H2 2.x (the
+    // @DataJpaTest embedded DB), so unquoted DDL for any concrete subclass's
+    // table fails with a syntax error at schema-creation time. Unaffected on
+    // Postgres (production) -- an unquoted identifier there already folds to
+    // this same lowercase name.
+    @Column(name = "\"value\"")
     private Integer value;
 
     private String label;

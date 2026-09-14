@@ -10,12 +10,16 @@ import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.ModificationOrigin;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SizeEnum;
 
@@ -85,5 +89,33 @@ class CharacterRepositoryTest {
         assertThat(reloaded.getTenacity()).isEqualTo(10);
         assertThat(reloaded.getStrain()).isEqualTo(0);
         assertThat(reloaded.getConditions()).isEmpty();
+    }
+
+    @Test
+    void savesAndReloadsCharacterValueModifications() {
+        Character character = new Character();
+        character.setCampaignId(1L);
+        character.setOwnerId(5L);
+        character.setStrength(14);
+
+        CharacterValueModification bullsStrength = new CharacterValueModification();
+        bullsStrength.setCharacter(character);
+        bullsStrength.setSlot(AdjustableValue.STRENGTH);
+        bullsStrength.setType(ModificationType.BONUS);
+        bullsStrength.setOrigin(ModificationOrigin.MANUAL);
+        bullsStrength.setValue(2);
+        bullsStrength.setLabel("Bull's Strength");
+        character.getValueModifications().add(bullsStrength);
+
+        Character saved = characterRepository.save(character);
+        characterRepository.flush();
+
+        Character reloaded = characterRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getValueModifications()).hasSize(1);
+        CharacterValueModification reloadedModification = reloaded.getValueModifications().get(0);
+        assertThat(reloadedModification.getSlot()).isEqualTo(AdjustableValue.STRENGTH);
+        assertThat(reloadedModification.getType()).isEqualTo(ModificationType.BONUS);
+        assertThat(reloadedModification.getValue()).isEqualTo(2);
+        assertThat(reloadedModification.getLabel()).isEqualTo("Bull's Strength");
     }
 }

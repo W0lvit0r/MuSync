@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.SizeEnum;
@@ -86,6 +87,13 @@ public class Character {
     private String savingThrowModifiers;
 
     private Integer proficiencyBonus;
+
+    // --- Modifications ---
+    // Ability Score / Armor Class / Initiative Modifications only (MUSYNC-137);
+    // Saving Throw (Task 9), Skill (Task 12), Speed and Sense (Task 5)
+    // Modifications each live on their own more specific owner instead.
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CharacterValueModification> valueModifications = new ArrayList<>();
 
     // --- Skills & classes ---
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
