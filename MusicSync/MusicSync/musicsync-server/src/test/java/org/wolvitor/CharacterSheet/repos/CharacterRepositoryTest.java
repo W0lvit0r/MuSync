@@ -1,5 +1,7 @@
 package org.wolvitor.CharacterSheet.repos;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -44,6 +46,9 @@ class CharacterRepositoryTest {
 
     @Autowired
     private ClassDefinitionRepository classDefinitionRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     void savesAndReloadsACharacterWithItsFullGraph() {
@@ -150,6 +155,7 @@ class CharacterRepositoryTest {
 
         Character saved = characterRepository.save(character);
         characterRepository.flush();
+        entityManager.clear();
 
         Character reloaded = characterRepository.findById(saved.getId()).orElseThrow();
         assertThat(reloaded.getSpeeds()).hasSize(1);
