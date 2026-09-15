@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
@@ -30,8 +31,11 @@ class CharacterServiceTest {
     @Mock
     private CharacterImportService characterImportService;
 
+    @Mock
+    private CharacterDtoAssembler characterDtoAssembler;
+
     private CharacterService service() {
-        return new CharacterService(campaignRepository, characterImportService);
+        return new CharacterService(campaignRepository, characterImportService, characterDtoAssembler);
     }
 
     private Campaign campaign() {
@@ -45,6 +49,9 @@ class CharacterServiceTest {
         Character character = new Character();
         character.setName("Gordon Tumbleweed");
         when(characterImportService.importFromPdf(file, 1L, 5L)).thenReturn(character);
+        CharacterDTO dto = new CharacterDTO();
+        dto.setName("Gordon Tumbleweed");
+        when(characterDtoAssembler.toDto(character)).thenReturn(dto);
 
         ResponseEntity<?> response = service().importCharacter(1L, 5L, file);
 

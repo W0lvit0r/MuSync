@@ -1,5 +1,7 @@
 package org.wolvitor.CharacterSheet.utils;
 
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -10,12 +12,15 @@ import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.dtos.CharacterSheet.DefenseEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
 
-public class CharacterMapper {
+// Converted from a static CharacterMapper to a Spring-managed assembler
+// (matching SongRequestDtoAssembler's existing precedent in this codebase)
+// because later tasks in this plan need to call the four Modification
+// calculator services, which are Spring beans, not static utilities.
+@Component
+@RequiredArgsConstructor
+public class CharacterDtoAssembler {
 
-    private CharacterMapper() {
-    }
-
-    public static CharacterDTO toDto(Character entity) {
+    public CharacterDTO toDto(Character entity) {
         if (entity == null) {
             return null;
         }
@@ -59,8 +64,8 @@ public class CharacterMapper {
         dto.setSavingThrowCharismaProficient(entity.isSavingThrowCharismaProficient());
         dto.setProficiencyBonus(entity.getProficiencyBonus());
 
-        dto.setSkills(entity.getSkills().stream().map(CharacterMapper::toSkillDto).toList());
-        dto.setClasses(entity.getClasses().stream().map(CharacterMapper::toClassDto).toList());
+        dto.setSkills(entity.getSkills().stream().map(this::toSkillDto).toList());
+        dto.setClasses(entity.getClasses().stream().map(this::toClassDto).toList());
 
         dto.setMaxHp(entity.getMaxHp());
         dto.setCurrentHp(entity.getCurrentHp());
@@ -104,18 +109,19 @@ public class CharacterMapper {
         return dto;
     }
 
-    private static CharacterSkillDTO toSkillDto(CharacterSkill skill) {
+    private CharacterSkillDTO toSkillDto(CharacterSkill skill) {
         CharacterSkillDTO dto = new CharacterSkillDTO();
         dto.setId(skill.getId());
         dto.setSkillDefinitionId(skill.getSkillDefinition().getId());
         dto.setSkillName(skill.getSkillDefinition().getName());
         dto.setMainAbility(skill.getSkillDefinition().getMainAbility());
+        dto.setViews(skill.getSkillDefinition().getViews());
         dto.setProficiency(skill.getProficiency());
         dto.setDisadvantage(skill.isDisadvantage());
         return dto;
     }
 
-    private static ClassDTO toClassDto(Class characterClass) {
+    private ClassDTO toClassDto(Class characterClass) {
         ClassDTO dto = new ClassDTO();
         dto.setId(characterClass.getId());
         if (characterClass.getClassDefinition() != null) {
@@ -124,11 +130,11 @@ public class CharacterMapper {
             dto.setHitDie(characterClass.getClassDefinition().getHitDie());
         }
         dto.setLevel(characterClass.getLevel());
-        dto.setSpellcasting(characterClass.getSpellcasting().stream().map(CharacterMapper::toSpellClassDto).toList());
+        dto.setSpellcasting(characterClass.getSpellcasting().stream().map(this::toSpellClassDto).toList());
         return dto;
     }
 
-    private static SpellClassDTO toSpellClassDto(SpellClass spellClass) {
+    private SpellClassDTO toSpellClassDto(SpellClass spellClass) {
         SpellClassDTO dto = new SpellClassDTO();
         dto.setId(spellClass.getId());
         dto.setName(spellClass.getName());

@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
-import org.wolvitor.CharacterSheet.utils.CharacterMapper;
+import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 
@@ -20,6 +20,7 @@ public class CharacterService {
 
     private final CampaignRepository campaignRepository;
     private final CharacterImportService characterImportService;
+    private final CharacterDtoAssembler characterDtoAssembler;
 
     public ResponseEntity<?> importCharacter(Long campaignId, Long userId, MultipartFile file) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -31,7 +32,7 @@ public class CharacterService {
         }
         try {
             Character character = characterImportService.importFromPdf(file, campaignId, userId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(CharacterMapper.toDto(character));
+            return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(character));
         } catch (IOException e) {
             return badRequest("Could not read the uploaded PDF: " + e.getMessage());
         } catch (RuntimeException e) {

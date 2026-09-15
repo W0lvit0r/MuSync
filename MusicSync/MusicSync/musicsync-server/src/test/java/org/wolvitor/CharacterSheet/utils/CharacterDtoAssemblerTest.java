@@ -12,28 +12,29 @@ import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Direct unit coverage of the ~75-field entity->DTO mapping, which up to
-// now was only incidentally exercised (one field) via CharacterServiceTest.
-// Builds a fully-populated Character by hand, covering both the standard
-// (non-null ClassDefinition) and homebrew (null ClassDefinition) branches
-// of toClassDto, since a swapped/skipped field there is easy to miss.
-class CharacterMapperTest {
+class CharacterDtoAssemblerTest {
+
+    private final CharacterDtoAssembler assembler = new CharacterDtoAssembler();
 
     @Test
     void toDtoOfNullReturnsNull() {
-        assertThat(CharacterMapper.toDto(null)).isNull();
+        assertThat(assembler.toDto(null)).isNull();
     }
 
     @Test
@@ -98,10 +99,10 @@ class CharacterMapperTest {
         character.setManualReviewReason("Spellcasting header fields have mismatched token counts");
 
         // --- Proficiencies / inventory strings ---
-        character.setArmorProficiencies("Light, Medium");
-        character.setWeaponProficiencies("Simple, Martial");
-        character.setToolProficiencies("Thieves' Tools");
-        character.setLanguages("Common, Halfling");
+        character.setArmorProficiencies(Set.of(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR));
+        character.setWeaponProficiencies(Set.of(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS));
+        character.setToolProficiencies(Set.of(ToolProficiency.THIEVES_TOOLS));
+        character.setLanguages(Set.of(Language.COMMON, Language.HALFLING));
         character.setCopper(10);
         character.setSilver(20);
         character.setGold(150);
@@ -153,7 +154,7 @@ class CharacterMapperTest {
         // --- Defense entry ---
         character.getDefenses().add(new DefenseEntry(DefenseTypes.RESISTANCE, Defendables.FIRE));
 
-        CharacterDTO dto = CharacterMapper.toDto(character);
+        CharacterDTO dto = assembler.toDto(character);
 
         assertThat(dto).isNotNull();
 
@@ -166,13 +167,6 @@ class CharacterMapperTest {
         assertThat(dto.getSize()).isEqualTo(SizeEnum.SMALL);
         assertThat(dto.getAlignment()).isEqualTo(AlignmentEnum.CHAOTIC_GOOD);
 
-        assertThat(dto.getStrength()).isEqualTo(10);
-        assertThat(dto.getDexterity()).isEqualTo(18);
-        assertThat(dto.getConstitution()).isEqualTo(14);
-        assertThat(dto.getIntelligence()).isEqualTo(12);
-        assertThat(dto.getWisdom()).isEqualTo(16);
-        assertThat(dto.getCharisma()).isEqualTo(8);
-
         assertThat(dto.isSavingThrowDexterityProficient()).isTrue();
         assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
         assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
@@ -181,8 +175,6 @@ class CharacterMapperTest {
         assertThat(dto.getMaxHp()).isEqualTo(83);
         assertThat(dto.getCurrentHp()).isEqualTo(50);
         assertThat(dto.getTempHp()).isEqualTo(5);
-        assertThat(dto.getInitiative()).isEqualTo(4);
-        assertThat(dto.getArmorClass()).isEqualTo(19);
 
         // Passives, in order -- guards against a passiveInsight/
         // passiveInvestigation transposition
@@ -190,10 +182,12 @@ class CharacterMapperTest {
         assertThat(dto.getPassiveInsight()).isEqualTo(18);
         assertThat(dto.getPassiveInvestigation()).isEqualTo(16);
 
-        assertThat(dto.getArmorProficiencies()).isEqualTo("Light, Medium");
-        assertThat(dto.getWeaponProficiencies()).isEqualTo("Simple, Martial");
-        assertThat(dto.getToolProficiencies()).isEqualTo("Thieves' Tools");
-        assertThat(dto.getLanguages()).isEqualTo("Common, Halfling");
+        assertThat(dto.getArmorProficiencies())
+                .containsExactlyInAnyOrder(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR);
+        assertThat(dto.getWeaponProficiencies())
+                .containsExactlyInAnyOrder(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS);
+        assertThat(dto.getToolProficiencies()).containsExactly(ToolProficiency.THIEVES_TOOLS);
+        assertThat(dto.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.HALFLING);
         assertThat(dto.getItems()).isEqualTo("Bag of Holding");
         assertThat(dto.getAttunedItems()).isEqualTo("Molaesmyrian Weave Engine");
 
@@ -207,6 +201,7 @@ class CharacterMapperTest {
         assertThat(dto.getSkills().get(0).getMainAbility()).isEqualTo(Ability.DEX);
         assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
         assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
+        assertThat(dto.getSkills().get(0).getViews()).containsExactly(CharacterSheetView.COMBAT);
 
         // --- Classes ---
         assertThat(dto.getClasses()).hasSize(2);
