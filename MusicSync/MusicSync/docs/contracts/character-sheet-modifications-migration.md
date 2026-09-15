@@ -143,3 +143,14 @@ addition to the character response — likely `speeds[]`/`senses[]` arrays
 shaped like `{ type, value }` and a `calculatedModifier` (or similar) on
 each skill — so the FE gets real numbers instead of working around a gap.
 Flag this back if you want it scoped now rather than after deploy.
+
+## Update: calculated values are now available
+
+The "What's next" section above is done — see
+`docs/contracts/character-sheet-calculated-values-api.md` for the real
+shape. `skills[].modifier` and `speeds[]`/`senses[]` now carry real
+calculated numbers (still always an empty `modifications` list today,
+since no Modification producer exists yet, but the values themselves
+are correct). The FE code changes this doc originally described are
+still needed — only the "there's no correct value to show yet" framing
+is now out of date.
