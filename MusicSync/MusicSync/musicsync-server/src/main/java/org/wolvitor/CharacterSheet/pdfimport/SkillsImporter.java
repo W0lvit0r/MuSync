@@ -122,12 +122,21 @@ public class SkillsImporter {
                 .map(Map.Entry::getKey)
                 .toList();
 
-        if (matches.size() != 1) {
-            flagManualReview(character, "Could not uniquely determine governing ability for "
-                    + skillDisplayName + " from import data; defaulted to " + fallback + ".");
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        if (matches.contains(fallback)) {
+            // The default explains the number just as well as any other
+            // tied candidate. Most ordinary characters have two abilities
+            // sharing a modifier (e.g. a Fighter with STR 16/CON 16) --
+            // flagging every one of those for review would make the flag
+            // meaningless. Only a tie that excludes the default is a
+            // genuine signal worth a human's attention.
             return fallback;
         }
-        return matches.get(0);
+        flagManualReview(character, "Could not uniquely determine governing ability for "
+                + skillDisplayName + " from import data; defaulted to " + fallback + ".");
+        return fallback;
     }
 
     private Map<Ability, Integer> abilityModifiers(Character character) {

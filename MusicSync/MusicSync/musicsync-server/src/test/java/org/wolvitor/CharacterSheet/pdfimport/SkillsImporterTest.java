@@ -102,12 +102,31 @@ class SkillsImporterTest {
     }
 
     @Test
-    void whenTwoAbilitiesTieOnTheImpliedValueFallsBackToTheDefaultAndFlagsManualReview() {
+    void whenATieIncludesTheDefaultAbilityResolvesToItWithoutFlaggingManualReview() {
         Map<String, String> fields = blankStandardSkillFields();
         // History's default ability is INT; both INT and WIS are +1 here,
-        // so the implied modifier (+1) can't uniquely identify one.
+        // but since INT (the default) is among the tied candidates, it
+        // resolves silently -- this is ordinary character math, not a
+        // sign of a DM reassignment.
         fields.put("History", "+1");
         Character character = characterWithAbilities(10, 10, 10, 12, 12, 10, 2);
+
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
+
+        CharacterSkill history = skills.stream()
+                .filter(s -> s.getSkillDefinition().getName().equals("History")).findFirst().orElseThrow();
+        assertThat(history.getGoverningAbility()).isEqualTo(Ability.INT);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void whenATieExcludesTheDefaultAbilityFallsBackAndFlagsManualReview() {
+        Map<String, String> fields = blankStandardSkillFields();
+        // History's default ability is INT; STR and DEX are both +2 here
+        // (a genuine tie that excludes the default), while INT itself is
+        // -1 and doesn't match at all -- no signal to go on.
+        fields.put("History", "+2");
+        Character character = characterWithAbilities(14, 14, 10, 8, 10, 10, 2);
 
         Set<CharacterSkill> skills = importer.importSkills(fields, character);
 
