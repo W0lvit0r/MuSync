@@ -81,7 +81,9 @@ Skill's modifier is now always calculated rather than persisted (also
 not exposed via this endpoint yet). See
 `docs/superpowers/specs/2026-09-14-modifications-design.md` for the
 data-model change; exposing the calculated values is out of scope for
-that epic too and is a natural next story.
+that epic too and is a natural next story. **See
+`docs/contracts/character-sheet-modifications-migration.md` for exactly
+what this breaks on the FE and what to do about it.**
 
 ## Open items for the FE worker to flag back if wrong
 
