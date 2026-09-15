@@ -80,13 +80,6 @@ public class Character {
     private boolean savingThrowWisdomProficient;
     private boolean savingThrowCharismaProficient;
 
-    // Not @Lob -- see NotePage.content's comment for why: on Postgres a
-    // @Lob String maps to a JDBC CLOB backed by server-side Large Objects,
-    // which blow up outside a transaction. columnDefinition alone gets a
-    // plain `text` column bound as an ordinary string.
-    @Column(columnDefinition = "TEXT")
-    private String savingThrowModifiers;
-
     private Integer proficiencyBonus;
 
     // --- Modifications ---

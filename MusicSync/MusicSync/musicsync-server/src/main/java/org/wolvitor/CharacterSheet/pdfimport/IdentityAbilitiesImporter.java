@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.pdfimport;
 
 import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.SizeEnum;
 
@@ -32,12 +33,17 @@ public class IdentityAbilitiesImporter {
         character.setWisdom(PdfValueParsing.parseSignedInt(fields.getOrDefault("WIS", "")));
         character.setCharisma(PdfValueParsing.parseSignedInt(fields.getOrDefault("CHA", "")));
 
-        character.setSavingThrowStrength(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Strength", "")));
-        character.setSavingThrowDexterity(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Dexterity", "")));
-        character.setSavingThrowConstitution(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Constitution", "")));
-        character.setSavingThrowIntelligence(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Intelligence", "")));
-        character.setSavingThrowWisdom(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Wisdom", "")));
-        character.setSavingThrowCharisma(PdfValueParsing.parseSignedInt(fields.getOrDefault("ST Charisma", "")));
+        // Base-Value is the raw ability modifier (MUSYNC-142), not the
+        // PDF's flat "ST <Ability>" total -- that total may already have
+        // the proficiency bonus (and any homebrew modifiers) baked in, and
+        // re-deriving from the ability score avoids trying to reverse
+        // those back out.
+        character.setSavingThrowStrength(abilityModifierOrNull(character.getStrength()));
+        character.setSavingThrowDexterity(abilityModifierOrNull(character.getDexterity()));
+        character.setSavingThrowConstitution(abilityModifierOrNull(character.getConstitution()));
+        character.setSavingThrowIntelligence(abilityModifierOrNull(character.getIntelligence()));
+        character.setSavingThrowWisdom(abilityModifierOrNull(character.getWisdom()));
+        character.setSavingThrowCharisma(abilityModifierOrNull(character.getCharisma()));
 
         character.setSavingThrowStrengthProficient(!fields.getOrDefault("StrProf", "").isBlank());
         character.setSavingThrowDexterityProficient(!fields.getOrDefault("DexProf", "").isBlank());
@@ -46,8 +52,11 @@ public class IdentityAbilitiesImporter {
         character.setSavingThrowWisdomProficient(!fields.getOrDefault("WisProf", "").isBlank());
         character.setSavingThrowCharismaProficient(!fields.getOrDefault("ChaProf", "").isBlank());
 
-        character.setSavingThrowModifiers(fields.getOrDefault("SaveModifiers", ""));
         character.setProficiencyBonus(PdfValueParsing.parseSignedInt(fields.getOrDefault("ProfBonus", "")));
+    }
+
+    private Integer abilityModifierOrNull(Integer abilityScore) {
+        return abilityScore == null ? null : CharacterMath.abilityModifier(abilityScore);
     }
 
     private SizeEnum parseSize(String value) {

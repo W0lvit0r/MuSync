@@ -90,14 +90,23 @@ class IdentityAbilitiesImporterTest {
         Character character = new Character();
         importer.apply(gordonFields(), character);
 
+        // Base-Value is now the raw ability modifier (MUSYNC-142), computed
+        // from the imported ability score -- not the PDF's flat total.
+        // Gordon: STR 15 (+2), DEX 7 (-2), CON 12 (+1), INT 12 (+1),
+        // WIS 18 (+4), CHA 18 (+4). His flat "ST Constitution"/"ST Wisdom"/
+        // "ST Charisma" fields ("+5"/"+8"/"+8") already had his +4
+        // proficiency bonus baked in for the abilities he's proficient in
+        // -- the new Base-Value strips that back out.
         assertThat(character.getSavingThrowStrength()).isEqualTo(2);
         assertThat(character.getSavingThrowDexterity()).isEqualTo(-2);
-        assertThat(character.getSavingThrowConstitution()).isEqualTo(5);
+        assertThat(character.getSavingThrowConstitution()).isEqualTo(1);
+        assertThat(character.getSavingThrowIntelligence()).isEqualTo(1);
+        assertThat(character.getSavingThrowWisdom()).isEqualTo(4);
+        assertThat(character.getSavingThrowCharisma()).isEqualTo(4);
         assertThat(character.isSavingThrowStrengthProficient()).isFalse();
         assertThat(character.isSavingThrowConstitutionProficient()).isTrue();
         assertThat(character.isSavingThrowWisdomProficient()).isTrue();
         assertThat(character.isSavingThrowCharismaProficient()).isTrue();
-        assertThat(character.getSavingThrowModifiers()).isEqualTo("Advantage against being frightened");
         assertThat(character.getProficiencyBonus()).isEqualTo(4);
     }
 
