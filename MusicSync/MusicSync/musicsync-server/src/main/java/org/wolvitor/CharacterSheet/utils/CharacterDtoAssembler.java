@@ -181,7 +181,6 @@ public class CharacterDtoAssembler {
         dto.setSkillDefinitionId(skill.getSkillDefinition().getId());
         dto.setSkillName(skill.getSkillDefinition().getName());
         dto.setMainAbility(skill.getSkillDefinition().getMainAbility());
-        dto.setViews(skill.getSkillDefinition().getViews());
         dto.setProficiency(skill.getProficiency());
         dto.setDisadvantage(skill.isDisadvantage());
         dto.setGoverningAbility(skill.getGoverningAbility());

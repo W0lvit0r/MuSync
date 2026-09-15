@@ -24,19 +24,15 @@ import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
-import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
-import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
-import org.wolvitor.enums.ToolProficiency;
-import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.List;
 import java.util.Set;
@@ -115,10 +111,10 @@ class CharacterDtoAssemblerTest {
         character.setManualReviewReason("Spellcasting header fields have mismatched token counts");
 
         // --- Proficiencies / inventory strings ---
-        character.setArmorProficiencies(Set.of(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR));
-        character.setWeaponProficiencies(Set.of(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS));
-        character.setToolProficiencies(Set.of(ToolProficiency.THIEVES_TOOLS));
-        character.setLanguages(Set.of(Language.COMMON, Language.HALFLING));
+        character.setArmorProficiencies("Light Armor, Medium Armor");
+        character.setWeaponProficiencies("Simple Weapons, Martial Weapons");
+        character.setToolProficiencies("Thieves' Tools");
+        character.setLanguages("Common, Halfling");
         character.setCopper(10);
         character.setSilver(20);
         character.setGold(150);
@@ -211,12 +207,10 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getPassiveInsight()).isEqualTo(18);
         assertThat(dto.getPassiveInvestigation()).isEqualTo(16);
 
-        assertThat(dto.getArmorProficiencies())
-                .containsExactlyInAnyOrder(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR);
-        assertThat(dto.getWeaponProficiencies())
-                .containsExactlyInAnyOrder(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS);
-        assertThat(dto.getToolProficiencies()).containsExactly(ToolProficiency.THIEVES_TOOLS);
-        assertThat(dto.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.HALFLING);
+        assertThat(dto.getArmorProficiencies()).isEqualTo("Light Armor, Medium Armor");
+        assertThat(dto.getWeaponProficiencies()).isEqualTo("Simple Weapons, Martial Weapons");
+        assertThat(dto.getToolProficiencies()).isEqualTo("Thieves' Tools");
+        assertThat(dto.getLanguages()).isEqualTo("Common, Halfling");
         assertThat(dto.getItems()).isEqualTo("Bag of Holding");
         assertThat(dto.getAttunedItems()).isEqualTo("Molaesmyrian Weave Engine");
 
@@ -230,7 +224,6 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getSkills().get(0).getMainAbility()).isEqualTo(Ability.DEX);
         assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
         assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
-        assertThat(dto.getSkills().get(0).getViews()).containsExactly(CharacterSheetView.COMBAT);
         assertThat(dto.getSkills().get(0).getGoverningAbility()).isEqualTo(Ability.DEX);
         // DEX 18 -> +4 modifier, EXPERTISE at profBonus 3 -> +6 scaled bonus.
         assertThat(dto.getSkills().get(0).getModifier().getValue()).isEqualTo(10);
