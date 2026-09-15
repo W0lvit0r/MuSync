@@ -268,6 +268,7 @@ class CharacterDtoAssemblerTest {
     void appliesAModificationOnTopOfAnAbilityScore() {
         Character character = new Character();
         character.setStrength(14);
+        character.setDexterity(12);
         CharacterValueModification bonus = new CharacterValueModification();
         bonus.setCharacter(character);
         bonus.setSlot(AdjustableValue.STRENGTH);
@@ -283,6 +284,7 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getStrength().getModifications().get(0).getLabel()).isEqualTo("Gauntlets of Ogre Power");
         assertThat(dto.getStrength().getModifications().get(0).getType()).isEqualTo(ModificationType.BONUS);
         assertThat(dto.getStrength().getModifications().get(0).getValue()).isEqualTo(2);
+        assertThat(dto.getDexterity().getModifications()).isEmpty();
     }
 
     @Test
@@ -301,6 +303,7 @@ class CharacterDtoAssemblerTest {
         Character character = new Character();
         character.setSavingThrowWisdom(1);
         character.setSavingThrowWisdomProficient(false);
+        character.setSavingThrowStrength(0);
         SavingThrowModification bonus = new SavingThrowModification();
         bonus.setCharacter(character);
         bonus.setAbility(Ability.WIS);
@@ -314,6 +317,7 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getSavingThrowWisdom().getValue()).isEqualTo(3);
         assertThat(dto.getSavingThrowWisdom().getModifications()).hasSize(1);
         assertThat(dto.getSavingThrowWisdom().getModifications().get(0).getLabel()).isEqualTo("Cloak of Protection");
+        assertThat(dto.getSavingThrowStrength().getModifications()).isEmpty();
     }
 
     @Test

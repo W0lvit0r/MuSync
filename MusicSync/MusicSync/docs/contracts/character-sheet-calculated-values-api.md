@@ -22,6 +22,9 @@ see the other two docs for the rest of the shape.
 producer (Passives, manual edits) exists yet. The shape is real and
 final; the data behind it isn't yet.
 
+`modifications` is always a list — `[]`, never `null` — even when the
+wrapper itself is present with a `value`.
+
 ## Fields using this shape
 
 On `CharacterDTO`, these fields **changed type** from a plain number to

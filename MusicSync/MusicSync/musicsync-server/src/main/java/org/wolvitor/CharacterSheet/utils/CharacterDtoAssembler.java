@@ -190,7 +190,11 @@ public class CharacterDtoAssembler {
     }
 
     private CalculatedValueDTO calculatedSkillModifier(CharacterSkill skill) {
-        Integer governingAbilityScore = ABILITY_SCORE_READERS.get(skill.getGoverningAbility()).apply(skill.getCharacter());
+        Ability governingAbility = skill.getGoverningAbility();
+        if (governingAbility == null) {
+            return null;
+        }
+        Integer governingAbilityScore = ABILITY_SCORE_READERS.get(governingAbility).apply(skill.getCharacter());
         if (governingAbilityScore == null) {
             return null;
         }

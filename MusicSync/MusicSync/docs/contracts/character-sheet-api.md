@@ -32,11 +32,15 @@ endpoint has no update/overwrite semantics.
 ### Response body shape
 
 A flat object mirroring the `Character` entity, with two relations
-nested as arrays of their own DTOs. Note: `savingThrowStrength`/
-`savingThrowDexterity`/etc. used to hold the flat total including the
-proficiency bonus; they now hold the raw ability modifier only —
-`proficiencyBonus` is applied at calculation time, not persisted into
-these fields:
+nested as arrays of their own DTOs, plus two sparse lists for Speeds and
+Senses. **Most numeric fields are `{ value, modifications }` objects, not
+plain numbers** — see
+`docs/contracts/character-sheet-calculated-values-api.md` for the full
+field list, the shared shape, and the null-value rule (a field is `null`
+when it was never imported, not `{value: 0, ...}`). `savingThrowStrength`/
+`savingThrowDexterity`/etc. hold the full total again (ability modifier +
+proficiency bonus + Modifications) — the second meaning-change for these
+six fields in this project's history:
 
 ```json
 {
@@ -47,11 +51,11 @@ these fields:
   "species": "Lightfoot Halfling",
   "size": "SMALL",
   "alignment": "LAWFUL_NEUTRAL",
-  "strength": 15,
-  "savingThrowStrength": 2,
+  "strength": { "value": 15, "modifications": [] },
+  "savingThrowStrength": { "value": 2, "modifications": [] },
   "savingThrowStrengthProficient": false,
   "skills": [
-    { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "proficiency": "NONE", "disadvantage": false }
+    { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "governingAbility": "DEX", "modifier": { "value": -2, "modifications": [] }, "proficiency": "NONE", "disadvantage": false }
   ],
   "classes": [
     { "id": 4, "classDefinitionId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "spellcasting": [
@@ -59,7 +63,11 @@ these fields:
     ] }
   ],
   "maxHp": 83,
+  "initiative": { "value": 4, "modifications": [] },
+  "armorClass": { "value": 16, "modifications": [] },
   "defenses": [{ "defenseType": "IMMUNITY", "defendable": "FRIGHTENED" }],
+  "speeds": [{ "type": "WALKING", "value": 30, "modifications": [] }],
+  "senses": [{ "type": "DARKVISION", "value": 60, "modifications": [] }],
   "conditions": [],
   "strain": 0,
   "tenacity": 10,
@@ -74,16 +82,10 @@ imported this epic — see the design doc's scope section). `classes[].
 classDefinitionId`/`className`/`hitDie` are `null` when the PDF's class
 name didn't match any seeded `ClassDefinition` (e.g. a homebrew class).
 
-`walkingSpeed`/`swimmingSpeed`/etc. and `skills[].modifier` no longer
-appear on this response — Speeds and Senses moved to sparse list
-entities (`GET`/calculation endpoints not built yet this epic), and a
-Skill's modifier is now always calculated rather than persisted (also
-not exposed via this endpoint yet). See
-`docs/superpowers/specs/2026-09-14-modifications-design.md` for the
-data-model change; exposing the calculated values is out of scope for
-that epic too and is a natural next story. **See
-`docs/contracts/character-sheet-modifications-migration.md` for exactly
-what this breaks on the FE and what to do about it.**
+See `docs/contracts/character-sheet-calculated-values-api.md` for the
+full list of which fields changed shape and why, and
+`docs/contracts/character-sheet-modifications-migration.md` for the FE
+code changes this required.
 
 ## Open items for the FE worker to flag back if wrong
 
