@@ -5,10 +5,12 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.ProficencyLevel;
 
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -62,9 +64,11 @@ public class SkillsImporter {
             SkillDefinition definition = skillDefinitionRepository.findByNameIgnoreCase(standardSkill.displayName())
                     .orElseThrow(() -> new IllegalStateException(
                             "SkillDefinition not seeded for standard skill: " + standardSkill.displayName()));
-            Integer modifier = PdfValueParsing.parseSignedInt(fields.getOrDefault(standardSkill.modifierField(), ""));
+            Integer flatModifier = PdfValueParsing.parseSignedInt(fields.getOrDefault(standardSkill.modifierField(), ""));
             ProficencyLevel proficiency = parseProficiency(fields.getOrDefault(standardSkill.profField(), ""));
-            skills.add(newSkill(character, definition, modifier, proficiency));
+            Ability governingAbility = inferGoverningAbility(
+                    character, flatModifier, proficiency, definition.getMainAbility(), standardSkill.displayName());
+            skills.add(newSkill(character, definition, governingAbility, proficiency));
         }
         for (int i = 1; i <= 3; i++) {
             String rawName = fields.getOrDefault("CustomSkill" + i, "");
@@ -73,7 +77,7 @@ public class SkillsImporter {
             }
             Matcher matcher = CUSTOM_SKILL_NAME.matcher(rawName.trim());
             String name = matcher.matches() ? matcher.group(1).trim() : rawName.trim();
-            Ability mainAbility = matcher.matches() ? parseAbility(matcher.group(2)) : null;
+            Ability parsedAbility = matcher.matches() ? parseAbility(matcher.group(2)) : null;
             // A custom skill's SkillDefinition is usually brand new (never
             // seeded) -- saved explicitly here since CharacterSkill.skillDefinition
             // has no cascade (see that field's comment in Task 3). But a
@@ -86,19 +90,74 @@ public class SkillsImporter {
             // definition when one already matches instead.
             SkillDefinition definition = skillDefinitionRepository.findByNameIgnoreCase(name)
                     .orElseGet(() -> skillDefinitionRepository.save(
-                            new SkillDefinition(null, name, mainAbility, Set.<CharacterSheetView>of())));
-            Integer modifier = PdfValueParsing.parseSignedInt(fields.getOrDefault("Custom Skill Bonus " + i, ""));
+                            new SkillDefinition(null, name, parsedAbility, Set.<CharacterSheetView>of())));
             ProficencyLevel proficiency = parseProficiency(fields.getOrDefault("CustomProf" + i, ""));
-            skills.add(newSkill(character, definition, modifier, proficiency));
+            Ability governingAbility;
+            if (parsedAbility != null) {
+                governingAbility = parsedAbility;
+            } else {
+                // No natural default exists for a custom skill (unlike a
+                // standard skill, which always has SkillDefinition.mainAbility
+                // to fall back to) -- Strength is as good a last resort as
+                // any, and manualReview flags it for a human to fix.
+                governingAbility = Ability.STR;
+                flagManualReview(character, "Could not determine a governing ability for custom skill \""
+                        + name + "\" (no \"(ABBR)\" suffix); defaulted to STR.");
+            }
+            skills.add(newSkill(character, definition, governingAbility, proficiency));
         }
         return skills;
     }
 
-    private CharacterSkill newSkill(Character character, SkillDefinition definition, Integer modifier, ProficencyLevel proficiency) {
+    private Ability inferGoverningAbility(Character character, Integer flatModifier, ProficencyLevel proficiency,
+                                           Ability fallback, String skillDisplayName) {
+        if (flatModifier == null) {
+            return fallback;
+        }
+        int proficiencyBonus = character.getProficiencyBonus() == null ? 0 : character.getProficiencyBonus();
+        int impliedModifier = flatModifier - CharacterMath.proficiencyScaledBonus(proficiency, proficiencyBonus);
+
+        List<Ability> matches = abilityModifiers(character).entrySet().stream()
+                .filter(e -> e.getValue() == impliedModifier)
+                .map(Map.Entry::getKey)
+                .toList();
+
+        if (matches.size() != 1) {
+            flagManualReview(character, "Could not uniquely determine governing ability for "
+                    + skillDisplayName + " from import data; defaulted to " + fallback + ".");
+            return fallback;
+        }
+        return matches.get(0);
+    }
+
+    private Map<Ability, Integer> abilityModifiers(Character character) {
+        Map<Ability, Integer> modifiers = new EnumMap<>(Ability.class);
+        putIfPresent(modifiers, Ability.STR, character.getStrength());
+        putIfPresent(modifiers, Ability.DEX, character.getDexterity());
+        putIfPresent(modifiers, Ability.CON, character.getConstitution());
+        putIfPresent(modifiers, Ability.INT, character.getIntelligence());
+        putIfPresent(modifiers, Ability.WIS, character.getWisdom());
+        putIfPresent(modifiers, Ability.CHA, character.getCharisma());
+        return modifiers;
+    }
+
+    private void putIfPresent(Map<Ability, Integer> modifiers, Ability ability, Integer score) {
+        if (score != null) {
+            modifiers.put(ability, CharacterMath.abilityModifier(score));
+        }
+    }
+
+    private void flagManualReview(Character character, String reason) {
+        character.setManualReview(true);
+        String existing = character.getManualReviewReason();
+        character.setManualReviewReason(existing == null || existing.isBlank() ? reason : existing + "; " + reason);
+    }
+
+    private CharacterSkill newSkill(Character character, SkillDefinition definition, Ability governingAbility, ProficencyLevel proficiency) {
         CharacterSkill skill = new CharacterSkill();
         skill.setCharacter(character);
         skill.setSkillDefinition(definition);
-        skill.setModifier(modifier);
+        skill.setGoverningAbility(governingAbility);
         skill.setProficiency(proficiency);
         skill.setDisadvantage(false);
         return skill;

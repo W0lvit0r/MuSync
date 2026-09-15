@@ -52,33 +52,81 @@ class SkillsImporterTest {
         assertThat(skills).hasSize(18);
         assertThat(skills).allSatisfy(s -> assertThat(s.getProficiency()).isEqualTo(ProficencyLevel.NONE));
         assertThat(skills).allSatisfy(s -> assertThat(s.isDisadvantage()).isFalse());
+        assertThat(skills).allSatisfy(s -> assertThat(s.getGoverningAbility()).isEqualTo(s.getSkillDefinition().getMainAbility()));
     }
 
     @Test
-    void readsAnimalHandlingFromItsMismatchedFieldNamePair() {
+    void readsAnimalHandlingFromItsMismatchedFieldNamePairAndInfersItsGoverningAbility() {
         Map<String, String> fields = blankStandardSkillFields();
         fields.put("Animal", "+4");
         fields.put("AnimalHandlingProf", "");
+        Character character = characterWithAbilities(10, 10, 10, 10, 18, 10, 2);
 
-        Set<CharacterSkill> skills = importer.importSkills(fields, new Character());
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
 
         CharacterSkill animalHandling = skills.stream()
                 .filter(s -> s.getSkillDefinition().getName().equals("Animal Handling")).findFirst().orElseThrow();
-        assertThat(animalHandling.getModifier()).isEqualTo(4);
+        assertThat(animalHandling.getGoverningAbility()).isEqualTo(Ability.WIS);
+        assertThat(character.isManualReview()).isFalse();
     }
 
     @Test
-    void readsSleightOfHandFromItsDifferentlyCasedProfField() {
+    void readsSleightOfHandFromItsDifferentlyCasedProfFieldAndInfersItsGoverningAbility() {
         Map<String, String> fields = blankStandardSkillFields();
         fields.put("SleightofHand", "-2");
         fields.put("SleightOfHandProf", "H");
+        Character character = characterWithAbilities(10, 2, 10, 10, 10, 10, 4);
 
-        Set<CharacterSkill> skills = importer.importSkills(fields, new Character());
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
 
         CharacterSkill sleightOfHand = skills.stream()
                 .filter(s -> s.getSkillDefinition().getName().equals("Sleight of Hand")).findFirst().orElseThrow();
-        assertThat(sleightOfHand.getModifier()).isEqualTo(-2);
+        assertThat(sleightOfHand.getGoverningAbility()).isEqualTo(Ability.DEX);
         assertThat(sleightOfHand.getProficiency()).isEqualTo(ProficencyLevel.HALF);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void whenNoAbilitysModifierMatchesTheImpliedValueFallsBackToTheDefaultAndFlagsManualReview() {
+        Map<String, String> fields = blankStandardSkillFields();
+        fields.put("History", "+99");
+        Character character = characterWithAbilities(10, 10, 10, 10, 10, 10, 2);
+
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
+
+        CharacterSkill history = skills.stream()
+                .filter(s -> s.getSkillDefinition().getName().equals("History")).findFirst().orElseThrow();
+        assertThat(history.getGoverningAbility()).isEqualTo(history.getSkillDefinition().getMainAbility());
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).contains("History");
+    }
+
+    @Test
+    void whenTwoAbilitiesTieOnTheImpliedValueFallsBackToTheDefaultAndFlagsManualReview() {
+        Map<String, String> fields = blankStandardSkillFields();
+        // History's default ability is INT; both INT and WIS are +1 here,
+        // so the implied modifier (+1) can't uniquely identify one.
+        fields.put("History", "+1");
+        Character character = characterWithAbilities(10, 10, 10, 12, 12, 10, 2);
+
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
+
+        CharacterSkill history = skills.stream()
+                .filter(s -> s.getSkillDefinition().getName().equals("History")).findFirst().orElseThrow();
+        assertThat(history.getGoverningAbility()).isEqualTo(history.getSkillDefinition().getMainAbility());
+        assertThat(character.isManualReview()).isTrue();
+    }
+
+    private Character characterWithAbilities(int str, int dex, int con, int intel, int wis, int cha, int profBonus) {
+        Character character = new Character();
+        character.setStrength(str);
+        character.setDexterity(dex);
+        character.setConstitution(con);
+        character.setIntelligence(intel);
+        character.setWisdom(wis);
+        character.setCharisma(cha);
+        character.setProficiencyBonus(profBonus);
+        return character;
     }
 
     @Test
@@ -111,8 +159,25 @@ class SkillsImporterTest {
                 .filter(s -> s.getSkillDefinition().getName().equals("Ki-Energy")).findFirst().orElseThrow();
         assertThat(kiEnergy.getSkillDefinition().getMainAbility()).isEqualTo(Ability.WIS);
         assertThat(kiEnergy.getSkillDefinition().getViews()).isEmpty();
-        assertThat(kiEnergy.getModifier()).isEqualTo(4);
+        assertThat(kiEnergy.getGoverningAbility()).isEqualTo(Ability.WIS);
         assertThat(kiEnergy.getProficiency()).isEqualTo(ProficencyLevel.HALF);
+    }
+
+    @Test
+    void aCustomSkillWithoutAnAbilitySuffixDefaultsToStrengthAndFlagsManualReview() {
+        Map<String, String> fields = blankStandardSkillFields();
+        fields.put("CustomSkill1", "Ki-Energy");
+        fields.put("CustomProf1", "");
+        fields.put("Custom Skill Bonus 1", "+4");
+        Character character = new Character();
+
+        Set<CharacterSkill> skills = importer.importSkills(fields, character);
+
+        CharacterSkill kiEnergy = skills.stream()
+                .filter(s -> s.getSkillDefinition().getName().equals("Ki-Energy")).findFirst().orElseThrow();
+        assertThat(kiEnergy.getGoverningAbility()).isEqualTo(Ability.STR);
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).contains("Ki-Energy");
     }
 
     @Test

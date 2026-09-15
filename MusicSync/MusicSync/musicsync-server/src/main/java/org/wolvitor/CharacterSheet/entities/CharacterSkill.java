@@ -37,8 +37,6 @@ public class CharacterSkill {
     @JoinColumn(name = "skill_definition_id")
     private SkillDefinition skillDefinition;
 
-    private Integer modifier;
-
     @Enumerated(EnumType.STRING)
     private ProficencyLevel proficiency;
 
