@@ -8,9 +8,12 @@ import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.CharacterSheetView;
@@ -18,6 +21,7 @@ import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.ToolProficiency;
@@ -30,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CharacterDtoAssemblerTest {
 
-    private final CharacterDtoAssembler assembler = new CharacterDtoAssembler();
+    private final CharacterDtoAssembler assembler = new CharacterDtoAssembler(new CharacterValueCalculator());
 
     @Test
     void toDtoOfNullReturnsNull() {
@@ -167,6 +171,14 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getSize()).isEqualTo(SizeEnum.SMALL);
         assertThat(dto.getAlignment()).isEqualTo(AlignmentEnum.CHAOTIC_GOOD);
 
+        assertThat(dto.getStrength().getValue()).isEqualTo(10);
+        assertThat(dto.getStrength().getModifications()).isEmpty();
+        assertThat(dto.getDexterity().getValue()).isEqualTo(18);
+        assertThat(dto.getConstitution().getValue()).isEqualTo(14);
+        assertThat(dto.getIntelligence().getValue()).isEqualTo(12);
+        assertThat(dto.getWisdom().getValue()).isEqualTo(16);
+        assertThat(dto.getCharisma().getValue()).isEqualTo(8);
+
         assertThat(dto.isSavingThrowDexterityProficient()).isTrue();
         assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
         assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
@@ -175,6 +187,8 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getMaxHp()).isEqualTo(83);
         assertThat(dto.getCurrentHp()).isEqualTo(50);
         assertThat(dto.getTempHp()).isEqualTo(5);
+        assertThat(dto.getInitiative().getValue()).isEqualTo(4);
+        assertThat(dto.getArmorClass().getValue()).isEqualTo(19);
 
         // Passives, in order -- guards against a passiveInsight/
         // passiveInvestigation transposition
@@ -229,5 +243,37 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getDefenses()).hasSize(1);
         assertThat(dto.getDefenses().get(0).getDefenseType()).isEqualTo(DefenseTypes.RESISTANCE);
         assertThat(dto.getDefenses().get(0).getDefendable()).isEqualTo(Defendables.FIRE);
+    }
+
+    @Test
+    void appliesAModificationOnTopOfAnAbilityScore() {
+        Character character = new Character();
+        character.setStrength(14);
+        CharacterValueModification bonus = new CharacterValueModification();
+        bonus.setCharacter(character);
+        bonus.setSlot(AdjustableValue.STRENGTH);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValue(2);
+        bonus.setLabel("Gauntlets of Ogre Power");
+        character.getValueModifications().add(bonus);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getStrength().getValue()).isEqualTo(16);
+        assertThat(dto.getStrength().getModifications()).hasSize(1);
+        assertThat(dto.getStrength().getModifications().get(0).getLabel()).isEqualTo("Gauntlets of Ogre Power");
+        assertThat(dto.getStrength().getModifications().get(0).getType()).isEqualTo(ModificationType.BONUS);
+        assertThat(dto.getStrength().getModifications().get(0).getValue()).isEqualTo(2);
+    }
+
+    @Test
+    void anUnimportedAbilityScoreIsNullNotZero() {
+        Character character = new Character();
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getStrength()).isNull();
+        assertThat(dto.getArmorClass()).isNull();
+        assertThat(dto.getInitiative()).isNull();
     }
 }

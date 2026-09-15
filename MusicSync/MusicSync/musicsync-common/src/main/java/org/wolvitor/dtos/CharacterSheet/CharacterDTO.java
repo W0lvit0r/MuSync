@@ -35,12 +35,12 @@ public class CharacterDTO {
     private String eyes;
     private String hair;
 
-    private Integer strength;
-    private Integer dexterity;
-    private Integer constitution;
-    private Integer intelligence;
-    private Integer wisdom;
-    private Integer charisma;
+    private CalculatedValueDTO strength;
+    private CalculatedValueDTO dexterity;
+    private CalculatedValueDTO constitution;
+    private CalculatedValueDTO intelligence;
+    private CalculatedValueDTO wisdom;
+    private CalculatedValueDTO charisma;
 
     private Integer savingThrowStrength;
     private Integer savingThrowDexterity;
@@ -62,8 +62,8 @@ public class CharacterDTO {
     private Integer maxHp;
     private Integer currentHp;
     private Integer tempHp;
-    private Integer initiative;
-    private Integer armorClass;
+    private CalculatedValueDTO initiative;
+    private CalculatedValueDTO armorClass;
     private List<DefenseEntryDTO> defenses;
 
     private Integer passivePerception;

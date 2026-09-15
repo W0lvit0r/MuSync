@@ -6,11 +6,18 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
+import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.dtos.CharacterSheet.DefenseEntryDTO;
+import org.wolvitor.dtos.CharacterSheet.ModificationDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
+import org.wolvitor.enums.AdjustableValue;
+
+import java.util.List;
 
 // Converted from a static CharacterMapper to a Spring-managed assembler
 // (matching SongRequestDtoAssembler's existing precedent in this codebase)
@@ -19,6 +26,8 @@ import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
 @Component
 @RequiredArgsConstructor
 public class CharacterDtoAssembler {
+
+    private final CharacterValueCalculator characterValueCalculator;
 
     public CharacterDTO toDto(Character entity) {
         if (entity == null) {
@@ -43,12 +52,12 @@ public class CharacterDtoAssembler {
         dto.setEyes(entity.getEyes());
         dto.setHair(entity.getHair());
 
-        dto.setStrength(entity.getStrength());
-        dto.setDexterity(entity.getDexterity());
-        dto.setConstitution(entity.getConstitution());
-        dto.setIntelligence(entity.getIntelligence());
-        dto.setWisdom(entity.getWisdom());
-        dto.setCharisma(entity.getCharisma());
+        dto.setStrength(calculatedAdjustableValue(entity, AdjustableValue.STRENGTH, entity.getStrength()));
+        dto.setDexterity(calculatedAdjustableValue(entity, AdjustableValue.DEXTERITY, entity.getDexterity()));
+        dto.setConstitution(calculatedAdjustableValue(entity, AdjustableValue.CONSTITUTION, entity.getConstitution()));
+        dto.setIntelligence(calculatedAdjustableValue(entity, AdjustableValue.INTELLIGENCE, entity.getIntelligence()));
+        dto.setWisdom(calculatedAdjustableValue(entity, AdjustableValue.WISDOM, entity.getWisdom()));
+        dto.setCharisma(calculatedAdjustableValue(entity, AdjustableValue.CHARISMA, entity.getCharisma()));
 
         dto.setSavingThrowStrength(entity.getSavingThrowStrength());
         dto.setSavingThrowDexterity(entity.getSavingThrowDexterity());
@@ -70,8 +79,8 @@ public class CharacterDtoAssembler {
         dto.setMaxHp(entity.getMaxHp());
         dto.setCurrentHp(entity.getCurrentHp());
         dto.setTempHp(entity.getTempHp());
-        dto.setInitiative(entity.getInitiative());
-        dto.setArmorClass(entity.getArmorClass());
+        dto.setInitiative(calculatedAdjustableValue(entity, AdjustableValue.INITIATIVE, entity.getInitiative()));
+        dto.setArmorClass(calculatedAdjustableValue(entity, AdjustableValue.ARMOR_CLASS, entity.getArmorClass()));
         dto.setDefenses(entity.getDefenses().stream()
                 .map(d -> new DefenseEntryDTO(d.getDefenseType(), d.getDefendable()))
                 .toList());
@@ -107,6 +116,22 @@ public class CharacterDtoAssembler {
         dto.setManualReviewReason(entity.getManualReviewReason());
 
         return dto;
+    }
+
+    private CalculatedValueDTO calculatedAdjustableValue(Character entity, AdjustableValue slot, Integer rawValue) {
+        if (rawValue == null) {
+            return null;
+        }
+        List<ModificationDTO> modifications = toModificationDtos(entity.getValueModifications().stream()
+                .filter(m -> m.getSlot() == slot)
+                .toList());
+        return new CalculatedValueDTO(characterValueCalculator.calculate(entity, slot), modifications);
+    }
+
+    private List<ModificationDTO> toModificationDtos(List<? extends Modification> modifications) {
+        return modifications.stream()
+                .map(m -> new ModificationDTO(m.getType(), m.getOrigin(), m.getValue(), m.getLabel()))
+                .toList();
     }
 
     private CharacterSkillDTO toSkillDto(CharacterSkill skill) {
