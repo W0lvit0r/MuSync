@@ -12,11 +12,14 @@ import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
 import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
+import org.wolvitor.CharacterSheet.services.SkillCalculator;
 import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
@@ -43,7 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CharacterDtoAssemblerTest {
 
     private final CharacterDtoAssembler assembler =
-            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator(), new SpeedSenseCalculator());
+            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator(), new SpeedSenseCalculator(), new SkillCalculator());
 
     @Test
     void toDtoOfNullReturnsNull() {
@@ -228,6 +231,10 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
         assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
         assertThat(dto.getSkills().get(0).getViews()).containsExactly(CharacterSheetView.COMBAT);
+        assertThat(dto.getSkills().get(0).getGoverningAbility()).isEqualTo(Ability.DEX);
+        // DEX 18 -> +4 modifier, EXPERTISE at profBonus 3 -> +6 scaled bonus.
+        assertThat(dto.getSkills().get(0).getModifier().getValue()).isEqualTo(10);
+        assertThat(dto.getSkills().get(0).getModifier().getModifications()).isEmpty();
 
         // --- Classes ---
         assertThat(dto.getClasses()).hasSize(2);
@@ -362,5 +369,48 @@ class CharacterDtoAssemblerTest {
 
         assertThat(dto.getSpeeds()).isEmpty();
         assertThat(dto.getSenses()).isEmpty();
+    }
+
+    @Test
+    void appliesAModificationOnTopOfASkillModifier() {
+        Character character = new Character();
+        character.setDexterity(10);
+        character.setProficiencyBonus(2);
+        SkillDefinition skillDefinition = new SkillDefinition(101L, "Stealth", Ability.DEX, Set.of());
+        CharacterSkill skill = new CharacterSkill();
+        skill.setCharacter(character);
+        skill.setSkillDefinition(skillDefinition);
+        skill.setGoverningAbility(Ability.DEX);
+        skill.setProficiency(ProficencyLevel.NONE);
+        SkillModification bonus = new SkillModification();
+        bonus.setCharacterSkill(skill);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValue(3);
+        bonus.setLabel("Boots of Elvenkind");
+        skill.getModifications().add(bonus);
+        character.getSkills().add(skill);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        CharacterSkillDTO stealthDto = dto.getSkills().get(0);
+        assertThat(stealthDto.getModifier().getValue()).isEqualTo(3);
+        assertThat(stealthDto.getModifier().getModifications()).hasSize(1);
+        assertThat(stealthDto.getModifier().getModifications().get(0).getLabel()).isEqualTo("Boots of Elvenkind");
+    }
+
+    @Test
+    void anUnimportedGoverningAbilityScoreMakesTheModifierNullNotZero() {
+        Character character = new Character();
+        SkillDefinition skillDefinition = new SkillDefinition(101L, "Stealth", Ability.DEX, Set.of());
+        CharacterSkill skill = new CharacterSkill();
+        skill.setCharacter(character);
+        skill.setSkillDefinition(skillDefinition);
+        skill.setGoverningAbility(Ability.DEX);
+        skill.setProficiency(ProficencyLevel.NONE);
+        character.getSkills().add(skill);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getSkills().get(0).getModifier()).isNull();
     }
 }

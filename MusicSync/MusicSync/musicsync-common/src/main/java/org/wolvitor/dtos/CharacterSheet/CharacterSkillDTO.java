@@ -14,6 +14,8 @@ public class CharacterSkillDTO {
     private Long skillDefinitionId;
     private String skillName;
     private Ability mainAbility;
+    private Ability governingAbility;
+    private CalculatedValueDTO modifier;
     private ProficencyLevel proficiency;
     private boolean disadvantage;
 }

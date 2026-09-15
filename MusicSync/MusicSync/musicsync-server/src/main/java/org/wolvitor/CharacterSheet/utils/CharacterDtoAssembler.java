@@ -10,6 +10,7 @@ import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
 import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
+import org.wolvitor.CharacterSheet.services.SkillCalculator;
 import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
@@ -25,6 +26,8 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 // Converted from a static CharacterMapper to a Spring-managed assembler
 // (matching SongRequestDtoAssembler's existing precedent in this codebase)
@@ -34,9 +37,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CharacterDtoAssembler {
 
+    private static final Map<Ability, Function<Character, Integer>> ABILITY_SCORE_READERS = Map.of(
+            Ability.STR, Character::getStrength,
+            Ability.DEX, Character::getDexterity,
+            Ability.CON, Character::getConstitution,
+            Ability.INT, Character::getIntelligence,
+            Ability.WIS, Character::getWisdom,
+            Ability.CHA, Character::getCharisma);
+
     private final CharacterValueCalculator characterValueCalculator;
     private final SavingThrowCalculator savingThrowCalculator;
     private final SpeedSenseCalculator speedSenseCalculator;
+    private final SkillCalculator skillCalculator;
 
     public CharacterDTO toDto(Character entity) {
         if (entity == null) {
@@ -172,7 +184,17 @@ public class CharacterDtoAssembler {
         dto.setViews(skill.getSkillDefinition().getViews());
         dto.setProficiency(skill.getProficiency());
         dto.setDisadvantage(skill.isDisadvantage());
+        dto.setGoverningAbility(skill.getGoverningAbility());
+        dto.setModifier(calculatedSkillModifier(skill));
         return dto;
+    }
+
+    private CalculatedValueDTO calculatedSkillModifier(CharacterSkill skill) {
+        Integer governingAbilityScore = ABILITY_SCORE_READERS.get(skill.getGoverningAbility()).apply(skill.getCharacter());
+        if (governingAbilityScore == null) {
+            return null;
+        }
+        return new CalculatedValueDTO(skillCalculator.calculate(skill), toModificationDtos(skill.getModifications()));
     }
 
     private ClassDTO toClassDto(Class characterClass) {
