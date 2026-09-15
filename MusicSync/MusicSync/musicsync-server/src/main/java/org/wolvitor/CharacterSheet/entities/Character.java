@@ -83,9 +83,11 @@ public class Character {
     private Integer proficiencyBonus;
 
     // --- Modifications ---
-    // Ability Score / Armor Class / Initiative Modifications only (MUSYNC-137);
-    // Saving Throw (Task 9), Skill (Task 12), Speed and Sense (Task 5)
-    // Modifications each live on their own more specific owner instead.
+    // Ability Score / Armor Class / Initiative Modifications, owned directly
+    // by Character, same as Saving Throw Modifications just below. Skill
+    // Modifications instead live on CharacterSkill (each skill owns its own
+    // list), and Speed/Sense Modifications live on SpeedEntry/SenseEntry
+    // (each entry owns its own list).
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CharacterValueModification> valueModifications = new ArrayList<>();
 

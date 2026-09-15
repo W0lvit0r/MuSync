@@ -25,12 +25,18 @@ endpoint has no update/overwrite semantics.
 - `character.manualReview: true` (with `manualReviewReason` set) means the
   spellcasting header fields' token counts disagreed and were left
   unattached rather than guessed — check the character's classes/
-  spellcasting manually before trusting them.
+  spellcasting manually before trusting them. The same flag can also be
+  set when a skill's governing ability can't be inferred unambiguously
+  from the imported data — check `skills[]` in that case instead.
 
 ### Response body shape
 
 A flat object mirroring the `Character` entity, with two relations
-nested as arrays of their own DTOs:
+nested as arrays of their own DTOs. Note: `savingThrowStrength`/
+`savingThrowDexterity`/etc. used to hold the flat total including the
+proficiency bonus; they now hold the raw ability modifier only —
+`proficiencyBonus` is applied at calculation time, not persisted into
+these fields:
 
 ```json
 {
@@ -45,7 +51,7 @@ nested as arrays of their own DTOs:
   "savingThrowStrength": 2,
   "savingThrowStrengthProficient": false,
   "skills": [
-    { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "modifier": -2, "proficiency": "NONE", "disadvantage": false }
+    { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "proficiency": "NONE", "disadvantage": false }
   ],
   "classes": [
     { "id": 4, "classDefinitionId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "spellcasting": [
@@ -54,8 +60,6 @@ nested as arrays of their own DTOs:
   ],
   "maxHp": 83,
   "defenses": [{ "defenseType": "IMMUNITY", "defendable": "FRIGHTENED" }],
-  "walkingSpeed": 45,
-  "swimmingSpeed": 70,
   "conditions": [],
   "strain": 0,
   "tenacity": 10,
@@ -69,6 +73,15 @@ nested as arrays of their own DTOs:
 imported this epic — see the design doc's scope section). `classes[].
 classDefinitionId`/`className`/`hitDie` are `null` when the PDF's class
 name didn't match any seeded `ClassDefinition` (e.g. a homebrew class).
+
+`walkingSpeed`/`swimmingSpeed`/etc. and `skills[].modifier` no longer
+appear on this response — Speeds and Senses moved to sparse list
+entities (`GET`/calculation endpoints not built yet this epic), and a
+Skill's modifier is now always calculated rather than persisted (also
+not exposed via this endpoint yet). See
+`docs/superpowers/specs/2026-09-14-modifications-design.md` for the
+data-model change; exposing the calculated values is out of scope for
+that epic too and is a natural next story.
 
 ## Open items for the FE worker to flag back if wrong
 
