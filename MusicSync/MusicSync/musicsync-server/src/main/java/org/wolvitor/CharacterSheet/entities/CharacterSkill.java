@@ -5,7 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Modifications.entities.SkillModification;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ProficencyLevel;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -38,4 +43,15 @@ public class CharacterSkill {
     private ProficencyLevel proficiency;
 
     private boolean disadvantage;
+
+    // Seeded at import (MUSYNC-145), changeable later per character --
+    // deliberately distinct from SkillDefinition.mainAbility, which is
+    // just this skill's standard/default governing ability, shared by
+    // every character. No persisted modifier value any more; the final
+    // number is always calculated (see SkillCalculator).
+    @Enumerated(EnumType.STRING)
+    private Ability governingAbility;
+
+    @OneToMany(mappedBy = "characterSkill", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<SkillModification> modifications = new ArrayList<>();
 }

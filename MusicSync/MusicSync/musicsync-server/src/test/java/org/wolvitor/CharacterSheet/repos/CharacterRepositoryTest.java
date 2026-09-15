@@ -16,6 +16,7 @@ import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
@@ -69,8 +70,14 @@ class CharacterRepositoryTest {
         CharacterSkill stealth = new CharacterSkill();
         stealth.setCharacter(character);
         stealth.setSkillDefinition(stealthDefinition);
-        stealth.setModifier(-2);
+        stealth.setGoverningAbility(Ability.DEX);
         stealth.setProficiency(ProficencyLevel.NONE);
+        SkillModification stealthBonus = new SkillModification();
+        stealthBonus.setCharacterSkill(stealth);
+        stealthBonus.setType(ModificationType.BONUS);
+        stealthBonus.setValue(-2);
+        stealthBonus.setLabel("Heavy armor penalty");
+        stealth.getModifications().add(stealthBonus);
         character.getSkills().add(stealth);
 
         Class clericClass = new Class();
@@ -94,6 +101,10 @@ class CharacterRepositoryTest {
         assertThat(reloaded.getDefenses()).hasSize(1);
         assertThat(reloaded.getDefenses().get(0).getDefendable()).isEqualTo(Defendables.FRIGHTENED);
         assertThat(reloaded.getSkills()).hasSize(1);
+        CharacterSkill reloadedStealth = reloaded.getSkills().iterator().next();
+        assertThat(reloadedStealth.getGoverningAbility()).isEqualTo(Ability.DEX);
+        assertThat(reloadedStealth.getModifications()).hasSize(1);
+        assertThat(reloadedStealth.getModifications().get(0).getLabel()).isEqualTo("Heavy armor penalty");
         assertThat(reloaded.getClasses()).hasSize(1);
         assertThat(reloaded.getClasses().get(0).getSpellcasting()).hasSize(1);
         assertThat(reloaded.getClasses().get(0).getSpellcasting().get(0).getSpellSaveDC()).isEqualTo(16);

@@ -119,7 +119,7 @@ class CharacterMapperTest {
         skill.setId(201L);
         skill.setCharacter(character);
         skill.setSkillDefinition(skillDefinition);
-        skill.setModifier(7);
+        skill.setGoverningAbility(Ability.DEX);
         skill.setProficiency(ProficencyLevel.EXPERTISE);
         skill.setDisadvantage(true);
         character.getSkills().add(skill);
@@ -205,7 +205,6 @@ class CharacterMapperTest {
         assertThat(dto.getSkills().get(0).getSkillDefinitionId()).isEqualTo(101L);
         assertThat(dto.getSkills().get(0).getSkillName()).isEqualTo("Stealth");
         assertThat(dto.getSkills().get(0).getMainAbility()).isEqualTo(Ability.DEX);
-        assertThat(dto.getSkills().get(0).getModifier()).isEqualTo(7);
         assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
         assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
 

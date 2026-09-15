@@ -110,7 +110,6 @@ public class CharacterMapper {
         dto.setSkillDefinitionId(skill.getSkillDefinition().getId());
         dto.setSkillName(skill.getSkillDefinition().getName());
         dto.setMainAbility(skill.getSkillDefinition().getMainAbility());
-        dto.setModifier(skill.getModifier());
         dto.setProficiency(skill.getProficiency());
         dto.setDisadvantage(skill.isDisadvantage());
         return dto;
