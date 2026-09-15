@@ -9,7 +9,9 @@ import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
+import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
@@ -34,7 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CharacterDtoAssemblerTest {
 
-    private final CharacterDtoAssembler assembler = new CharacterDtoAssembler(new CharacterValueCalculator());
+    private final CharacterDtoAssembler assembler =
+            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator());
 
     @Test
     void toDtoOfNullReturnsNull() {
@@ -183,6 +186,9 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
         assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
         assertThat(dto.getProficiencyBonus()).isEqualTo(3);
+        // Strength: raw 0, not proficient -> 0. Dexterity: raw 4, proficient -> 4 + profBonus(3) = 7.
+        assertThat(dto.getSavingThrowStrength().getValue()).isEqualTo(0);
+        assertThat(dto.getSavingThrowDexterity().getValue()).isEqualTo(7);
 
         assertThat(dto.getMaxHp()).isEqualTo(83);
         assertThat(dto.getCurrentHp()).isEqualTo(50);
@@ -275,5 +281,34 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getStrength()).isNull();
         assertThat(dto.getArmorClass()).isNull();
         assertThat(dto.getInitiative()).isNull();
+    }
+
+    @Test
+    void appliesAModificationOnTopOfASavingThrow() {
+        Character character = new Character();
+        character.setSavingThrowWisdom(1);
+        character.setSavingThrowWisdomProficient(false);
+        SavingThrowModification bonus = new SavingThrowModification();
+        bonus.setCharacter(character);
+        bonus.setAbility(Ability.WIS);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValue(2);
+        bonus.setLabel("Cloak of Protection");
+        character.getSavingThrowModifications().add(bonus);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getSavingThrowWisdom().getValue()).isEqualTo(3);
+        assertThat(dto.getSavingThrowWisdom().getModifications()).hasSize(1);
+        assertThat(dto.getSavingThrowWisdom().getModifications().get(0).getLabel()).isEqualTo("Cloak of Protection");
+    }
+
+    @Test
+    void anUnimportedSavingThrowIsNullNotZero() {
+        Character character = new Character();
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getSavingThrowWisdom()).isNull();
     }
 }

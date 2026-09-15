@@ -7,6 +7,7 @@ import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
+import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
@@ -15,6 +16,7 @@ import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.dtos.CharacterSheet.DefenseEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.ModificationDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 
 import java.util.List;
@@ -28,6 +30,7 @@ import java.util.List;
 public class CharacterDtoAssembler {
 
     private final CharacterValueCalculator characterValueCalculator;
+    private final SavingThrowCalculator savingThrowCalculator;
 
     public CharacterDTO toDto(Character entity) {
         if (entity == null) {
@@ -59,12 +62,12 @@ public class CharacterDtoAssembler {
         dto.setWisdom(calculatedAdjustableValue(entity, AdjustableValue.WISDOM, entity.getWisdom()));
         dto.setCharisma(calculatedAdjustableValue(entity, AdjustableValue.CHARISMA, entity.getCharisma()));
 
-        dto.setSavingThrowStrength(entity.getSavingThrowStrength());
-        dto.setSavingThrowDexterity(entity.getSavingThrowDexterity());
-        dto.setSavingThrowConstitution(entity.getSavingThrowConstitution());
-        dto.setSavingThrowIntelligence(entity.getSavingThrowIntelligence());
-        dto.setSavingThrowWisdom(entity.getSavingThrowWisdom());
-        dto.setSavingThrowCharisma(entity.getSavingThrowCharisma());
+        dto.setSavingThrowStrength(calculatedSavingThrow(entity, Ability.STR, entity.getSavingThrowStrength()));
+        dto.setSavingThrowDexterity(calculatedSavingThrow(entity, Ability.DEX, entity.getSavingThrowDexterity()));
+        dto.setSavingThrowConstitution(calculatedSavingThrow(entity, Ability.CON, entity.getSavingThrowConstitution()));
+        dto.setSavingThrowIntelligence(calculatedSavingThrow(entity, Ability.INT, entity.getSavingThrowIntelligence()));
+        dto.setSavingThrowWisdom(calculatedSavingThrow(entity, Ability.WIS, entity.getSavingThrowWisdom()));
+        dto.setSavingThrowCharisma(calculatedSavingThrow(entity, Ability.CHA, entity.getSavingThrowCharisma()));
         dto.setSavingThrowStrengthProficient(entity.isSavingThrowStrengthProficient());
         dto.setSavingThrowDexterityProficient(entity.isSavingThrowDexterityProficient());
         dto.setSavingThrowConstitutionProficient(entity.isSavingThrowConstitutionProficient());
@@ -126,6 +129,16 @@ public class CharacterDtoAssembler {
                 .filter(m -> m.getSlot() == slot)
                 .toList());
         return new CalculatedValueDTO(characterValueCalculator.calculate(entity, slot), modifications);
+    }
+
+    private CalculatedValueDTO calculatedSavingThrow(Character entity, Ability ability, Integer rawModifier) {
+        if (rawModifier == null) {
+            return null;
+        }
+        List<ModificationDTO> modifications = toModificationDtos(entity.getSavingThrowModifications().stream()
+                .filter(m -> m.getAbility() == ability)
+                .toList());
+        return new CalculatedValueDTO(savingThrowCalculator.calculate(entity, ability), modifications);
     }
 
     private List<ModificationDTO> toModificationDtos(List<? extends Modification> modifications) {

@@ -42,12 +42,12 @@ public class CharacterDTO {
     private CalculatedValueDTO wisdom;
     private CalculatedValueDTO charisma;
 
-    private Integer savingThrowStrength;
-    private Integer savingThrowDexterity;
-    private Integer savingThrowConstitution;
-    private Integer savingThrowIntelligence;
-    private Integer savingThrowWisdom;
-    private Integer savingThrowCharisma;
+    private CalculatedValueDTO savingThrowStrength;
+    private CalculatedValueDTO savingThrowDexterity;
+    private CalculatedValueDTO savingThrowConstitution;
+    private CalculatedValueDTO savingThrowIntelligence;
+    private CalculatedValueDTO savingThrowWisdom;
+    private CalculatedValueDTO savingThrowCharisma;
     private boolean savingThrowStrengthProficient;
     private boolean savingThrowDexterityProficient;
     private boolean savingThrowConstitutionProficient;
