@@ -96,7 +96,18 @@ class CharacterImportServiceTest {
                 .isTrue();
         assertThat(character.getSenses()).extracting(SenseEntry::getType, SenseEntry::getBaseValue)
                 .contains(tuple(SenseType.DARKVISION, 60));
-        assertThat(character.isManualReview()).isFalse();
+        // Sleight of Hand, Stealth, and Religion each fail to reconcile
+        // against any ability+proficiency combination on this real PDF --
+        // Sleight of Hand and Stealth each match cleanly under a different
+        // proficiency level than their checkbox encodes (MUSYNC-97 already
+        // noted the "checked" value isn't always a plain character), and
+        // Religion doesn't reconcile under any combination at all (likely
+        // an item/feat bonus baked into the flat number). This predates
+        // MUSYNC-145's inference logic -- it's the first thing to actually
+        // cross-check these numbers, correctly flagging a real ambiguity
+        // this importer has no principled way to resolve on its own.
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).contains("Sleight of Hand", "Stealth", "Religion");
     }
 
     @Test
