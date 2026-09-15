@@ -65,6 +65,8 @@ public class CharacterDTO {
     private CalculatedValueDTO initiative;
     private CalculatedValueDTO armorClass;
     private List<DefenseEntryDTO> defenses;
+    private List<SpeedEntryDTO> speeds;
+    private List<SenseEntryDTO> senses;
 
     private Integer passivePerception;
     private Integer passiveInsight;

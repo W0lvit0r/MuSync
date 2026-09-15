@@ -7,11 +7,15 @@ import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
 import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
+import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
@@ -25,7 +29,9 @@ import org.wolvitor.enums.Die;
 import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 
@@ -37,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CharacterDtoAssemblerTest {
 
     private final CharacterDtoAssembler assembler =
-            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator());
+            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator(), new SpeedSenseCalculator());
 
     @Test
     void toDtoOfNullReturnsNull() {
@@ -310,5 +316,51 @@ class CharacterDtoAssemblerTest {
         CharacterDTO dto = assembler.toDto(character);
 
         assertThat(dto.getSavingThrowWisdom()).isNull();
+    }
+
+    @Test
+    void mapsSpeedsAndSensesWithTheirModifications() {
+        Character character = new Character();
+
+        SpeedEntry walking = new SpeedEntry();
+        walking.setCharacter(character);
+        walking.setType(SpeedType.WALKING);
+        walking.setBaseValue(30);
+        SpeedModification longstrider = new SpeedModification();
+        longstrider.setSpeedEntry(walking);
+        longstrider.setType(ModificationType.BONUS);
+        longstrider.setValue(10);
+        longstrider.setLabel("Longstrider");
+        walking.getModifications().add(longstrider);
+        character.getSpeeds().add(walking);
+
+        SenseEntry darkvision = new SenseEntry();
+        darkvision.setCharacter(character);
+        darkvision.setType(SenseType.DARKVISION);
+        darkvision.setBaseValue(60);
+        character.getSenses().add(darkvision);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getSpeeds()).hasSize(1);
+        assertThat(dto.getSpeeds().get(0).getType()).isEqualTo(SpeedType.WALKING);
+        assertThat(dto.getSpeeds().get(0).getValue()).isEqualTo(40);
+        assertThat(dto.getSpeeds().get(0).getModifications()).hasSize(1);
+        assertThat(dto.getSpeeds().get(0).getModifications().get(0).getLabel()).isEqualTo("Longstrider");
+
+        assertThat(dto.getSenses()).hasSize(1);
+        assertThat(dto.getSenses().get(0).getType()).isEqualTo(SenseType.DARKVISION);
+        assertThat(dto.getSenses().get(0).getValue()).isEqualTo(60);
+        assertThat(dto.getSenses().get(0).getModifications()).isEmpty();
+    }
+
+    @Test
+    void anEmptySpeedsAndSensesListStaysEmptyNotNull() {
+        Character character = new Character();
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getSpeeds()).isEmpty();
+        assertThat(dto.getSenses()).isEmpty();
     }
 }

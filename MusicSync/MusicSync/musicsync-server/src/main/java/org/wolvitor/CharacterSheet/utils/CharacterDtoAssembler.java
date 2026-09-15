@@ -5,9 +5,12 @@ import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
 import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
+import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
@@ -15,6 +18,8 @@ import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.dtos.CharacterSheet.DefenseEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.ModificationDTO;
+import org.wolvitor.dtos.CharacterSheet.SenseEntryDTO;
+import org.wolvitor.dtos.CharacterSheet.SpeedEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
@@ -31,6 +36,7 @@ public class CharacterDtoAssembler {
 
     private final CharacterValueCalculator characterValueCalculator;
     private final SavingThrowCalculator savingThrowCalculator;
+    private final SpeedSenseCalculator speedSenseCalculator;
 
     public CharacterDTO toDto(Character entity) {
         if (entity == null) {
@@ -87,6 +93,8 @@ public class CharacterDtoAssembler {
         dto.setDefenses(entity.getDefenses().stream()
                 .map(d -> new DefenseEntryDTO(d.getDefenseType(), d.getDefendable()))
                 .toList());
+        dto.setSpeeds(entity.getSpeeds().stream().map(this::toSpeedEntryDto).toList());
+        dto.setSenses(entity.getSenses().stream().map(this::toSenseEntryDto).toList());
 
         dto.setPassivePerception(entity.getPassivePerception());
         dto.setPassiveInsight(entity.getPassiveInsight());
@@ -139,6 +147,14 @@ public class CharacterDtoAssembler {
                 .filter(m -> m.getAbility() == ability)
                 .toList());
         return new CalculatedValueDTO(savingThrowCalculator.calculate(entity, ability), modifications);
+    }
+
+    private SpeedEntryDTO toSpeedEntryDto(SpeedEntry entry) {
+        return new SpeedEntryDTO(entry.getType(), speedSenseCalculator.calculate(entry), toModificationDtos(entry.getModifications()));
+    }
+
+    private SenseEntryDTO toSenseEntryDto(SenseEntry entry) {
+        return new SenseEntryDTO(entry.getType(), speedSenseCalculator.calculate(entry), toModificationDtos(entry.getModifications()));
     }
 
     private List<ModificationDTO> toModificationDtos(List<? extends Modification> modifications) {
