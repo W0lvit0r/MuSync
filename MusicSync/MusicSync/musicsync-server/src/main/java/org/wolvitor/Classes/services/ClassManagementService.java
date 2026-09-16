@@ -33,6 +33,7 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectDTO;
+import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.EffectDTO;
@@ -524,6 +525,232 @@ public class ClassManagementService {
         return ResponseEntity.ok(toDto(characterClass));
     }
 
+    public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, EffectRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can add effects");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
+        if (passiveOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Passive passive = passiveOptional.get();
+
+        if (request instanceof ModificationEffectRequestDTO modRequest) {
+            Object effectOrError = buildModificationEffect(modRequest, passive);
+            if (effectOrError instanceof ResponseEntity<?> error) {
+                return error;
+            }
+            ModificationEffect saved = modificationEffectRepository.save((ModificationEffect) effectOrError);
+            passive.getModificationEffects().add(saved);
+        } else if (request instanceof ConditionEffectRequestDTO condRequest) {
+            ResponseEntity<?> validation = validateConditionEffectRequest(condRequest);
+            if (validation != null) {
+                return validation;
+            }
+            ConditionEffect effect = new ConditionEffect();
+            effect.setPassive(passive);
+            effect.setCondition(condRequest.getCondition());
+            effect.setMode(condRequest.getMode());
+            ConditionEffect saved = conditionEffectRepository.save(effect);
+            passive.getConditionEffects().add(saved);
+        } else if (request instanceof SpellEffectRequestDTO spellRequest) {
+            Object spellOrError = resolveSpellEffectSpell(spellRequest, characterClass.getCampaignId());
+            if (spellOrError instanceof ResponseEntity<?> error) {
+                return error;
+            }
+            SpellEffect effect = new SpellEffect();
+            effect.setPassive(passive);
+            effect.setSpell((Spell) spellOrError);
+            effect.setAccessType(spellRequest.getAccessType());
+            effect.setMaxUses(spellRequest.getMaxUses());
+            effect.setRegainAt(spellRequest.getRegainAt());
+            SpellEffect saved = spellEffectRepository.save(effect);
+            passive.getSpellEffects().add(saved);
+        } else {
+            return badRequest("effectType is required");
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
+                                         String effectTypeRaw, Long effectId, EffectRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can edit effects");
+        }
+
+        Object effectTypeOrError = resolveEffectType(effectTypeRaw);
+        if (effectTypeOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        EffectType effectType = (EffectType) effectTypeOrError;
+        if (request.getEffectType() != effectType) {
+            return badRequest("effectType in the URL must match effectType in the request body");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
+        if (passiveOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Passive passive = passiveOptional.get();
+
+        switch (effectType) {
+            case MODIFICATION -> {
+                Optional<ModificationEffect> existingOptional = passive.getModificationEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                Object effectOrError = buildModificationEffect((ModificationEffectRequestDTO) request, passive);
+                if (effectOrError instanceof ResponseEntity<?> error) {
+                    return error;
+                }
+                ModificationEffect updated = (ModificationEffect) effectOrError;
+                ModificationEffect existing = existingOptional.get();
+                existing.setTargetType(updated.getTargetType());
+                existing.setAdjustableValue(updated.getAdjustableValue());
+                existing.setSkillDefinition(updated.getSkillDefinition());
+                existing.setSavingThrowAbility(updated.getSavingThrowAbility());
+                existing.setSpeedType(updated.getSpeedType());
+                existing.setSenseType(updated.getSenseType());
+                existing.setType(updated.getType());
+                existing.setValueSource(updated.getValueSource());
+                existing.setFlatValue(updated.getFlatValue());
+                existing.setSourceAbility(updated.getSourceAbility());
+                existing.setLabel(updated.getLabel());
+                modificationEffectRepository.save(existing);
+            }
+            case CONDITION -> {
+                Optional<ConditionEffect> existingOptional = passive.getConditionEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                ConditionEffectRequestDTO condRequest = (ConditionEffectRequestDTO) request;
+                ResponseEntity<?> validation = validateConditionEffectRequest(condRequest);
+                if (validation != null) {
+                    return validation;
+                }
+                ConditionEffect existing = existingOptional.get();
+                existing.setCondition(condRequest.getCondition());
+                existing.setMode(condRequest.getMode());
+                conditionEffectRepository.save(existing);
+            }
+            case SPELL -> {
+                Optional<SpellEffect> existingOptional = passive.getSpellEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                SpellEffectRequestDTO spellRequest = (SpellEffectRequestDTO) request;
+                Object spellOrError = resolveSpellEffectSpell(spellRequest, characterClass.getCampaignId());
+                if (spellOrError instanceof ResponseEntity<?> error) {
+                    return error;
+                }
+                SpellEffect existing = existingOptional.get();
+                existing.setSpell((Spell) spellOrError);
+                existing.setAccessType(spellRequest.getAccessType());
+                existing.setMaxUses(spellRequest.getMaxUses());
+                existing.setRegainAt(spellRequest.getRegainAt());
+                spellEffectRepository.save(existing);
+            }
+        }
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
+                                           String effectTypeRaw, Long effectId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can remove effects");
+        }
+
+        Object effectTypeOrError = resolveEffectType(effectTypeRaw);
+        if (effectTypeOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        EffectType effectType = (EffectType) effectTypeOrError;
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
+        if (passiveOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Passive passive = passiveOptional.get();
+
+        switch (effectType) {
+            case MODIFICATION -> {
+                Optional<ModificationEffect> existingOptional = passive.getModificationEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                passive.getModificationEffects().remove(existingOptional.get());
+            }
+            case CONDITION -> {
+                Optional<ConditionEffect> existingOptional = passive.getConditionEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                passive.getConditionEffects().remove(existingOptional.get());
+            }
+            case SPELL -> {
+                Optional<SpellEffect> existingOptional = passive.getSpellEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                passive.getSpellEffects().remove(existingOptional.get());
+            }
+        }
+        passiveRepository.save(passive);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
     // Returns either the resolved parent Action (possibly null, meaning "no
     // parent") or a ResponseEntity error to return as-is. excludeActionId is
     // the action currently being edited (null when adding), so it can't be
@@ -648,6 +875,156 @@ public class ClassManagementService {
             return badRequest("description is required");
         }
         return null;
+    }
+
+    private ResponseEntity<?> validateModificationEffectRequest(ModificationEffectRequestDTO request) {
+        if (request.getTargetType() == null) {
+            return badRequest("targetType is required");
+        }
+        int slotsSet = countNonNull(request.getAdjustableValue(), request.getSkillDefinitionId(),
+                request.getSavingThrowAbility(), request.getSpeedType(), request.getSenseType());
+        if (slotsSet != 1) {
+            return badRequest("exactly one of adjustableValue, skillDefinitionId, savingThrowAbility, speedType, senseType must be set");
+        }
+        boolean slotMatchesTarget = switch (request.getTargetType()) {
+            case ADJUSTABLE_VALUE -> request.getAdjustableValue() != null;
+            case SKILL -> request.getSkillDefinitionId() != null;
+            case SAVING_THROW -> request.getSavingThrowAbility() != null;
+            case SPEED -> request.getSpeedType() != null;
+            case SENSE -> request.getSenseType() != null;
+        };
+        if (!slotMatchesTarget) {
+            return badRequest("the set target-slot field must match targetType");
+        }
+        if (request.getType() == null) {
+            return badRequest("type is required");
+        }
+        if (request.getValueSource() == null) {
+            return badRequest("valueSource is required");
+        }
+        switch (request.getValueSource()) {
+            case FLAT -> {
+                if (request.getFlatValue() == null) {
+                    return badRequest("flatValue is required when valueSource is FLAT");
+                }
+                if (request.getSourceAbility() != null) {
+                    return badRequest("sourceAbility must be omitted when valueSource is FLAT");
+                }
+            }
+            case ABILITY_MODIFIER -> {
+                if (request.getSourceAbility() == null) {
+                    return badRequest("sourceAbility is required when valueSource is ABILITY_MODIFIER");
+                }
+                if (request.getFlatValue() != null) {
+                    return badRequest("flatValue must be omitted when valueSource is ABILITY_MODIFIER");
+                }
+            }
+            case PROFICIENCY_BONUS -> {
+                if (request.getFlatValue() != null || request.getSourceAbility() != null) {
+                    return badRequest("flatValue and sourceAbility must be omitted when valueSource is PROFICIENCY_BONUS");
+                }
+            }
+        }
+        if (request.getLabel() == null || request.getLabel().isBlank()) {
+            return badRequest("label is required");
+        }
+        return null;
+    }
+
+    private static int countNonNull(Object... values) {
+        int count = 0;
+        for (Object value : values) {
+            if (value != null) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // Validates and builds a ModificationEffect from a request, resolving
+    // its skillDefinition FK when targetType == SKILL. Returns either the
+    // built (unsaved) entity or a ResponseEntity error -- same Object-return
+    // convention as resolveParent.
+    private Object buildModificationEffect(ModificationEffectRequestDTO request, Passive passive) {
+        ResponseEntity<?> validation = validateModificationEffectRequest(request);
+        if (validation != null) {
+            return validation;
+        }
+        ModificationEffect effect = new ModificationEffect();
+        effect.setPassive(passive);
+        effect.setTargetType(request.getTargetType());
+        effect.setAdjustableValue(request.getAdjustableValue());
+        effect.setSavingThrowAbility(request.getSavingThrowAbility());
+        effect.setSpeedType(request.getSpeedType());
+        effect.setSenseType(request.getSenseType());
+        effect.setType(request.getType());
+        effect.setValueSource(request.getValueSource());
+        effect.setFlatValue(request.getFlatValue());
+        effect.setSourceAbility(request.getSourceAbility());
+        effect.setLabel(request.getLabel());
+        if (request.getTargetType() == ModificationTargetType.SKILL) {
+            Optional<SkillDefinition> skillOptional = skillDefinitionRepository.findById(request.getSkillDefinitionId());
+            if (skillOptional.isEmpty()) {
+                return badRequest("skillDefinitionId does not exist");
+            }
+            effect.setSkillDefinition(skillOptional.get());
+        }
+        return effect;
+    }
+
+    private ResponseEntity<?> validateConditionEffectRequest(ConditionEffectRequestDTO request) {
+        if (request.getCondition() == null) {
+            return badRequest("condition is required");
+        }
+        if (request.getMode() == null) {
+            return badRequest("mode is required");
+        }
+        return null;
+    }
+
+    // Validates a SpellEffect request (existence, campaign accessibility,
+    // and the LIMITED/PERMANENT field rules) and resolves the referenced
+    // Spell. Returns either the resolved Spell or a ResponseEntity error.
+    // The accessibility predicate is identical to
+    // SpellListManagementService.setSpells's: a spell is usable if it's
+    // global (campaignId == null) or belongs to this same campaign.
+    private Object resolveSpellEffectSpell(SpellEffectRequestDTO request, Long campaignId) {
+        if (request.getSpellId() == null) {
+            return badRequest("spellId is required");
+        }
+        Optional<Spell> spellOptional = spellRepository.findById(request.getSpellId());
+        if (spellOptional.isEmpty()) {
+            return badRequest("spellId does not exist");
+        }
+        Spell spell = spellOptional.get();
+        boolean accessible = spell.getCampaignId() == null || campaignId.equals(spell.getCampaignId());
+        if (!accessible) {
+            return badRequest("spellId is not accessible in this campaign");
+        }
+        if (request.getAccessType() == null) {
+            return badRequest("accessType is required");
+        }
+        if (request.getAccessType() == SpellAccessType.LIMITED) {
+            if (request.getMaxUses() == null || request.getMaxUses() < 1) {
+                return badRequest("maxUses is required when accessType is LIMITED");
+            }
+            if (request.getRegainAt() == null) {
+                return badRequest("regainAt is required when accessType is LIMITED");
+            }
+        } else {
+            if (request.getMaxUses() != null || request.getRegainAt() != null) {
+                return badRequest("maxUses and regainAt must be omitted when accessType is PERMANENT");
+            }
+        }
+        return spell;
+    }
+
+    private Object resolveEffectType(String raw) {
+        try {
+            return EffectType.valueOf(raw);
+        } catch (IllegalArgumentException e) {
+            return badRequest("effectType must be one of MODIFICATION, CONDITION, SPELL");
+        }
     }
 
     Optional<CharacterClass> findInCampaign(Long campaignId, Long classId) {

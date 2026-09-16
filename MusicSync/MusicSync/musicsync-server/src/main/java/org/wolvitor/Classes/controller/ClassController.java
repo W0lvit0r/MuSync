@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 
@@ -144,5 +145,41 @@ public class ClassController {
             @PathVariable("passiveId") Long passiveId,
             @RequestParam("userId") Long userId) {
         return classManagementService.removePassive(campaignId, userId, classId, featureId, passiveId);
+    }
+
+    @PostMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects")
+    public ResponseEntity<?> addEffect(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("passiveId") Long passiveId,
+            @RequestParam("userId") Long userId,
+            @RequestBody EffectRequestDTO request) {
+        return classManagementService.addEffect(campaignId, userId, classId, featureId, passiveId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects/{effectType}/{effectId}")
+    public ResponseEntity<?> editEffect(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("passiveId") Long passiveId,
+            @PathVariable("effectType") String effectType,
+            @PathVariable("effectId") Long effectId,
+            @RequestParam("userId") Long userId,
+            @RequestBody EffectRequestDTO request) {
+        return classManagementService.editEffect(campaignId, userId, classId, featureId, passiveId, effectType, effectId, request);
+    }
+
+    @DeleteMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects/{effectType}/{effectId}")
+    public ResponseEntity<?> removeEffect(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("passiveId") Long passiveId,
+            @PathVariable("effectType") String effectType,
+            @PathVariable("effectId") Long effectId,
+            @RequestParam("userId") Long userId) {
+        return classManagementService.removeEffect(campaignId, userId, classId, featureId, passiveId, effectType, effectId);
     }
 }

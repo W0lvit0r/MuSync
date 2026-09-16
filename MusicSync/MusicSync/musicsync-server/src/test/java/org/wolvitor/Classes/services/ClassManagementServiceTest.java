@@ -32,17 +32,24 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ConditionEffectMode;
+import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.enums.TimeUnit;
 import org.wolvitor.enums.ValueSource;
 
@@ -807,5 +814,410 @@ class ClassManagementServiceTest {
         assertThat(effects.get(0)).isInstanceOf(org.wolvitor.dtos.Classes.ModificationEffectDTO.class);
         assertThat(effects.get(1)).isInstanceOf(org.wolvitor.dtos.Classes.ConditionEffectDTO.class);
         assertThat(effects.get(2)).isInstanceOf(org.wolvitor.dtos.Classes.SpellEffectDTO.class);
+    }
+
+    // --- addEffect: ModificationEffect validation ---
+
+    private Passive passiveOnFeature(Feature feature) {
+        Passive passive = new Passive(30L, feature, "Unarmored Defense", "desc", new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        passive.setFeature(feature);
+        feature.setPassives(new ArrayList<>(List.of(passive)));
+        return passive;
+    }
+
+    private ModificationEffectRequestDTO modificationRequest() {
+        ModificationEffectRequestDTO request = new ModificationEffectRequestDTO();
+        request.setEffectType(EffectType.MODIFICATION);
+        request.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        request.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        request.setType(ModificationType.SET_BASE);
+        request.setValueSource(ValueSource.FLAT);
+        request.setFlatValue(10);
+        request.setLabel("Unarmored Defense");
+        return request;
+    }
+
+    @Test
+    void addEffectModificationWrongNumberOfTargetSlotsIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ModificationEffectRequestDTO request = modificationRequest();
+        request.setSavingThrowAbility(Ability.DEX); // now two slots set
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectModificationSlotNotMatchingTargetTypeIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ModificationEffectRequestDTO request = new ModificationEffectRequestDTO();
+        request.setEffectType(EffectType.MODIFICATION);
+        request.setTargetType(ModificationTargetType.SAVING_THROW);
+        request.setAdjustableValue(AdjustableValue.ARMOR_CLASS); // wrong slot for SAVING_THROW
+        request.setType(ModificationType.BONUS);
+        request.setValueSource(ValueSource.FLAT);
+        request.setFlatValue(1);
+        request.setLabel("Mismatch");
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectModificationFlatValueWithoutFlatValueSourceIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ModificationEffectRequestDTO request = modificationRequest();
+        request.setValueSource(ValueSource.ABILITY_MODIFIER);
+        request.setSourceAbility(Ability.DEX);
+        // flatValue is still set from modificationRequest() -- both set is invalid
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectModificationMissingLabelIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ModificationEffectRequestDTO request = modificationRequest();
+        request.setLabel("");
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectModificationSkillTargetWithUnknownSkillDefinitionIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Expertise", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(skillDefinitionRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ModificationEffectRequestDTO request = new ModificationEffectRequestDTO();
+        request.setEffectType(EffectType.MODIFICATION);
+        request.setTargetType(ModificationTargetType.SKILL);
+        request.setSkillDefinitionId(999L);
+        request.setType(ModificationType.BONUS);
+        request.setValueSource(ValueSource.PROFICIENCY_BONUS);
+        request.setLabel("Expertise");
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectModificationSavesItAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> {
+            ModificationEffect e = inv.getArgument(0);
+            e.setId(40L);
+            return e;
+        });
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(passive.getModificationEffects()).hasSize(1);
+    }
+
+    // --- addEffect: ConditionEffect validation ---
+
+    @Test
+    void addEffectConditionMissingConditionIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ConditionEffectRequestDTO request = new ConditionEffectRequestDTO();
+        request.setEffectType(EffectType.CONDITION);
+        request.setMode(ConditionEffectMode.IMMUNE);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectConditionSavesItAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(conditionEffectRepository.save(any(ConditionEffect.class))).thenAnswer(inv -> {
+            ConditionEffect e = inv.getArgument(0);
+            e.setId(40L);
+            return e;
+        });
+
+        ConditionEffectRequestDTO request = new ConditionEffectRequestDTO();
+        request.setEffectType(EffectType.CONDITION);
+        request.setCondition(Conditions.POISONED);
+        request.setMode(ConditionEffectMode.IMMUNE);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(passive.getConditionEffects()).hasSize(1);
+    }
+
+    // --- addEffect: SpellEffect validation ---
+
+    @Test
+    void addEffectSpellUnknownSpellIdIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(spellRepository.findById(999L)).thenReturn(Optional.empty());
+
+        SpellEffectRequestDTO request = new SpellEffectRequestDTO();
+        request.setEffectType(EffectType.SPELL);
+        request.setSpellId(999L);
+        request.setAccessType(SpellAccessType.PERMANENT);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectSpellFromDifferentCampaignHomebrewIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        Spell otherCampaignSpell = new Spell();
+        otherCampaignSpell.setId(7L);
+        otherCampaignSpell.setCampaignId(2L);
+        when(spellRepository.findById(7L)).thenReturn(Optional.of(otherCampaignSpell));
+
+        SpellEffectRequestDTO request = new SpellEffectRequestDTO();
+        request.setEffectType(EffectType.SPELL);
+        request.setSpellId(7L);
+        request.setAccessType(SpellAccessType.PERMANENT);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectSpellLimitedWithoutMaxUsesIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        Spell globalSpell = new Spell();
+        globalSpell.setId(7L);
+        globalSpell.setCampaignId(null);
+        when(spellRepository.findById(7L)).thenReturn(Optional.of(globalSpell));
+
+        SpellEffectRequestDTO request = new SpellEffectRequestDTO();
+        request.setEffectType(EffectType.SPELL);
+        request.setSpellId(7L);
+        request.setAccessType(SpellAccessType.LIMITED);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectSpellPermanentWithMaxUsesIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        Spell globalSpell = new Spell();
+        globalSpell.setId(7L);
+        globalSpell.setCampaignId(null);
+        when(spellRepository.findById(7L)).thenReturn(Optional.of(globalSpell));
+
+        SpellEffectRequestDTO request = new SpellEffectRequestDTO();
+        request.setEffectType(EffectType.SPELL);
+        request.setSpellId(7L);
+        request.setAccessType(SpellAccessType.PERMANENT);
+        request.setMaxUses(1);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addEffectSpellFromOwnCampaignHomebrewSavesItAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        Spell homebrewSpell = new Spell();
+        homebrewSpell.setId(7L);
+        homebrewSpell.setCampaignId(1L);
+        when(spellRepository.findById(7L)).thenReturn(Optional.of(homebrewSpell));
+        when(spellEffectRepository.save(any(SpellEffect.class))).thenAnswer(inv -> {
+            SpellEffect e = inv.getArgument(0);
+            e.setId(40L);
+            return e;
+        });
+
+        SpellEffectRequestDTO request = new SpellEffectRequestDTO();
+        request.setEffectType(EffectType.SPELL);
+        request.setSpellId(7L);
+        request.setAccessType(SpellAccessType.LIMITED);
+        request.setMaxUses(1);
+        request.setRegainAt(RegainAt.LONG_REST);
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(passive.getSpellEffects()).hasSize(1);
+    }
+
+    // --- addEffect: passive/feature not found ---
+
+    @Test
+    void addEffectPassiveNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().addEffect(1L, 99L, 5L, 20L, 30L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // --- editEffect ---
+
+    @Test
+    void editEffectMismatchedEffectTypeInPathAndBodyIsBadRequest() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "CONDITION", 40L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void editEffectUnknownEffectTypeInPathIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "NOT_A_TYPE", 40L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void editEffectNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "MODIFICATION", 999L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void editEffectUpdatesFieldsAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        ModificationEffect existing = new ModificationEffect();
+        existing.setId(40L);
+        existing.setPassive(passive);
+        existing.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        existing.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        existing.setType(ModificationType.SET_BASE);
+        existing.setValueSource(ValueSource.FLAT);
+        existing.setFlatValue(9);
+        existing.setLabel("old label");
+        passive.setModificationEffects(new ArrayList<>(List.of(existing)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "MODIFICATION", 40L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getFlatValue()).isEqualTo(10);
+        assertThat(existing.getLabel()).isEqualTo("Unarmored Defense");
+    }
+
+    // --- removeEffect ---
+
+    @Test
+    void removeEffectNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        passiveOnFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().removeEffect(1L, 99L, 5L, 20L, 30L, "MODIFICATION", 999L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void removeEffectDeletesItAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        ModificationEffect existing = new ModificationEffect();
+        existing.setId(40L);
+        existing.setPassive(passive);
+        passive.setModificationEffects(new ArrayList<>(List.of(existing)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().removeEffect(1L, 99L, 5L, 20L, 30L, "MODIFICATION", 40L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(passive.getModificationEffects()).isEmpty();
     }
 }

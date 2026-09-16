@@ -213,4 +213,40 @@ class ClassControllerTest {
         mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30").param("userId", "99"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void addEffectPostsAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).addEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/features/20/passives/30/effects")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void editEffectPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).editEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), eq("CONDITION"), eq(40L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/features/20/passives/30/effects/CONDITION/40")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void removeEffectReturnsOk() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).removeEffect(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), eq("CONDITION"), eq(40L));
+
+        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30/effects/CONDITION/40").param("userId", "99"))
+                .andExpect(status().isOk());
+    }
 }
