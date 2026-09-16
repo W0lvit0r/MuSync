@@ -93,9 +93,12 @@ export default function ClassDetail({
   onDeleteAction,
   skillDefinitions,
   spells,
+  referenceError,
   onCreatePassive,
   onUpdatePassive,
   onDeletePassive,
+  onCreateEffect,
+  onUpdateEffect,
   onDeleteEffect,
 }: ClassDetailProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
@@ -246,12 +249,19 @@ export default function ClassDetail({
                     feature={feature}
                     skillDefinitions={skillDefinitions}
                     spells={spells}
+                    referenceError={referenceError}
                     onCreatePassive={(dto) => onCreatePassive(cls.id, feature.id, dto)}
                     onUpdatePassive={(passiveId, dto) =>
                       onUpdatePassive(cls.id, feature.id, passiveId, dto)
                     }
                     onDeletePassive={(passiveId) =>
                       onDeletePassive(cls.id, feature.id, passiveId)
+                    }
+                    onCreateEffect={(passiveId, dto) =>
+                      onCreateEffect(cls.id, feature.id, passiveId, dto)
+                    }
+                    onUpdateEffect={(passiveId, effectType, effectId, dto) =>
+                      onUpdateEffect(cls.id, feature.id, passiveId, effectType, effectId, dto)
                     }
                     onDeleteEffect={(passiveId, effectType, effectId) =>
                       onDeleteEffect(cls.id, feature.id, passiveId, effectType, effectId)

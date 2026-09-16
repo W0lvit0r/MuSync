@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   EffectDTO,
+  EffectRequestDTO,
   EffectType,
   FeatureDTO,
   PassiveDTO,
@@ -9,6 +10,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
+import EffectFormModal from "./EffectFormModal";
 import PassiveFormModal from "./PassiveFormModal";
 import { EffectLookups, summarizeEffect } from "./effectUtils";
 
@@ -18,9 +20,17 @@ export interface PassiveSectionProps {
   feature: FeatureDTO;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
+  referenceError: string | null;
   onCreatePassive: (dto: PassiveRequestDTO) => Promise<void>;
   onUpdatePassive: (passiveId: number, dto: PassiveRequestDTO) => Promise<void>;
   onDeletePassive: (passiveId: number) => Promise<void>;
+  onCreateEffect: (passiveId: number, dto: EffectRequestDTO) => Promise<void>;
+  onUpdateEffect: (
+    passiveId: number,
+    effectType: EffectType,
+    effectId: number,
+    dto: EffectRequestDTO,
+  ) => Promise<void>;
   onDeleteEffect: (
     passiveId: number,
     effectType: EffectType,
@@ -33,14 +43,22 @@ export default function PassiveSection({
   feature,
   skillDefinitions,
   spells,
+  referenceError,
   onCreatePassive,
   onUpdatePassive,
   onDeletePassive,
+  onCreateEffect,
+  onUpdateEffect,
   onDeleteEffect,
   onError,
 }: PassiveSectionProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPassive, setEditingPassive] = useState<PassiveDTO | null>(null);
+  const [effectModalPassive, setEffectModalPassive] = useState<PassiveDTO | null>(null);
+  const [editingEffect, setEditingEffect] = useState<{
+    passive: PassiveDTO;
+    effect: EffectDTO;
+  } | null>(null);
 
   const lookups = useMemo<EffectLookups>(() => {
     const skillNames = new Map(skillDefinitions.map((s) => [s.id, s.name]));
@@ -127,6 +145,13 @@ export default function PassiveSection({
                   >
                     <span className="flex-1">{summary}</span>
                     <button
+                      aria-label={`Edit effect ${summary}`}
+                      onClick={() => setEditingEffect({ passive, effect })}
+                      className="hidden shrink-0 group-hover:block"
+                    >
+                      <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
+                    </button>
+                    <button
                       aria-label={`Delete effect ${summary}`}
                       onClick={() => handleDeleteEffect(passive, effect, summary)}
                       className="hidden shrink-0 group-hover:block"
@@ -136,6 +161,15 @@ export default function PassiveSection({
                   </li>
                 );
               })}
+              <li>
+                <button
+                  aria-label={`+ Add Effect to ${passive.name}`}
+                  onClick={() => setEffectModalPassive(passive)}
+                  className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                >
+                  + Add Effect
+                </button>
+              </li>
             </ul>
           </div>
         ))
@@ -153,6 +187,34 @@ export default function PassiveSection({
           initial={editingPassive}
           onClose={() => setEditingPassive(null)}
           onSubmit={(dto) => onUpdatePassive(editingPassive.id, dto)}
+        />
+      )}
+
+      {effectModalPassive && (
+        <EffectFormModal
+          skillDefinitions={skillDefinitions}
+          spells={spells}
+          referenceError={referenceError}
+          onClose={() => setEffectModalPassive(null)}
+          onSubmit={(dto) => onCreateEffect(effectModalPassive.id, dto)}
+        />
+      )}
+
+      {editingEffect && (
+        <EffectFormModal
+          initial={editingEffect.effect}
+          skillDefinitions={skillDefinitions}
+          spells={spells}
+          referenceError={referenceError}
+          onClose={() => setEditingEffect(null)}
+          onSubmit={(dto) =>
+            onUpdateEffect(
+              editingEffect.passive.id,
+              editingEffect.effect.effectType,
+              editingEffect.effect.id,
+              dto,
+            )
+          }
         />
       )}
     </div>

@@ -235,6 +235,36 @@ describe("ClassDetail", () => {
       expect(props.onDeleteEffect).toHaveBeenCalledWith(1, 11, 50, "CONDITION", 200);
     });
 
+    it("adds an effect to a passive", () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Effect to Unarmored Defense" }));
+      fireEvent.change(screen.getByLabelText("Effect type"), { target: { value: "CONDITION" } });
+      fireEvent.change(screen.getByLabelText("Condition"), { target: { value: "FRIGHTENED" } });
+      fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "IMMUNE" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(props.onCreateEffect).toHaveBeenCalledWith(1, 11, 50, {
+        effectType: "CONDITION",
+        condition: "FRIGHTENED",
+        mode: "IMMUNE",
+      });
+    });
+
+    it("edits an effect through its typed route", () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Edit effect Immune to POISONED" }));
+      fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "APPLY" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(props.onUpdateEffect).toHaveBeenCalledWith(1, 11, 50, "CONDITION", 200, {
+        effectType: "CONDITION",
+        condition: "POISONED",
+        mode: "APPLY",
+      });
+    });
+
     it("mentions passives in the feature delete warning", () => {
       const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
       render(<ClassDetail {...baseProps()} />);
