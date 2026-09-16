@@ -1,0 +1,197 @@
+# Spells API (Backend)
+
+Covers the `[BE]` subtasks of epic **MUSYNC-148 "Data Model - Spells and
+Spelllists"**: the `Spell`, `SpellList`, and `CharacterSpell` entities,
+DM-Area CRUD for the first two, character-facing known/prepared tracking
+for the third, and a one-time Open5e SRD import.
+
+## Conventions shared with the rest of the API
+
+- Every `/api/**` route requires the existing `Authorization: Bearer <jwt>`
+  header (checked by `JwtInterceptor`); it does **not** identify the caller.
+- The caller's identity is passed explicitly as a `userId` query param on
+  every endpoint that checks it — except `GET /{campaignId}/spells` (open
+  to any campaign member, not just the DM) and `POST /spells/import`
+  (no campaign context to check against).
+- Spell and SpellList endpoints are **DM-only** except the spell search
+  endpoint. "DM" means the campaign's `owner` only, **not** co-owners —
+  same rule as every other DM-gated endpoint in this API.
+- CharacterSpell endpoints are **owner-only**: only the character's
+  `ownerId` may add, update, remove, or list its known/prepared spells —
+  not the campaign's DM.
+- Error bodies are `{"message": "..."}` on 400/403/404/409 unless noted.
+- `404` if `campaignId` doesn't exist, checked before the DM/owner check.
+  `403 {"message": "..."}` if the caller fails that check.
+
+---
+
+## Data shape
+
+A `Spell` is either global (seeded once from the SRD, shared by every
+campaign) or homebrew (created by one campaign's DM, visible only there).
+`campaignId` is `null` for global spells.
+
+```json
+{
+  "id": 42,
+  "campaignId": null,
+  "name": "Fireball",
+  "level": 3,
+  "school": "EVOCATION",
+  "castingTime": "ACTION",
+  "castingTimeAmount": 1,
+  "rangeType": "RANGED",
+  "rangeFeet": 150,
+  "areaOfEffectShape": "SPHERE",
+  "areaOfEffectSize": 20,
+  "areaOfEffectSize2": null,
+  "verbalComponent": true,
+  "somaticComponent": true,
+  "materialComponent": true,
+  "materialDescription": "A tiny ball of bat guano and sulfur.",
+  "concentration": false,
+  "ritual": false,
+  "duration": 0,
+  "durationUnit": "INSTANTANEOUS",
+  "description": "A bright streak flashes from your pointing finger...",
+  "higherLevelDescription": "When you cast this spell using a spell slot of 4th level or higher..."
+}
+```
+
+A `SpellList` groups spells for one or more classes -- either global
+`ClassDefinition`s (e.g. "Wizard") or a campaign's own homebrew
+`CharacterClass`es. Always belongs to exactly one campaign.
+
+```json
+{
+  "id": 7,
+  "campaignId": 1,
+  "name": "Standard Wizard List",
+  "globalClasses": [{ "id": 3, "name": "Wizard" }],
+  "homebrewClasses": [{ "id": 12, "name": "Runeblade" }],
+  "spells": [{ "id": 42, "name": "Fireball" }]
+}
+```
+
+A `CharacterSpell` tracks whether one character knows and/or has
+prepared one spell.
+
+```json
+{
+  "id": 100,
+  "spellId": 42,
+  "spellName": "Fireball",
+  "known": true,
+  "prepared": true
+}
+```
+
+---
+
+## Spell endpoints
+
+### `GET /api/{campaignId}/spells`
+
+Query params (all optional): `name` (substring, case-insensitive),
+`level` (exact match), `school` (exact match, one of `SpellSchool`).
+Returns global spells plus this campaign's homebrew spells. No DM check
+-- any campaign member can search. `404` if `campaignId` doesn't exist.
+
+### `POST /api/{campaignId}/spells`
+
+DM-only. Body: a `Spell` shape minus `id`/`campaignId` (see Data shape
+above). `409` if a spell with that name already exists in this campaign.
+Always creates a homebrew spell (`campaignId` set from the path) --
+there is no endpoint that creates a global spell; only the importer does.
+
+### `PUT /api/{campaignId}/spells/{spellId}`
+
+DM-only. Same body shape as create. `404` if `spellId` doesn't exist
+**as a homebrew spell in this campaign** -- global spells can't be
+edited through this endpoint. `409` on a name collision with a different
+existing spell in the same campaign.
+
+### `DELETE /api/{campaignId}/spells/{spellId}`
+
+DM-only. Same "homebrew spell in this campaign only" `404` rule as
+update.
+
+### `POST /api/spells/import`
+
+Fetches every SRD spell from Open5e (`document__key=srd-2014`) and
+inserts any not already present (matched by name, case-insensitive,
+among global spells). Idempotent -- safe to re-run. No `campaignId`,
+no DM check. Response: `{"imported": <int>, "skipped": <int>, "total": <int>}`.
+
+Some imported spells will have `areaOfEffectShape: "NONE"` even though
+they're well-known AoE spells (e.g. Lightning Bolt) -- Open5e's live
+data doesn't structurally expose AoE shape/size for every spell. This
+needs the epic's manual post-import review, done through the `PUT
+/api/{campaignId}/spells/{spellId}` endpoint above (as a homebrew edit
+is not applicable to global spells -- this specific gap is a direct DB
+edit, outside the API, same as any other one-time seed-data correction).
+
+---
+
+## SpellList endpoints
+
+All DM-only.
+
+### `GET /api/{campaignId}/spelllists`
+
+Lists every SpellList in this campaign.
+
+### `GET /api/{campaignId}/spelllists/{listId}`
+
+`404` if `listId` doesn't exist in this campaign.
+
+### `POST /api/{campaignId}/spelllists`
+
+Body: `{"name": "..."}`. Creates an empty list (no classes/spells yet --
+attach those via the two sub-resource endpoints below). `409` on a name
+collision within the campaign.
+
+### `PUT /api/{campaignId}/spelllists/{listId}`
+
+Renames the list. Same body/conflict rules as create.
+
+### `DELETE /api/{campaignId}/spelllists/{listId}`
+
+### `PUT /api/{campaignId}/spelllists/{listId}/classes`
+
+Body: `{"globalClassIds": [<Long>], "homebrewClassIds": [<Long>]}`.
+Replaces the full set (not a merge/append). `400` if any
+`globalClassId` doesn't exist, or any `homebrewClassId` doesn't exist
+**or belongs to a different campaign**.
+
+### `PUT /api/{campaignId}/spelllists/{listId}/spells`
+
+Body: `{"spellIds": [<Long>]}`. Replaces the full set. `400` if any
+spell id doesn't exist, or is a homebrew spell belonging to a different
+campaign (global spells are always allowed).
+
+---
+
+## CharacterSpell endpoints
+
+All owner-only (the character's `ownerId`, not the campaign's DM).
+Nested under `campaignId` for path consistency with
+`/api/{campaignId}/characters`; `404` if the character doesn't belong
+to that campaign.
+
+### `GET /api/{campaignId}/characters/{characterId}/spells`
+
+### `POST /api/{campaignId}/characters/{characterId}/spells`
+
+Body: `{"spellId": <Long>, "known": <boolean>, "prepared": <boolean>}`
+-- all three required. `404` if `spellId` doesn't exist or isn't
+accessible in this campaign (global, or this campaign's own homebrew).
+`409` if this character already has that spell.
+
+### `PATCH /api/{campaignId}/characters/{characterId}/spells/{spellId}`
+
+Body: `{"known": <boolean>?, "prepared": <boolean>?}` -- both optional,
+only provided fields change. `404` if the character doesn't have that
+spell yet (use `POST` first).
+
+### `DELETE /api/{campaignId}/characters/{characterId}/spells/{spellId}`
