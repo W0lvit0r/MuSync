@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
@@ -27,6 +28,11 @@ public class SpellManagementService {
     private final CampaignRepository campaignRepository;
     private final SpellListRepository spellListRepository;
     private final CharacterSpellRepository characterSpellRepository;
+    // Cross-module read-only dependency on Classes, purely so deleteSpell can
+    // answer 409 instead of letting the spell_effects.spell_id FK throw.
+    // SpellEffect already depends on Spell in the other direction and both
+    // live in musicsync-server, so there's no build-level cycle.
+    private final SpellEffectRepository spellEffectRepository;
 
     public ResponseEntity<?> searchSpells(Long campaignId, Long userId, String name, Integer level, SpellSchool school) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -121,6 +127,10 @@ public class SpellManagementService {
         if (characterSpellRepository.existsBySpell_Id(spellOptional.get().getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this spell is still known or prepared by one or more characters"));
+        }
+        if (spellEffectRepository.existsBySpell_Id(spellOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this spell is still referenced by one or more class passives; remove those effects first"));
         }
         spellRepository.delete(spellOptional.get());
         return ResponseEntity.ok().build();

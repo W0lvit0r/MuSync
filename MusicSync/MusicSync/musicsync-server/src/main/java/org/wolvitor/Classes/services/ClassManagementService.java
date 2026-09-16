@@ -10,7 +10,6 @@ import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
-import org.wolvitor.Classes.entities.Effect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
@@ -873,6 +872,9 @@ public class ClassManagementService {
         }
         if (request.getDescription() == null || request.getDescription().isBlank()) {
             return badRequest("description is required");
+        }
+        if (request.getEffects() != null && !request.getEffects().isEmpty()) {
+            return badRequest("effects must be managed through the /effects routes, not embedded in the Passive body");
         }
         return null;
     }

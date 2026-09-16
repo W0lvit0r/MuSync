@@ -175,10 +175,27 @@ just means "trust the field name below, it won't ever come back as
   `THUNDER`
 - `EffectType` (wire discriminator for the `effects` array): `MODIFICATION`, `CONDITION`, `SPELL`
 - `ModificationTargetType`: `ADJUSTABLE_VALUE`, `SKILL`, `SAVING_THROW`, `SPEED`, `SENSE`
+- `AdjustableValue` (required on every `ModificationEffect` with
+  `targetType: "ADJUSTABLE_VALUE"`): `STRENGTH`, `DEXTERITY`,
+  `CONSTITUTION`, `INTELLIGENCE`, `WISDOM`, `CHARISMA`, `ARMOR_CLASS`,
+  `INITIATIVE`
 - `ValueSource`: `FLAT`, `ABILITY_MODIFIER`, `PROFICIENCY_BONUS`
 - `ConditionEffectMode`: `APPLY`, `IMMUNE`, `ADVANTAGE_AGAINST`
+- `Conditions` (required on every `ConditionEffect`): `BLINDED`,
+  `CHARMED`, `DEAFENED`, `EXHAUSTION`, `FRIGHTENED`, `GRAPPLED`,
+  `INCAPACITATED`, `INVISIBLE`, `PARALYZED`, `PETRIFIED`, `POISONED`,
+  `PRONE`, `RESTRAINED`, `STUNNED`, `UNCONSCIOUS`
+- `SpeedType` (required on a `ModificationEffect` with `targetType:
+  "SPEED"`): `WALKING`, `SWIMMING`, `CLIMBING`, `FLYING`, `BURROWING`
+- `SenseType` (required on a `ModificationEffect` with `targetType:
+  "SENSE"`): `DARKVISION`, `BLINDSIGHT`, `TREMORSENSE`, `TRUESIGHT`
 - `SpellAccessType`: `PERMANENT`, `LIMITED`
 - `ModificationType` (reused from the Modifications epic): `BONUS`, `SET_BASE`, `OVERRIDE`
+
+`savingThrowAbility` and `sourceAbility` on a `ModificationEffect` both
+use the same `Ability` enum listed above as `MainAbility` (`STR`, `DEX`,
+`CON`, `INT`, `WIS`, `CHA`) — one value set, two field names depending on
+context.
 
 ### Field rules the FE forms need to enforce (also enforced server-side)
 
@@ -358,14 +375,16 @@ Body (POST and PUT, same shape):
 { "name": "Unarmored Defense", "description": "AC = 10 + DEX modifier + CON modifier while not wearing armor.", "effects": [] }
 ```
 
-The `effects` field in this request body is ignored — a Passive is
-always created/edited with its effect lists left as-is; add, edit, or
-remove individual Effects only through the endpoints in section 9 below.
+A non-empty `effects` field in this request body is rejected with `400`
+— a Passive is always created/edited with its effect lists left as-is;
+add, edit, or remove individual Effects only through the endpoints in
+section 9 below. Sending `effects: []` or omitting it entirely is fine.
 
 - `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's full
   refreshed tree.
-- `400` if `name` or `description` is missing/blank. `404` if the class or
-  (for PUT/DELETE) the feature or passive doesn't exist under it.
+- `400` if `name` or `description` is missing/blank, or if `effects` is
+  non-empty. `404` if the class or (for PUT/DELETE) the feature or passive
+  doesn't exist under it.
 - Deleting a Passive deletes every Effect beneath it.
 
 ## 9. Add / edit / remove an Effect

@@ -6,4 +6,5 @@ import org.wolvitor.Classes.entities.SpellEffect;
 
 @Repository
 public interface SpellEffectRepository extends JpaRepository<SpellEffect, Long> {
+    boolean existsBySpell_Id(Long spellId);
 }

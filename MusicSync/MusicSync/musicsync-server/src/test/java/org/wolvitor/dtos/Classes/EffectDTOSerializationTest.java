@@ -53,6 +53,9 @@ class EffectDTOSerializationTest {
         assertThat(((ConditionEffectDTO) effects.get(1)).getMode()).isEqualTo(ConditionEffectMode.IMMUNE);
         assertThat(effects.get(2)).isInstanceOf(SpellEffectDTO.class);
         assertThat(((SpellEffectDTO) effects.get(2)).getAccessType()).isEqualTo(SpellAccessType.PERMANENT);
+        assertThat(effects.get(0).getEffectType()).isEqualTo(EffectType.MODIFICATION);
+        assertThat(effects.get(1).getEffectType()).isEqualTo(EffectType.CONDITION);
+        assertThat(effects.get(2).getEffectType()).isEqualTo(EffectType.SPELL);
     }
 
     @Test
@@ -63,5 +66,6 @@ class EffectDTOSerializationTest {
 
         assertThat(request).isInstanceOf(ConditionEffectRequestDTO.class);
         assertThat(((ConditionEffectRequestDTO) request).getMode()).isEqualTo(ConditionEffectMode.APPLY);
+        assertThat(request.getEffectType()).isEqualTo(EffectType.CONDITION);
     }
 }

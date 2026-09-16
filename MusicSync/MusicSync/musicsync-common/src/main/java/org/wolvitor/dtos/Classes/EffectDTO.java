@@ -16,7 +16,13 @@ import org.wolvitor.enums.EffectType;
 // PassiveDTO.effects is a genuinely mixed-type list, so this sets new
 // precedent using the epic's own suggested option: a plain "effectType"
 // discriminator field plus Jackson polymorphic typing.
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "effectType")
+// visible = true is required: without it, Jackson consumes "effectType" as
+// the type-resolution discriminator and never sets it on the deserialized
+// bean, leaving getEffectType() null even though the JSON property was
+// present and consumed correctly for type selection. This is the one
+// non-obvious footgun in this codebase's first use of Jackson polymorphic
+// typing -- keep this comment if you copy this pattern elsewhere.
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "effectType", visible = true)
 @JsonSubTypes({
         @JsonSubTypes.Type(value = ModificationEffectDTO.class, name = "MODIFICATION"),
         @JsonSubTypes.Type(value = ConditionEffectDTO.class, name = "CONDITION"),

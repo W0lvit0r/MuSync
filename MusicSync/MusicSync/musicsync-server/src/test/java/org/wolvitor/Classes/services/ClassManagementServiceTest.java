@@ -686,6 +686,16 @@ class ClassManagementServiceTest {
     }
 
     @Test
+    void addPassiveWithNonEmptyEffectsIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addPassive(1L, 99L, 5L, 20L,
+                new PassiveRequestDTO("Unarmored Defense", "desc", List.of(modificationRequest())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void addPassiveFeatureNotFoundIs404() {
         Feature otherFeature = new Feature(21L, null, 1, "Other", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(otherFeature);
@@ -721,6 +731,15 @@ class ClassManagementServiceTest {
     // --- editPassive ---
 
     @Test
+    void editPassiveByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().editPassive(1L, 5L, 5L, 20L, 30L, new PassiveRequestDTO("Unarmored Defense", "desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void editPassiveNotFoundIs404() {
         Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
@@ -730,6 +749,16 @@ class ClassManagementServiceTest {
         ResponseEntity<?> response = service().editPassive(1L, 99L, 5L, 20L, 30L, new PassiveRequestDTO("Unarmored Defense", "desc", List.of()));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void editPassiveWithNonEmptyEffectsIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().editPassive(1L, 99L, 5L, 20L, 30L,
+                new PassiveRequestDTO("Unarmored Defense", "desc", List.of(modificationRequest())));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -749,6 +778,15 @@ class ClassManagementServiceTest {
     }
 
     // --- removePassive ---
+
+    @Test
+    void removePassiveByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().removePassive(1L, 5L, 5L, 20L, 30L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 
     @Test
     void removePassiveNotFoundIs404() {
@@ -1248,6 +1286,15 @@ class ClassManagementServiceTest {
     // --- addEffect: passive/feature not found ---
 
     @Test
+    void addEffectByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addEffect(1L, 5L, 5L, 20L, 30L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void addEffectPassiveNotFoundIs404() {
         Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
@@ -1260,6 +1307,15 @@ class ClassManagementServiceTest {
     }
 
     // --- editEffect ---
+
+    @Test
+    void editEffectByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().editEffect(1L, 5L, 5L, 20L, 30L, "MODIFICATION", 40L, modificationRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 
     @Test
     void editEffectMismatchedEffectTypeInPathAndBodyIsBadRequest() {
@@ -1321,7 +1377,48 @@ class ClassManagementServiceTest {
         assertThat(existing.getLabel()).isEqualTo("Unarmored Defense");
     }
 
+    @Test
+    void editEffectWrongEffectTypeInPathForAnExistingIdIsNotFoundAndLeavesTheRealEntityUntouched() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        Passive passive = passiveOnFeature(feature);
+        ModificationEffect existing = new ModificationEffect();
+        existing.setId(40L);
+        existing.setPassive(passive);
+        existing.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        existing.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        existing.setType(ModificationType.SET_BASE);
+        existing.setValueSource(ValueSource.FLAT);
+        existing.setFlatValue(10);
+        existing.setLabel("Unarmored Defense");
+        passive.setModificationEffects(new ArrayList<>(List.of(existing)));
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        // id 40 is a real ModificationEffect, but we ask for it as CONDITION
+        ConditionEffectRequestDTO wrongTypeRequest = new ConditionEffectRequestDTO();
+        wrongTypeRequest.setEffectType(EffectType.CONDITION);
+        wrongTypeRequest.setCondition(Conditions.POISONED);
+        wrongTypeRequest.setMode(ConditionEffectMode.IMMUNE);
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "CONDITION", 40L, wrongTypeRequest);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        // the real ModificationEffect must survive completely untouched
+        assertThat(passive.getModificationEffects()).containsExactly(existing);
+        assertThat(existing.getLabel()).isEqualTo("Unarmored Defense");
+    }
+
     // --- removeEffect ---
+
+    @Test
+    void removeEffectByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().removeEffect(1L, 5L, 5L, 20L, 30L, "MODIFICATION", 40L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
 
     @Test
     void removeEffectNotFoundIs404() {

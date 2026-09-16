@@ -7,6 +7,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
@@ -39,10 +40,12 @@ class SpellManagementServiceTest {
     private SpellListRepository spellListRepository;
     @Mock
     private CharacterSpellRepository characterSpellRepository;
+    @Mock
+    private SpellEffectRepository spellEffectRepository;
 
     private SpellManagementService service() {
         return new SpellManagementService(spellRepository, campaignRepository,
-                spellListRepository, characterSpellRepository);
+                spellListRepository, characterSpellRepository, spellEffectRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -177,6 +180,20 @@ class SpellManagementServiceTest {
         when(spellRepository.findById(5L)).thenReturn(Optional.of(savedFireball(1L)));
         when(spellListRepository.existsBySpells_Id(5L)).thenReturn(false);
         when(characterSpellRepository.existsBySpell_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(spellRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteSpellReferencedByAClassPassiveEffectIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(savedFireball(1L)));
+        when(spellListRepository.existsBySpells_Id(5L)).thenReturn(false);
+        when(characterSpellRepository.existsBySpell_Id(5L)).thenReturn(false);
+        when(spellEffectRepository.existsBySpell_Id(5L)).thenReturn(true);
 
         ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
 
