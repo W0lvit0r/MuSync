@@ -106,6 +106,34 @@ class CharacterSpellServiceTest {
     }
 
     @Test
+    void addCharacterSpellAcceptsSameCampaignHomebrewSpell() {
+        Character owner = character(1L, 1L, 99L);
+        Spell spell = fireBolt(2L, 1L);
+        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(spellRepository.findById(2L)).thenReturn(Optional.of(spell));
+        when(characterSpellRepository.existsByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(false);
+        when(characterSpellRepository.save(any())).thenReturn(new CharacterSpell(10L, owner, spell, true, true));
+
+        ResponseEntity<?> response = service().addCharacterSpell(1L, 1L, 99L,
+                new CharacterSpellRequestDTO(2L, true, true));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void addCharacterSpellRejectsOtherCampaignHomebrewSpell() {
+        Character owner = character(1L, 1L, 99L);
+        Spell spell = fireBolt(2L, 2L);
+        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(spellRepository.findById(2L)).thenReturn(Optional.of(spell));
+
+        ResponseEntity<?> response = service().addCharacterSpell(1L, 1L, 99L,
+                new CharacterSpellRequestDTO(2L, true, true));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void updateCharacterSpellAppliesOnlyProvidedFields() {
         Character owner = character(1L, 1L, 99L);
         Spell spell = fireBolt(2L, null);
