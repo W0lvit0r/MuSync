@@ -40,6 +40,9 @@ class SpellControllerTest {
     @MockitoBean
     private JwtInterceptor jwtInterceptor;
 
+    @MockitoBean
+    private org.wolvitor.Spells.importer.Open5eSpellImportService open5eSpellImportService;
+
     private SpellDTO fireballDto() {
         return new SpellDTO(5L, 1L, "Fireball", 3, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
                 RangeType.RANGED, 150, AreaOfEffectShape.SPHERE, 20, null, true, true, true,
@@ -92,5 +95,16 @@ class SpellControllerTest {
 
         mockMvc.perform(delete("/api/1/spells/5").param("userId", "99"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void importSrdSpellsReturnsSummary() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(Map.of("imported", 319, "skipped", 0, "total", 319)))
+                .when(open5eSpellImportService).importSrdSpells();
+
+        mockMvc.perform(post("/api/spells/import"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imported").value(319));
     }
 }
