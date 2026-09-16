@@ -94,14 +94,43 @@ prepared one spell.
 ### `GET /api/{campaignId}/spells`
 
 Query params: `userId` (**required**) plus the optional filters `name`
-(substring, case-insensitive), `level` (exact match), and `school`
-(exact match, one of `SpellSchool`).
-Returns global spells plus this campaign's homebrew spells. No DM check
+(substring, case-insensitive; blank = no filter; `%`/`_` are matched
+literally), `level` (exact match), and `school` (exact match, one of
+`SpellSchool`), and the paging params `page` (0-based, default `0`) and
+`size` (default `20`, max `100`).
+Returns global spells plus this campaign's homebrew spells, sorted by
+`level` ascending, then `name` ascending (case-insensitive). No DM check
 -- but the caller must be a **member** of the campaign (present in its
 `users` list; the DM always is). `404` if `campaignId` doesn't exist,
 checked first; `403` if `userId` isn't a member — otherwise any
 authenticated caller could read any campaign's private homebrew spells
-by iterating `campaignId`.
+by iterating `campaignId`. `400` if `page < 0` or `size` is outside
+`1..100` (checked after the membership check).
+
+Response:
+
+```json
+{
+  "content": [ { "id": 42, "campaignId": null, "name": "Fireball", "...": "full Spell shape" } ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 312,
+  "totalPages": 16
+}
+```
+
+A `page` past the end returns `200` with an empty `content`.
+
+### `GET /api/{campaignId}/spells/summary`
+
+Query param: `userId` (**required**). Same `404`/membership-`403` rules
+as the search. Returns **every** accessible spell (global + this
+campaign's homebrew), unpaged, in the same order as the search, as slim
+rows -- meant for pickers and for resolving spell names from ids:
+
+```json
+[{ "id": 42, "campaignId": null, "name": "Fireball", "level": 3 }]
+```
 
 ### `POST /api/{campaignId}/spells`
 
@@ -122,11 +151,13 @@ existing spell in the same campaign.
 DM-only. Same "homebrew spell in this campaign only" `404` rule as
 update.
 
-`409` if the spell is still referenced — by a SpellList, or as a
-character's known/prepared spell. The reference is **not** cleaned up
-automatically: silently editing a DM's spell lists or deleting a
-player's `CharacterSpell` rows would be destructive, so the caller has
-to remove the spell from those places first and retry.
+`409` if the spell is still referenced — by a SpellList, as a
+character's known/prepared spell, or by a class passive's `SPELL`
+effect. Each case has its own message. The reference is **not** cleaned
+up automatically: silently editing a DM's spell lists, deleting a
+player's `CharacterSpell` rows or changing a class passive would be
+destructive, so the caller has to remove the spell from those places
+first and retry.
 
 ### `POST /api/spells/import`
 
