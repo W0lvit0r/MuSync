@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { useClassesData } from "./useClassesData";
 import * as classesService from "@/services/classesService";
+import * as characterSheetService from "@/services/characterSheetService";
+import * as spellsService from "@/services/spellsService";
 import { loadAuthData } from "@/utils/storage";
-import { ClassDTO } from "@/types/ClassesTypes";
+import { ClassDTO, PassiveDTO } from "@/types/ClassesTypes";
 
 vi.mock("@/services/classesService", async (importOriginal) => {
   const actual =
@@ -20,9 +22,21 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     createAction: vi.fn(),
     updateAction: vi.fn(),
     deleteAction: vi.fn(),
+    createPassive: vi.fn(),
+    updatePassive: vi.fn(),
+    deletePassive: vi.fn(),
+    createEffect: vi.fn(),
+    updateEffect: vi.fn(),
+    deleteEffect: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
+vi.mock("@/services/characterSheetService", () => ({
+  getSkillDefinitions: vi.fn(),
+}));
+vi.mock("@/services/spellsService", () => ({
+  getSpells: vi.fn(),
+}));
 
 function cls(overrides: Partial<ClassDTO>): ClassDTO {
   return {
@@ -41,6 +55,12 @@ beforeEach(() => {
     username: "dm",
     jwt: "token",
   });
+  vi.mocked(characterSheetService.getSkillDefinitions).mockResolvedValue([
+    { id: 3, name: "Acrobatics", mainAbility: "DEX" },
+  ]);
+  vi.mocked(spellsService.getSpells).mockResolvedValue([
+    { id: 42, campaignId: null, name: "Fireball", level: 3 },
+  ]);
 });
 
 describe("useClassesData", () => {
@@ -125,7 +145,7 @@ describe("useClassesData", () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1, features: [] })]);
     const updated = cls({
       id: 1,
-      features: [{ id: 10, level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [] }],
+      features: [{ id: 10, level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [] }],
     });
     vi.mocked(classesService.createFeature).mockResolvedValue(updated);
     const { result } = renderHook(() => useClassesData(7));
@@ -143,7 +163,7 @@ describe("useClassesData", () => {
 
   it("deleteFeature replaces the class with the returned full tree", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([
-      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [] }] }),
+      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
     ]);
     vi.mocked(classesService.deleteFeature).mockResolvedValue(cls({ id: 1, features: [] }));
     const { result } = renderHook(() => useClassesData(7));
@@ -157,13 +177,13 @@ describe("useClassesData", () => {
 
   it("createAction replaces the class with the returned full tree", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([
-      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [] }] }),
+      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
     ]);
     const updated = cls({
       id: 1,
       features: [{
         id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null,
-        actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }],
+        actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }], passives: [],
       }],
     });
     vi.mocked(classesService.createAction).mockResolvedValue(updated);
@@ -186,12 +206,12 @@ describe("useClassesData", () => {
         id: 1,
         features: [{
           id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null,
-          actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }],
+          actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }], passives: [],
         }],
       }),
     ]);
     vi.mocked(classesService.deleteAction).mockResolvedValue(
-      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [] }] }),
+      cls({ id: 1, features: [{ id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
     );
     const { result } = renderHook(() => useClassesData(7));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -200,5 +220,106 @@ describe("useClassesData", () => {
 
     expect(classesService.deleteAction).toHaveBeenCalledWith(7, 5, 1, 10, 100);
     expect(result.current.classes[0].features[0].actions).toHaveLength(0);
+  });
+
+  it("loads skill definitions and the campaign's spells alongside the classes", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([]);
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.spells).toHaveLength(1));
+
+    expect(spellsService.getSpells).toHaveBeenCalledWith(7, 5);
+    expect(characterSheetService.getSkillDefinitions).toHaveBeenCalled();
+    expect(result.current.skillDefinitions).toEqual([
+      { id: 3, name: "Acrobatics", mainAbility: "DEX" },
+    ]);
+    expect(result.current.referenceError).toBeNull();
+  });
+
+  it("keeps the classes usable when reference data fails to load", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
+    vi.mocked(spellsService.getSpells).mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.referenceError).not.toBeNull());
+
+    expect(result.current.classes).toHaveLength(1);
+    expect(result.current.error).toBeNull();
+    expect(result.current.referenceError).toBe("Failed to load spells and skills.");
+  });
+
+  const passive: PassiveDTO = { id: 50, name: "Unarmored Defense", description: "d", effects: [] };
+  const featureWith = (passives: PassiveDTO[]) =>
+    cls({ id: 1, features: [{ id: 10, level: 1, description: "UD", maxUses: null, regainAt: null, actions: [], passives }] });
+
+  it("createPassive replaces the class with the returned full tree", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([featureWith([])]);
+    vi.mocked(classesService.createPassive).mockResolvedValue(featureWith([passive]));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () =>
+      result.current.createPassive(1, 10, { name: "Unarmored Defense", description: "d" }),
+    );
+
+    expect(classesService.createPassive).toHaveBeenCalledWith(
+      7, 5, 1, 10, { name: "Unarmored Defense", description: "d" },
+    );
+    expect(result.current.classes[0].features[0].passives).toHaveLength(1);
+  });
+
+  it("updatePassive and deletePassive pass the passive id through", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([featureWith([passive])]);
+    vi.mocked(classesService.updatePassive).mockResolvedValue(featureWith([{ ...passive, name: "UD" }]));
+    vi.mocked(classesService.deletePassive).mockResolvedValue(featureWith([]));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.updatePassive(1, 10, 50, { name: "UD", description: "d" }));
+    expect(classesService.updatePassive).toHaveBeenCalledWith(7, 5, 1, 10, 50, { name: "UD", description: "d" });
+    expect(result.current.classes[0].features[0].passives[0].name).toBe("UD");
+
+    await act(async () => result.current.deletePassive(1, 10, 50));
+    expect(classesService.deletePassive).toHaveBeenCalledWith(7, 5, 1, 10, 50);
+    expect(result.current.classes[0].features[0].passives).toHaveLength(0);
+  });
+
+  it("effect mutators pass the effect type and id through and replace the class", async () => {
+    const withEffect = featureWith([{
+      ...passive,
+      effects: [{ id: 300, effectType: "CONDITION", condition: "POISONED", mode: "IMMUNE" }],
+    }]);
+    const dto = { effectType: "CONDITION" as const, condition: "POISONED" as const, mode: "IMMUNE" as const };
+    vi.mocked(classesService.getClasses).mockResolvedValue([featureWith([passive])]);
+    vi.mocked(classesService.createEffect).mockResolvedValue(withEffect);
+    vi.mocked(classesService.updateEffect).mockResolvedValue(withEffect);
+    vi.mocked(classesService.deleteEffect).mockResolvedValue(featureWith([passive]));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.createEffect(1, 10, 50, dto));
+    expect(classesService.createEffect).toHaveBeenCalledWith(7, 5, 1, 10, 50, dto);
+    expect(result.current.classes[0].features[0].passives[0].effects).toHaveLength(1);
+
+    await act(async () => result.current.updateEffect(1, 10, 50, "CONDITION", 300, dto));
+    expect(classesService.updateEffect).toHaveBeenCalledWith(7, 5, 1, 10, 50, "CONDITION", 300, dto);
+
+    await act(async () => result.current.deleteEffect(1, 10, 50, "CONDITION", 300));
+    expect(classesService.deleteEffect).toHaveBeenCalledWith(7, 5, 1, 10, 50, "CONDITION", 300);
+    expect(result.current.classes[0].features[0].passives[0].effects).toHaveLength(0);
+  });
+
+  it("createEffect surfaces the backend's validation message", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([featureWith([passive])]);
+    vi.mocked(classesService.createEffect).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: "spellId must reference a global spell or one of this campaign's." } },
+    });
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(
+      act(async () =>
+        result.current.createEffect(1, 10, 50, { effectType: "SPELL", spellId: 1, accessType: "PERMANENT" }),
+      ),
+    ).rejects.toThrow("spellId must reference a global spell or one of this campaign's.");
   });
 });

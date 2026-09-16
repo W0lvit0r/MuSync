@@ -1,4 +1,11 @@
-export type ActionType = "ACTION" | "BONUS_ACTION" | "REACTION" | "FREE_ACTION";
+import {
+  Conditions,
+  ModificationType,
+  SenseType,
+  SpeedType,
+} from "@/types/CharacterSheetTypes";
+
+export type ActionType = "ACTION"| "BONUS_ACTION" | "REACTION" | "FREE_ACTION";
 export type RegainAt = "LONG_REST" | "SHORT_REST" | "DAWN" | "NEVER";
 export type TimeUnit = "SECONDS" | "MINUTES" | "HOURS" | "DAYS" | "ROUNDS";
 export type Die = "NONE" | "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
@@ -47,6 +54,7 @@ export interface FeatureDTO {
   maxUses: number | null;
   regainAt: RegainAt | null;
   actions: ActionDTO[];
+  passives: PassiveDTO[];
 }
 
 export interface ClassDTO {
@@ -88,4 +96,136 @@ export interface ActionRequestDTO {
   durationAmount?: number;
   durationUnit?: TimeUnit;
   damages?: DamageRequestDTO[];
+}
+
+// --- Passives & Effects (MUSYNC-166) ---------------------------------------
+// Conditions / SpeedType / SenseType / ModificationType are the same value
+// sets the character sheet already uses, so they're reused rather than
+// redeclared.
+
+export type EffectType = "MODIFICATION" | "CONDITION" | "SPELL";
+export type ModificationTargetType =
+  | "ADJUSTABLE_VALUE" | "SKILL" | "SAVING_THROW" | "SPEED" | "SENSE";
+export type AdjustableValue =
+  | "STRENGTH" | "DEXTERITY" | "CONSTITUTION" | "INTELLIGENCE"
+  | "WISDOM" | "CHARISMA" | "ARMOR_CLASS" | "INITIATIVE";
+export type ValueSource = "FLAT" | "ABILITY_MODIFIER" | "PROFICIENCY_BONUS";
+export type ConditionEffectMode = "APPLY" | "IMMUNE" | "ADVANTAGE_AGAINST";
+export type SpellAccessType = "PERMANENT" | "LIMITED";
+
+export const EFFECT_TYPES: EffectType[] = ["MODIFICATION", "CONDITION", "SPELL"];
+export const MODIFICATION_TARGET_TYPES: ModificationTargetType[] = [
+  "ADJUSTABLE_VALUE", "SKILL", "SAVING_THROW", "SPEED", "SENSE",
+];
+export const ADJUSTABLE_VALUES: AdjustableValue[] = [
+  "STRENGTH", "DEXTERITY", "CONSTITUTION", "INTELLIGENCE",
+  "WISDOM", "CHARISMA", "ARMOR_CLASS", "INITIATIVE",
+];
+export const MODIFICATION_TYPES: ModificationType[] = ["BONUS", "SET_BASE", "OVERRIDE"];
+export const VALUE_SOURCES: ValueSource[] = ["FLAT", "ABILITY_MODIFIER", "PROFICIENCY_BONUS"];
+export const CONDITION_EFFECT_MODES: ConditionEffectMode[] = [
+  "APPLY", "IMMUNE", "ADVANTAGE_AGAINST",
+];
+export const CONDITIONS: Conditions[] = [
+  "BLINDED", "CHARMED", "DEAFENED", "EXHAUSTION", "FRIGHTENED", "GRAPPLED",
+  "INCAPACITATED", "INVISIBLE", "PARALYZED", "PETRIFIED", "POISONED",
+  "PRONE", "RESTRAINED", "STUNNED", "UNCONSCIOUS",
+];
+export const SPEED_TYPES: SpeedType[] = ["WALKING", "SWIMMING", "CLIMBING", "FLYING", "BURROWING"];
+export const SENSE_TYPES: SenseType[] = ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"];
+export const SPELL_ACCESS_TYPES: SpellAccessType[] = ["PERMANENT", "LIMITED"];
+
+export interface ModificationEffectDTO {
+  id: number;
+  effectType: "MODIFICATION";
+  targetType: ModificationTargetType;
+  adjustableValue: AdjustableValue | null;
+  skillDefinitionId: number | null;
+  savingThrowAbility: MainAbility | null;
+  speedType: SpeedType | null;
+  senseType: SenseType | null;
+  type: ModificationType;
+  valueSource: ValueSource;
+  flatValue: number | null;
+  sourceAbility: MainAbility | null;
+  label: string;
+}
+
+export interface ConditionEffectDTO {
+  id: number;
+  effectType: "CONDITION";
+  condition: Conditions;
+  mode: ConditionEffectMode;
+}
+
+export interface SpellEffectDTO {
+  id: number;
+  effectType: "SPELL";
+  spellId: number;
+  accessType: SpellAccessType;
+  maxUses: number | null;
+  regainAt: RegainAt | null;
+}
+
+export type EffectDTO = ModificationEffectDTO | ConditionEffectDTO | SpellEffectDTO;
+
+export interface PassiveDTO {
+  id: number;
+  name: string;
+  description: string;
+  effects: EffectDTO[];
+}
+
+export interface PassiveRequestDTO {
+  name: string;
+  description: string;
+}
+
+export interface ModificationEffectRequestDTO {
+  effectType: "MODIFICATION";
+  targetType: ModificationTargetType;
+  adjustableValue?: AdjustableValue;
+  skillDefinitionId?: number;
+  savingThrowAbility?: MainAbility;
+  speedType?: SpeedType;
+  senseType?: SenseType;
+  type: ModificationType;
+  valueSource: ValueSource;
+  flatValue?: number;
+  sourceAbility?: MainAbility;
+  label: string;
+}
+
+export interface ConditionEffectRequestDTO {
+  effectType: "CONDITION";
+  condition: Conditions;
+  mode: ConditionEffectMode;
+}
+
+export interface SpellEffectRequestDTO {
+  effectType: "SPELL";
+  spellId: number;
+  accessType: SpellAccessType;
+  maxUses?: number;
+  regainAt?: RegainAt;
+}
+
+export type EffectRequestDTO =
+  | ModificationEffectRequestDTO
+  | ConditionEffectRequestDTO
+  | SpellEffectRequestDTO;
+
+// GET /api/skill-definitions (character-sheet-api.md §3) -- global reference data.
+export interface SkillDefinitionDTO {
+  id: number;
+  name: string;
+  mainAbility: MainAbility;
+}
+
+// The subset of spells-api.md's Spell shape the Effect editor needs.
+export interface SpellSummaryDTO {
+  id: number;
+  campaignId: number | null;
+  name: string;
+  level: number;
 }

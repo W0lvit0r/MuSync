@@ -2,20 +2,33 @@ import { useCallback, useEffect, useState } from "react";
 import {
   createAction,
   createClass,
+  createEffect,
   createFeature,
+  createPassive,
   deleteAction,
   deleteClass,
+  deleteEffect,
   deleteFeature,
+  deletePassive,
   getClasses,
   getErrorMessage,
   renameClass as renameClassRequest,
   updateAction,
+  updateEffect,
   updateFeature,
+  updatePassive,
 } from "@/services/classesService";
+import { getSkillDefinitions } from "@/services/characterSheetService";
+import { getSpells } from "@/services/spellsService";
 import {
   ActionRequestDTO,
   ClassDTO,
+  EffectRequestDTO,
+  EffectType,
   FeatureRequestDTO,
+  PassiveRequestDTO,
+  SkillDefinitionDTO,
+  SpellSummaryDTO,
 } from "@/types/ClassesTypes";
 import { loadAuthData } from "@/utils/storage";
 
@@ -52,6 +65,48 @@ export interface UseClassesDataResult {
     featureId: number,
     actionId: number,
   ) => Promise<void>;
+  // Reference data for the Effect editor. A failure here is non-fatal:
+  // the class tree still renders, only the pickers/summaries degrade.
+  skillDefinitions: SkillDefinitionDTO[];
+  spells: SpellSummaryDTO[];
+  referenceError: string | null;
+  createPassive: (
+    classId: number,
+    featureId: number,
+    dto: PassiveRequestDTO,
+  ) => Promise<void>;
+  updatePassive: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    dto: PassiveRequestDTO,
+  ) => Promise<void>;
+  deletePassive: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+  ) => Promise<void>;
+  createEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    dto: EffectRequestDTO,
+  ) => Promise<void>;
+  updateEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    effectType: EffectType,
+    effectId: number,
+    dto: EffectRequestDTO,
+  ) => Promise<void>;
+  deleteEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    effectType: EffectType,
+    effectId: number,
+  ) => Promise<void>;
 }
 
 export function useClassesData(campaignId: number): UseClassesDataResult {
@@ -60,6 +115,9 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  const [skillDefinitions, setSkillDefinitions] = useState<SkillDefinitionDTO[]>([]);
+  const [spells, setSpells] = useState<SpellSummaryDTO[]>([]);
+  const [referenceError, setReferenceError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +131,7 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
         return;
       }
       setDmUserId(auth.id);
+      loadReferenceData(auth.id);
       try {
         const result = await getClasses(campaignId, auth.id);
         if (cancelled) return;
@@ -83,6 +142,26 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
         setError(getErrorMessage(err, "Failed to load classes."));
       } finally {
         if (!cancelled) setLoading(false);
+      }
+    }
+
+    // The full spell list is loaded once (unfiltered) because it serves two
+    // purposes: the Effect editor's spell picker filters it client-side, and
+    // SpellEffect rows need it to show a name -- the BE only returns spellId.
+    async function loadReferenceData(userId: number) {
+      setReferenceError(null);
+      try {
+        const [skills, spellList] = await Promise.all([
+          getSkillDefinitions(),
+          getSpells(campaignId, userId),
+        ]);
+        if (cancelled) return;
+        setSkillDefinitions(skills);
+        setSpells(spellList);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Failed to load spells/skills:", err);
+        setReferenceError("Failed to load spells and skills.");
       }
     }
 
@@ -222,6 +301,101 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     [campaignId, dmUserId],
   );
 
+  const createPassiveFn = useCallback(
+    async (classId: number, featureId: number, dto: PassiveRequestDTO) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await createPassive(campaignId, dmUserId, classId, featureId, dto);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to create passive."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const updatePassiveFn = useCallback(
+    async (classId: number, featureId: number, passiveId: number, dto: PassiveRequestDTO) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await updatePassive(campaignId, dmUserId, classId, featureId, passiveId, dto);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save passive."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const deletePassiveFn = useCallback(
+    async (classId: number, featureId: number, passiveId: number) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await deletePassive(campaignId, dmUserId, classId, featureId, passiveId);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to delete passive."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const createEffectFn = useCallback(
+    async (classId: number, featureId: number, passiveId: number, dto: EffectRequestDTO) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await createEffect(campaignId, dmUserId, classId, featureId, passiveId, dto);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to create effect."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const updateEffectFn = useCallback(
+    async (
+      classId: number,
+      featureId: number,
+      passiveId: number,
+      effectType: EffectType,
+      effectId: number,
+      dto: EffectRequestDTO,
+    ) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await updateEffect(
+          campaignId, dmUserId, classId, featureId, passiveId, effectType, effectId, dto,
+        );
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save effect."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const deleteEffectFn = useCallback(
+    async (
+      classId: number,
+      featureId: number,
+      passiveId: number,
+      effectType: EffectType,
+      effectId: number,
+    ) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await deleteEffect(
+          campaignId, dmUserId, classId, featureId, passiveId, effectType, effectId,
+        );
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to delete effect."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
   const selectedClass =
     selectedClassId === null
       ? null
@@ -243,5 +417,14 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     createAction: createActionFn,
     updateAction: updateActionFn,
     deleteAction: deleteActionFn,
+    skillDefinitions,
+    spells,
+    referenceError,
+    createPassive: createPassiveFn,
+    updatePassive: updatePassiveFn,
+    deletePassive: deletePassiveFn,
+    createEffect: createEffectFn,
+    updateEffect: updateEffectFn,
+    deleteEffect: deleteEffectFn,
   };
 }

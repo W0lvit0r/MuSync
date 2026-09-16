@@ -1,0 +1,220 @@
+import { describe, it, expect } from "vitest";
+import {
+  defaultEffectFormState,
+  effectToFormState,
+  formStateToRequest,
+  summarizeEffect,
+  validateEffectForm,
+} from "./effectUtils";
+import {
+  ConditionEffectDTO,
+  ModificationEffectDTO,
+  SpellEffectDTO,
+} from "@/types/ClassesTypes";
+
+function modification(overrides: Partial<ModificationEffectDTO>): ModificationEffectDTO {
+  return {
+    id: 200, effectType: "MODIFICATION", targetType: "ADJUSTABLE_VALUE",
+    adjustableValue: "ARMOR_CLASS", skillDefinitionId: null, savingThrowAbility: null,
+    speedType: null, senseType: null, type: "SET_BASE", valueSource: "FLAT",
+    flatValue: 10, sourceAbility: null, label: "Unarmored Defense", ...overrides,
+  };
+}
+
+const lookups = {
+  skillName: (id: number) => (id === 3 ? "Acrobatics" : undefined),
+  spellName: (id: number) => (id === 42 ? "Fireball" : undefined),
+};
+
+describe("summarizeEffect", () => {
+  it("summarizes a flat SET_BASE modification", () => {
+    expect(summarizeEffect(modification({}), lookups)).toBe(
+      "SET_BASE ARMOR_CLASS = 10 · Unarmored Defense",
+    );
+  });
+
+  it("summarizes an ability-modifier BONUS", () => {
+    const effect = modification({
+      type: "BONUS", valueSource: "ABILITY_MODIFIER", flatValue: null,
+      sourceAbility: "DEX", label: "Unarmored Defense (DEX)",
+    });
+    expect(summarizeEffect(effect, lookups)).toBe(
+      "BONUS ARMOR_CLASS + DEX modifier · Unarmored Defense (DEX)",
+    );
+  });
+
+  it("names skill, saving throw, speed and sense targets", () => {
+    const base = { adjustableValue: null, type: "BONUS" as const, valueSource: "PROFICIENCY_BONUS" as const, flatValue: null };
+    expect(
+      summarizeEffect(modification({ ...base, targetType: "SKILL", skillDefinitionId: 3, label: "L" }), lookups),
+    ).toBe("BONUS Acrobatics + proficiency bonus · L");
+    expect(
+      summarizeEffect(modification({ ...base, targetType: "SKILL", skillDefinitionId: 99, label: "L" }), lookups),
+    ).toBe("BONUS Skill #99 + proficiency bonus · L");
+    expect(
+      summarizeEffect(modification({ ...base, targetType: "SAVING_THROW", savingThrowAbility: "CON", label: "L" }), lookups),
+    ).toBe("BONUS CON saving throw + proficiency bonus · L");
+    expect(
+      summarizeEffect(modification({ ...base, targetType: "SPEED", speedType: "WALKING", label: "L" }), lookups),
+    ).toBe("BONUS WALKING speed + proficiency bonus · L");
+    expect(
+      summarizeEffect(
+        modification({ targetType: "SENSE", adjustableValue: null, senseType: "DARKVISION", flatValue: 60, label: "L" }),
+        lookups,
+      ),
+    ).toBe("SET_BASE DARKVISION = 60 · L");
+  });
+
+  it("renders a negative flat bonus with a minus sign", () => {
+    expect(
+      summarizeEffect(modification({ type: "BONUS", flatValue: -2, label: "Curse" }), lookups),
+    ).toBe("BONUS ARMOR_CLASS - 2 · Curse");
+  });
+
+  it("summarizes each condition mode", () => {
+    const effect = (mode: ConditionEffectDTO["mode"]): ConditionEffectDTO => ({
+      id: 1, effectType: "CONDITION", condition: "POISONED", mode,
+    });
+    expect(summarizeEffect(effect("APPLY"), lookups)).toBe("Applies POISONED");
+    expect(summarizeEffect(effect("IMMUNE"), lookups)).toBe("Immune to POISONED");
+    expect(summarizeEffect(effect("ADVANTAGE_AGAINST"), lookups)).toBe(
+      "Advantage against POISONED",
+    );
+  });
+
+  it("summarizes permanent and limited spells, falling back to the id", () => {
+    const spell = (overrides: Partial<SpellEffectDTO>): SpellEffectDTO => ({
+      id: 1, effectType: "SPELL", spellId: 42, accessType: "PERMANENT",
+      maxUses: null, regainAt: null, ...overrides,
+    });
+    expect(summarizeEffect(spell({}), lookups)).toBe("Fireball — permanent");
+    expect(
+      summarizeEffect(spell({ accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST" }), lookups),
+    ).toBe("Fireball — 1× / LONG_REST");
+    expect(summarizeEffect(spell({ spellId: 7 }), lookups)).toBe("Spell #7 — permanent");
+  });
+});
+
+describe("formStateToRequest", () => {
+  it("sends only the slot matching the target type and only the field the value source needs", () => {
+    const state = {
+      ...defaultEffectFormState(),
+      targetType: "SAVING_THROW" as const,
+      savingThrowAbility: "WIS" as const,
+      adjustableValue: "ARMOR_CLASS" as const,
+      skillDefinitionId: 3,
+      type: "BONUS" as const,
+      valueSource: "ABILITY_MODIFIER" as const,
+      sourceAbility: "CHA" as const,
+      flatValue: 5,
+      label: "  Aura  ",
+      spellId: 42,
+    };
+    expect(formStateToRequest(state)).toEqual({
+      effectType: "MODIFICATION",
+      targetType: "SAVING_THROW",
+      savingThrowAbility: "WIS",
+      type: "BONUS",
+      valueSource: "ABILITY_MODIFIER",
+      sourceAbility: "CHA",
+      label: "Aura",
+    });
+  });
+
+  it("omits both flatValue and sourceAbility for PROFICIENCY_BONUS", () => {
+    const state = {
+      ...defaultEffectFormState(),
+      targetType: "SKILL" as const,
+      skillDefinitionId: 3,
+      valueSource: "PROFICIENCY_BONUS" as const,
+      label: "Skilled",
+    };
+    expect(formStateToRequest(state)).toEqual({
+      effectType: "MODIFICATION",
+      targetType: "SKILL",
+      skillDefinitionId: 3,
+      type: "BONUS",
+      valueSource: "PROFICIENCY_BONUS",
+      label: "Skilled",
+    });
+  });
+
+  it("builds a condition body", () => {
+    const state = {
+      ...defaultEffectFormState(),
+      effectType: "CONDITION" as const,
+      condition: "CHARMED" as const,
+      mode: "IMMUNE" as const,
+      label: "ignored",
+    };
+    expect(formStateToRequest(state)).toEqual({
+      effectType: "CONDITION", condition: "CHARMED", mode: "IMMUNE",
+    });
+  });
+
+  it("builds permanent and limited spell bodies", () => {
+    const base = { ...defaultEffectFormState(), effectType: "SPELL" as const, spellId: 42 };
+    expect(formStateToRequest({ ...base, accessType: "PERMANENT", maxUses: 3 })).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "PERMANENT",
+    });
+    expect(
+      formStateToRequest({ ...base, accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST" }),
+    ).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST",
+    });
+  });
+});
+
+describe("validateEffectForm", () => {
+  it("requires a label on modifications", () => {
+    expect(validateEffectForm({ ...defaultEffectFormState(), label: " " })).toBe(
+      "Label is required.",
+    );
+  });
+
+  it("requires a skill when targeting SKILL", () => {
+    expect(
+      validateEffectForm({ ...defaultEffectFormState(), label: "x", targetType: "SKILL" }),
+    ).toBe("Pick a skill.");
+  });
+
+  it("requires a spell on spell effects", () => {
+    expect(
+      validateEffectForm({ ...defaultEffectFormState(), effectType: "SPELL" }),
+    ).toBe("Pick a spell.");
+  });
+
+  it("accepts a complete condition effect", () => {
+    expect(
+      validateEffectForm({ ...defaultEffectFormState(), effectType: "CONDITION" }),
+    ).toBeNull();
+  });
+});
+
+describe("effectToFormState", () => {
+  it("round-trips an existing modification back to the same request", () => {
+    const effect = modification({
+      type: "BONUS", valueSource: "ABILITY_MODIFIER", flatValue: null,
+      sourceAbility: "CON", label: "Unarmored Defense (CON)",
+    });
+    expect(formStateToRequest(effectToFormState(effect))).toEqual({
+      effectType: "MODIFICATION",
+      targetType: "ADJUSTABLE_VALUE",
+      adjustableValue: "ARMOR_CLASS",
+      type: "BONUS",
+      valueSource: "ABILITY_MODIFIER",
+      sourceAbility: "CON",
+      label: "Unarmored Defense (CON)",
+    });
+  });
+
+  it("round-trips an existing limited spell", () => {
+    const effect: SpellEffectDTO = {
+      id: 1, effectType: "SPELL", spellId: 42, accessType: "LIMITED",
+      maxUses: 2, regainAt: "SHORT_REST",
+    };
+    expect(formStateToRequest(effectToFormState(effect))).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 2, regainAt: "SHORT_REST",
+    });
+  });
+});

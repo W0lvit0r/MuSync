@@ -5,6 +5,7 @@ import {
   createSpellList,
   deleteSpellList,
   getSpellLists,
+  getSpells,
   renameSpellList,
   searchSpells,
   setSpellListClasses,
@@ -61,6 +62,16 @@ describe("spellsService", () => {
     await expect(searchSpells(7, 5, { name: "", level: null, school: null }, 0)).rejects.toThrow(
       "Unexpected response from the spell search.",
     );
+  });
+
+  it("getSpells fetches every global + campaign homebrew spell from the unpaged summary", async () => {
+    const spells = [{ id: 42, campaignId: null, name: "Fireball", level: 3 }];
+    mockedApi.get.mockResolvedValue({ data: spells });
+    const result = await getSpells(7, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/spells/summary", {
+      params: { userId: 5 },
+    });
+    expect(result).toBe(spells);
   });
 
   it("createSpell posts the request", async () => {

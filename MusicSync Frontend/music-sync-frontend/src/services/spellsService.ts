@@ -7,6 +7,7 @@ import {
   SpellRequestDTO,
   SpellSearchFilters,
 } from "@/types/SpellsTypes";
+import { SpellSummaryDTO } from "@/types/ClassesTypes";
 
 // GET /{campaignId}/spells returns global spells plus this campaign's
 // homebrew, paged and sorted by level then name. Any campaign member may
@@ -27,6 +28,19 @@ export async function searchSpells(
   if (!Array.isArray(response.data?.content)) {
     throw new Error("Unexpected response from the spell search.");
   }
+  return response.data;
+}
+
+// GET /{campaignId}/spells/summary returns every global spell plus this
+// campaign's homebrew, unpaged, as slim rows -- for pickers and id->name
+// lookups. Any campaign member may call it.
+export async function getSpells(
+  campaignId: number,
+  userId: number,
+): Promise<SpellSummaryDTO[]> {
+  const response = await api.get<SpellSummaryDTO[]>(`/${campaignId}/spells/summary`, {
+    params: { userId },
+  });
   return response.data;
 }
 
