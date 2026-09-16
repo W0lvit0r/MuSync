@@ -6,7 +6,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
@@ -33,9 +35,14 @@ class SpellManagementServiceTest {
     private SpellRepository spellRepository;
     @Mock
     private CampaignRepository campaignRepository;
+    @Mock
+    private SpellListRepository spellListRepository;
+    @Mock
+    private CharacterSpellRepository characterSpellRepository;
 
     private SpellManagementService service() {
-        return new SpellManagementService(spellRepository, campaignRepository);
+        return new SpellManagementService(spellRepository, campaignRepository,
+                spellListRepository, characterSpellRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -138,5 +145,30 @@ class SpellManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(spellRepository).delete(existing);
+    }
+
+    @Test
+    void deleteSpellReferencedBySpellListIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(savedFireball(1L)));
+        when(spellListRepository.existsBySpells_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(spellRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteSpellKnownByACharacterIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(savedFireball(1L)));
+        when(spellListRepository.existsBySpells_Id(5L)).thenReturn(false);
+        when(characterSpellRepository.existsBySpell_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(spellRepository, never()).delete(any());
     }
 }

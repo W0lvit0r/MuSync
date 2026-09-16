@@ -11,6 +11,7 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
@@ -36,6 +37,11 @@ public class ClassManagementService {
     private final FeatureRepository featureRepository;
     private final ActionRepository actionRepository;
     private final CampaignRepository campaignRepository;
+    // Cross-module read-only dependency on Spells, purely so deleteClass can
+    // answer 409 instead of letting the spell_list_homebrew_classes FK throw.
+    // SpellList already depends on CharacterClass in the other direction and
+    // both live in musicsync-server, so there's no build-level cycle.
+    private final SpellListRepository spellListRepository;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -129,6 +135,13 @@ public class ClassManagementService {
         Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
         if (classOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
+        }
+        // A class still attached to a SpellList can't be deleted without
+        // violating the join table's FK -- 409 rather than silently editing
+        // the DM's spell lists out from under them.
+        if (spellListRepository.existsByHomebrewClasses_Id(classOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this class is still referenced by one or more spell lists; remove it from those lists first"));
         }
         // orphanRemoval=true on CharacterClass.features (and Feature.actions,
         // Action.damages) cascades this delete all the way down.

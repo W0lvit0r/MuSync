@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -23,6 +25,8 @@ public class SpellManagementService {
 
     private final SpellRepository spellRepository;
     private final CampaignRepository campaignRepository;
+    private final SpellListRepository spellListRepository;
+    private final CharacterSpellRepository characterSpellRepository;
 
     public ResponseEntity<?> searchSpells(Long campaignId, String name, Integer level, SpellSchool school) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -99,6 +103,18 @@ public class SpellManagementService {
         Optional<Spell> spellOptional = findHomebrewInCampaign(campaignId, spellId);
         if (spellOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
+        }
+        // Deliberately a 409, not a cascade: silently stripping the spell out
+        // of a DM's SpellLists or deleting a player's CharacterSpell rows
+        // would be destructive behaviour nobody asked for. Make the caller
+        // resolve the reference first.
+        if (spellListRepository.existsBySpells_Id(spellOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this spell is still referenced by one or more spell lists; remove it from those lists first"));
+        }
+        if (characterSpellRepository.existsBySpell_Id(spellOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this spell is still known or prepared by one or more characters"));
         }
         spellRepository.delete(spellOptional.get());
         return ResponseEntity.ok().build();

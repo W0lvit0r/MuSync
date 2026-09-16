@@ -48,9 +48,12 @@ class ClassManagementServiceTest {
     private ActionRepository actionRepository;
     @Mock
     private CampaignRepository campaignRepository;
+    @Mock
+    private org.wolvitor.Spells.repos.SpellListRepository spellListRepository;
 
     private ClassManagementService service() {
-        return new ClassManagementService(characterClassRepository, featureRepository, actionRepository, campaignRepository);
+        return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
+                campaignRepository, spellListRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -207,6 +210,19 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(characterClassRepository).delete(existing);
+    }
+
+    @Test
+    void deleteClassReferencedBySpellListIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellListRepository.existsByHomebrewClasses_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(characterClassRepository, never()).delete(any());
     }
 
     // --- addFeature ---

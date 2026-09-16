@@ -49,10 +49,13 @@ class ClassManagementServiceIntegrationTest {
     @Autowired
     private SettingsRepository settingsRepository;
     @Autowired
+    private org.wolvitor.Spells.repos.SpellListRepository spellListRepository;
+    @Autowired
     private EntityManager entityManager;
 
     private ClassManagementService service() {
-        return new ClassManagementService(characterClassRepository, featureRepository, actionRepository, campaignRepository);
+        return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
+                campaignRepository, spellListRepository);
     }
 
     @Test

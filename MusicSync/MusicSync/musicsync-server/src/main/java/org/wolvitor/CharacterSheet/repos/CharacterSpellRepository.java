@@ -10,4 +10,5 @@ public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, 
     List<CharacterSpell> findByCharacter_Id(Long characterId);
     Optional<CharacterSpell> findByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
     boolean existsByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
+    boolean existsBySpell_Id(Long spellId);
 }
