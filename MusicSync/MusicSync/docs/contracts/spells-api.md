@@ -131,11 +131,17 @@ no DM check. Response: `{"imported": <int>, "skipped": <int>, "total": <int>}`.
 
 Some imported spells will have `areaOfEffectShape: "NONE"` even though
 they're well-known AoE spells (e.g. Lightning Bolt) -- Open5e's live
-data doesn't structurally expose AoE shape/size for every spell. This
-needs the epic's manual post-import review, done through the `PUT
-/api/{campaignId}/spells/{spellId}` endpoint above (as a homebrew edit
-is not applicable to global spells -- this specific gap is a direct DB
-edit, outside the API, same as any other one-time seed-data correction).
+data doesn't structurally expose AoE shape/size for every spell. These
+need the epic's manual post-import review, and that review is **not**
+exposed through any endpoint in this epic: `PUT
+/api/{campaignId}/spells/{spellId}` can only ever match a *homebrew*
+spell in the given campaign, and every imported SRD spell is global
+(`campaignId == null`), so no API path edits one. The cleanup is a
+one-time, direct-database data correction (a manual SQL `UPDATE` against
+the handful of affected global spell rows), performed outside the API --
+the same treatment as any other one-time seed-data fix. Accepted,
+intentional scope for this epic; adding a global-spell edit endpoint is
+deliberately deferred.
 
 ---
 
