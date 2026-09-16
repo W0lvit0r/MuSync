@@ -99,7 +99,8 @@ literally), `level` (exact match), and `school` (exact match, one of
 `SpellSchool`), and the paging params `page` (0-based, default `0`) and
 `size` (default `20`, max `100`).
 Returns global spells plus this campaign's homebrew spells, sorted by
-`level` ascending, then `name` ascending (case-insensitive). No DM check
+`level` ascending, then `name` ascending (case-insensitive), then `id`
+ascending as a stable tiebreaker. No DM check
 -- but the caller must be a **member** of the campaign (present in its
 `users` list; the DM always is). `404` if `campaignId` doesn't exist,
 checked first; `403` if `userId` isn't a member — otherwise any

@@ -132,8 +132,9 @@ class SpellManagementServiceTest {
         Pageable pageable = pageableCaptor.getValue();
         assertThat(pageable.getPageNumber()).isEqualTo(2);
         assertThat(pageable.getPageSize()).isEqualTo(20);
+        assertThat(pageable.getSort()).isEqualTo(SpellManagementService.SPELL_ORDER);
         assertThat(pageable.getSort()).isEqualTo(
-                Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase()));
+                Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id")));
 
         @SuppressWarnings("unchecked")
         PageDTO<SpellDTO> body = (PageDTO<SpellDTO>) response.getBody();
@@ -166,8 +167,7 @@ class SpellManagementServiceTest {
     @Test
     void getSpellSummariesReturnsSlimSortedRows() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(spellRepository.findByCampaignIdIsNullOrCampaignId(1L,
-                Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase())))
+        when(spellRepository.findByCampaignIdIsNullOrCampaignId(1L, SpellManagementService.SPELL_ORDER))
                 .thenReturn(List.of(savedFireball(null)));
 
         ResponseEntity<?> response = service().getSpellSummaries(1L, 99L);

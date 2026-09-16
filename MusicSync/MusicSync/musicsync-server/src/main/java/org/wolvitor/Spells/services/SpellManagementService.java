@@ -41,7 +41,7 @@ public class SpellManagementService {
     private final SpellEffectRepository spellEffectRepository;
 
     static final int MAX_PAGE_SIZE = 100;
-    static final Sort SPELL_ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase());
+    static final Sort SPELL_ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
 
     public ResponseEntity<?> searchSpells(Long campaignId, Long userId, String name, Integer level, SpellSchool school, int page, int size) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);

@@ -13,14 +13,16 @@ import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 class SpellRepositoryTest {
 
-    private static final Sort ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase());
+    private static final Sort ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
 
     @Autowired
     private SpellRepository spellRepository;
@@ -134,5 +136,30 @@ class SpellRepositoryTest {
         assertThat(second.getContent()).extracting(Spell::getName).containsExactly("Charlie");
         assertThat(first.getTotalElements()).isEqualTo(3);
         assertThat(first.getTotalPages()).isEqualTo(2);
+    }
+
+    @Test
+    void searchPagesSameNamedSpellsDeterministically() {
+        // A homebrew spell can share a name with a global one -- uniqueness is
+        // only enforced per campaign -- so without an id tiebreaker, level+name
+        // sorting can't tell the two Fireballs apart and LIMIT/OFFSET paging
+        // can repeat or skip rows across pages.
+        Spell globalFireball = spellRepository.save(spell(null, "Fireball", 3, SpellSchool.EVOCATION));
+        Spell homebrewFireball = spellRepository.save(spell(1L, "Fireball", 3, SpellSchool.EVOCATION));
+        Spell aid = spellRepository.save(spell(null, "Aid", 2, SpellSchool.ABJURATION));
+
+        List<Long> fireballIdsAscending = Stream.of(globalFireball, homebrewFireball)
+                .map(Spell::getId)
+                .sorted()
+                .toList();
+
+        List<Long> ids = new ArrayList<>();
+        for (int page = 0; page < 3; page++) {
+            Page<Spell> result = spellRepository.findAll(SpellSpecifications.search(1L, null, null, null),
+                    PageRequest.of(page, 1, ORDER));
+            ids.addAll(result.getContent().stream().map(Spell::getId).toList());
+        }
+
+        assertThat(ids).containsExactly(aid.getId(), fireballIdsAscending.get(0), fireballIdsAscending.get(1));
     }
 }
