@@ -27,7 +27,7 @@ class ActionRepositoryTest {
     @Test
     void existsByParentActionIdReflectsWhetherAnActionHasChildren() {
         CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, 1L, "Cleric", new ArrayList<>()));
-        Feature feature = featureRepository.save(new Feature(null, clazz, 2, "Channel Divinity", 1, org.wolvitor.enums.RegainAt.SHORT_REST, new ArrayList<>()));
+        Feature feature = featureRepository.save(new Feature(null, clazz, 2, "Channel Divinity", 1, org.wolvitor.enums.RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>()));
         Action parent = actionRepository.save(new Action(null, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>()));
 
         assertThat(actionRepository.existsByParentAction_Id(parent.getId())).isFalse();

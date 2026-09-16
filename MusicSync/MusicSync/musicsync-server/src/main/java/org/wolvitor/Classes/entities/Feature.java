@@ -40,4 +40,7 @@ public class Feature implements Serializable {
 
     @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Action> actions;
+
+    @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Passive> passives;
 }

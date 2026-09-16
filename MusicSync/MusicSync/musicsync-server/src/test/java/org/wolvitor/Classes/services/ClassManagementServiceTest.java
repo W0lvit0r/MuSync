@@ -302,7 +302,7 @@ class ClassManagementServiceTest {
     @Test
     void editFeatureUpdatesFieldsAndReturnsRefreshedClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Feature existing = new Feature(20L, null, 1, "Rage", 2, RegainAt.LONG_REST, new ArrayList<>());
+        Feature existing = new Feature(20L, null, 1, "Rage", 2, RegainAt.LONG_REST, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)));
         existing.setCharacterClass(clazz);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -332,7 +332,7 @@ class ClassManagementServiceTest {
     @Test
     void removeFeatureDeletesItFromTheClassCollectionAndReturnsRefreshedClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Feature existing = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Feature existing = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)));
         existing.setCharacterClass(clazz);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -355,7 +355,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionNonAttackWithDamageIsBadRequest() {
-        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -370,7 +370,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionAttackMissingMainAbilityIsBadRequest() {
-        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -385,7 +385,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionAttackWithMoreThanTwoDamagesIsBadRequest() {
-        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -403,7 +403,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionSavesAttackActionWithDamagesAndReturnsRefreshedClass() {
-        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -427,7 +427,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionWithParentThatHasItsOwnParentIsBadRequest() {
-        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         Action grandparent = new Action(1L, feature, ActionType.ACTION, false, "Top", null, null, null, null, null, new ArrayList<>());
         Action parent = new Action(2L, feature, ActionType.ACTION, false, "Middle", grandparent, null, null, null, null, new ArrayList<>());
@@ -445,7 +445,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionWithAttackParentIsBadRequest() {
-        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Channel Divinity", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         Action attackParent = new Action(1L, feature, ActionType.ACTION, true, "Smite", null, Ability.STR, 5, 1, TimeUnit.ROUNDS, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(attackParent)));
@@ -462,7 +462,7 @@ class ClassManagementServiceTest {
 
     @Test
     void addActionUnderContainerParentSucceeds() {
-        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(container)));
@@ -486,7 +486,7 @@ class ClassManagementServiceTest {
 
     @Test
     void removeActionDeletesItAndReturnsRefreshedClass() {
-        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         Action action = new Action(30L, feature, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(action)));
         CharacterClass clazz = classWithFeature(feature);
@@ -502,7 +502,7 @@ class ClassManagementServiceTest {
 
     @Test
     void removeActionOrphansChildrenInsteadOfLeavingThemDangling() {
-        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
         Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
         Action child = new Action(2L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(container, child)));
@@ -522,7 +522,7 @@ class ClassManagementServiceTest {
 
     @Test
     void editActionNotFoundIs404() {
-        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         CharacterClass clazz = classWithFeature(feature);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
@@ -535,7 +535,7 @@ class ClassManagementServiceTest {
 
     @Test
     void editActionUpdatesFieldsAndReturnsRefreshedClass() {
-        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         Action action = new Action(30L, feature, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(action)));
         CharacterClass clazz = classWithFeature(feature);
@@ -558,7 +558,7 @@ class ClassManagementServiceTest {
 
     @Test
     void editActionTogglingBackToNonAttackClearsAttackOnlyFieldsAndDamages() {
-        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Reckless", null, null, new ArrayList<>(), new ArrayList<>());
         Action action = new Action(30L, feature, ActionType.ACTION, true, "Greataxe Swing", null,
                 Ability.STR, 5, 1, TimeUnit.ROUNDS, new ArrayList<>(List.of(
                         new Damage(200L, null, DamageDie.D12, 1, null, DamageTypes.SLASHING))));
@@ -581,7 +581,7 @@ class ClassManagementServiceTest {
 
     @Test
     void editActionCannotMarkAttackWhileItHasChildren() {
-        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
         Action container = new Action(1L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
         Action child = new Action(2L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());
         feature.setActions(new ArrayList<>(List.of(container, child)));
@@ -600,7 +600,7 @@ class ClassManagementServiceTest {
 
     @Test
     void editActionCannotBeReparentedWhileItHasItsOwnChildren() {
-        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>());
+        Feature feature = new Feature(20L, null, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
         Action otherContainer = new Action(1L, feature, ActionType.ACTION, false, "Other Container", null, null, null, null, null, new ArrayList<>());
         Action container = new Action(2L, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>());
         Action child = new Action(3L, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>());

@@ -44,17 +44,17 @@ public class BarbarianClassSeeder {
                 // PHB progression table; the schema has no notion of a
                 // level-scaling formula, so this is a fixed reference value,
                 // not the full progression. See the API contract's open items.
-                2, RegainAt.LONG_REST, new ArrayList<>()));
+                2, RegainAt.LONG_REST, new ArrayList<>(), new ArrayList<>()));
         actionRepository.save(new Action(null, rage, ActionType.BONUS_ACTION, false,
                 "Rage", null, null, null, null, null, new ArrayList<>()));
 
         featureRepository.save(new Feature(null, barbarian, 1,
-                "Unarmored Defense", null, null, new ArrayList<>()));
+                "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>()));
         featureRepository.save(new Feature(null, barbarian, 2,
-                "Danger Sense", null, null, new ArrayList<>()));
+                "Danger Sense", null, null, new ArrayList<>(), new ArrayList<>()));
         featureRepository.save(new Feature(null, barbarian, 5,
-                "Extra Attack", null, null, new ArrayList<>()));
+                "Extra Attack", null, null, new ArrayList<>(), new ArrayList<>()));
         featureRepository.save(new Feature(null, barbarian, 5,
-                "Fast Movement", null, null, new ArrayList<>()));
+                "Fast Movement", null, null, new ArrayList<>(), new ArrayList<>()));
     }
 }

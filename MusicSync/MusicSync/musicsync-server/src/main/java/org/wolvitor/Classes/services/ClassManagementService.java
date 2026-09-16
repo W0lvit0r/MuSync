@@ -169,7 +169,7 @@ public class ClassManagementService {
         CharacterClass characterClass = classOptional.get();
 
         Feature feature = new Feature(null, characterClass, request.getLevel(), request.getDescription(),
-                request.getMaxUses(), request.getRegainAt(), new ArrayList<>());
+                request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
         Feature saved = featureRepository.save(feature);
         characterClass.getFeatures().add(saved);
 
