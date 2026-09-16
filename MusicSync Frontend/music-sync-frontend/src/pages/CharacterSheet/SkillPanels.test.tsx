@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import SkillPanels from "./SkillPanels";
-import { buildCharacterDTO } from "@/test/characterSheetFixtures";
+import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 import { CharacterSkillDTO } from "@/types/CharacterSheetTypes";
 
 function skill(overrides: Partial<CharacterSkillDTO> = {}): CharacterSkillDTO {
@@ -10,7 +10,8 @@ function skill(overrides: Partial<CharacterSkillDTO> = {}): CharacterSkillDTO {
     skillDefinitionId: 1,
     skillName: "Stealth",
     mainAbility: "DEX",
-    modifier: -2,
+    modifier: modified(-2),
+    governingAbility: "DEX",
     proficiency: "NONE",
     disadvantage: false,
     views: [],
@@ -94,15 +95,33 @@ describe("SkillPanels", () => {
     expect(screen.queryByText("Medicine")).not.toBeInTheDocument();
   });
 
-  it("shows each skill's signed modifier", () => {
+  // skills[].modifier is calculated on demand now (governing ability modifier
+  // + proficiency-scaled bonus + Modifications) rather than persisted, but it
+  // is back on the response and carries a real number.
+  it("shows each skill's calculated modifier, signed", () => {
     render(
       <SkillPanels
         character={buildCharacterDTO({
-          skills: [skill({ id: 1, skillName: "Perception", modifier: 8, views: ["COMBAT"] })],
+          skills: [
+            skill({ id: 1, skillName: "Perception", modifier: modified(8), views: ["COMBAT"] }),
+          ],
         })}
       />,
     );
     expect(within(screen.getByTestId("skill-row-1")).getByText("+8")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder when the governing ability was never imported", () => {
+    render(
+      <SkillPanels
+        character={buildCharacterDTO({
+          skills: [
+            skill({ id: 1, skillName: "Perception", modifier: null, views: ["COMBAT"] }),
+          ],
+        })}
+      />,
+    );
+    expect(within(screen.getByTestId("skill-row-1")).getByText("—")).toBeInTheDocument();
   });
 
   it("renders the proficiency hexagon with the skill's proficiency level", () => {

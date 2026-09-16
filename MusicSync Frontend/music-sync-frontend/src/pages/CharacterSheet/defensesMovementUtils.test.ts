@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { formatEnumLabel, buildMovementEntries } from "./defensesMovementUtils";
+import { formatEnumLabel, orderSpeeds } from "./defensesMovementUtils";
+import { SpeedEntryDTO } from "@/types/CharacterSheetTypes";
 
 describe("formatEnumLabel", () => {
   it("title-cases a single-word SCREAMING_SNAKE value", () => {
@@ -15,47 +16,32 @@ describe("formatEnumLabel", () => {
   });
 });
 
-describe("buildMovementEntries", () => {
-  it("includes only non-zero speeds", () => {
+describe("orderSpeeds", () => {
+  function speed(type: SpeedEntryDTO["type"], value: number): SpeedEntryDTO {
+    return { type, value, modifications: [] };
+  }
+
+  // speeds[] is sparse and the backend doesn't promise an order, but the panel
+  // has always listed movement walking/climbing/swimming/flying/burrowing.
+  it("puts a shuffled list back into walking/climbing/swimming/flying/burrowing order", () => {
     expect(
-      buildMovementEntries({
-        walkingSpeed: 45,
-        climbingSpeed: 0,
-        swimmingSpeed: 70,
-        flyingSpeed: 0,
-        burrowingSpeed: 0,
-      }),
-    ).toEqual([
-      { label: "Walking", speed: 45 },
-      { label: "Swimming", speed: 70 },
-    ]);
+      orderSpeeds([
+        speed("BURROWING", 5),
+        speed("SWIMMING", 70),
+        speed("WALKING", 45),
+        speed("FLYING", 30),
+        speed("CLIMBING", 10),
+      ]).map((entry) => entry.type),
+    ).toEqual(["WALKING", "CLIMBING", "SWIMMING", "FLYING", "BURROWING"]);
   });
 
-  it("preserves walking/climbing/swimming/flying/burrowing order regardless of which are non-zero", () => {
+  it("keeps that order across a sparse list without inventing absent types", () => {
     expect(
-      buildMovementEntries({
-        walkingSpeed: 0,
-        climbingSpeed: 10,
-        swimmingSpeed: 0,
-        flyingSpeed: 30,
-        burrowingSpeed: 5,
-      }),
-    ).toEqual([
-      { label: "Climbing", speed: 10 },
-      { label: "Flying", speed: 30 },
-      { label: "Burrowing", speed: 5 },
-    ]);
+      orderSpeeds([speed("FLYING", 30), speed("WALKING", 45)]),
+    ).toEqual([speed("WALKING", 45), speed("FLYING", 30)]);
   });
 
-  it("returns an empty array when every speed is zero", () => {
-    expect(
-      buildMovementEntries({
-        walkingSpeed: 0,
-        climbingSpeed: 0,
-        swimmingSpeed: 0,
-        flyingSpeed: 0,
-        burrowingSpeed: 0,
-      }),
-    ).toEqual([]);
+  it("returns an empty list unchanged, which is a normal sparse response", () => {
+    expect(orderSpeeds([])).toEqual([]);
   });
 });

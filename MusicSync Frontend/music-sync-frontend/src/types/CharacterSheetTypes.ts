@@ -170,12 +170,65 @@ export interface ClassDTO {
   spellcasting: SpellClassDTO[];
 }
 
+// Every field MUSYNC-134's Modifications epic covers is returned through this
+// wrapper instead of a bare number: `value` is the calculated result with all
+// Modifications already applied, and `modifications` lists what was applied.
+// `modifications` is always a list, never null -- and is empty on every
+// response today, since no Modification producer (Passives, manual edits)
+// exists yet. The shape is final; the data behind it isn't there yet.
+export type ModificationType = "BONUS" | "SET_BASE" | "OVERRIDE";
+export type ModificationOrigin = "PASSIVE" | "MANUAL";
+
+export interface ModificationDTO {
+  type: ModificationType;
+  origin: ModificationOrigin;
+  value: number;
+  label: string;
+}
+
+export interface ModifiedValueDTO {
+  value: number;
+  modifications: ModificationDTO[];
+}
+
+export type SpeedType = "WALKING" | "SWIMMING" | "CLIMBING" | "FLYING" | "BURROWING";
+export type SenseType = "DARKVISION" | "BLINDSIGHT" | "TREMORSENSE" | "TRUESIGHT";
+
+// speeds[]/senses[] carry `type` alongside the ModifiedValue fields rather than
+// nesting the wrapper. Both lists are sparse -- a type appears only if the
+// character actually has it, never as a zero-value entry -- so `[]` is a
+// normal response, not an empty state to treat as an error. An entry that is
+// present always has a real `value`; there's no null case per entry.
+export interface SpeedEntryDTO {
+  type: SpeedType;
+  value: number;
+  modifications: ModificationDTO[];
+}
+
+export interface SenseEntryDTO {
+  type: SenseType;
+  value: number;
+  modifications: ModificationDTO[];
+}
+
 export interface CharacterSkillDTO {
   id: number;
   skillDefinitionId: number;
   skillName: string;
+  // mainAbility and governingAbility are two different fields, not a rename --
+  // both stay on the response. mainAbility comes from the shared
+  // SkillDefinition row: the rulebook default for that skill, identical for
+  // every character who has it (Stealth is always DEX).
   mainAbility: Ability;
-  modifier: number;
+  // governingAbility is per-character: seeded from mainAbility at import, but
+  // independently changeable afterward, since a feat or class feature can let
+  // one character use a different ability for a skill than the book default.
+  // This is the one `modifier` is actually calculated from.
+  governingAbility: Ability;
+  // Calculated on demand (governingAbility's modifier + a proficiency-scaled
+  // bonus + Modifications), never persisted. Null iff this character's score
+  // for governingAbility was never imported -- distinct from a real 0.
+  modifier: ModifiedValueDTO | null;
   proficiency: ProficencyLevel;
   disadvantage: boolean;
   views: SkillPanel[];
@@ -205,26 +258,25 @@ export interface CharacterDTO {
   eyes: string;
   hair: string;
 
-  strength: number;
-  dexterity: number;
-  constitution: number;
-  intelligence: number;
-  wisdom: number;
-  charisma: number;
+  strength: ModifiedValueDTO | null;
+  dexterity: ModifiedValueDTO | null;
+  constitution: ModifiedValueDTO | null;
+  intelligence: ModifiedValueDTO | null;
+  wisdom: ModifiedValueDTO | null;
+  charisma: ModifiedValueDTO | null;
 
-  savingThrowStrength: number;
-  savingThrowDexterity: number;
-  savingThrowConstitution: number;
-  savingThrowIntelligence: number;
-  savingThrowWisdom: number;
-  savingThrowCharisma: number;
+  savingThrowStrength: ModifiedValueDTO | null;
+  savingThrowDexterity: ModifiedValueDTO | null;
+  savingThrowConstitution: ModifiedValueDTO | null;
+  savingThrowIntelligence: ModifiedValueDTO | null;
+  savingThrowWisdom: ModifiedValueDTO | null;
+  savingThrowCharisma: ModifiedValueDTO | null;
   savingThrowStrengthProficient: boolean;
   savingThrowDexterityProficient: boolean;
   savingThrowConstitutionProficient: boolean;
   savingThrowIntelligenceProficient: boolean;
   savingThrowWisdomProficient: boolean;
   savingThrowCharismaProficient: boolean;
-  savingThrowModifiers: string | null;
   proficiencyBonus: number;
 
   skills: CharacterSkillDTO[];
@@ -233,19 +285,16 @@ export interface CharacterDTO {
   maxHp: number;
   currentHp: number;
   tempHp: number;
-  initiative: number;
-  armorClass: number;
+  initiative: ModifiedValueDTO | null;
+  armorClass: ModifiedValueDTO | null;
   defenses: DefenseEntryDTO[];
 
-  walkingSpeed: number;
-  climbingSpeed: number;
-  swimmingSpeed: number;
-  flyingSpeed: number;
-  burrowingSpeed: number;
-
-  darkvision: number;
-  truesight: number;
-  tremorsense: number;
+  // Replaced the old walking/climbing/swimming/flying/burrowing and
+  // darkvision/truesight/tremorsense columns. Both are sparse -- a type is
+  // present only if the character has it, so `[]` is normal, not an error.
+  // Senses gained BLINDSIGHT, which the old flat-column model never had.
+  speeds: SpeedEntryDTO[];
+  senses: SenseEntryDTO[];
 
   passivePerception: number;
   passiveInsight: number;

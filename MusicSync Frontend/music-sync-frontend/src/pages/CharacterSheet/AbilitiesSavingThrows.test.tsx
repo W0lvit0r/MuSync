@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
-import { buildCharacterDTO } from "@/test/characterSheetFixtures";
+import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 
 // This suite's fixture needs a second (Warlock) class on top of the shared
 // Gordon Tumbleweed base to exercise the multiclass line.
@@ -69,5 +69,47 @@ describe("AbilitiesSavingThrows", () => {
       />,
     );
     expect(screen.getByText("Unknown 3")).toBeInTheDocument();
+  });
+
+  // The backend calculates savingThrow<Ability> with the proficiency bonus and
+  // Modifications already folded in. Adding proficiencyBonus here again would
+  // double-count it -- this pins the displayed number to exactly what the API
+  // sent, which is the whole point of the calculated-values shape.
+  it("shows a proficient saving throw exactly as calculated, without re-adding the proficiency bonus", () => {
+    render(
+      <AbilitiesSavingThrows
+        character={character({
+          dexterity: modified(18),
+          savingThrowDexterity: modified(7),
+          savingThrowDexterityProficient: true,
+          proficiencyBonus: 3,
+        })}
+      />,
+    );
+    const dex = within(screen.getByTestId("ability-dex"));
+    expect(dex.getByText("+7")).toBeInTheDocument();
+    expect(dex.queryByText("+10")).not.toBeInTheDocument();
+  });
+
+  it("shows a saving throw improved by a Modification at its calculated total", () => {
+    render(
+      <AbilitiesSavingThrows
+        character={character({
+          savingThrowWisdom: modified(4, [
+            { type: "BONUS", origin: "PASSIVE", value: 3, label: "Bless" },
+          ]),
+        })}
+      />,
+    );
+    expect(within(screen.getByTestId("ability-wis")).getByText("+4")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder for an ability that was never imported", () => {
+    render(
+      <AbilitiesSavingThrows
+        character={character({ strength: null, savingThrowStrength: null })}
+      />,
+    );
+    expect(within(screen.getByTestId("ability-str")).getAllByText("—")).toHaveLength(3);
   });
 });

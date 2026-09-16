@@ -1,5 +1,8 @@
+import { SpeedEntryDTO, SpeedType } from "@/types/CharacterSheetTypes";
+
 // DefenseTypes/Defendables arrive as SCREAMING_SNAKE (e.g. "MAGICAL_SLEEP") --
-// this renders them as "Magical Sleep" for display.
+// this renders them as "Magical Sleep" for display. SpeedType values are the
+// same shape, so movement labels go through it too.
 export function formatEnumLabel(value: string): string {
   return value
     .split("_")
@@ -7,28 +10,13 @@ export function formatEnumLabel(value: string): string {
     .join(" ");
 }
 
-export interface MovementSpeeds {
-  walkingSpeed: number;
-  climbingSpeed: number;
-  swimmingSpeed: number;
-  flyingSpeed: number;
-  burrowingSpeed: number;
-}
+// Per MUSYNC-105's AC the panel lists movement in a fixed order. speeds[] is
+// sparse and the backend doesn't promise an ordering, so sort into that same
+// order here rather than rendering whatever order the response happened to use.
+const SPEED_ORDER: SpeedType[] = ["WALKING", "CLIMBING", "SWIMMING", "FLYING", "BURROWING"];
 
-export interface MovementEntry {
-  label: string;
-  speed: number;
-}
-
-// Per MUSYNC-105's AC: only non-zero movement types are shown, in a fixed
-// walking/climbing/swimming/flying/burrowing order.
-export function buildMovementEntries(speeds: MovementSpeeds): MovementEntry[] {
-  const entries: MovementEntry[] = [
-    { label: "Walking", speed: speeds.walkingSpeed },
-    { label: "Climbing", speed: speeds.climbingSpeed },
-    { label: "Swimming", speed: speeds.swimmingSpeed },
-    { label: "Flying", speed: speeds.flyingSpeed },
-    { label: "Burrowing", speed: speeds.burrowingSpeed },
-  ];
-  return entries.filter((entry) => entry.speed !== 0);
+export function orderSpeeds(speeds: SpeedEntryDTO[]): SpeedEntryDTO[] {
+  return [...speeds].sort(
+    (a, b) => SPEED_ORDER.indexOf(a.type) - SPEED_ORDER.indexOf(b.type),
+  );
 }

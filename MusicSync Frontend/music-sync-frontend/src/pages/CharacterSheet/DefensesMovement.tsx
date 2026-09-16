@@ -1,6 +1,6 @@
 import { CharacterDTO } from "@/types/CharacterSheetTypes";
-import { formatModifier } from "./abilitiesSavingThrowsUtils";
-import { formatEnumLabel, buildMovementEntries } from "./defensesMovementUtils";
+import { formatOptionalModifier, formatOptionalValue } from "./modifiedValueUtils";
+import { formatEnumLabel, orderSpeeds } from "./defensesMovementUtils";
 
 interface DefensesMovementProps {
   character: CharacterDTO;
@@ -16,14 +16,16 @@ function StatBlock({ label, value }: { label: string; value: string | number }) 
 }
 
 export default function DefensesMovement({ character }: DefensesMovementProps) {
-  const movementEntries = buildMovementEntries(character);
+  // speeds[] is sparse -- an absent movement type simply isn't in the list, so
+  // there's nothing to filter out; ordering is all the display needs.
+  const speeds = orderSpeeds(character.speeds);
 
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-6">
       <div className="flex items-center gap-8">
         <StatBlock label="HP" value={`${character.currentHp} / ${character.maxHp}`} />
-        <StatBlock label="AC" value={character.armorClass} />
-        <StatBlock label="Initiative" value={formatModifier(character.initiative)} />
+        <StatBlock label="AC" value={formatOptionalValue(character.armorClass)} />
+        <StatBlock label="Initiative" value={formatOptionalModifier(character.initiative)} />
       </div>
 
       <div className="grid w-full grid-cols-2 gap-8">
@@ -45,12 +47,12 @@ export default function DefensesMovement({ character }: DefensesMovementProps) {
         <div>
           <h3 className="mb-2 text-sm tracking-wide text-gray-400">Movement</h3>
           <div data-testid="movement-list" className="flex flex-col gap-1 text-sm">
-            {movementEntries.length === 0 ? (
+            {speeds.length === 0 ? (
               <span className="text-gray-600">None</span>
             ) : (
-              movementEntries.map((entry) => (
-                <span key={entry.label}>
-                  {entry.label} {entry.speed}ft.
+              speeds.map((entry) => (
+                <span key={entry.type} data-testid={`movement-${entry.type.toLowerCase()}`}>
+                  {formatEnumLabel(entry.type)} {entry.value}ft.
                 </span>
               ))
             )}

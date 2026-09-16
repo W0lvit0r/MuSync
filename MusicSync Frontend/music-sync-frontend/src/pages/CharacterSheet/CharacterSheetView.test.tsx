@@ -4,7 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import CharacterSheetView from "./CharacterSheetView";
 import * as useCharacterSheetDataModule from "@/hooks/useCharacterSheetData";
-import { buildCharacterDTO } from "@/test/characterSheetFixtures";
+import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 
 vi.mock("@/hooks/useCharacterSheetData");
 
@@ -74,7 +74,7 @@ describe("CharacterSheetView", () => {
 
   it("shows the loaded character's battle stats (Defenses & Movement)", () => {
     mockHook({
-      character: buildCharacterDTO({ currentHp: 83, maxHp: 83, armorClass: 19 }),
+      character: buildCharacterDTO({ currentHp: 83, maxHp: 83, armorClass: modified(19) }),
     });
     renderAt("/charactersheet/7/1");
     expect(screen.getByText("83 / 83")).toBeInTheDocument();

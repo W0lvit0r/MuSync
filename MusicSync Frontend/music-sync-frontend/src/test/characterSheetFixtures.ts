@@ -1,4 +1,15 @@
-import { CharacterDTO } from "@/types/CharacterSheetTypes";
+import { CharacterDTO, ModifiedValueDTO } from "@/types/CharacterSheetTypes";
+
+// Every Modifications-epic field arrives wrapped as { value, modifications }.
+// `modifications` is empty on every real response today -- no Modification
+// producer exists yet -- so the default here matches what the API actually
+// sends; pass a list explicitly to exercise the populated case.
+export function modified(
+  value: number,
+  modifications: ModifiedValueDTO["modifications"] = [],
+): ModifiedValueDTO {
+  return { value, modifications };
+}
 
 // Gordon Tumbleweed, the exact example from the backend contract
 // (docs/contracts/character-sheet-api.md) -- a real multiclass character
@@ -23,25 +34,26 @@ export function buildCharacterDTO(overrides: Partial<CharacterDTO> = {}): Charac
     skin: "Tan",
     eyes: "Hazel",
     hair: "Black",
-    strength: 15,
-    dexterity: 18,
-    constitution: 14,
-    intelligence: 10,
-    wisdom: 12,
-    charisma: 8,
-    savingThrowStrength: 2,
-    savingThrowDexterity: 7,
-    savingThrowConstitution: 2,
-    savingThrowIntelligence: 0,
-    savingThrowWisdom: 1,
-    savingThrowCharisma: -1,
+    strength: modified(15),
+    dexterity: modified(18),
+    constitution: modified(14),
+    intelligence: modified(10),
+    wisdom: modified(12),
+    charisma: modified(8),
+    // Calculated totals: ability modifier + proficiency bonus (where proficient)
+    // + Modifications. DEX is the proficient one -- +4 from an 18, +3 bonus.
+    savingThrowStrength: modified(2),
+    savingThrowDexterity: modified(7),
+    savingThrowConstitution: modified(2),
+    savingThrowIntelligence: modified(0),
+    savingThrowWisdom: modified(1),
+    savingThrowCharisma: modified(-1),
     savingThrowStrengthProficient: false,
     savingThrowDexterityProficient: true,
     savingThrowConstitutionProficient: false,
     savingThrowIntelligenceProficient: false,
     savingThrowWisdomProficient: false,
     savingThrowCharismaProficient: false,
-    savingThrowModifiers: null,
     proficiencyBonus: 3,
     skills: [],
     classes: [
@@ -50,17 +62,15 @@ export function buildCharacterDTO(overrides: Partial<CharacterDTO> = {}): Charac
     maxHp: 83,
     currentHp: 83,
     tempHp: 0,
-    initiative: -2,
-    armorClass: 19,
+    initiative: modified(-2),
+    armorClass: modified(19),
     defenses: [],
-    walkingSpeed: 45,
-    climbingSpeed: 0,
-    swimmingSpeed: 70,
-    flyingSpeed: 0,
-    burrowingSpeed: 0,
-    darkvision: 60,
-    truesight: 0,
-    tremorsense: 0,
+    // Sparse -- only the types this character actually has.
+    speeds: [
+      { type: "WALKING", value: 45, modifications: [] },
+      { type: "SWIMMING", value: 70, modifications: [] },
+    ],
+    senses: [{ type: "DARKVISION", value: 60, modifications: [] }],
     passivePerception: 13,
     passiveInsight: 11,
     passiveInvestigation: 10,

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { CharacterDTO, CharacterSkillDTO, ProficencyLevel, SkillPanel } from "@/types/CharacterSheetTypes";
-import { formatModifier } from "./abilitiesSavingThrowsUtils";
+import { formatOptionalModifier } from "./modifiedValueUtils";
 import { filterSkillsByPanel, proficiencyFillColor, proficiencyFillFraction } from "./skillPanelsUtils";
 
 const PANELS: { panel: SkillPanel; label: string }[] = [
@@ -51,7 +51,7 @@ function SkillRow({ skill }: { skill: CharacterSkillDTO }) {
     >
       <span>{skill.skillName}</span>
       <div className="flex items-center gap-2">
-        <span>{formatModifier(skill.modifier)}</span>
+        <span>{formatOptionalModifier(skill.modifier)}</span>
         <ProficiencyHexagon proficiency={skill.proficiency} />
       </div>
     </div>
