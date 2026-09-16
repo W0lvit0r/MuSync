@@ -513,7 +513,7 @@ public class ClassManagementService {
         List<ActionDTO> actions = entity.getActions() == null ? List.of() : entity.getActions().stream()
                 .map(this::toDto)
                 .toList();
-        return new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(), entity.getMaxUses(), entity.getRegainAt(), actions);
+        return new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(), entity.getMaxUses(), entity.getRegainAt(), actions, List.of());
     }
 
     ActionDTO toDto(Action entity) {

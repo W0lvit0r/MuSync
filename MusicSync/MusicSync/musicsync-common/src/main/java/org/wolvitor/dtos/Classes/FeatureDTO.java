@@ -19,4 +19,5 @@ public class FeatureDTO {
     private Integer maxUses;
     private RegainAt regainAt;
     private List<ActionDTO> actions;
+    private List<PassiveDTO> passives;
 }

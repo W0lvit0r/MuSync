@@ -108,7 +108,7 @@ class ClassControllerTest {
     void addFeaturePostsAndReturnsCreated() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ClassDTO(5L, 1L, "Barbarian", List.of(new FeatureDTO(20L, 1, "Rage", 2, null, List.of())))))
+                .body(new ClassDTO(5L, 1L, "Barbarian", List.of(new FeatureDTO(20L, 1, "Rage", 2, null, List.of(), List.of())))))
                 .when(classManagementService).addFeature(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features")
