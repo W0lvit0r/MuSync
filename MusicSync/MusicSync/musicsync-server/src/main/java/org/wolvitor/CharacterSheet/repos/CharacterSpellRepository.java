@@ -1,0 +1,13 @@
+package org.wolvitor.CharacterSheet.repos;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, Long> {
+    List<CharacterSpell> findByCharacter_Id(Long characterId);
+    Optional<CharacterSpell> findByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
+    boolean existsByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
+}
