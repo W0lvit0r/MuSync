@@ -100,7 +100,7 @@ class SpellControllerTest {
     @Test
     void importSrdSpellsReturnsSummary() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        doReturn(ResponseEntity.ok(Map.of("imported", 319, "skipped", 0, "total", 319)))
+        doReturn(ResponseEntity.ok(Map.of("imported", 319, "skipped", 0, "failed", 0, "total", 319)))
                 .when(open5eSpellImportService).importSrdSpells();
 
         mockMvc.perform(post("/api/spells/import"))

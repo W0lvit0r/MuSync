@@ -67,7 +67,7 @@ class Open5eSpellImportServiceTest {
 
         ResponseEntity<?> response = service().importSrdSpells();
 
-        assertThat(response.getBody()).isEqualTo(Map.of("imported", 1, "skipped", 0, "total", 1));
+        assertThat(response.getBody()).isEqualTo(Map.of("imported", 1, "skipped", 0, "failed", 0, "total", 1));
         verify(spellRepository).save(argThat(spell ->
                 spell.getCampaignId() == null
                         && spell.getName().equals("Fireball")
@@ -97,8 +97,28 @@ class Open5eSpellImportServiceTest {
 
         ResponseEntity<?> response = service().importSrdSpells();
 
-        assertThat(response.getBody()).isEqualTo(Map.of("imported", 0, "skipped", 1, "total", 1));
+        assertThat(response.getBody()).isEqualTo(Map.of("imported", 0, "skipped", 1, "failed", 0, "total", 1));
         verify(spellRepository, never()).save(any());
+    }
+
+    @Test
+    void importContinuesAfterOneSpellFailsToMap() {
+        // Open5e's live data is inconsistent enough that a missing school is
+        // plausible; whatever the cause, one bad record must not abort the
+        // remaining ~300.
+        Open5eSpellDTO schoolless = fireball();
+        schoolless.setName("Malformed Spell");
+        schoolless.setSchool(null);
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(schoolless, fireball()));
+        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Malformed Spell")).thenReturn(false);
+        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(Map.of("imported", 1, "skipped", 0, "failed", 1, "total", 2));
+        verify(spellRepository, times(1)).save(argThat(spell -> spell.getName().equals("Fireball")));
     }
 
     @Test

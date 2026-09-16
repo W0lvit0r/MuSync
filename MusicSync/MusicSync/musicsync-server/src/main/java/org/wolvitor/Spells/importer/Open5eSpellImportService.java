@@ -1,6 +1,7 @@
 package org.wolvitor.Spells.importer;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.Spells.entities.Spell;
@@ -15,6 +16,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class Open5eSpellImportService {
 
     private final Open5eSpellClient open5eSpellClient;
@@ -25,19 +27,37 @@ public class Open5eSpellImportService {
 
         int imported = 0;
         int skipped = 0;
+        int failed = 0;
         for (Open5eSpellDTO raw : fetched) {
-            if (spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase(raw.getName())) {
-                skipped++;
-                continue;
+            // One malformed record out of ~300 must not abort the whole run:
+            // the import is idempotent, so the operator can fix the outlier
+            // (or ignore it) and re-run without duplicating anything.
+            try {
+                if (spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase(raw.getName())) {
+                    skipped++;
+                    continue;
+                }
+                spellRepository.save(toSpell(raw));
+                imported++;
+            } catch (Exception e) {
+                failed++;
+                log.warn("Failed to import spell '{}': {}", raw.getName(), e.getMessage());
             }
-            spellRepository.save(toSpell(raw));
-            imported++;
         }
 
-        return ResponseEntity.ok(Map.of("imported", imported, "skipped", skipped, "total", fetched.size()));
+        log.info("Open5e SRD spell import finished: {} imported, {} skipped, {} failed, {} fetched",
+                imported, skipped, failed, fetched.size());
+        return ResponseEntity.ok(Map.of("imported", imported, "skipped", skipped, "failed", failed,
+                "total", fetched.size()));
     }
 
     Spell toSpell(Open5eSpellDTO raw) {
+        // SpellSchool.valueOf below would NPE rather than fail cleanly; this
+        // throws instead, caught by importSrdSpells' per-item try/catch.
+        if (raw.getSchool() == null || raw.getSchool().getName() == null) {
+            throw new IllegalArgumentException("spell '" + raw.getName() + "' has no school");
+        }
+
         Open5eSpellRangeDurationParser.ParsedDuration duration =
                 Open5eSpellRangeDurationParser.parseDuration(raw.getDuration());
         Open5eSpellRangeDurationParser.ParsedCastingTime castingTime =

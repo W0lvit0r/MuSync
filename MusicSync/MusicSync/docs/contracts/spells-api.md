@@ -127,7 +127,13 @@ update.
 Fetches every SRD spell from Open5e (`document__key=srd-2014`) and
 inserts any not already present (matched by name, case-insensitive,
 among global spells). Idempotent -- safe to re-run. No `campaignId`,
-no DM check. Response: `{"imported": <int>, "skipped": <int>, "total": <int>}`.
+no DM check. Response:
+`{"imported": <int>, "skipped": <int>, "failed": <int>, "total": <int>}`.
+
+A single unmappable record doesn't abort the run: each spell is imported
+inside its own `try/catch`, and a failure increments `failed`, is logged
+with the spell's name, and the import moves on. Because the import is
+idempotent, re-running it after a partial failure is always safe.
 
 Some imported spells will have `areaOfEffectShape: "NONE"` even though
 they're well-known AoE spells (e.g. Lightning Bolt) -- Open5e's live

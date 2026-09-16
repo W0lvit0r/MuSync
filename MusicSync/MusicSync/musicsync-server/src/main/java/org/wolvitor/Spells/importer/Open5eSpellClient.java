@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.importer;
 
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -14,7 +15,21 @@ public class Open5eSpellClient {
     private static final String INITIAL_URL =
             "https://api.open5e.com/v2/spells/?document__key=srd-2014";
 
-    private final RestClient restClient = RestClient.create();
+    private static final int CONNECT_TIMEOUT_MS = 5_000;
+    private static final int READ_TIMEOUT_MS = 30_000;
+
+    private final RestClient restClient;
+
+    // Built from Boot's auto-configured builder rather than
+    // RestClient.create(), so the outbound call gets explicit timeouts --
+    // the default factory waits indefinitely, which would hang the import
+    // request thread if Open5e stops responding mid-pagination.
+    public Open5eSpellClient(RestClient.Builder restClientBuilder) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        requestFactory.setReadTimeout(READ_TIMEOUT_MS);
+        this.restClient = restClientBuilder.requestFactory(requestFactory).build();
+    }
 
     public List<Open5eSpellDTO> fetchAllSrdSpells() {
         List<Open5eSpellDTO> spells = new ArrayList<>();
