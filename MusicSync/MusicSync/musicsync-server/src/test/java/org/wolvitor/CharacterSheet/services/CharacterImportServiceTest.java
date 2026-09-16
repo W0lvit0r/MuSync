@@ -18,9 +18,13 @@ import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -81,6 +85,23 @@ class CharacterImportServiceTest {
         assertThat(character.getDefenses()).hasSize(1);
         assertThat(character.getItems()).contains("Bag of Holding");
         assertThat(character.getAttunedItems()).contains("Molaesmyrian Weave Engine");
+
+        // ProficienciesLang ground truth: "=== ARMOR === Heavy Armor, Light
+        // Armor, Medium Armor, Shields / === WEAPONS === Martial Weapons,
+        // Simple Weapons / === TOOLS === Alchemist's Supplies, Bagpipes,
+        // Herbalism Kit, Playing Card Set, Tinker's Tools / === LANGUAGES
+        // === Common, Halfling". All 5 raw tool entries now match --
+        // HERBALISM_KIT was added to the enum after this real sample
+        // turned up a gap in the epic's original fixed list.
+        assertThat(character.getArmorProficiencies()).containsExactlyInAnyOrder(
+                ArmorProficiency.HEAVY_ARMOR, ArmorProficiency.LIGHT_ARMOR,
+                ArmorProficiency.MEDIUM_ARMOR, ArmorProficiency.SHIELDS);
+        assertThat(character.getWeaponProficiencies()).containsExactlyInAnyOrder(
+                WeaponProficiency.MARTIAL_WEAPONS, WeaponProficiency.SIMPLE_WEAPONS);
+        assertThat(character.getToolProficiencies()).containsExactlyInAnyOrder(
+                ToolProficiency.ALCHEMISTS_SUPPLIES, ToolProficiency.BAGPIPES, ToolProficiency.HERBALISM_KIT,
+                ToolProficiency.PLAYING_CARD_SET, ToolProficiency.TINKERS_TOOLS);
+        assertThat(character.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.HALFLING);
     }
 
     @Test
@@ -108,6 +129,19 @@ class CharacterImportServiceTest {
         // this importer has no principled way to resolve on its own.
         assertThat(character.isManualReview()).isTrue();
         assertThat(character.getManualReviewReason()).contains("Sleight of Hand", "Stealth", "Religion");
+
+        // ProficienciesLang ground truth: no === ARMOR === section at all
+        // (Ivy has no armor training); "=== WEAPONS === Shortsword, Simple
+        // Weapons, Whip / === TOOLS === Alchemist's Supplies, Cobbler's
+        // Tools, Tinker's Tools / === LANGUAGES === Common, Elvish, Sylvan,
+        // Undercommon".
+        assertThat(character.getArmorProficiencies()).isEmpty();
+        assertThat(character.getWeaponProficiencies()).containsExactlyInAnyOrder(
+                WeaponProficiency.SHORTSWORD, WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.WHIP);
+        assertThat(character.getToolProficiencies()).containsExactlyInAnyOrder(
+                ToolProficiency.ALCHEMISTS_SUPPLIES, ToolProficiency.COBBLERS_TOOLS, ToolProficiency.TINKERS_TOOLS);
+        assertThat(character.getLanguages()).containsExactlyInAnyOrder(
+                Language.COMMON, Language.ELVISH, Language.SYLVAN, Language.UNDERCOMMON);
     }
 
     @Test
@@ -118,5 +152,15 @@ class CharacterImportServiceTest {
         assertThat(character.getToolProficiencies()).isEmpty();
         assertThat(character.getSize()).isEqualTo(SizeEnum.MEDIUM);
         assertThat(character.isManualReview()).isFalse();
+
+        // ProficienciesLang ground truth: "=== ARMOR === Light Armor,
+        // Medium Armor, Shields / === WEAPONS === Martial Weapons, Simple
+        // Weapons / === LANGUAGES === Common" (no === TOOLS === section at
+        // all, matching the blank-optional-fields theme of this fixture).
+        assertThat(character.getArmorProficiencies()).containsExactlyInAnyOrder(
+                ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR, ArmorProficiency.SHIELDS);
+        assertThat(character.getWeaponProficiencies()).containsExactlyInAnyOrder(
+                WeaponProficiency.MARTIAL_WEAPONS, WeaponProficiency.SIMPLE_WEAPONS);
+        assertThat(character.getLanguages()).containsExactly(Language.COMMON);
     }
 }

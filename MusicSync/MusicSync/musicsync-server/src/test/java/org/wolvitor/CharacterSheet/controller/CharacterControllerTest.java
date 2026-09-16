@@ -13,10 +13,13 @@ import org.wolvitor.CharacterSheet.services.CharacterService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 
+import java.util.List;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,6 +60,29 @@ class CharacterControllerTest {
         MockMultipartFile file = new MockMultipartFile("file", "sheet.pdf", "application/pdf", "bytes".getBytes());
 
         mockMvc.perform(multipart("/api/1/characters").file(file).param("userId", "5"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getCharactersReturnsOkWithList() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CharacterDTO dto = new CharacterDTO();
+        dto.setName("Gordon Tumbleweed");
+        doReturn(ResponseEntity.ok(List.of(dto)))
+                .when(characterService).getCharacters(1L, 5L);
+
+        mockMvc.perform(get("/api/1/characters").param("userId", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Gordon Tumbleweed"));
+    }
+
+    @Test
+    void getCharactersReturnsNotFoundFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.notFound().build())
+                .when(characterService).getCharacters(1L, 5L);
+
+        mockMvc.perform(get("/api/1/characters").param("userId", "5"))
                 .andExpect(status().isNotFound());
     }
 }

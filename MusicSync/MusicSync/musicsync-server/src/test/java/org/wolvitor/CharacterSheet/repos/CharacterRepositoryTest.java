@@ -21,16 +21,20 @@ import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.List;
 import java.util.Set;
@@ -66,6 +70,10 @@ class CharacterRepositoryTest {
         character.setSize(SizeEnum.SMALL);
         character.setAlignment(AlignmentEnum.LAWFUL_NEUTRAL);
         character.getDefenses().add(new DefenseEntry(DefenseTypes.IMMUNITY, Defendables.FRIGHTENED));
+        character.setArmorProficiencies(Set.of(ArmorProficiency.LIGHT_ARMOR));
+        character.setWeaponProficiencies(Set.of(WeaponProficiency.SHORTSWORD, WeaponProficiency.CROSSBOW_LIGHT));
+        character.setToolProficiencies(Set.of(ToolProficiency.THIEVES_TOOLS));
+        character.setLanguages(Set.of(Language.COMMON, Language.UNDERCOMMON));
 
         CharacterSkill stealth = new CharacterSkill();
         stealth.setCharacter(character);
@@ -111,6 +119,11 @@ class CharacterRepositoryTest {
         assertThat(reloaded.getTenacity()).isEqualTo(10);
         assertThat(reloaded.getStrain()).isEqualTo(0);
         assertThat(reloaded.getConditions()).isEmpty();
+        assertThat(reloaded.getArmorProficiencies()).containsExactly(ArmorProficiency.LIGHT_ARMOR);
+        assertThat(reloaded.getWeaponProficiencies())
+                .containsExactlyInAnyOrder(WeaponProficiency.SHORTSWORD, WeaponProficiency.CROSSBOW_LIGHT);
+        assertThat(reloaded.getToolProficiencies()).containsExactly(ToolProficiency.THIEVES_TOOLS);
+        assertThat(reloaded.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.UNDERCOMMON);
     }
 
     @Test
@@ -208,5 +221,44 @@ class CharacterRepositoryTest {
         assertThat(reloadedModification.getAbility()).isEqualTo(Ability.WIS);
         assertThat(reloadedModification.getValue()).isEqualTo(2);
         assertThat(reloadedModification.getLabel()).isEqualTo("Cloak of Protection");
+    }
+
+    @Test
+    void findByCampaignIdAndOwnerIdReturnsOnlyThatPlayersCharactersInThatCampaign() {
+        Character ownersCharacterInCampaign1 = new Character();
+        ownersCharacterInCampaign1.setCampaignId(1L);
+        ownersCharacterInCampaign1.setOwnerId(5L);
+        ownersCharacterInCampaign1.setName("Gordon Tumbleweed");
+        characterRepository.save(ownersCharacterInCampaign1);
+
+        Character sameOwnerSecondCharacterInCampaign1 = new Character();
+        sameOwnerSecondCharacterInCampaign1.setCampaignId(1L);
+        sameOwnerSecondCharacterInCampaign1.setOwnerId(5L);
+        sameOwnerSecondCharacterInCampaign1.setName("Ivy");
+        characterRepository.save(sameOwnerSecondCharacterInCampaign1);
+
+        Character sameOwnerButDifferentCampaign = new Character();
+        sameOwnerButDifferentCampaign.setCampaignId(2L);
+        sameOwnerButDifferentCampaign.setOwnerId(5L);
+        sameOwnerButDifferentCampaign.setName("Other Campaign Character");
+        characterRepository.save(sameOwnerButDifferentCampaign);
+
+        Character differentOwnerSameCampaign = new Character();
+        differentOwnerSameCampaign.setCampaignId(1L);
+        differentOwnerSameCampaign.setOwnerId(9L);
+        differentOwnerSameCampaign.setName("Someone Else's Character");
+        characterRepository.save(differentOwnerSameCampaign);
+
+        List<Character> found = characterRepository.findByCampaignIdAndOwnerId(1L, 5L);
+
+        assertThat(found).extracting(Character::getName)
+                .containsExactlyInAnyOrder("Gordon Tumbleweed", "Ivy");
+    }
+
+    @Test
+    void findByCampaignIdAndOwnerIdReturnsEmptyListWhenNoneMatch() {
+        List<Character> found = characterRepository.findByCampaignIdAndOwnerId(1L, 5L);
+
+        assertThat(found).isEmpty();
     }
 }

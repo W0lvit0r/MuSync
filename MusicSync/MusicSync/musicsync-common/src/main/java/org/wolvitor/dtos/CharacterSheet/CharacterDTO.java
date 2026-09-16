@@ -4,8 +4,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.List;
 import java.util.Set;
@@ -79,10 +83,10 @@ public class CharacterDTO {
     private Integer strain;
     private Integer tenacity;
 
-    private String armorProficiencies;
-    private String weaponProficiencies;
-    private String toolProficiencies;
-    private String languages;
+    private Set<ArmorProficiency> armorProficiencies;
+    private Set<WeaponProficiency> weaponProficiencies;
+    private Set<ToolProficiency> toolProficiencies;
+    private Set<Language> languages;
 
     private Integer copper;
     private Integer silver;

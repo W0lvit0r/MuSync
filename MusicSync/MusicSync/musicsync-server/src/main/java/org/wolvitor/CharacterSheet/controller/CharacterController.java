@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +17,13 @@ import org.wolvitor.CharacterSheet.services.CharacterService;
 public class CharacterController {
 
     private final CharacterService characterService;
+
+    @GetMapping("/{campaignId}/characters")
+    public ResponseEntity<?> getCharacters(
+            @PathVariable("campaignId") Long campaignId,
+            @RequestParam("userId") Long userId) {
+        return characterService.getCharacters(campaignId, userId);
+    }
 
     @PostMapping("/{campaignId}/characters")
     public ResponseEntity<?> importCharacter(

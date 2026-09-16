@@ -7,8 +7,12 @@ import lombok.Setter;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -142,17 +146,33 @@ public class Character {
     private Integer tenacity = 10;
 
     // --- Proficiencies & languages ---
-    @Column(columnDefinition = "TEXT")
-    private String armorProficiencies;
+    // MUSYNC-118/119: replaces the plain-string blob these four used to
+    // be (see git history) with structured, typed sets -- one row per
+    // proficiency, matching the character_defenses/character_conditions
+    // @ElementCollection pattern above.
+    @ElementCollection
+    @CollectionTable(name = "character_armor_proficiencies", joinColumns = @JoinColumn(name = "character_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proficiency")
+    private Set<ArmorProficiency> armorProficiencies = new HashSet<>();
 
-    @Column(columnDefinition = "TEXT")
-    private String weaponProficiencies;
+    @ElementCollection
+    @CollectionTable(name = "character_weapon_proficiencies", joinColumns = @JoinColumn(name = "character_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proficiency")
+    private Set<WeaponProficiency> weaponProficiencies = new HashSet<>();
 
-    @Column(columnDefinition = "TEXT")
-    private String toolProficiencies;
+    @ElementCollection
+    @CollectionTable(name = "character_tool_proficiencies", joinColumns = @JoinColumn(name = "character_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proficiency")
+    private Set<ToolProficiency> toolProficiencies = new HashSet<>();
 
-    @Column(columnDefinition = "TEXT")
-    private String languages;
+    @ElementCollection
+    @CollectionTable(name = "character_languages", joinColumns = @JoinColumn(name = "character_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "language")
+    private Set<Language> languages = new HashSet<>();
 
     // --- Inventory ---
     private Integer copper;

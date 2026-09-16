@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -32,10 +33,13 @@ class CharacterServiceTest {
     private CharacterImportService characterImportService;
 
     @Mock
+    private CharacterRepository characterRepository;
+
+    @Mock
     private CharacterDtoAssembler characterDtoAssembler;
 
     private CharacterService service() {
-        return new CharacterService(campaignRepository, characterImportService, characterDtoAssembler);
+        return new CharacterService(campaignRepository, characterImportService, characterRepository, characterDtoAssembler);
     }
 
     private Campaign campaign() {
@@ -102,5 +106,43 @@ class CharacterServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(((Map<?, ?>) response.getBody()).get("message"))
                 .isEqualTo("Could not import the uploaded PDF: SkillDefinition not seeded");
+    }
+
+    @Test
+    void getCharactersSuccessReturns200WithDtos() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign()));
+        Character character = new Character();
+        character.setName("Gordon Tumbleweed");
+        when(characterRepository.findByCampaignIdAndOwnerId(1L, 5L)).thenReturn(List.of(character));
+        CharacterDTO dto = new CharacterDTO();
+        dto.setName("Gordon Tumbleweed");
+        when(characterDtoAssembler.toDto(character)).thenReturn(dto);
+
+        ResponseEntity<?> response = service().getCharacters(1L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @SuppressWarnings("unchecked")
+        List<CharacterDTO> body = (List<CharacterDTO>) response.getBody();
+        assertThat(body).extracting(CharacterDTO::getName).containsExactly("Gordon Tumbleweed");
+    }
+
+    @Test
+    void getCharactersReturnsEmptyListWhenPlayerHasNoneInThatCampaign() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign()));
+        when(characterRepository.findByCampaignIdAndOwnerId(1L, 5L)).thenReturn(List.of());
+
+        ResponseEntity<?> response = service().getCharacters(1L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<?>) response.getBody()).isEmpty();
+    }
+
+    @Test
+    void getCharactersMissingCampaignIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().getCharacters(1L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

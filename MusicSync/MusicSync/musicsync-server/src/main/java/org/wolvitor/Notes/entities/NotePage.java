@@ -29,7 +29,12 @@ public class NotePage {
 
     private String title;
 
-    @Lob
+    // Deliberately not @Lob: on Postgres, Hibernate maps a @Lob String to a
+    // JDBC CLOB, which the pgjdbc driver backs with server-side Large Objects
+    // (oid + pg_largeobject) - those require an open transaction to read,
+    // and blow up with "Large Objects may not be used in auto-commit mode"
+    // on any plain (non-@Transactional) read. columnDefinition alone is
+    // enough to get a real `text` column, bound as an ordinary string.
     @Column(columnDefinition = "TEXT")
     private String content;
 

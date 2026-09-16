@@ -11,7 +11,10 @@ public class MusicSyncScheduler {
 
     private final MusicSyncService musicSyncService;
 
-    @Scheduled(fixedDelay = 600000, initialDelay = 600000) // every 10 minutes
+    // Once a day instead of every 10 minutes: local files change rarely, and
+    // hitting the DB on a fixed short delay never lets the Neon compute
+    // endpoint autosuspend, which is pure CU-hrs burned for no reason.
+    @Scheduled(cron = "0 0 4 * * *") // 4am server time
     public void periodicSync() {
         musicSyncService.syncMusicDirectory();
         musicSyncService.syncAmbienceDirectory();

@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -20,7 +21,23 @@ public class CharacterService {
 
     private final CampaignRepository campaignRepository;
     private final CharacterImportService characterImportService;
+    private final CharacterRepository characterRepository;
     private final CharacterDtoAssembler characterDtoAssembler;
+
+    // A player can own multiple characters per campaign (MUSYNC-97's
+    // import endpoint has no update/overwrite semantics) -- this is the
+    // MUSYNC-103 read model the Character Sheet page/Dashboard entry and
+    // the display stories (MUSYNC-104-106) consume, listing every
+    // character that player has in that campaign rather than picking one.
+    public ResponseEntity<?> getCharacters(Long campaignId, Long userId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(characterRepository.findByCampaignIdAndOwnerId(campaignId, userId).stream()
+                .map(characterDtoAssembler::toDto)
+                .toList());
+    }
 
     public ResponseEntity<?> importCharacter(Long campaignId, Long userId, MultipartFile file) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);

@@ -2,6 +2,10 @@ package org.wolvitor.CharacterSheet.pdfimport;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -82,7 +86,7 @@ class InventoryProficienciesImporterTest {
     }
 
     @Test
-    void splitsProficienciesLangOnItsSectionHeaders() {
+    void splitsProficienciesLangOnItsSectionHeadersIntoTypedSets() {
         Map<String, String> fields = new HashMap<>();
         fields.put("ProficienciesLang",
                 "=== ARMOR ===\nHeavy Armor, Light Armor\n\n=== WEAPONS ===\nMartial Weapons\n\n"
@@ -91,14 +95,31 @@ class InventoryProficienciesImporterTest {
 
         importer.apply(fields, character);
 
-        assertThat(character.getArmorProficiencies()).isEqualTo("Heavy Armor, Light Armor");
-        assertThat(character.getWeaponProficiencies()).isEqualTo("Martial Weapons");
-        assertThat(character.getToolProficiencies()).isEqualTo("Alchemist's Supplies");
-        assertThat(character.getLanguages()).isEqualTo("Common, Elvish");
+        assertThat(character.getArmorProficiencies())
+                .containsExactlyInAnyOrder(ArmorProficiency.HEAVY_ARMOR, ArmorProficiency.LIGHT_ARMOR);
+        assertThat(character.getWeaponProficiencies()).containsExactly(WeaponProficiency.MARTIAL_WEAPONS);
+        assertThat(character.getToolProficiencies()).containsExactly(ToolProficiency.ALCHEMISTS_SUPPLIES);
+        assertThat(character.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.ELVISH);
+        assertThat(character.isManualReview()).isFalse();
     }
 
     @Test
-    void aMissingSectionResultsInAnEmptyValueRatherThanFailing() {
+    void parsesCommaContainingWeaponNamesAsSinglePhraseMatchesRatherThanSplittingThem() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang",
+                "=== WEAPONS ===\nSimple Weapons, Crossbow, Light, Crossbow, Hand, Crossbow, Heavy, Whip");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getWeaponProficiencies()).containsExactlyInAnyOrder(
+                WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.CROSSBOW_LIGHT,
+                WeaponProficiency.CROSSBOW_HAND, WeaponProficiency.CROSSBOW_HEAVY, WeaponProficiency.WHIP);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void aMissingSectionResultsInAnEmptySetRatherThanFailing() {
         Map<String, String> fields = new HashMap<>();
         fields.put("ProficienciesLang",
                 "=== ARMOR ===\nLight Armor, Medium Armor, Shields\n\n=== WEAPONS ===\nMartial Weapons, Simple Weapons\n\n"
@@ -108,12 +129,13 @@ class InventoryProficienciesImporterTest {
         importer.apply(fields, character);
 
         assertThat(character.getToolProficiencies()).isEmpty();
-        assertThat(character.getArmorProficiencies()).isEqualTo("Light Armor, Medium Armor, Shields");
-        assertThat(character.getLanguages()).isEqualTo("Common");
+        assertThat(character.getArmorProficiencies()).containsExactlyInAnyOrder(
+                ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR, ArmorProficiency.SHIELDS);
+        assertThat(character.getLanguages()).containsExactly(Language.COMMON);
     }
 
     @Test
-    void aCompletelyBlankProficienciesLangLeavesAllFourFieldsEmpty() {
+    void aCompletelyBlankProficienciesLangLeavesAllFourSetsEmpty() {
         Character character = new Character();
 
         importer.apply(new HashMap<>(), character);
@@ -122,5 +144,94 @@ class InventoryProficienciesImporterTest {
         assertThat(character.getWeaponProficiencies()).isEmpty();
         assertThat(character.getToolProficiencies()).isEmpty();
         assertThat(character.getLanguages()).isEmpty();
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    // A real D&D Beyond export can contain a tool this epic's enum still
+    // doesn't cover (some PHB "other" tools -- Disguise Kit, Forgery Kit,
+    // Poisoner's Kit -- never made the fixed 31-value list). That's a
+    // permanent gap, not a truncation -- there's more content after it in
+    // the blob, so it's skipped silently rather than flagged, matching
+    // BattleDefensesImporter's precedent for an unmatched Defendable.
+    @Test
+    void anUnmatchedTokenInTheMiddleOfASectionIsSkippedSilentlyNotFlagged() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang",
+                "=== TOOLS ===\nAlchemist's Supplies, Disguise Kit, Tinker's Tools\n\n=== LANGUAGES ===\nCommon");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getToolProficiencies())
+                .containsExactlyInAnyOrder(ToolProficiency.ALCHEMISTS_SUPPLIES, ToolProficiency.TINKERS_TOOLS);
+        assertThat(character.isManualReview()).isFalse();
+        assertThat(character.getManualReviewReason()).isNull();
+    }
+
+    // Confirmed gap from a real sample (Gordon Tumbleweed's PDF) -- fixed
+    // by extending ToolProficiency rather than dropping the entry.
+    @Test
+    void herbalismKitIsARecognizedToolProficiency() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang", "=== TOOLS ===\nHerbalism Kit\n\n=== LANGUAGES ===\nCommon");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getToolProficiencies()).containsExactly(ToolProficiency.HERBALISM_KIT);
+    }
+
+    // D&D Beyond hard-truncates ProficienciesLang once a character has
+    // enough proficiencies, with no marker in the file -- the only signal
+    // is that parsing the last section ends on a fragment that doesn't
+    // match any known value, instead of a clean entry boundary.
+    @Test
+    void anUnrecognizedTrailingFragmentInTheFinalSectionFlagsManualReviewInsteadOfDroppingIt() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang",
+                "=== LANGUAGES ===\nCommon, Elvish, Underc");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.ELVISH);
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).contains("Underc");
+    }
+
+    @Test
+    void aDanglingTrailingCommaInTheFinalSectionFlagsManualReview() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang", "=== LANGUAGES ===\nCommon, Elvish,");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.ELVISH);
+        assertThat(character.isManualReview()).isTrue();
+    }
+
+    @Test
+    void aDanglingTrailingCommaAfterTheLastMatchedWeaponFlagsManualReview() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang", "=== WEAPONS ===\nMartial Weapons,");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getWeaponProficiencies()).containsExactly(WeaponProficiency.MARTIAL_WEAPONS);
+        assertThat(character.isManualReview()).isTrue();
+    }
+
+    @Test
+    void anUnmatchedTrailingWeaponFragmentFlagsManualReview() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("ProficienciesLang", "=== WEAPONS ===\nSimple Weapons, Crossbow, Lig");
+        Character character = new Character();
+
+        importer.apply(fields, character);
+
+        assertThat(character.getWeaponProficiencies()).containsExactly(WeaponProficiency.SIMPLE_WEAPONS);
+        assertThat(character.isManualReview()).isTrue();
     }
 }

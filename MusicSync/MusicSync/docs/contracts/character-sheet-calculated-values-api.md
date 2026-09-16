@@ -50,6 +50,13 @@ On `CharacterSkillDTO`:
 - `governingAbility` (new, plain string — `"STR" | "DEX" | "CON" | "INT" |
   "WIS" | "CHA"`, never `null`)
 
+`governingAbility` is not a replacement for the existing `mainAbility`
+field — both stay on the response. `mainAbility` is the shared
+`SkillDefinition`'s rulebook-default ability for that skill (same value
+for every character who has it). `governingAbility` is per-character,
+seeded from `mainAbility` at import but independently changeable, and is
+the one `modifier`'s calculation actually reads.
+
 ## New lists on `CharacterDTO`
 
 ```json
