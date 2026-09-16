@@ -24,6 +24,9 @@ export async function searchSpells(
   if (filters.level !== null) params.level = filters.level;
   if (filters.school !== null) params.school = filters.school;
   const response = await api.get<PageDTO<SpellDTO>>(`/${campaignId}/spells`, { params });
+  if (!Array.isArray(response.data?.content)) {
+    throw new Error("Unexpected response from the spell search.");
+  }
   return response.data;
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import SpellListDetail from "./SpellListDetail";
 import { SpellListDraftChanges, useSpellListDraft } from "@/hooks/useSpellListDraft";
 import { IdNameDTO, SpellListDTO } from "@/types/SpellsTypes";
@@ -111,6 +111,32 @@ describe("SpellListDetail", () => {
 
     expect(removeButtons()).toEqual(["Remove Counterspell", "Remove Fireball"]);
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+  });
+
+  it("locks the draft while a save is in flight", async () => {
+    let resolveSave: (() => void) | undefined;
+    const onSaveContents = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    render(<Harness onSaveContents={onSaveContents} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove Fireball" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
+    expect(screen.getByLabelText("Hexblade")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove Counterspell" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Shield" })).toBeDisabled();
+
+    const savePromise = onSaveContents.mock.results[0].value as Promise<void>;
+    await act(async () => {
+      resolveSave?.();
+      await savePromise;
+    });
   });
 
   it("keeps the changes and shows the error when saving fails", async () => {

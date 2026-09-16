@@ -43,7 +43,8 @@ export function formatComponents(spell: SpellRequestDTO): string {
 
 export function formatDuration(spell: SpellRequestDTO): string {
   if (spell.durationUnit === "INSTANTANEOUS" || spell.durationUnit === "UNTIL_DISPELLED") {
-    return SPELL_DURATION_UNIT_LABELS[spell.durationUnit];
+    const label = SPELL_DURATION_UNIT_LABELS[spell.durationUnit];
+    return spell.concentration ? `${label} (concentration)` : label;
   }
   const amount = withUnit(spell.duration, SPELL_DURATION_UNIT_LABELS[spell.durationUnit]);
   return spell.concentration ? `Concentration, up to ${amount}` : amount;

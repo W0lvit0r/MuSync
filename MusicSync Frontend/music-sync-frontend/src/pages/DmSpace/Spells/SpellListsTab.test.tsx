@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import SpellListsTab from "./SpellListsTab";
 import * as spellsService from "@/services/spellsService";
 import * as classesService from "@/services/classesService";
@@ -79,6 +79,31 @@ describe("SpellListsTab", () => {
     fireEvent.click(screen.getByText("Cleric List"));
     expect(screen.getByRole("heading", { name: "Cleric List" })).toBeInTheDocument();
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+  });
+
+  it("keeps the selected list locked while a save is in flight", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    let resolveSave: ((value: SpellListDTO) => void) | undefined;
+    vi.mocked(spellsService.setSpellListSpells).mockReturnValue(
+      new Promise<SpellListDTO>((resolve) => {
+        resolveSave = resolve;
+      }),
+    );
+    await renderTab();
+
+    fireEvent.click(screen.getByText("Wizard List"));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Fireball" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    fireEvent.click(screen.getByText("Cleric List"));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Wizard List" })).toBeInTheDocument();
+
+    vi.mocked(spellsService.getSpellLists).mockResolvedValue([{ ...WIZARD, spells: [] }, CLERIC]);
+    await act(async () => {
+      resolveSave?.({ ...WIZARD, spells: [] });
+    });
+    await waitFor(() => expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument());
   });
 
   it("switches lists without asking when nothing changed", async () => {

@@ -71,5 +71,8 @@ describe("spellFormat", () => {
     expect(formatDuration(spell({ duration: 1, durationUnit: "MINUTE", concentration: true }))).toBe(
       "Concentration, up to 1 Minute",
     );
+    expect(
+      formatDuration(spell({ durationUnit: "UNTIL_DISPELLED", concentration: true })),
+    ).toBe("Until dispelled (concentration)");
   });
 });

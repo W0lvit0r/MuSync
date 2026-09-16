@@ -44,13 +44,23 @@ describe("spellsService", () => {
   });
 
   it("searchSpells sends trimmed name, level 0 and school", async () => {
-    mockedApi.get.mockResolvedValue({ data: {} });
+    mockedApi.get.mockResolvedValue({
+      data: { content: [], page: 2, size: 10, totalElements: 0, totalPages: 0 },
+    });
 
     await searchSpells(7, 5, { name: " fire ", level: 0, school: "EVOCATION" }, 2, 10);
 
     expect(mockedApi.get).toHaveBeenCalledWith("/7/spells", {
       params: { userId: 5, page: 2, size: 10, name: "fire", level: 0, school: "EVOCATION" },
     });
+  });
+
+  it("searchSpells throws when the response isn't a page (backend/contract mismatch)", async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+
+    await expect(searchSpells(7, 5, { name: "", level: null, school: null }, 0)).rejects.toThrow(
+      "Unexpected response from the spell search.",
+    );
   });
 
   it("createSpell posts the request", async () => {

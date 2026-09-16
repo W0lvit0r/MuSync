@@ -47,6 +47,7 @@ export default function SpellListDetail({
                     type="checkbox"
                     checked={draft.homebrewClassIds.has(cls.id)}
                     onChange={() => draft.toggleClass(cls.id)}
+                    disabled={draft.saving}
                   />
                   {cls.name}
                 </label>
@@ -70,7 +71,8 @@ export default function SpellListDetail({
                   <button
                     aria-label={`Remove ${spell.name}`}
                     onClick={() => draft.removeSpell(spell.id)}
-                    className="text-gray-500 transition hover:text-red-400"
+                    disabled={draft.saving}
+                    className="text-gray-500 transition hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <X className="size-3" />
                   </button>
@@ -94,6 +96,7 @@ export default function SpellListDetail({
                   <button
                     aria-label={`Add ${spell.name}`}
                     onClick={() => draft.addSpell({ id: spell.id, name: spell.name })}
+                    disabled={draft.saving}
                     className={smallButtonClass}
                   >
                     Add

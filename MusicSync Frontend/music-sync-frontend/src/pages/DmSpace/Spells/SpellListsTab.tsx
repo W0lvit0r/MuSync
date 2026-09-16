@@ -29,10 +29,16 @@ export default function SpellListsTab({ campaignId, onDirtyChange }: SpellListsT
 
   function handleSelect(listId: number) {
     if (listId === lists.selectedListId) return;
+    // A save in flight may still fail; let it settle on the current list
+    // before allowing a switch, so its error doesn't land on the next one.
+    if (draft.saving) return;
     if (confirmDiscard()) lists.selectList(listId);
   }
 
   async function handleCreate(name: string) {
+    if (draft.saving) {
+      throw new Error("Wait for the save to finish.");
+    }
     // Creating selects the new list, which would drop the current draft.
     if (!confirmDiscard()) {
       throw new Error("Save or discard your changes first.");
