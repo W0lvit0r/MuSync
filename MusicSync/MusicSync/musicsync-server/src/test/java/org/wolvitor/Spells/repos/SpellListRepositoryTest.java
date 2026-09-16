@@ -73,4 +73,52 @@ class SpellListRepositoryTest {
         assertThat(spellListRepository.existsByCampaignIdAndNameIgnoreCase(1L, "standard wizard list")).isTrue();
         assertThat(spellListRepository.existsByCampaignIdAndNameIgnoreCase(2L, "standard wizard list")).isFalse();
     }
+
+    // SpellListManagementService.setClasses/setSpells are "replace the whole
+    // set" operations, and their unit tests only observe the in-memory
+    // collection on a mocked repository -- which would pass just as happily
+    // if Hibernate appended to the join table instead of replacing it. This
+    // forces a real save+reload to prove the old join row is gone.
+    @Test
+    void replacingSpellsCollectionReplacesJoinTableRows() {
+        Spell fireball = spellRepository.save(new Spell(null, null, "Fireball", 3,
+                SpellSchool.EVOCATION, CastingTime.ACTION, 1, RangeType.RANGED, 150,
+                AreaOfEffectShape.SPHERE, 20, null, true, true, true,
+                "A tiny ball of bat guano and sulfur.", false, false, 0,
+                DurationUnit.INSTANTANEOUS, "A bright streak...", ""));
+        Spell magicMissile = spellRepository.save(new Spell(null, null, "Magic Missile", 1,
+                SpellSchool.EVOCATION, CastingTime.ACTION, 1, RangeType.RANGED, 120,
+                AreaOfEffectShape.NONE, null, null, true, true, false,
+                null, false, false, 0,
+                DurationUnit.INSTANTANEOUS, "Three glowing darts...", ""));
+
+        SpellList list = spellListRepository.save(new SpellList(null, 1L, "Test List",
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(List.of(fireball))));
+
+        SpellList reloaded = spellListRepository.findById(list.getId()).orElseThrow();
+        reloaded.setSpells(new ArrayList<>(List.of(magicMissile)));
+        spellListRepository.saveAndFlush(reloaded);
+
+        SpellList reReloaded = spellListRepository.findById(list.getId()).orElseThrow();
+        assertThat(reReloaded.getSpells()).extracting(Spell::getName).containsExactly("Magic Missile");
+    }
+
+    @Test
+    void replacingHomebrewClassesCollectionReplacesJoinTableRows() {
+        CharacterClass runeblade = characterClassRepository.save(
+                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
+        CharacterClass stormcaller = characterClassRepository.save(
+                new CharacterClass(null, 1L, "Stormcaller", new ArrayList<>()));
+
+        SpellList list = spellListRepository.save(new SpellList(null, 1L, "Homebrew List",
+                new ArrayList<>(), new ArrayList<>(List.of(runeblade)), new ArrayList<>()));
+
+        SpellList reloaded = spellListRepository.findById(list.getId()).orElseThrow();
+        reloaded.setHomebrewClasses(new ArrayList<>(List.of(stormcaller)));
+        spellListRepository.saveAndFlush(reloaded);
+
+        SpellList reReloaded = spellListRepository.findById(list.getId()).orElseThrow();
+        assertThat(reReloaded.getHomebrewClasses()).extracting(CharacterClass::getName)
+                .containsExactly("Stormcaller");
+    }
 }
