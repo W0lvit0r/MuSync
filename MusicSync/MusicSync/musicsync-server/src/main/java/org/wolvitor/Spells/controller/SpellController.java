@@ -30,8 +30,17 @@ public class SpellController {
             @RequestParam("userId") Long userId,
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "level", required = false) Integer level,
-            @RequestParam(value = "school", required = false) SpellSchool school) {
-        return spellManagementService.searchSpells(campaignId, userId, name, level, school, 0, 20);
+            @RequestParam(value = "school", required = false) SpellSchool school,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        return spellManagementService.searchSpells(campaignId, userId, name, level, school, page, size);
+    }
+
+    @GetMapping("/{campaignId}/spells/summary")
+    public ResponseEntity<?> getSpellSummaries(
+            @PathVariable("campaignId") Long campaignId,
+            @RequestParam("userId") Long userId) {
+        return spellManagementService.getSpellSummaries(campaignId, userId);
     }
 
     @PostMapping("/{campaignId}/spells")

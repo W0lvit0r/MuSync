@@ -9,7 +9,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.PageDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.dtos.Spells.SpellSummaryDTO;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
@@ -51,14 +53,64 @@ class SpellControllerTest {
     }
 
     @Test
-    void searchSpellsReturnsThem() throws Exception {
+    void searchSpellsUsesDefaultPagingAndReturnsPage() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        doReturn(ResponseEntity.ok(List.of(fireballDto())))
-                .when(spellManagementService).searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(0), eq(20));
+        doReturn(ResponseEntity.ok(new PageDTO<>(List.of(fireballDto()), 0, 20, 1, 1)))
+                .when(spellManagementService)
+                .searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(0), eq(20));
 
         mockMvc.perform(get("/api/1/spells").param("userId", "99"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Fireball"));
+                .andExpect(jsonPath("$.content[0].name").value("Fireball"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void searchSpellsPassesFiltersAndPaging() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new PageDTO<>(List.of(), 2, 10, 25, 3)))
+                .when(spellManagementService)
+                .searchSpells(eq(1L), eq(99L), eq("fire"), eq(3), eq(SpellSchool.EVOCATION), eq(2), eq(10));
+
+        mockMvc.perform(get("/api/1/spells")
+                        .param("userId", "99")
+                        .param("name", "fire")
+                        .param("level", "3")
+                        .param("school", "EVOCATION")
+                        .param("page", "2")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.totalPages").value(3));
+    }
+
+    @Test
+    void searchSpellsBadPagingFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "page must be 0 or greater")))
+                .when(spellManagementService)
+                .searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(-1), eq(20));
+
+        mockMvc.perform(get("/api/1/spells").param("userId", "99").param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("page must be 0 or greater"));
+    }
+
+    @Test
+    void getSpellSummariesReturnsThem() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(List.of(new SpellSummaryDTO(5L, null, "Fireball", 3))))
+                .when(spellManagementService).getSpellSummaries(eq(1L), eq(99L));
+
+        mockMvc.perform(get("/api/1/spells/summary").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(5))
+                .andExpect(jsonPath("$[0].campaignId").isEmpty())
+                .andExpect(jsonPath("$[0].name").value("Fireball"))
+                .andExpect(jsonPath("$[0].level").value(3));
     }
 
     @Test
