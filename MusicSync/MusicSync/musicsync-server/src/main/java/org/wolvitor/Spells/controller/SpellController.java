@@ -31,7 +31,7 @@ public class SpellController {
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "level", required = false) Integer level,
             @RequestParam(value = "school", required = false) SpellSchool school) {
-        return spellManagementService.searchSpells(campaignId, userId, name, level, school);
+        return spellManagementService.searchSpells(campaignId, userId, name, level, school, 0, 20);
     }
 
     @PostMapping("/{campaignId}/spells")

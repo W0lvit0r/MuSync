@@ -54,7 +54,7 @@ class SpellControllerTest {
     void searchSpellsReturnsThem() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(List.of(fireballDto())))
-                .when(spellManagementService).searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull());
+                .when(spellManagementService).searchSpells(eq(1L), eq(99L), isNull(), isNull(), isNull(), eq(0), eq(20));
 
         mockMvc.perform(get("/api/1/spells").param("userId", "99"))
                 .andExpect(status().isOk())

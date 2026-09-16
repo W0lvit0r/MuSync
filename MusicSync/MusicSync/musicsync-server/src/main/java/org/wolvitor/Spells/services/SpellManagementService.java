@@ -1,6 +1,8 @@
 package org.wolvitor.Spells.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,11 +12,14 @@ import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.repos.SpellSpecifications;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.PageDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
+import org.wolvitor.dtos.Spells.SpellSummaryDTO;
 import org.wolvitor.enums.SpellSchool;
 
 import java.util.List;
@@ -35,7 +40,10 @@ public class SpellManagementService {
     // live in musicsync-server, so there's no build-level cycle.
     private final SpellEffectRepository spellEffectRepository;
 
-    public ResponseEntity<?> searchSpells(Long campaignId, Long userId, String name, Integer level, SpellSchool school) {
+    static final int MAX_PAGE_SIZE = 100;
+    static final Sort SPELL_ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase());
+
+    public ResponseEntity<?> searchSpells(Long campaignId, Long userId, String name, Integer level, SpellSchool school, int page, int size) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -46,14 +54,39 @@ public class SpellManagementService {
         if (!CampaignAuthUtils.isMember(campaignOptional.get(), userId)) {
             return forbidden("only members of this campaign can search its spells");
         }
+        if (page < 0) {
+            return badRequest("page must be 0 or greater");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            return badRequest("size must be between 1 and " + MAX_PAGE_SIZE);
+        }
 
-        List<SpellDTO> dtos = spellRepository.findByCampaignIdIsNullOrCampaignId(campaignId, Sort.unsorted()).stream()
-                .filter(spell -> name == null || spell.getName().toLowerCase().contains(name.toLowerCase()))
-                .filter(spell -> level == null || spell.getLevel() == level)
-                .filter(spell -> school == null || spell.getSchool() == school)
-                .map(this::toDto)
+        Page<Spell> result = spellRepository.findAll(
+                SpellSpecifications.search(campaignId, name, level, school),
+                PageRequest.of(page, size, SPELL_ORDER));
+        List<SpellDTO> content = result.getContent().stream().map(this::toDto).toList();
+        return ResponseEntity.ok(new PageDTO<>(content, result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages()));
+    }
+
+    // Unpaged on purpose: pickers (e.g. the passive Effect editor) need every
+    // accessible spell's id/name at once. The rows are slim, so this doesn't
+    // bring back the payload problem the paged search solves.
+    public ResponseEntity<?> getSpellSummaries(Long campaignId, Long userId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isMember(campaignOptional.get(), userId)) {
+            return forbidden("only members of this campaign can list its spells");
+        }
+
+        List<SpellSummaryDTO> summaries = spellRepository
+                .findByCampaignIdIsNullOrCampaignId(campaignId, SPELL_ORDER).stream()
+                .map(spell -> new SpellSummaryDTO(spell.getId(), spell.getCampaignId(),
+                        spell.getName(), spell.getLevel()))
                 .toList();
-        return ResponseEntity.ok(dtos);
+        return ResponseEntity.ok(summaries);
     }
 
     public ResponseEntity<?> createSpell(Long campaignId, Long userId, SpellRequestDTO request) {

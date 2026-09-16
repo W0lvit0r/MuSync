@@ -2,8 +2,15 @@ package org.wolvitor.Spells.services;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
@@ -14,8 +21,10 @@ import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.dtos.PageDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
+import org.wolvitor.dtos.Spells.SpellSummaryDTO;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
@@ -71,7 +80,7 @@ class SpellManagementServiceTest {
     void searchSpellsCampaignNotFoundIs404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
 
-        ResponseEntity<?> response = service().searchSpells(1L, 99L, null, null, null);
+        ResponseEntity<?> response = service().searchSpells(1L, 99L, null, null, null, 0, 20);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -82,27 +91,95 @@ class SpellManagementServiceTest {
         // authenticated but not a member of this campaign.
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
-        ResponseEntity<?> response = service().searchSpells(1L, 5L, null, null, null);
+        ResponseEntity<?> response = service().searchSpells(1L, 5L, null, null, null, 0, 20);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(spellRepository, never()).findAll(ArgumentMatchers.<Specification<Spell>>any(), any(Pageable.class));
+    }
+
+    @Test
+    void searchSpellsRejectsNegativePage() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().searchSpells(1L, 99L, null, null, null, -1, 20);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).findAll(ArgumentMatchers.<Specification<Spell>>any(), any(Pageable.class));
+    }
+
+    @Test
+    void searchSpellsRejectsSizeOutsideBounds() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        assertThat(service().searchSpells(1L, 99L, null, null, null, 0, 0).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(service().searchSpells(1L, 99L, null, null, null, 0, 101).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).findAll(ArgumentMatchers.<Specification<Spell>>any(), any(Pageable.class));
+    }
+
+    @Test
+    void searchSpellsReturnsPageWithSortedPageable() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        when(spellRepository.findAll(ArgumentMatchers.<Specification<Spell>>any(), pageableCaptor.capture()))
+                .thenAnswer(invocation -> new PageImpl<>(List.of(savedFireball(null)),
+                        invocation.getArgument(1), 41));
+
+        ResponseEntity<?> response = service().searchSpells(1L, 99L, "fire", 3, SpellSchool.EVOCATION, 2, 20);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Pageable pageable = pageableCaptor.getValue();
+        assertThat(pageable.getPageNumber()).isEqualTo(2);
+        assertThat(pageable.getPageSize()).isEqualTo(20);
+        assertThat(pageable.getSort()).isEqualTo(
+                Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase()));
+
+        @SuppressWarnings("unchecked")
+        PageDTO<SpellDTO> body = (PageDTO<SpellDTO>) response.getBody();
+        assertThat(body.getContent()).extracting(SpellDTO::getName).containsExactly("Fireball");
+        assertThat(body.getPage()).isEqualTo(2);
+        assertThat(body.getSize()).isEqualTo(20);
+        assertThat(body.getTotalElements()).isEqualTo(41);
+        assertThat(body.getTotalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void getSpellSummariesCampaignNotFoundIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().getSpellSummaries(1L, 99L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void getSpellSummariesByNonMemberIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().getSpellSummaries(1L, 5L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         verify(spellRepository, never()).findByCampaignIdIsNullOrCampaignId(any(), any());
     }
 
     @Test
-    void searchSpellsFiltersByNameLevelAndSchool() {
+    void getSpellSummariesReturnsSlimSortedRows() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(spellRepository.findByCampaignIdIsNullOrCampaignId(eq(1L), any())).thenReturn(List.of(savedFireball(null)));
+        when(spellRepository.findByCampaignIdIsNullOrCampaignId(1L,
+                Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase())))
+                .thenReturn(List.of(savedFireball(null)));
 
-        ResponseEntity<?> matching = service().searchSpells(1L, 99L, "fire", 3, SpellSchool.EVOCATION);
-        ResponseEntity<?> nonMatching = service().searchSpells(1L, 99L, "fire", 1, null);
+        ResponseEntity<?> response = service().getSpellSummaries(1L, 99L);
 
-        assertThat(matching.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         @SuppressWarnings("unchecked")
-        List<SpellDTO> matchingBody = (List<SpellDTO>) matching.getBody();
-        assertThat(matchingBody).hasSize(1);
-        @SuppressWarnings("unchecked")
-        List<SpellDTO> nonMatchingBody = (List<SpellDTO>) nonMatching.getBody();
-        assertThat(nonMatchingBody).isEmpty();
+        List<SpellSummaryDTO> body = (List<SpellSummaryDTO>) response.getBody();
+        assertThat(body).hasSize(1);
+        assertThat(body.get(0).getId()).isEqualTo(5L);
+        assertThat(body.get(0).getCampaignId()).isNull();
+        assertThat(body.get(0).getName()).isEqualTo("Fireball");
+        assertThat(body.get(0).getLevel()).isEqualTo(3);
     }
 
     @Test
