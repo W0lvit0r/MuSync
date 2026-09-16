@@ -44,4 +44,18 @@ describe("DmSpaceView", () => {
 
     expect(screen.getByText("Homepage")).toBeInTheDocument();
   });
+
+  it("renders the Spells tile and navigates to it when clicked", () => {
+    render(
+      <MemoryRouter initialEntries={["/dm-space/7/1"]}>
+        <Routes>
+          <Route path="/dm-space/:campaignId/:isOwner" element={<DmSpaceView />} />
+          <Route path="/dm-space/:campaignId/:isOwner/spells" element={<div>Spells page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Spells" }));
+    expect(screen.getByText("Spells page")).toBeInTheDocument();
+  });
 });

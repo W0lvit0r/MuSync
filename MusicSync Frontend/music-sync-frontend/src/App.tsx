@@ -15,6 +15,7 @@ import CharacterSheetView from "./pages/CharacterSheet/CharacterSheetView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 import DmSpaceView from "./pages/DmSpace/DmSpaceView";
 import DmSpaceClassesView from "./pages/DmSpace/DmSpaceClassesView";
+import DmSpaceSpellsView from "./pages/DmSpace/DmSpaceSpellsView";
 
 export default function App() {
   const [auth, setAuth] = useState<any | null>(null);
@@ -84,6 +85,10 @@ export default function App() {
           <Route
             path="/dm-space/:campaignId/:isOwner/classes"
             element={<DmSpaceClassesView />}
+          />
+          <Route
+            path="/dm-space/:campaignId/:isOwner/spells"
+            element={<DmSpaceSpellsView />}
           />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
