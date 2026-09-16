@@ -5,11 +5,20 @@ import org.springframework.stereotype.Component;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Classes.repos.ModificationEffectRepository;
+import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 
@@ -19,7 +28,8 @@ import java.util.ArrayList;
 // CharacterClass is per-campaign, not global, so there's no one place to
 // seed a single shared Barbarian at boot. Idempotent per campaign (checked
 // by name, not by "was this ever called") so a retried createCampaign call
-// never produces two Barbarians for the same campaign.
+// never produces two Barbarians for the same campaign -- including its
+// Unarmored Defense Passive, seeded inside the same short-circuited block.
 @Component
 @RequiredArgsConstructor
 public class BarbarianClassSeeder {
@@ -29,6 +39,8 @@ public class BarbarianClassSeeder {
     private final CharacterClassRepository characterClassRepository;
     private final FeatureRepository featureRepository;
     private final ActionRepository actionRepository;
+    private final PassiveRepository passiveRepository;
+    private final ModificationEffectRepository modificationEffectRepository;
 
     public void seedForCampaign(Long campaignId) {
         if (characterClassRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, BARBARIAN)) {
@@ -48,13 +60,43 @@ public class BarbarianClassSeeder {
         actionRepository.save(new Action(null, rage, ActionType.BONUS_ACTION, false,
                 "Rage", null, null, null, null, null, new ArrayList<>()));
 
-        featureRepository.save(new Feature(null, barbarian, 1,
+        Feature unarmoredDefense = featureRepository.save(new Feature(null, barbarian, 1,
                 "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>()));
+        Passive unarmoredDefensePassive = passiveRepository.save(new Passive(null, unarmoredDefense,
+                "Unarmored Defense", "AC = 10 + DEX modifier + CON modifier while not wearing armor.",
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+        modificationEffectRepository.save(unarmoredDefenseEffect(unarmoredDefensePassive,
+                ModificationType.SET_BASE, ValueSource.FLAT, 10, null, "Unarmored Defense"));
+        modificationEffectRepository.save(unarmoredDefenseEffect(unarmoredDefensePassive,
+                ModificationType.BONUS, ValueSource.ABILITY_MODIFIER, null, Ability.DEX, "Unarmored Defense (DEX)"));
+        modificationEffectRepository.save(unarmoredDefenseEffect(unarmoredDefensePassive,
+                ModificationType.BONUS, ValueSource.ABILITY_MODIFIER, null, Ability.CON, "Unarmored Defense (CON)"));
+
+        // Deliberately no Passive on Danger Sense -- it needs advantage on a
+        // Dexterity *saving throw*, but ConditionEffect's ADVANTAGE_AGAINST
+        // mode covers conditions only (see MUSYNC-166's deferred scope).
         featureRepository.save(new Feature(null, barbarian, 2,
                 "Danger Sense", null, null, new ArrayList<>(), new ArrayList<>()));
         featureRepository.save(new Feature(null, barbarian, 5,
                 "Extra Attack", null, null, new ArrayList<>(), new ArrayList<>()));
+        // Deliberately no Passive on Fast Movement -- it needs a "not
+        // wearing heavy armor" conditional gate, and conditional activation
+        // isn't modeled at all yet (see MUSYNC-166's deferred scope).
         featureRepository.save(new Feature(null, barbarian, 5,
                 "Fast Movement", null, null, new ArrayList<>(), new ArrayList<>()));
+    }
+
+    private ModificationEffect unarmoredDefenseEffect(Passive passive, ModificationType type, ValueSource valueSource,
+                                                        Integer flatValue, Ability sourceAbility, String label) {
+        ModificationEffect effect = new ModificationEffect();
+        effect.setPassive(passive);
+        effect.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        effect.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        effect.setType(type);
+        effect.setValueSource(valueSource);
+        effect.setFlatValue(flatValue);
+        effect.setSourceAbility(sourceAbility);
+        effect.setLabel(label);
+        return effect;
     }
 }
