@@ -102,6 +102,48 @@ class Open5eSpellImportServiceTest {
     }
 
     @Test
+    void importMapsSelfRangeSpellWithNoAreaOfEffectToNullFields() {
+        // Field values copied verbatim from the live API response captured
+        // during design for Alter Self (document__key=srd-2014).
+        Open5eSpellDTO alterSelf = new Open5eSpellDTO();
+        alterSelf.setName("Alter Self");
+        alterSelf.setLevel(2);
+        Open5eSpellSchoolDTO school = new Open5eSpellSchoolDTO();
+        school.setName("Transmutation");
+        school.setKey("transmutation");
+        alterSelf.setSchool(school);
+        alterSelf.setDesc("You assume a different form...");
+        alterSelf.setHigherLevel("");
+        alterSelf.setCastingTime("action");
+        alterSelf.setRangeText("Self");
+        alterSelf.setRange(0);
+        alterSelf.setVerbal(true);
+        alterSelf.setSomatic(true);
+        alterSelf.setMaterial(false);
+        alterSelf.setMaterialSpecified("");
+        alterSelf.setRitual(false);
+        alterSelf.setConcentration(true);
+        alterSelf.setDuration("1 hour");
+        alterSelf.setShapeType(null);
+        alterSelf.setShapeSize(null);
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(alterSelf));
+        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Alter Self")).thenReturn(false);
+        when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service().importSrdSpells();
+
+        verify(spellRepository).save(argThat(spell ->
+                spell.getName().equals("Alter Self")
+                        && spell.getRangeType() == RangeType.SELF
+                        && spell.getRangeFeet() == null
+                        && spell.getAreaOfEffectShape() == AreaOfEffectShape.NONE
+                        && spell.getAreaOfEffectSize() == null
+                        && spell.getDurationUnit() == DurationUnit.HOUR
+                        && spell.getDuration() == 1));
+    }
+
+    @Test
     void blankMaterialSpecifiedBecomesNullMaterialDescription() {
         Open5eSpellDTO acidSplash = fireball();
         acidSplash.setName("Acid Splash");
