@@ -15,21 +15,13 @@ beforeEach(() => {
 });
 
 describe("spellsService", () => {
-  it("getSpells fetches global + campaign homebrew spells for a member", async () => {
+  it("getSpells fetches every global + campaign homebrew spell from the unpaged summary", async () => {
     const spells = [{ id: 42, campaignId: null, name: "Fireball", level: 3 }];
     mockedApi.get.mockResolvedValue({ data: spells });
     const result = await getSpells(7, 5);
-    expect(mockedApi.get).toHaveBeenCalledWith("/7/spells", {
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/spells/summary", {
       params: { userId: 5 },
     });
     expect(result).toBe(spells);
-  });
-
-  it("getSpells passes the optional name filter", async () => {
-    mockedApi.get.mockResolvedValue({ data: [] });
-    await getSpells(7, 5, "fire");
-    expect(mockedApi.get).toHaveBeenCalledWith("/7/spells", {
-      params: { userId: 5, name: "fire" },
-    });
   });
 });
