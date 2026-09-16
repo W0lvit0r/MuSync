@@ -227,6 +227,36 @@ Two known parsing caveats worth knowing about:
    not a list) — `manualReview: true` itself is still reliable either
    way, just not the specific reason text.
 
+## 3. List skill definitions
+
+```
+GET /api/skill-definitions
+```
+
+Added for MUSYNC-182 (the DM-Space Effect editor's skill picker, so a
+`ModificationEffect` targeting `SKILL` can be built against real skill
+data instead of a hardcoded list) — not tied to a specific character or
+import stage, included here because `SkillDefinition` is this domain's
+entity.
+
+`200 OK` with every seeded `SkillDefinition`, sorted alphabetically by
+name — an empty array if none are seeded yet, never a 404:
+
+```json
+[
+  { "id": 3, "name": "Acrobatics", "mainAbility": "DEX" },
+  { "id": 9, "name": "Athletics", "mainAbility": "STR" }
+]
+```
+
+**No `campaignId` and no `userId` query param** — unlike every other
+endpoint in this API. `SkillDefinition` is global reference data (no
+`campaignId` column; the seeded 18 standard skills are identical for
+every campaign and every player), so there is nothing to scope by
+campaign or authorize by DM/membership against. The route is still
+behind the standard `Authorization: Bearer <jwt>` header like every
+`/api/**` route — any authenticated caller can list it.
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **No update/re-import semantics.** Uploading a second PDF for the same

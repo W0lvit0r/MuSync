@@ -227,7 +227,10 @@ context.
   `skillDefinitionId`, `savingThrowAbility`, `speedType`, `senseType` set,
   and it must be the one matching `targetType` (e.g. `targetType:
   "SAVING_THROW"` requires `savingThrowAbility` set and the other four
-  omitted). Violating this is a `400`.
+  omitted). Violating this is a `400`. When `targetType: "SKILL"`, pick
+  `skillDefinitionId` from `GET /api/skill-definitions` (see
+  `character-sheet-api.md`) — not a hardcoded list; there is no
+  campaign-scoped skill endpoint, skills are global reference data.
 - A `ModificationEffect` with `valueSource: "FLAT"` requires `flatValue`
   and omits `sourceAbility`; `valueSource: "ABILITY_MODIFIER"` requires
   `sourceAbility` and omits `flatValue`; `valueSource:
