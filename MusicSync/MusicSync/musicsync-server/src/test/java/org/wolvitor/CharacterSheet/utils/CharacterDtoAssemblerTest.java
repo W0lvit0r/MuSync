@@ -1,5 +1,9 @@
 package org.wolvitor.CharacterSheet.utils;
 
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
@@ -111,10 +115,10 @@ class CharacterDtoAssemblerTest {
         character.setManualReviewReason("Spellcasting header fields have mismatched token counts");
 
         // --- Proficiencies / inventory strings ---
-        character.setArmorProficiencies("Light Armor, Medium Armor");
-        character.setWeaponProficiencies("Simple Weapons, Martial Weapons");
-        character.setToolProficiencies("Thieves' Tools");
-        character.setLanguages("Common, Halfling");
+        character.setArmorProficiencies(Set.of(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR));
+        character.setWeaponProficiencies(Set.of(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS));
+        character.setToolProficiencies(Set.of(ToolProficiency.THIEVES_TOOLS));
+        character.setLanguages(Set.of(Language.COMMON, Language.HALFLING));
         character.setCopper(10);
         character.setSilver(20);
         character.setGold(150);
@@ -207,10 +211,12 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getPassiveInsight()).isEqualTo(18);
         assertThat(dto.getPassiveInvestigation()).isEqualTo(16);
 
-        assertThat(dto.getArmorProficiencies()).isEqualTo("Light Armor, Medium Armor");
-        assertThat(dto.getWeaponProficiencies()).isEqualTo("Simple Weapons, Martial Weapons");
-        assertThat(dto.getToolProficiencies()).isEqualTo("Thieves' Tools");
-        assertThat(dto.getLanguages()).isEqualTo("Common, Halfling");
+        assertThat(dto.getArmorProficiencies())
+                .containsExactlyInAnyOrder(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR);
+        assertThat(dto.getWeaponProficiencies())
+                .containsExactlyInAnyOrder(WeaponProficiency.SIMPLE_WEAPONS, WeaponProficiency.MARTIAL_WEAPONS);
+        assertThat(dto.getToolProficiencies()).containsExactly(ToolProficiency.THIEVES_TOOLS);
+        assertThat(dto.getLanguages()).containsExactlyInAnyOrder(Language.COMMON, Language.HALFLING);
         assertThat(dto.getItems()).isEqualTo("Bag of Holding");
         assertThat(dto.getAttunedItems()).isEqualTo("Molaesmyrian Weave Engine");
 
