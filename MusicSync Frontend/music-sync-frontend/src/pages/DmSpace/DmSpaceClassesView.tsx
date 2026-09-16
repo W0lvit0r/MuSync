@@ -25,6 +25,15 @@ export default function DmSpaceClassesView() {
     createAction,
     updateAction,
     deleteAction,
+    skillDefinitions,
+    spells,
+    referenceError,
+    createPassive,
+    updatePassive,
+    deletePassive,
+    createEffect,
+    updateEffect,
+    deleteEffect,
   } = useClassesData(Number(campaignId));
 
   if (isOwner !== "1") {
@@ -76,6 +85,15 @@ export default function DmSpaceClassesView() {
                 onCreateAction={createAction}
                 onUpdateAction={updateAction}
                 onDeleteAction={deleteAction}
+                skillDefinitions={skillDefinitions}
+                spells={spells}
+                referenceError={referenceError}
+                onCreatePassive={createPassive}
+                onUpdatePassive={updatePassive}
+                onDeletePassive={deletePassive}
+                onCreateEffect={createEffect}
+                onUpdateEffect={updateEffect}
+                onDeleteEffect={deleteEffect}
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">

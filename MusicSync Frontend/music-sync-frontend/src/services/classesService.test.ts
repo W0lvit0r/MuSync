@@ -12,6 +12,12 @@ import {
   createAction,
   updateAction,
   deleteAction,
+  createPassive,
+  updatePassive,
+  deletePassive,
+  createEffect,
+  updateEffect,
+  deleteEffect,
   getErrorMessage,
 } from "./classesService";
 
@@ -211,6 +217,112 @@ describe("classesService", () => {
     expect(result).toBe(cls);
   });
 
+
+  it("createPassive posts name and description to the feature's passives URL", async () => {
+    const cls = { id: 1 };
+    mockedApi.post.mockResolvedValue({ data: cls });
+    const dto = { name: "Unarmored Defense", description: "AC = 10 + DEX + CON" };
+    const result = await createPassive(7, 5, 1, 10, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives",
+      dto,
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(cls);
+  });
+
+  it("updatePassive puts to the passive's URL", async () => {
+    mockedApi.put.mockResolvedValue({ data: {} });
+    const dto = { name: "Renamed", description: "d" };
+    await updatePassive(7, 5, 1, 10, 50, dto);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50",
+      dto,
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("deletePassive deletes the passive's URL", async () => {
+    const cls = { id: 1 };
+    mockedApi.delete.mockResolvedValue({ data: cls });
+    const result = await deletePassive(7, 5, 1, 10, 50);
+    expect(mockedApi.delete).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50",
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(cls);
+  });
+
+  it("createEffect posts to the passive's effects URL", async () => {
+    mockedApi.post.mockResolvedValue({ data: {} });
+    const dto = { effectType: "CONDITION" as const, condition: "POISONED" as const, mode: "IMMUNE" as const };
+    await createEffect(7, 5, 1, 10, 50, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50/effects",
+      dto,
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("createEffect strips modification fields that don't match the target type and value source", async () => {
+    mockedApi.post.mockResolvedValue({ data: {} });
+    const dto = {
+      effectType: "MODIFICATION" as const,
+      targetType: "SPEED" as const,
+      adjustableValue: "ARMOR_CLASS" as const,
+      skillDefinitionId: 3,
+      savingThrowAbility: "STR" as const,
+      speedType: "WALKING" as const,
+      senseType: "DARKVISION" as const,
+      type: "BONUS" as const,
+      valueSource: "FLAT" as const,
+      flatValue: 10,
+      sourceAbility: "DEX" as const,
+      label: "Fast Movement",
+    };
+    await createEffect(7, 5, 1, 10, 50, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50/effects",
+      {
+        effectType: "MODIFICATION",
+        targetType: "SPEED",
+        speedType: "WALKING",
+        type: "BONUS",
+        valueSource: "FLAT",
+        flatValue: 10,
+        label: "Fast Movement",
+      },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("updateEffect puts to the typed effect URL and strips limited-only spell fields from a permanent spell", async () => {
+    mockedApi.put.mockResolvedValue({ data: {} });
+    const dto = {
+      effectType: "SPELL" as const,
+      spellId: 42,
+      accessType: "PERMANENT" as const,
+      maxUses: 1,
+      regainAt: "LONG_REST" as const,
+    };
+    await updateEffect(7, 5, 1, 10, 50, "SPELL", 300, dto);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50/effects/SPELL/300",
+      { effectType: "SPELL", spellId: 42, accessType: "PERMANENT" },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("deleteEffect deletes the typed effect URL", async () => {
+    const cls = { id: 1 };
+    mockedApi.delete.mockResolvedValue({ data: cls });
+    const result = await deleteEffect(7, 5, 1, 10, 50, "MODIFICATION", 200);
+    expect(mockedApi.delete).toHaveBeenCalledWith(
+      "/7/classes/1/features/10/passives/50/effects/MODIFICATION/200",
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(cls);
+  });
   it("getErrorMessage extracts the BE message from a 400/409 response", () => {
     const err = {
       isAxiosError: true,

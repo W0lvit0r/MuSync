@@ -1,6 +1,7 @@
 import axios from "axios";
 import { api } from "@/services/authService";
 import { CharacterDTO } from "@/types/CharacterSheetTypes";
+import { SkillDefinitionDTO } from "@/types/ClassesTypes";
 
 export async function getCharacters(
   campaignId: number,
@@ -40,4 +41,10 @@ export function getErrorMessage(err: unknown, fallback: string): string {
     return err.response.data.message;
   }
   return fallback;
+}
+
+// Global reference data (character-sheet-api.md §3) -- no campaignId/userId.
+export async function getSkillDefinitions(): Promise<SkillDefinitionDTO[]> {
+  const response = await api.get<SkillDefinitionDTO[]>("/skill-definitions");
+  return response.data;
 }

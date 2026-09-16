@@ -22,9 +22,30 @@ function baseClass(): ClassDTO {
             durationUnit: null, damages: [],
           },
         ],
+        passives: [],
       },
       {
         id: 11, level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
+        passives: [
+          {
+            id: 50,
+            name: "Unarmored Defense",
+            description: "AC = 10 + DEX + CON",
+            effects: [
+              {
+                id: 200, effectType: "MODIFICATION", targetType: "ADJUSTABLE_VALUE",
+                adjustableValue: "ARMOR_CLASS", skillDefinitionId: null, savingThrowAbility: null,
+                speedType: null, senseType: null, type: "SET_BASE", valueSource: "FLAT",
+                flatValue: 10, sourceAbility: null, label: "Unarmored Defense",
+              },
+              { id: 200, effectType: "CONDITION", condition: "POISONED", mode: "IMMUNE" },
+              {
+                id: 300, effectType: "SPELL", spellId: 42, accessType: "LIMITED",
+                maxUses: 1, regainAt: "LONG_REST",
+              },
+            ],
+          },
+        ],
       },
     ],
   };
@@ -39,6 +60,15 @@ function baseProps() {
     onCreateAction: vi.fn().mockResolvedValue(undefined),
     onUpdateAction: vi.fn().mockResolvedValue(undefined),
     onDeleteAction: vi.fn().mockResolvedValue(undefined),
+    skillDefinitions: [{ id: 3, name: "Acrobatics", mainAbility: "DEX" as const }],
+    spells: [{ id: 42, campaignId: null, name: "Fireball", level: 3 }],
+    referenceError: null,
+    onCreatePassive: vi.fn().mockResolvedValue(undefined),
+    onUpdatePassive: vi.fn().mockResolvedValue(undefined),
+    onDeletePassive: vi.fn().mockResolvedValue(undefined),
+    onCreateEffect: vi.fn().mockResolvedValue(undefined),
+    onUpdateEffect: vi.fn().mockResolvedValue(undefined),
+    onDeleteEffect: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -115,5 +145,103 @@ describe("ClassDetail", () => {
     fireEvent.click(screen.getByText("Level 1 — Rage"));
     fireEvent.click(screen.getByRole("button", { name: /delete action/i }));
     expect(await screen.findByText("Action is in use.")).toBeInTheDocument();
+  });
+
+  describe("passives", () => {
+    function expandUnarmoredDefense() {
+      fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+    }
+
+    it("shows each passive's name, description and effect summaries", () => {
+      render(<ClassDetail {...baseProps()} />);
+      expandUnarmoredDefense();
+      expect(screen.getByText("Unarmored Defense", { selector: "span" })).toBeInTheDocument();
+      expect(screen.getByText("AC = 10 + DEX + CON")).toBeInTheDocument();
+      expect(screen.getByText("SET_BASE ARMOR_CLASS = 10 · Unarmored Defense")).toBeInTheDocument();
+      expect(screen.getByText("Immune to POISONED")).toBeInTheDocument();
+      expect(screen.getByText("Fireball — 1× / LONG_REST")).toBeInTheDocument();
+    });
+
+    it("shows an empty state for a feature without passives", () => {
+      render(<ClassDetail {...baseProps()} />);
+      fireEvent.click(screen.getByText("Level 1 — Rage"));
+      expect(screen.getByText("No passives yet.")).toBeInTheDocument();
+    });
+
+    it("creates a passive on the expanded feature", async () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByText("Level 1 — Rage"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Passive" }));
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Reckless" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Go wild" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(props.onCreatePassive).toHaveBeenCalledWith(1, 10, {
+        name: "Reckless",
+        description: "Go wild",
+      });
+    });
+
+    it("edits a passive", () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Edit passive Unarmored Defense" }));
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "UD" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(props.onUpdatePassive).toHaveBeenCalledWith(1, 11, 50, {
+        name: "UD",
+        description: "AC = 10 + DEX + CON",
+      });
+    });
+
+    it("warns that a passive's effects go with it before deleting", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Delete passive Unarmored Defense" }));
+      expect(confirm).toHaveBeenCalledWith(
+        'Delete "Unarmored Defense" and its 3 effect(s)?',
+      );
+      expect(props.onDeletePassive).toHaveBeenCalledWith(1, 11, 50);
+    });
+
+    it("does not delete a passive when the confirmation is cancelled", () => {
+      vi.spyOn(window, "confirm").mockReturnValue(false);
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Delete passive Unarmored Defense" }));
+      expect(props.onDeletePassive).not.toHaveBeenCalled();
+    });
+
+    it("surfaces the error inline when onDeletePassive rejects", async () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const props = baseProps();
+      props.onDeletePassive = vi.fn().mockRejectedValue(new Error("Passive not found."));
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Delete passive Unarmored Defense" }));
+      expect(await screen.findByText("Passive not found.")).toBeInTheDocument();
+    });
+
+    it("deletes an effect with its type in the call", () => {
+      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      expandUnarmoredDefense();
+      fireEvent.click(screen.getByRole("button", { name: "Delete effect Immune to POISONED" }));
+      expect(props.onDeleteEffect).toHaveBeenCalledWith(1, 11, 50, "CONDITION", 200);
+    });
+
+    it("mentions passives in the feature delete warning", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+      render(<ClassDetail {...baseProps()} />);
+      fireEvent.click(screen.getAllByRole("button", { name: /delete feature/i })[0]);
+      expect(confirm).toHaveBeenCalledWith(
+        'Delete "Rage" and every Action, Passive and Effect under it?',
+      );
+    });
   });
 });

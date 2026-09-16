@@ -4,6 +4,7 @@ import { api } from "@/services/authService";
 import {
   getCharacters,
   importCharacter,
+  getSkillDefinitions,
   getErrorMessage,
 } from "./characterSheetService";
 
@@ -63,5 +64,13 @@ describe("characterSheetService", () => {
 
   it("getErrorMessage falls back for a non-axios error", () => {
     expect(getErrorMessage(new Error("boom"), "fallback")).toBe("fallback");
+  });
+
+  it("getSkillDefinitions fetches the global list with no userId param", async () => {
+    const skills = [{ id: 3, name: "Acrobatics", mainAbility: "DEX" }];
+    mockedApi.get.mockResolvedValue({ data: skills });
+    const result = await getSkillDefinitions();
+    expect(mockedApi.get).toHaveBeenCalledWith("/skill-definitions");
+    expect(result).toBe(skills);
   });
 });

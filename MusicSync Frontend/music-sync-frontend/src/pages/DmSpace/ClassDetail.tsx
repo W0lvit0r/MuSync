@@ -4,11 +4,17 @@ import {
   ActionDTO,
   ActionRequestDTO,
   ClassDTO,
+  EffectRequestDTO,
+  EffectType,
   FeatureDTO,
   FeatureRequestDTO,
+  PassiveRequestDTO,
+  SkillDefinitionDTO,
+  SpellSummaryDTO,
 } from "@/types/ClassesTypes";
 import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
+import PassiveSection from "./PassiveSection";
 
 export interface ClassDetailProps {
   cls: ClassDTO;
@@ -35,6 +41,46 @@ export interface ClassDetailProps {
     featureId: number,
     actionId: number,
   ) => Promise<void>;
+  skillDefinitions: SkillDefinitionDTO[];
+  spells: SpellSummaryDTO[];
+  referenceError: string | null;
+  onCreatePassive: (
+    classId: number,
+    featureId: number,
+    dto: PassiveRequestDTO,
+  ) => Promise<void>;
+  onUpdatePassive: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    dto: PassiveRequestDTO,
+  ) => Promise<void>;
+  onDeletePassive: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+  ) => Promise<void>;
+  onCreateEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    dto: EffectRequestDTO,
+  ) => Promise<void>;
+  onUpdateEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    effectType: EffectType,
+    effectId: number,
+    dto: EffectRequestDTO,
+  ) => Promise<void>;
+  onDeleteEffect: (
+    classId: number,
+    featureId: number,
+    passiveId: number,
+    effectType: EffectType,
+    effectId: number,
+  ) => Promise<void>;
 }
 
 export default function ClassDetail({
@@ -45,6 +91,12 @@ export default function ClassDetail({
   onCreateAction,
   onUpdateAction,
   onDeleteAction,
+  skillDefinitions,
+  spells,
+  onCreatePassive,
+  onUpdatePassive,
+  onDeletePassive,
+  onDeleteEffect,
 }: ClassDetailProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -136,7 +188,7 @@ export default function ClassDetail({
                     e.stopPropagation();
                     if (
                       window.confirm(
-                        `Delete "${feature.description}" and every Action/Damage under it?`,
+                        `Delete "${feature.description}" and every Action, Passive and Effect under it?`,
                       )
                     ) {
                       handleDeleteFeature(cls.id, feature.id);
@@ -190,6 +242,22 @@ export default function ClassDetail({
                         </div>
                       ))
                   )}
+                  <PassiveSection
+                    feature={feature}
+                    skillDefinitions={skillDefinitions}
+                    spells={spells}
+                    onCreatePassive={(dto) => onCreatePassive(cls.id, feature.id, dto)}
+                    onUpdatePassive={(passiveId, dto) =>
+                      onUpdatePassive(cls.id, feature.id, passiveId, dto)
+                    }
+                    onDeletePassive={(passiveId) =>
+                      onDeletePassive(cls.id, feature.id, passiveId)
+                    }
+                    onDeleteEffect={(passiveId, effectType, effectId) =>
+                      onDeleteEffect(cls.id, feature.id, passiveId, effectType, effectId)
+                    }
+                    onError={setActionError}
+                  />
                 </div>
               )}
             </div>
