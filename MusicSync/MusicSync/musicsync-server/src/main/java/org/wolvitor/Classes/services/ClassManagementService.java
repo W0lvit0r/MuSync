@@ -4,14 +4,27 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Effect;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.ConditionEffectRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Classes.repos.ModificationEffectRepository;
+import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.repos.SpellEffectRepository;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
@@ -19,10 +32,22 @@ import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ConditionEffectDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
+import org.wolvitor.dtos.Classes.EffectDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.ModificationEffectDTO;
+import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.SpellEffectDTO;
+import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
+import org.wolvitor.enums.EffectType;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.SpellAccessType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +67,18 @@ public class ClassManagementService {
     // SpellList already depends on CharacterClass in the other direction and
     // both live in musicsync-server, so there's no build-level cycle.
     private final SpellListRepository spellListRepository;
+    private final PassiveRepository passiveRepository;
+    private final ModificationEffectRepository modificationEffectRepository;
+    private final ConditionEffectRepository conditionEffectRepository;
+    private final SpellEffectRepository spellEffectRepository;
+    // Cross-module read-only dependency on CharacterSheet, for validating a
+    // ModificationEffect's skillDefinitionId (SKILL target) -- same
+    // cross-module-but-same-Maven-module shape as spellListRepository above.
+    private final SkillDefinitionRepository skillDefinitionRepository;
+    // Cross-module read-only dependency on Spells, for validating and
+    // resolving a SpellEffect's spellId -- same predicate as
+    // SpellListManagementService.setSpells (global-or-same-campaign-homebrew).
+    private final SpellRepository spellRepository;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -387,6 +424,106 @@ public class ClassManagementService {
         return ResponseEntity.ok(toDto(characterClass));
     }
 
+    public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long classId, Long featureId, PassiveRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can add passives");
+        }
+        ResponseEntity<?> validation = validatePassiveRequest(request);
+        if (validation != null) {
+            return validation;
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+
+        Passive passive = new Passive(null, feature, request.getName(), request.getDescription(),
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        Passive saved = passiveRepository.save(passive);
+        feature.getPassives().add(saved);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, PassiveRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can edit passives");
+        }
+        ResponseEntity<?> validation = validatePassiveRequest(request);
+        if (validation != null) {
+            return validation;
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
+        if (passiveOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Passive passive = passiveOptional.get();
+        passive.setName(request.getName());
+        passive.setDescription(request.getDescription());
+        passiveRepository.save(passive);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
+    public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can remove passives");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
+        if (featureOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature feature = featureOptional.get();
+        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
+        if (passiveOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        // orphanRemoval=true on Feature.passives (and each of Passive's three
+        // Effect lists beneath it) cascades this delete all the way down.
+        feature.getPassives().remove(passiveOptional.get());
+        featureRepository.save(feature);
+
+        return ResponseEntity.ok(toDto(characterClass));
+    }
+
     // Returns either the resolved parent Action (possibly null, meaning "no
     // parent") or a ResponseEntity error to return as-is. excludeActionId is
     // the action currently being edited (null when adding), so it can't be
@@ -478,6 +615,12 @@ public class ClassManagementService {
                 .findFirst();
     }
 
+    private Optional<Passive> findPassiveInFeature(Feature feature, Long passiveId) {
+        return feature.getPassives().stream()
+                .filter(p -> p.getId().equals(passiveId))
+                .findFirst();
+    }
+
     private ResponseEntity<?> validateFeatureRequest(FeatureRequestDTO request) {
         if (request.getLevel() == null || request.getLevel() < 1) {
             return badRequest("level must be a positive integer");
@@ -493,6 +636,16 @@ public class ClassManagementService {
         }
         if (request.getMaxUses() != null && request.getMaxUses() < 1) {
             return badRequest("maxUses must be a positive integer");
+        }
+        return null;
+    }
+
+    private ResponseEntity<?> validatePassiveRequest(PassiveRequestDTO request) {
+        if (request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
+        }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            return badRequest("description is required");
         }
         return null;
     }
@@ -513,7 +666,62 @@ public class ClassManagementService {
         List<ActionDTO> actions = entity.getActions() == null ? List.of() : entity.getActions().stream()
                 .map(this::toDto)
                 .toList();
-        return new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(), entity.getMaxUses(), entity.getRegainAt(), actions, List.of());
+        List<PassiveDTO> passives = entity.getPassives() == null ? List.of() : entity.getPassives().stream()
+                .map(this::toDto)
+                .toList();
+        return new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(), entity.getMaxUses(), entity.getRegainAt(), actions, passives);
+    }
+
+    PassiveDTO toDto(Passive entity) {
+        List<EffectDTO> effects = new ArrayList<>();
+        if (entity.getModificationEffects() != null) {
+            entity.getModificationEffects().forEach(e -> effects.add(toDto(e)));
+        }
+        if (entity.getConditionEffects() != null) {
+            entity.getConditionEffects().forEach(e -> effects.add(toDto(e)));
+        }
+        if (entity.getSpellEffects() != null) {
+            entity.getSpellEffects().forEach(e -> effects.add(toDto(e)));
+        }
+        return new PassiveDTO(entity.getId(), entity.getName(), entity.getDescription(), effects);
+    }
+
+    ModificationEffectDTO toDto(ModificationEffect entity) {
+        ModificationEffectDTO dto = new ModificationEffectDTO();
+        dto.setId(entity.getId());
+        dto.setEffectType(EffectType.MODIFICATION);
+        dto.setTargetType(entity.getTargetType());
+        dto.setAdjustableValue(entity.getAdjustableValue());
+        dto.setSkillDefinitionId(entity.getSkillDefinition() == null ? null : entity.getSkillDefinition().getId());
+        dto.setSavingThrowAbility(entity.getSavingThrowAbility());
+        dto.setSpeedType(entity.getSpeedType());
+        dto.setSenseType(entity.getSenseType());
+        dto.setType(entity.getType());
+        dto.setValueSource(entity.getValueSource());
+        dto.setFlatValue(entity.getFlatValue());
+        dto.setSourceAbility(entity.getSourceAbility());
+        dto.setLabel(entity.getLabel());
+        return dto;
+    }
+
+    ConditionEffectDTO toDto(ConditionEffect entity) {
+        ConditionEffectDTO dto = new ConditionEffectDTO();
+        dto.setId(entity.getId());
+        dto.setEffectType(EffectType.CONDITION);
+        dto.setCondition(entity.getCondition());
+        dto.setMode(entity.getMode());
+        return dto;
+    }
+
+    SpellEffectDTO toDto(SpellEffect entity) {
+        SpellEffectDTO dto = new SpellEffectDTO();
+        dto.setId(entity.getId());
+        dto.setEffectType(EffectType.SPELL);
+        dto.setSpellId(entity.getSpell() == null ? null : entity.getSpell().getId());
+        dto.setAccessType(entity.getAccessType());
+        dto.setMaxUses(entity.getMaxUses());
+        dto.setRegainAt(entity.getRegainAt());
+        return dto;
     }
 
     ActionDTO toDto(Action entity) {

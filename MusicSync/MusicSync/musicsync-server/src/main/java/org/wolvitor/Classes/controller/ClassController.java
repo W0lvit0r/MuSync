@@ -7,6 +7,7 @@ import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 
 @RestController
 @RequestMapping("api")
@@ -112,5 +113,36 @@ public class ClassController {
             @PathVariable("actionId") Long actionId,
             @RequestParam("userId") Long userId) {
         return classManagementService.removeAction(campaignId, userId, classId, featureId, actionId);
+    }
+
+    @PostMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives")
+    public ResponseEntity<?> addPassive(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @RequestParam("userId") Long userId,
+            @RequestBody PassiveRequestDTO request) {
+        return classManagementService.addPassive(campaignId, userId, classId, featureId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}")
+    public ResponseEntity<?> editPassive(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("passiveId") Long passiveId,
+            @RequestParam("userId") Long userId,
+            @RequestBody PassiveRequestDTO request) {
+        return classManagementService.editPassive(campaignId, userId, classId, featureId, passiveId, request);
+    }
+
+    @DeleteMapping("/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}")
+    public ResponseEntity<?> removePassive(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("featureId") Long featureId,
+            @PathVariable("passiveId") Long passiveId,
+            @RequestParam("userId") Long userId) {
+        return classManagementService.removePassive(campaignId, userId, classId, featureId, passiveId);
     }
 }

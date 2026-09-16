@@ -51,11 +51,24 @@ class ClassManagementServiceIntegrationTest {
     @Autowired
     private org.wolvitor.Spells.repos.SpellListRepository spellListRepository;
     @Autowired
+    private org.wolvitor.Classes.repos.PassiveRepository passiveRepository;
+    @Autowired
+    private org.wolvitor.Classes.repos.ModificationEffectRepository modificationEffectRepository;
+    @Autowired
+    private org.wolvitor.Classes.repos.ConditionEffectRepository conditionEffectRepository;
+    @Autowired
+    private org.wolvitor.Classes.repos.SpellEffectRepository spellEffectRepository;
+    @Autowired
+    private org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository skillDefinitionRepository;
+    @Autowired
+    private org.wolvitor.Spells.repos.SpellRepository spellRepository;
+    @Autowired
     private EntityManager entityManager;
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
-                campaignRepository, spellListRepository);
+                campaignRepository, spellListRepository, passiveRepository, modificationEffectRepository,
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
     }
 
     @Test

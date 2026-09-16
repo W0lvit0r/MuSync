@@ -7,13 +7,25 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.ConditionEffectRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Classes.repos.ModificationEffectRepository;
+import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.repos.SpellEffectRepository;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -22,12 +34,17 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.TimeUnit;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,10 +67,23 @@ class ClassManagementServiceTest {
     private CampaignRepository campaignRepository;
     @Mock
     private org.wolvitor.Spells.repos.SpellListRepository spellListRepository;
+    @Mock
+    private PassiveRepository passiveRepository;
+    @Mock
+    private ModificationEffectRepository modificationEffectRepository;
+    @Mock
+    private ConditionEffectRepository conditionEffectRepository;
+    @Mock
+    private SpellEffectRepository spellEffectRepository;
+    @Mock
+    private SkillDefinitionRepository skillDefinitionRepository;
+    @Mock
+    private SpellRepository spellRepository;
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
-                campaignRepository, spellListRepository);
+                campaignRepository, spellListRepository, passiveRepository, modificationEffectRepository,
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -617,5 +647,165 @@ class ClassManagementServiceTest {
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 2L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    // --- addPassive ---
+
+    @Test
+    void addPassiveMissingNameIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addPassive(1L, 99L, 5L, 20L, new PassiveRequestDTO("", "desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addPassiveMissingDescriptionIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addPassive(1L, 99L, 5L, 20L, new PassiveRequestDTO("Unarmored Defense", "", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addPassiveByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addPassive(1L, 5L, 5L, 20L, new PassiveRequestDTO("Unarmored Defense", "desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void addPassiveFeatureNotFoundIs404() {
+        Feature otherFeature = new Feature(21L, null, 1, "Other", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(otherFeature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().addPassive(1L, 99L, 5L, 20L, new PassiveRequestDTO("Unarmored Defense", "desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void addPassiveSavesItUnderTheFeatureAndReturnsRefreshedClass() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> {
+            Passive p = inv.getArgument(0);
+            p.setId(30L);
+            return p;
+        });
+
+        ResponseEntity<?> response = service().addPassive(1L, 99L, 5L, 20L, new PassiveRequestDTO("Unarmored Defense", "AC bonus", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getFeatures().get(0).getPassives()).hasSize(1);
+        assertThat(body.getFeatures().get(0).getPassives().get(0).getName()).isEqualTo("Unarmored Defense");
+        assertThat(body.getFeatures().get(0).getPassives().get(0).getEffects()).isEmpty();
+    }
+
+    // --- editPassive ---
+
+    @Test
+    void editPassiveNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().editPassive(1L, 99L, 5L, 20L, 30L, new PassiveRequestDTO("Unarmored Defense", "desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void editPassiveUpdatesFieldsAndReturnsRefreshedClass() {
+        Passive passive = new Passive(30L, null, "Unarmored Defense", "old desc", new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>(List.of(passive)));
+        passive.setFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().editPassive(1L, 99L, 5L, 20L, 30L, new PassiveRequestDTO("Unarmored Defense", "new desc", List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(passive.getDescription()).isEqualTo("new desc");
+    }
+
+    // --- removePassive ---
+
+    @Test
+    void removePassiveNotFoundIs404() {
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().removePassive(1L, 99L, 5L, 20L, 30L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void removePassiveDeletesItFromTheFeatureCollectionAndReturnsRefreshedClass() {
+        Passive passive = new Passive(30L, null, "Unarmored Defense", "desc", new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        Feature feature = new Feature(20L, null, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>(List.of(passive)));
+        passive.setFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().removePassive(1L, 99L, 5L, 20L, 30L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(feature.getPassives()).isEmpty();
+    }
+
+    // --- toDto(Passive) effect mapping ---
+
+    @Test
+    void toDtoOnAPassiveConcatenatesAllThreeEffectListsInFixedOrder() {
+        Passive passive = new Passive(30L, null, "Grab Bag", "desc", new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        ModificationEffect modification = new ModificationEffect();
+        modification.setId(1L);
+        modification.setPassive(passive);
+        modification.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        modification.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        modification.setType(ModificationType.SET_BASE);
+        modification.setValueSource(ValueSource.FLAT);
+        modification.setFlatValue(10);
+        modification.setLabel("Unarmored Defense");
+        passive.setModificationEffects(new ArrayList<>(List.of(modification)));
+        ConditionEffect condition = new ConditionEffect();
+        condition.setId(2L);
+        condition.setPassive(passive);
+        passive.setConditionEffects(new ArrayList<>(List.of(condition)));
+        SpellEffect spellEffect = new SpellEffect();
+        spellEffect.setId(3L);
+        spellEffect.setPassive(passive);
+        passive.setSpellEffects(new ArrayList<>(List.of(spellEffect)));
+        Feature feature = new Feature(20L, null, 1, "Grab Bag", null, null, new ArrayList<>(), new ArrayList<>(List.of(passive)));
+        passive.setFeature(feature);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+
+        ResponseEntity<?> response = service().getClass(1L, 99L, 5L);
+
+        List<?> effects = ((ClassDTO) response.getBody()).getFeatures().get(0).getPassives().get(0).getEffects();
+        assertThat(effects).hasSize(3);
+        assertThat(effects.get(0)).isInstanceOf(org.wolvitor.dtos.Classes.ModificationEffectDTO.class);
+        assertThat(effects.get(1)).isInstanceOf(org.wolvitor.dtos.Classes.ConditionEffectDTO.class);
+        assertThat(effects.get(2)).isInstanceOf(org.wolvitor.dtos.Classes.SpellEffectDTO.class);
     }
 }

@@ -177,4 +177,40 @@ class ClassControllerTest {
         mockMvc.perform(delete("/api/1/classes/5/features/20/actions/30").param("userId", "99"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void addPassivePostsAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).addPassive(eq(1L), eq(99L), eq(5L), eq(20L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/features/20/passives")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Unarmored Defense\",\"description\":\"AC bonus\",\"effects\":[]}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void editPassivePutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).editPassive(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/features/20/passives/30")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Unarmored Defense\",\"description\":\"AC bonus\",\"effects\":[]}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void removePassiveReturnsOk() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Barbarian", List.of())))
+                .when(classManagementService).removePassive(eq(1L), eq(99L), eq(5L), eq(20L), eq(30L));
+
+        mockMvc.perform(delete("/api/1/classes/5/features/20/passives/30").param("userId", "99"))
+                .andExpect(status().isOk());
+    }
 }
