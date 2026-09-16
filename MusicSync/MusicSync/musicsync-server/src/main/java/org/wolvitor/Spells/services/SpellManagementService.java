@@ -1,0 +1,163 @@
+package org.wolvitor.Spells.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.dtos.Spells.SpellRequestDTO;
+import org.wolvitor.enums.SpellSchool;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class SpellManagementService {
+
+    private final SpellRepository spellRepository;
+    private final CampaignRepository campaignRepository;
+
+    public ResponseEntity<?> searchSpells(Long campaignId, String name, Integer level, SpellSchool school) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        List<SpellDTO> dtos = spellRepository.findByCampaignIdIsNullOrCampaignId(campaignId).stream()
+                .filter(spell -> name == null || spell.getName().toLowerCase().contains(name.toLowerCase()))
+                .filter(spell -> level == null || spell.getLevel() == level)
+                .filter(spell -> school == null || spell.getSchool() == school)
+                .map(this::toDto)
+                .toList();
+        return ResponseEntity.ok(dtos);
+    }
+
+    public ResponseEntity<?> createSpell(Long campaignId, Long userId, SpellRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can create spells");
+        }
+        if (request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
+        }
+        if (spellRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a spell named '" + request.getName() + "' already exists in this campaign"));
+        }
+
+        Spell saved = spellRepository.save(fromRequest(campaignId, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
+    }
+
+    public ResponseEntity<?> updateSpell(Long campaignId, Long userId, Long spellId, SpellRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can edit spells");
+        }
+        if (request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
+        }
+
+        Optional<Spell> spellOptional = findHomebrewInCampaign(campaignId, spellId);
+        if (spellOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Spell existing = spellOptional.get();
+        if (!existing.getName().equalsIgnoreCase(request.getName())
+                && spellRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a spell named '" + request.getName() + "' already exists in this campaign"));
+        }
+
+        applyRequest(existing, request);
+        Spell saved = spellRepository.save(existing);
+        return ResponseEntity.ok(toDto(saved));
+    }
+
+    public ResponseEntity<?> deleteSpell(Long campaignId, Long userId, Long spellId) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can delete spells");
+        }
+
+        Optional<Spell> spellOptional = findHomebrewInCampaign(campaignId, spellId);
+        if (spellOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        spellRepository.delete(spellOptional.get());
+        return ResponseEntity.ok().build();
+    }
+
+    // Only ever matches homebrew spells (campaignId set) -- a global spell
+    // (campaignId == null) can never satisfy this filter, which is exactly
+    // the point: there is no endpoint that edits/deletes a global spell,
+    // only the importer writes those.
+    private Optional<Spell> findHomebrewInCampaign(Long campaignId, Long spellId) {
+        return spellRepository.findById(spellId)
+                .filter(spell -> campaignId.equals(spell.getCampaignId()));
+    }
+
+    private Spell fromRequest(Long campaignId, SpellRequestDTO request) {
+        Spell spell = new Spell();
+        spell.setCampaignId(campaignId);
+        applyRequest(spell, request);
+        return spell;
+    }
+
+    private void applyRequest(Spell spell, SpellRequestDTO request) {
+        spell.setName(request.getName());
+        spell.setLevel(request.getLevel());
+        spell.setSchool(request.getSchool());
+        spell.setCastingTime(request.getCastingTime());
+        spell.setCastingTimeAmount(request.getCastingTimeAmount());
+        spell.setRangeType(request.getRangeType());
+        spell.setRangeFeet(request.getRangeFeet());
+        spell.setAreaOfEffectShape(request.getAreaOfEffectShape());
+        spell.setAreaOfEffectSize(request.getAreaOfEffectSize());
+        spell.setAreaOfEffectSize2(request.getAreaOfEffectSize2());
+        spell.setVerbalComponent(request.isVerbalComponent());
+        spell.setSomaticComponent(request.isSomaticComponent());
+        spell.setMaterialComponent(request.isMaterialComponent());
+        spell.setMaterialDescription(request.getMaterialDescription());
+        spell.setConcentration(request.isConcentration());
+        spell.setRitual(request.isRitual());
+        spell.setDuration(request.getDuration());
+        spell.setDurationUnit(request.getDurationUnit());
+        spell.setDescription(request.getDescription());
+        spell.setHigherLevelDescription(request.getHigherLevelDescription());
+    }
+
+    SpellDTO toDto(Spell entity) {
+        return new SpellDTO(entity.getId(), entity.getCampaignId(), entity.getName(), entity.getLevel(),
+                entity.getSchool(), entity.getCastingTime(), entity.getCastingTimeAmount(),
+                entity.getRangeType(), entity.getRangeFeet(), entity.getAreaOfEffectShape(),
+                entity.getAreaOfEffectSize(), entity.getAreaOfEffectSize2(), entity.isVerbalComponent(),
+                entity.isSomaticComponent(), entity.isMaterialComponent(), entity.getMaterialDescription(),
+                entity.isConcentration(), entity.isRitual(), entity.getDuration(), entity.getDurationUnit(),
+                entity.getDescription(), entity.getHigherLevelDescription());
+    }
+
+    private ResponseEntity<?> badRequest(String message) {
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    private ResponseEntity<?> forbidden(String message) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", message));
+    }
+}
