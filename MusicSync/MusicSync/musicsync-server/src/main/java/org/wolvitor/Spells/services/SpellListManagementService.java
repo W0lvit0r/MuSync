@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -148,12 +149,19 @@ public class SpellListManagementService {
         }
 
         List<Long> globalClassIds = request.getGlobalClassIds() == null ? List.of() : request.getGlobalClassIds();
+        List<Long> homebrewClassIds = request.getHomebrewClassIds() == null ? List.of() : request.getHomebrewClassIds();
+        // findAllById throws InvalidDataAccessApiUsageException (a 500) on a
+        // null element, so a body like {"globalClassIds": [3, null]} gets a
+        // clean 400 here instead.
+        if (containsNull(globalClassIds) || containsNull(homebrewClassIds)) {
+            return badRequest("one or more ids are null");
+        }
+
         List<ClassDefinition> globalClasses = classDefinitionRepository.findAllById(globalClassIds);
         if (globalClasses.size() != new HashSet<>(globalClassIds).size()) {
             return badRequest("one or more global class ids do not exist");
         }
 
-        List<Long> homebrewClassIds = request.getHomebrewClassIds() == null ? List.of() : request.getHomebrewClassIds();
         List<CharacterClass> homebrewClasses = characterClassRepository.findAllById(homebrewClassIds);
         boolean allOwnedByCampaign = homebrewClasses.stream().allMatch(cc -> campaignId.equals(cc.getCampaignId()));
         if (homebrewClasses.size() != new HashSet<>(homebrewClassIds).size() || !allOwnedByCampaign) {
@@ -181,6 +189,9 @@ public class SpellListManagementService {
         }
 
         List<Long> spellIds = request.getSpellIds() == null ? List.of() : request.getSpellIds();
+        if (containsNull(spellIds)) {
+            return badRequest("one or more ids are null");
+        }
         List<Spell> spells = spellRepository.findAllById(spellIds);
         boolean allAccessible = spells.stream()
                 .allMatch(spell -> spell.getCampaignId() == null || campaignId.equals(spell.getCampaignId()));
@@ -194,19 +205,25 @@ public class SpellListManagementService {
         return ResponseEntity.ok(toDto(saved));
     }
 
+    private static boolean containsNull(List<Long> ids) {
+        return ids.stream().anyMatch(Objects::isNull);
+    }
+
     private Optional<SpellList> findInCampaign(Long campaignId, Long listId) {
         return spellListRepository.findById(listId)
                 .filter(list -> campaignId.equals(list.getCampaignId()));
     }
 
     SpellListDTO toDto(SpellList entity) {
-        List<IdNameDTO> globalClasses = entity.getGlobalClasses().stream()
+        // Null-guarded for consistency with ClassManagementService.toDto,
+        // even though creation always initializes empty ArrayLists.
+        List<IdNameDTO> globalClasses = entity.getGlobalClasses() == null ? List.of() : entity.getGlobalClasses().stream()
                 .map(cd -> new IdNameDTO(cd.getId(), cd.getName()))
                 .toList();
-        List<IdNameDTO> homebrewClasses = entity.getHomebrewClasses().stream()
+        List<IdNameDTO> homebrewClasses = entity.getHomebrewClasses() == null ? List.of() : entity.getHomebrewClasses().stream()
                 .map(cc -> new IdNameDTO(cc.getId(), cc.getName()))
                 .toList();
-        List<IdNameDTO> spells = entity.getSpells().stream()
+        List<IdNameDTO> spells = entity.getSpells() == null ? List.of() : entity.getSpells().stream()
                 .map(spell -> new IdNameDTO(spell.getId(), spell.getName()))
                 .toList();
         return new SpellListDTO(entity.getId(), entity.getCampaignId(), entity.getName(), globalClasses, homebrewClasses, spells);

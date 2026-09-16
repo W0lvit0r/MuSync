@@ -188,6 +188,9 @@ Body: `{"spellIds": [<Long>]}`. Replaces the full set. `400` if any
 spell id doesn't exist, or is a homebrew spell belonging to a different
 campaign (global spells are always allowed).
 
+Both sub-resource endpoints also answer `400 {"message": "one or more
+ids are null"}` if the id array contains a `null` element.
+
 ---
 
 ## CharacterSpell endpoints

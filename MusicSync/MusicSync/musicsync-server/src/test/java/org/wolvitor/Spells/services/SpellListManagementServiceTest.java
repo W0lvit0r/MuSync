@@ -177,6 +177,54 @@ class SpellListManagementServiceTest {
     }
 
     @Test
+    void setSpellsRejectsNullSpellIdWithoutHittingTheRepository() {
+        // A body like {"spellIds": [4, null]} used to reach findAllById and
+        // blow up with InvalidDataAccessApiUsageException (a 500).
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
+
+        List<Long> idsWithNull = new ArrayList<>();
+        idsWithNull.add(4L);
+        idsWithNull.add(null);
+
+        ResponseEntity<?> response = service().setSpells(1L, 99L, 10L, new SpellListSpellsRequestDTO(idsWithNull));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).findAllById(any());
+    }
+
+    @Test
+    void setClassesRejectsNullClassIdWithoutHittingTheRepository() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
+
+        List<Long> idsWithNull = new ArrayList<>();
+        idsWithNull.add(null);
+
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
+                new SpellListClassesRequestDTO(idsWithNull, List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(classDefinitionRepository, never()).findAllById(any());
+        verify(characterClassRepository, never()).findAllById(any());
+    }
+
+    @Test
+    void toDtoToleratesNullCollectionsOnTheEntity() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellList nullCollections = new SpellList(10L, 1L, "Standard Wizard List", null, null, null);
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(nullCollections));
+
+        ResponseEntity<?> response = service().getSpellList(1L, 99L, 10L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        SpellListDTO body = (SpellListDTO) response.getBody();
+        assertThat(body.getGlobalClasses()).isEmpty();
+        assertThat(body.getHomebrewClasses()).isEmpty();
+        assertThat(body.getSpells()).isEmpty();
+    }
+
+    @Test
     void deleteSpellListByDmRemovesIt() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
