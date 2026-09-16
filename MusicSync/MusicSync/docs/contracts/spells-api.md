@@ -122,6 +122,12 @@ existing spell in the same campaign.
 DM-only. Same "homebrew spell in this campaign only" `404` rule as
 update.
 
+`409` if the spell is still referenced — by a SpellList, or as a
+character's known/prepared spell. The reference is **not** cleaned up
+automatically: silently editing a DM's spell lists or deleting a
+player's `CharacterSpell` rows would be destructive, so the caller has
+to remove the spell from those places first and retry.
+
 ### `POST /api/spells/import`
 
 Fetches every SRD spell from Open5e (`document__key=srd-2014`) and

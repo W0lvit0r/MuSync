@@ -190,6 +190,11 @@ DELETE /api/{campaignId}/classes/{classId}?userId={dmId}
 this is a hard, cascading delete with no confirmation step server-side;
 put one in the UI.
 
+`409 {"message": "..."}` if the class is still attached to one or more
+SpellLists (see `spells-api.md`). The cascade deliberately stops at the
+module boundary: the DM has to detach the class from those lists first
+rather than have them edited silently.
+
 ## 6. Add / edit / remove a Feature
 
 ```
