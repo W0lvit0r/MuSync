@@ -85,13 +85,13 @@ class SpellManagementServiceTest {
         ResponseEntity<?> response = service().searchSpells(1L, 5L, null, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        verify(spellRepository, never()).findByCampaignIdIsNullOrCampaignId(any());
+        verify(spellRepository, never()).findByCampaignIdIsNullOrCampaignId(any(), any());
     }
 
     @Test
     void searchSpellsFiltersByNameLevelAndSchool() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(spellRepository.findByCampaignIdIsNullOrCampaignId(1L)).thenReturn(List.of(savedFireball(null)));
+        when(spellRepository.findByCampaignIdIsNullOrCampaignId(eq(1L), any())).thenReturn(List.of(savedFireball(null)));
 
         ResponseEntity<?> matching = service().searchSpells(1L, 99L, "fire", 3, SpellSchool.EVOCATION);
         ResponseEntity<?> nonMatching = service().searchSpells(1L, 99L, "fire", 1, null);
@@ -171,7 +171,7 @@ class SpellManagementServiceTest {
         ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        verify(spellRepository, never()).delete(any());
+        verify(spellRepository, never()).delete(any(Spell.class));
     }
 
     @Test
@@ -184,7 +184,7 @@ class SpellManagementServiceTest {
         ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        verify(spellRepository, never()).delete(any());
+        verify(spellRepository, never()).delete(any(Spell.class));
     }
 
     @Test
@@ -198,6 +198,6 @@ class SpellManagementServiceTest {
         ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        verify(spellRepository, never()).delete(any());
+        verify(spellRepository, never()).delete(any(Spell.class));
     }
 }

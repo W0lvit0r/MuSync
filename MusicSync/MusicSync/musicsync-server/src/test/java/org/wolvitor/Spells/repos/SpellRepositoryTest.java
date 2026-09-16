@@ -3,6 +3,9 @@ package org.wolvitor.Spells.repos;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
@@ -17,23 +20,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 class SpellRepositoryTest {
 
+    private static final Sort ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase());
+
     @Autowired
     private SpellRepository spellRepository;
 
-    private Spell globalSpell(String name) {
-        return new Spell(null, null, name, 3, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
-                RangeType.RANGED, 150, AreaOfEffectShape.SPHERE, 20, null,
-                true, true, true, "A tiny ball of bat guano and sulfur.",
-                false, false, 0, DurationUnit.INSTANTANEOUS,
-                "A bright streak flashes from your pointing finger...", "");
-    }
-
-    private Spell homebrewSpell(Long campaignId, String name) {
-        return new Spell(null, campaignId, name, 1, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
+    private Spell spell(Long campaignId, String name, int level, SpellSchool school) {
+        return new Spell(null, campaignId, name, level, school, CastingTime.ACTION, 1,
                 RangeType.TOUCH, null, AreaOfEffectShape.NONE, null, null,
                 true, false, false, null,
                 false, false, 0, DurationUnit.INSTANTANEOUS,
-                "A homebrew cantrip.", "");
+                "Description.", "");
+    }
+
+    private Spell globalSpell(String name) {
+        return spell(null, name, 3, SpellSchool.EVOCATION);
+    }
+
+    private Spell homebrewSpell(Long campaignId, String name) {
+        return spell(campaignId, name, 1, SpellSchool.EVOCATION);
+    }
+
+    private List<String> searchNames(Long campaignId, String name, Integer level, SpellSchool school) {
+        return spellRepository.findAll(SpellSpecifications.search(campaignId, name, level, school),
+                        PageRequest.of(0, 100, ORDER))
+                .map(Spell::getName)
+                .getContent();
     }
 
     @Test
@@ -47,14 +59,80 @@ class SpellRepositoryTest {
     }
 
     @Test
-    void findByCampaignIdIsNullOrCampaignIdReturnsGlobalAndCampaignSpells() {
+    void findByCampaignIdIsNullOrCampaignIdReturnsGlobalAndCampaignSpellsSorted() {
+        spellRepository.save(spell(null, "fireball", 3, SpellSchool.EVOCATION));
+        spellRepository.save(spell(1L, "Burning Hands", 1, SpellSchool.EVOCATION));
+        spellRepository.save(spell(null, "Acid Splash", 0, SpellSchool.CONJURATION));
+        spellRepository.save(spell(1L, "Counterspell", 3, SpellSchool.ABJURATION));
+        spellRepository.save(spell(2L, "Other Campaign Spell", 1, SpellSchool.EVOCATION));
+
+        List<Spell> result = spellRepository.findByCampaignIdIsNullOrCampaignId(1L, ORDER);
+
+        assertThat(result).extracting(Spell::getName)
+                .containsExactly("Acid Splash", "Burning Hands", "Counterspell", "fireball");
+    }
+
+    @Test
+    void searchWithoutFiltersReturnsGlobalAndOwnHomebrewOnly() {
         spellRepository.save(globalSpell("Fireball"));
         spellRepository.save(homebrewSpell(1L, "Homebrew Blast"));
         spellRepository.save(homebrewSpell(2L, "Other Campaign Spell"));
 
-        List<Spell> result = spellRepository.findByCampaignIdIsNullOrCampaignId(1L);
+        assertThat(searchNames(1L, null, null, null))
+                .containsExactly("Homebrew Blast", "Fireball");
+    }
 
-        assertThat(result).extracting(Spell::getName)
-                .containsExactlyInAnyOrder("Fireball", "Homebrew Blast");
+    @Test
+    void searchFiltersByNameCaseInsensitiveSubstring() {
+        spellRepository.save(globalSpell("Fireball"));
+        spellRepository.save(globalSpell("Fire Shield"));
+        spellRepository.save(globalSpell("Counterspell"));
+
+        assertThat(searchNames(1L, "FIRE", null, null))
+                .containsExactly("Fire Shield", "Fireball");
+    }
+
+    @Test
+    void searchTreatsBlankNameAsNoFilter() {
+        spellRepository.save(globalSpell("Fireball"));
+
+        assertThat(searchNames(1L, "   ", null, null)).containsExactly("Fireball");
+    }
+
+    @Test
+    void searchTreatsLikeWildcardsInNameLiterally() {
+        spellRepository.save(globalSpell("Fireball"));
+        spellRepository.save(globalSpell("100% Fire"));
+
+        assertThat(searchNames(1L, "%", null, null)).containsExactly("100% Fire");
+        assertThat(searchNames(1L, "_", null, null)).isEmpty();
+    }
+
+    @Test
+    void searchFiltersByLevelAndSchool() {
+        spellRepository.save(spell(null, "Fireball", 3, SpellSchool.EVOCATION));
+        spellRepository.save(spell(null, "Counterspell", 3, SpellSchool.ABJURATION));
+        spellRepository.save(spell(null, "Shield", 1, SpellSchool.ABJURATION));
+
+        assertThat(searchNames(1L, null, 3, null)).containsExactly("Counterspell", "Fireball");
+        assertThat(searchNames(1L, null, null, SpellSchool.ABJURATION)).containsExactly("Shield", "Counterspell");
+        assertThat(searchNames(1L, null, 3, SpellSchool.ABJURATION)).containsExactly("Counterspell");
+    }
+
+    @Test
+    void searchPagesSortedResults() {
+        spellRepository.save(spell(null, "Charlie", 1, SpellSchool.EVOCATION));
+        spellRepository.save(spell(null, "alpha", 1, SpellSchool.EVOCATION));
+        spellRepository.save(spell(null, "Bravo", 0, SpellSchool.EVOCATION));
+
+        Page<Spell> first = spellRepository.findAll(SpellSpecifications.search(1L, null, null, null),
+                PageRequest.of(0, 2, ORDER));
+        Page<Spell> second = spellRepository.findAll(SpellSpecifications.search(1L, null, null, null),
+                PageRequest.of(1, 2, ORDER));
+
+        assertThat(first.getContent()).extracting(Spell::getName).containsExactly("Bravo", "alpha");
+        assertThat(second.getContent()).extracting(Spell::getName).containsExactly("Charlie");
+        assertThat(first.getTotalElements()).isEqualTo(3);
+        assertThat(first.getTotalPages()).isEqualTo(2);
     }
 }

@@ -1,6 +1,7 @@
 package org.wolvitor.Spells.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -46,7 +47,7 @@ public class SpellManagementService {
             return forbidden("only members of this campaign can search its spells");
         }
 
-        List<SpellDTO> dtos = spellRepository.findByCampaignIdIsNullOrCampaignId(campaignId).stream()
+        List<SpellDTO> dtos = spellRepository.findByCampaignIdIsNullOrCampaignId(campaignId, Sort.unsorted()).stream()
                 .filter(spell -> name == null || spell.getName().toLowerCase().contains(name.toLowerCase()))
                 .filter(spell -> level == null || spell.getLevel() == level)
                 .filter(spell -> school == null || spell.getSchool() == school)
