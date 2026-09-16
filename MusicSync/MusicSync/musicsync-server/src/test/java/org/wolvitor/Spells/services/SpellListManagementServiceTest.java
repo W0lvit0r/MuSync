@@ -162,14 +162,18 @@ class SpellListManagementServiceTest {
         Spell globalSpell = new Spell(4L, null, "Fireball", 3, SpellSchool.EVOCATION,
                 CastingTime.ACTION, 1, RangeType.RANGED, 150, AreaOfEffectShape.SPHERE, 20, null,
                 true, true, true, "guano", false, false, 0, DurationUnit.INSTANTANEOUS, "desc", "");
-        when(spellRepository.findAllById(List.of(4L))).thenReturn(List.of(globalSpell));
+        Spell ownCampaignSpell = new Spell(5L, 1L, "Homebrew Heal", 1, SpellSchool.EVOCATION,
+                CastingTime.ACTION, 1, RangeType.TOUCH, null, AreaOfEffectShape.NONE, null, null,
+                true, false, false, null, false, false, 0, DurationUnit.INSTANTANEOUS, "desc", "");
+        when(spellRepository.findAllById(List.of(4L, 5L))).thenReturn(List.of(globalSpell, ownCampaignSpell));
         when(spellListRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ResponseEntity<?> response = service().setSpells(1L, 99L, 10L, new SpellListSpellsRequestDTO(List.of(4L)));
+        ResponseEntity<?> response = service().setSpells(1L, 99L, 10L, new SpellListSpellsRequestDTO(List.of(4L, 5L)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         SpellListDTO body = (SpellListDTO) response.getBody();
-        assertThat(body.getSpells()).extracting(dto -> dto.getName()).containsExactly("Fireball");
+        assertThat(body.getSpells()).extracting(dto -> dto.getName())
+                .containsExactlyInAnyOrder("Fireball", "Homebrew Heal");
     }
 
     @Test
