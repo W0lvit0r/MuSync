@@ -1,5 +1,7 @@
 package org.wolvitor.Spells.repos;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -32,6 +34,9 @@ class SpellListRepositoryTest {
     private ClassDefinitionRepository classDefinitionRepository;
     @Autowired
     private CharacterClassRepository characterClassRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Test
     void savesAndReloadsClassAndSpellAssociations() {
@@ -94,10 +99,13 @@ class SpellListRepositoryTest {
 
         SpellList list = spellListRepository.save(new SpellList(null, 1L, "Test List",
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>(List.of(fireball))));
+        spellListRepository.flush();
+        entityManager.clear();
 
         SpellList reloaded = spellListRepository.findById(list.getId()).orElseThrow();
         reloaded.setSpells(new ArrayList<>(List.of(magicMissile)));
         spellListRepository.saveAndFlush(reloaded);
+        entityManager.clear();
 
         SpellList reReloaded = spellListRepository.findById(list.getId()).orElseThrow();
         assertThat(reReloaded.getSpells()).extracting(Spell::getName).containsExactly("Magic Missile");
@@ -112,10 +120,13 @@ class SpellListRepositoryTest {
 
         SpellList list = spellListRepository.save(new SpellList(null, 1L, "Homebrew List",
                 new ArrayList<>(), new ArrayList<>(List.of(runeblade)), new ArrayList<>()));
+        spellListRepository.flush();
+        entityManager.clear();
 
         SpellList reloaded = spellListRepository.findById(list.getId()).orElseThrow();
         reloaded.setHomebrewClasses(new ArrayList<>(List.of(stormcaller)));
         spellListRepository.saveAndFlush(reloaded);
+        entityManager.clear();
 
         SpellList reReloaded = spellListRepository.findById(list.getId()).orElseThrow();
         assertThat(reReloaded.getHomebrewClasses()).extracting(CharacterClass::getName)
