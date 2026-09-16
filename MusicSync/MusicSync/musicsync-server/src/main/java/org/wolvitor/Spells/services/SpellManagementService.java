@@ -28,10 +28,16 @@ public class SpellManagementService {
     private final SpellListRepository spellListRepository;
     private final CharacterSpellRepository characterSpellRepository;
 
-    public ResponseEntity<?> searchSpells(Long campaignId, String name, Integer level, SpellSchool school) {
+    public ResponseEntity<?> searchSpells(Long campaignId, Long userId, String name, Integer level, SpellSchool school) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
+        }
+        // Membership, not DM-ship -- players need to browse the campaign's
+        // spells. Without this check any authenticated caller could read any
+        // campaign's private homebrew spells by iterating campaignId.
+        if (!CampaignAuthUtils.isMember(campaignOptional.get(), userId)) {
+            return forbidden("only members of this campaign can search its spells");
         }
 
         List<SpellDTO> dtos = spellRepository.findByCampaignIdIsNullOrCampaignId(campaignId).stream()

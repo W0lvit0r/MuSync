@@ -10,12 +10,13 @@ for the third, and a one-time Open5e SRD import.
 - Every `/api/**` route requires the existing `Authorization: Bearer <jwt>`
   header (checked by `JwtInterceptor`); it does **not** identify the caller.
 - The caller's identity is passed explicitly as a `userId` query param on
-  every endpoint that checks it — except `GET /{campaignId}/spells` (open
-  to any campaign member, not just the DM) and `POST /spells/import`
-  (no campaign context to check against).
+  every endpoint except `POST /spells/import` (no campaign context to
+  check against). `GET /{campaignId}/spells` requires `userId` too, but
+  checks **campaign membership** rather than DM status.
 - Spell and SpellList endpoints are **DM-only** except the spell search
-  endpoint. "DM" means the campaign's `owner` only, **not** co-owners —
-  same rule as every other DM-gated endpoint in this API.
+  endpoint, which is open to any member of the campaign. "DM" means the
+  campaign's `owner` only, **not** co-owners — same rule as every other
+  DM-gated endpoint in this API.
 - CharacterSpell endpoints are **owner-only**: only the character's
   `ownerId` may add, update, remove, or list its known/prepared spells —
   not the campaign's DM.
@@ -92,10 +93,15 @@ prepared one spell.
 
 ### `GET /api/{campaignId}/spells`
 
-Query params (all optional): `name` (substring, case-insensitive),
-`level` (exact match), `school` (exact match, one of `SpellSchool`).
+Query params: `userId` (**required**) plus the optional filters `name`
+(substring, case-insensitive), `level` (exact match), and `school`
+(exact match, one of `SpellSchool`).
 Returns global spells plus this campaign's homebrew spells. No DM check
--- any campaign member can search. `404` if `campaignId` doesn't exist.
+-- but the caller must be a **member** of the campaign (present in its
+`users` list; the DM always is). `404` if `campaignId` doesn't exist,
+checked first; `403` if `userId` isn't a member — otherwise any
+authenticated caller could read any campaign's private homebrew spells
+by iterating `campaignId`.
 
 ### `POST /api/{campaignId}/spells`
 

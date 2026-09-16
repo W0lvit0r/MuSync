@@ -68,9 +68,21 @@ class SpellManagementServiceTest {
     void searchSpellsCampaignNotFoundIs404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
 
-        ResponseEntity<?> response = service().searchSpells(1L, null, null, null);
+        ResponseEntity<?> response = service().searchSpells(1L, 99L, null, null, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void searchSpellsByNonMemberIsForbidden() {
+        // campaignWithOwner's users list holds only the owner (99L), so 5L is
+        // authenticated but not a member of this campaign.
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().searchSpells(1L, 5L, null, null, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(spellRepository, never()).findByCampaignIdIsNullOrCampaignId(any());
     }
 
     @Test
@@ -78,8 +90,8 @@ class SpellManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellRepository.findByCampaignIdIsNullOrCampaignId(1L)).thenReturn(List.of(savedFireball(null)));
 
-        ResponseEntity<?> matching = service().searchSpells(1L, "fire", 3, SpellSchool.EVOCATION);
-        ResponseEntity<?> nonMatching = service().searchSpells(1L, "fire", 1, null);
+        ResponseEntity<?> matching = service().searchSpells(1L, 99L, "fire", 3, SpellSchool.EVOCATION);
+        ResponseEntity<?> nonMatching = service().searchSpells(1L, 99L, "fire", 1, null);
 
         assertThat(matching.getStatusCode()).isEqualTo(HttpStatus.OK);
         @SuppressWarnings("unchecked")

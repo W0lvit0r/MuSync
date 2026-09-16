@@ -27,10 +27,11 @@ public class SpellController {
     @GetMapping("/{campaignId}/spells")
     public ResponseEntity<?> searchSpells(
             @PathVariable("campaignId") Long campaignId,
+            @RequestParam("userId") Long userId,
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "level", required = false) Integer level,
             @RequestParam(value = "school", required = false) SpellSchool school) {
-        return spellManagementService.searchSpells(campaignId, name, level, school);
+        return spellManagementService.searchSpells(campaignId, userId, name, level, school);
     }
 
     @PostMapping("/{campaignId}/spells")
