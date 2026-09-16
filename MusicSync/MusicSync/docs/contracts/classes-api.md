@@ -7,6 +7,14 @@ the DM-Space stories `MUSYNC-126` and `MUSYNC-129`, and the two `[FE]`
 subtasks `MUSYNC-128` (DM-Space nav/landing page) and `MUSYNC-131`
 (Class/Feature/Action management UI).
 
+Also covers the `[BE]` subtasks of epic **MUSYNC-166 "Data Model -
+Passives"**: `MUSYNC-167`/`MUSYNC-168` (Passive/Effect data model),
+`MUSYNC-178` (DTOs), `MUSYNC-179` (CRUD API), and `MUSYNC-170` (Unarmored
+Defense seed data) — backing the DM-Space story `MUSYNC-169` and its
+`[FE]` subtasks `MUSYNC-181`/`MUSYNC-182`. `FeatureDTO` gaining a
+`passives` array is purely additive — unlike MUSYNC-134's removals from
+`Character`, nothing existing FE code already depends on breaks.
+
 ## Conventions shared with the rest of the API
 
 - Every `/api/**` route requires the existing `Authorization: Bearer <jwt>`
@@ -60,7 +68,8 @@ whole view from the response instead of patching state locally.
           "durationUnit": null,
           "damages": []
         }
-      ]
+      ],
+      "passives": []
     },
     {
       "id": 11,
@@ -68,7 +77,61 @@ whole view from the response instead of patching state locally.
       "description": "Unarmored Defense",
       "maxUses": null,
       "regainAt": null,
-      "actions": []
+      "actions": [],
+      "passives": [
+        {
+          "id": 50,
+          "name": "Unarmored Defense",
+          "description": "AC = 10 + DEX modifier + CON modifier while not wearing armor.",
+          "effects": [
+            {
+              "id": 200,
+              "effectType": "MODIFICATION",
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "ARMOR_CLASS",
+              "skillDefinitionId": null,
+              "savingThrowAbility": null,
+              "speedType": null,
+              "senseType": null,
+              "type": "SET_BASE",
+              "valueSource": "FLAT",
+              "flatValue": 10,
+              "sourceAbility": null,
+              "label": "Unarmored Defense"
+            },
+            {
+              "id": 201,
+              "effectType": "MODIFICATION",
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "ARMOR_CLASS",
+              "skillDefinitionId": null,
+              "savingThrowAbility": null,
+              "speedType": null,
+              "senseType": null,
+              "type": "BONUS",
+              "valueSource": "ABILITY_MODIFIER",
+              "flatValue": null,
+              "sourceAbility": "DEX",
+              "label": "Unarmored Defense (DEX)"
+            },
+            {
+              "id": 202,
+              "effectType": "MODIFICATION",
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "ARMOR_CLASS",
+              "skillDefinitionId": null,
+              "savingThrowAbility": null,
+              "speedType": null,
+              "senseType": null,
+              "type": "BONUS",
+              "valueSource": "ABILITY_MODIFIER",
+              "flatValue": null,
+              "sourceAbility": "CON",
+              "label": "Unarmored Defense (CON)"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
@@ -110,6 +173,12 @@ just means "trust the field name below, it won't ever come back as
 - `DamageType`: `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`,
   `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`,
   `THUNDER`
+- `EffectType` (wire discriminator for the `effects` array): `MODIFICATION`, `CONDITION`, `SPELL`
+- `ModificationTargetType`: `ADJUSTABLE_VALUE`, `SKILL`, `SAVING_THROW`, `SPEED`, `SENSE`
+- `ValueSource`: `FLAT`, `ABILITY_MODIFIER`, `PROFICIENCY_BONUS`
+- `ConditionEffectMode`: `APPLY`, `IMMUNE`, `ADVANTAGE_AGAINST`
+- `SpellAccessType`: `PERMANENT`, `LIMITED`
+- `ModificationType` (reused from the Modifications epic): `BONUS`, `SET_BASE`, `OVERRIDE`
 
 ### Field rules the FE forms need to enforce (also enforced server-side)
 
@@ -132,6 +201,26 @@ just means "trust the field name below, it won't ever come back as
   a `parentActionId` that doesn't exist at all is a `404`. Marking an
   Action `isAttack: true` while it currently has its own Sub-Actions is
   also a `400` — a container can't retroactively become a leaf attack.
+- Every Effect object carries an `effectType` field that says which of the
+  three shapes it is — this is how the FE (and Jackson) tell
+  `ModificationEffect`/`ConditionEffect`/`SpellEffect` apart in the mixed
+  `effects` array. Always send it; it's required on every create/edit body
+  too.
+- A `ModificationEffect` has exactly one of `adjustableValue`,
+  `skillDefinitionId`, `savingThrowAbility`, `speedType`, `senseType` set,
+  and it must be the one matching `targetType` (e.g. `targetType:
+  "SAVING_THROW"` requires `savingThrowAbility` set and the other four
+  omitted). Violating this is a `400`.
+- A `ModificationEffect` with `valueSource: "FLAT"` requires `flatValue`
+  and omits `sourceAbility`; `valueSource: "ABILITY_MODIFIER"` requires
+  `sourceAbility` and omits `flatValue`; `valueSource:
+  "PROFICIENCY_BONUS"` omits both. `label` is always required.
+- A `SpellEffect` with `accessType: "LIMITED"` requires `maxUses` and
+  `regainAt`; `accessType: "PERMANENT"` omits both.
+- A `SpellEffect`'s `spellId` must reference a global spell (no owning
+  campaign) or a homebrew spell belonging to this same campaign — same
+  rule as `PUT /spelllists/{listId}/spells` (see `spells-api.md`).
+  Violating this is a `400`.
 
 ---
 
@@ -255,15 +344,102 @@ example):
   `parentActionId: null` instead of being cascaded away. Re-parent or
   delete them explicitly if that's not what you want.
 
+## 8. Add / edit / remove a Passive
+
+```
+POST   /api/{campaignId}/classes/{classId}/features/{featureId}/passives?userId={dmId}
+PUT    /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}?userId={dmId}
+DELETE /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}?userId={dmId}
+```
+
+Body (POST and PUT, same shape):
+
+```json
+{ "name": "Unarmored Defense", "description": "AC = 10 + DEX modifier + CON modifier while not wearing armor.", "effects": [] }
+```
+
+The `effects` field in this request body is ignored — a Passive is
+always created/edited with its effect lists left as-is; add, edit, or
+remove individual Effects only through the endpoints in section 9 below.
+
+- `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's full
+  refreshed tree.
+- `400` if `name` or `description` is missing/blank. `404` if the class or
+  (for PUT/DELETE) the feature or passive doesn't exist under it.
+- Deleting a Passive deletes every Effect beneath it.
+
+## 9. Add / edit / remove an Effect
+
+```
+POST   /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects?userId={dmId}
+PUT    /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects/{effectType}/{effectId}?userId={dmId}
+DELETE /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects/{effectType}/{effectId}?userId={dmId}
+```
+
+**Why PUT/DELETE carry `{effectType}` in the path, unlike Feature/Action's
+routes:** `ModificationEffect`/`ConditionEffect`/`SpellEffect` are each
+their own database table with their own id sequence, so an `effectId`
+alone is ambiguous — id `40` might be a `ModificationEffect` in one Passive
+and a `ConditionEffect` in another. `{effectType}` is one of `MODIFICATION`,
+`CONDITION`, `SPELL` (exact `EffectType` spelling); anything else is a
+`400`. `POST` doesn't need it in the path since the body's `effectType`
+field already says which shape to create.
+
+Body (POST and PUT — one example per effect type):
+
+```json
+{
+  "effectType": "MODIFICATION",
+  "targetType": "ADJUSTABLE_VALUE",
+  "adjustableValue": "ARMOR_CLASS",
+  "type": "SET_BASE",
+  "valueSource": "FLAT",
+  "flatValue": 10,
+  "label": "Unarmored Defense"
+}
+```
+
+```json
+{ "effectType": "CONDITION", "condition": "POISONED", "mode": "IMMUNE" }
+```
+
+```json
+{
+  "effectType": "SPELL",
+  "spellId": 42,
+  "accessType": "LIMITED",
+  "maxUses": 1,
+  "regainAt": "LONG_REST"
+}
+```
+
+- `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's full
+  refreshed tree.
+- `400` on the field rules above, or if the PUT URL's `{effectType}`
+  doesn't match the body's `effectType`. `404` if the class, feature,
+  passive, or (for PUT/DELETE) the effect doesn't exist under them, or if
+  `{effectType}` doesn't resolve to an id that actually exists as that
+  type.
+
 ---
 
-## Seeded reference data (MUSYNC-133)
+## Seeded reference data (MUSYNC-133, MUSYNC-170)
 
 Every **newly created** campaign automatically gets a "Barbarian" class
 seeded with Features for levels 1-5 (Rage, Unarmored Defense, Danger
 Sense, Extra Attack, Fast Movement), matching the epic's seed-data table.
 This happens once, at campaign-creation time — it is not re-run or
 backfilled.
+
+The "Unarmored Defense" Feature additionally carries one Passive (also
+named "Unarmored Defense") with the three `ModificationEffect`s shown in
+the Data Shape example above — the reference proof that the Passive/Effect
+model round-trips end to end. "Danger Sense" and "Fast Movement" remain
+plain Features with **no** Passive attached: Danger Sense needs advantage
+on a *saving throw*, which `ConditionEffect`'s `ADVANTAGE_AGAINST` mode
+doesn't cover (conditions only), and Fast Movement needs a "not wearing
+heavy armor" conditional gate that this model has no way to express at
+all (see Open Items below and MUSYNC-166's own deferred-scope list).
 
 ---
 
@@ -297,3 +473,22 @@ backfilled.
    isn't affected by, a player's imported "Barbarian" character class.
    Flag it if DM-Space content is expected to eventually drive character
    sheets.
+7. **Passive/Effect is a template, not a live effect.** Nothing in this
+   epic writes a `Modification`, `DefenseEntry`, or `CharacterSpell` row
+   onto an actual character — these routes only manage the DM-authored
+   template that sits on a class Feature. Materialising a granted
+   Feature's Passives onto a character (so they actually affect AC, grant
+   conditions, or unlock spells) is a separate, not-yet-built epic. Don't
+   build character-facing UI against this data expecting it to already be
+   "live".
+8. **No conditional activation, level scaling, or proficiency-level
+   effects.** A Passive's Effects are always-on the moment the Feature's
+   level is reached — there's no way to express "only while not wearing
+   armor" (Unarmored Defense, Fast Movement) or "+1 per class level".
+   Expertise/Jack-of-All-Trades-style proficiency changes aren't
+   Modifications at all in this model (see the Modifications epic) and
+   have no Effect type here either.
+9. **`ADVANTAGE_AGAINST` covers conditions only, not saving throws.**
+   Danger Sense (advantage on Dexterity saving throws) can't be expressed
+   by any Effect type yet — flag it if DM-Space needs to seed or author
+   that kind of Passive.
