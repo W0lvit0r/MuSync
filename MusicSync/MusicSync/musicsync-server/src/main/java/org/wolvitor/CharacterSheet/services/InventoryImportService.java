@@ -133,9 +133,12 @@ public class InventoryImportService {
         }
     }
 
+    // Items without a name can't be matched (a row's name is never blank) and
+    // must not break the import; the API requires a name, older rows may lack one.
     private Map<String, CatalogItem> catalogByName(Long campaignId) {
         Map<String, CatalogItem> byName = new HashMap<>();
         catalogItemRepository.findVisibleToCampaign(campaignId, null, null).stream()
+                .filter(item -> item.getName() != null && !item.getName().isBlank())
                 .sorted(MATCH_PRIORITY)
                 .forEach(item -> byName.putIfAbsent(key(item.getName()), item));
         return byName;

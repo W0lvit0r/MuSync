@@ -292,6 +292,23 @@ class InventoryImportServiceTest {
     }
 
     @Test
+    void catalogItemsWithoutANameAreSkipped() {
+        global(null);
+        global("   ");
+        CatalogItem nameless = campaignItem(null, true, CAMPAIGN_ID);
+        CatalogItem torch = global("Torch");
+        equipment("Torch", "2");
+        equipment("Unknown Trinket", "1");
+
+        service.importInventory(fields, character);
+
+        assertThat(entries()).extracting(e -> e.getCatalogItem().getId(), InventoryItem::getQuantity)
+                .containsExactly(tuple(torch.getId(), 2));
+        assertThat(entries()).noneSatisfy(entry -> assertThat(entry.getCatalogItem().getId()).isEqualTo(nameless.getId()));
+        assertThat(character.getItems()).isEqualTo("Unknown Trinket x1 (--)");
+    }
+
+    @Test
     void noRowsChangeNothing() {
         service.importInventory(fields, character);
 

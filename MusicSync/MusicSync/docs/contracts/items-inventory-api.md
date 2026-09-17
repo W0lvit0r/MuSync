@@ -1370,7 +1370,8 @@ transaction.
 
 **Matching.** Each row's name (trimmed) is compared **exactly and
 case-insensitively** with the names of all items the campaign sees: global
-items and the campaign's own items. When a campaign item and a global item
+items and the campaign's own items (items without a name are ignored).
+When a campaign item and a global item
 have the same name, the campaign item wins; among items of the same kind,
 the one with the lowest id wins. There is no fuzzy matching.
 
