@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface InventoryItemRepository extends JpaRepository<InventoryItem, Long> {
     List<InventoryItem> findByCampaignIdAndUserId(Long campaignId, Long userId);
     Optional<InventoryItem> findByCampaignIdAndUserIdAndCatalogItem_Id(Long campaignId, Long userId, Long catalogItemId);
+    boolean existsByCatalogItem_Id(Long catalogItemId);
 }

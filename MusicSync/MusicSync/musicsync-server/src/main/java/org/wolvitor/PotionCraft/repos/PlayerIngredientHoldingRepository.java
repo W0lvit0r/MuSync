@@ -12,4 +12,5 @@ import java.util.Optional;
 public interface PlayerIngredientHoldingRepository extends JpaRepository<PlayerIngredientHolding, Long> {
     List<PlayerIngredientHolding> findByCampaignIdAndUserIdAndCatalogItem_ItemType(Long campaignId, Long userId, ItemType itemType);
     Optional<PlayerIngredientHolding> findByCampaignIdAndUserIdAndCatalogItem_Id(Long campaignId, Long userId, Long catalogItemId);
+    boolean existsByCatalogItem_Id(Long catalogItemId);
 }

@@ -6,4 +6,5 @@ import org.wolvitor.PotionCraft.entities.RecipeIngredient;
 
 @Repository
 public interface RecipeIngredientRepository extends JpaRepository<RecipeIngredient, Long> {
+    boolean existsByCatalogItem_Id(Long catalogItemId);
 }

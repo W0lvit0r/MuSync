@@ -1,7 +1,7 @@
 package org.wolvitor.Inventory.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpStatus;
@@ -11,21 +11,27 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Inventory.services.CatalogService;
 import org.wolvitor.common.JwtInterceptor;
-import org.wolvitor.dtos.Inventory.CreateCatalogItemRequestDTO;
+import org.wolvitor.dtos.Inventory.CatalogItemRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,80 +41,132 @@ class CatalogControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
     @MockitoBean
     private CatalogService catalogService;
 
     @MockitoBean
     private JwtInterceptor jwtInterceptor;
 
+    private CatalogItemDTO potion() {
+        CatalogItemDTO dto = new CatalogItemDTO(10L, "Potion", "Heals.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
+        dto.setCampaignId(1L);
+        dto.setValue(new BigDecimal("50.00"));
+        dto.setAttunable(true);
+        return dto;
+    }
+
     @Test
     void getCatalogReturnsItems() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        CatalogItemDTO sword = new CatalogItemDTO(1L, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0);
-        when(catalogService.listCatalog(eq(1L), isNull(), isNull())).thenReturn(List.of(sword));
+        when(catalogService.listCatalog(eq(1L), isNull(), isNull())).thenReturn(List.of(potion()));
 
         mockMvc.perform(get("/api/1/catalog").param("userId", "99"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Longsword"));
+                .andExpect(jsonPath("$[0].name").value("Potion"))
+                .andExpect(jsonPath("$[0].isAttunable").value(true));
+    }
+
+    @Test
+    void getCatalogPassesCategoryAndItemTypeFilters() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        when(catalogService.listCatalog(1L, ItemCategory.GENERAL_ITEM, ItemType.MAGIC_ITEMS)).thenReturn(List.of(potion()));
+
+        mockMvc.perform(get("/api/1/catalog")
+                        .param("userId", "99")
+                        .param("category", "GENERAL_ITEM")
+                        .param("itemType", "MAGIC_ITEMS"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("GENERAL_ITEM"))
+                .andExpect(jsonPath("$[0].itemType").value("MAGIC_ITEMS"))
+                .andExpect(jsonPath("$[0].rarity").value("COMMON"));
     }
 
     @Test
     void getCatalogReturns400WhenUserIdMissing() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        mockMvc.perform(get("/api/1/catalog"))
-                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/1/catalog")).andExpect(status().isBadRequest());
     }
 
     @Test
-    void getCatalogPassesCategoryAndItemTypeFilters() throws Exception {
+    void getOneItem() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        CatalogItemDTO herb = new CatalogItemDTO(2L, "Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
-        when(catalogService.listCatalog(1L, ItemCategory.GENERAL_ITEM, ItemType.INGREDIENTS)).thenReturn(List.of(herb));
+        doReturn(ResponseEntity.ok(potion())).when(catalogService).getCatalogItem(1L, 5L, 10L);
 
-        mockMvc.perform(get("/api/1/catalog")
-                        .param("userId", "99")
-                        .param("category", "GENERAL_ITEM")
-                        .param("itemType", "INGREDIENTS"))
+        mockMvc.perform(get("/api/1/catalog/10").param("userId", "5"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].category").value("GENERAL_ITEM"))
-                .andExpect(jsonPath("$[0].itemType").value("INGREDIENTS"))
-                .andExpect(jsonPath("$[0].rarity").value("COMMON"));
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.value").value(50.00))
+                .andExpect(jsonPath("$.armor").doesNotExist());
     }
 
     @Test
-    void postCatalogCreatesItem() throws Exception {
+    void postCreatesAnItemAndPassesTheParsedRequest() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        CatalogItemDTO created = new CatalogItemDTO(5L, "Homebrew Blade", "A custom sword.", ItemType.GEAR, Rarity.RARE, 4.0);
-        created.setCampaignId(1L);
-        doReturn(ResponseEntity.ok(created)).when(catalogService).createCatalogItem(eq(1L), eq(99L), any(CreateCatalogItemRequestDTO.class));
-
-        CreateCatalogItemRequestDTO request = new CreateCatalogItemRequestDTO("Homebrew Blade", "A custom sword.", ItemType.GEAR, Rarity.RARE, 4.0);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(potion()))
+                .when(catalogService).createCatalogItem(eq(1L), eq(99L), any(CatalogItemRequestDTO.class));
 
         mockMvc.perform(post("/api/1/catalog")
                         .param("userId", "99")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Homebrew Blade"))
-                .andExpect(jsonPath("$.campaignId").value(1));
+                        .content("{\"name\":\"Hide of the Bear\",\"category\":\"ARMOR\",\"rarity\":\"RARE\"," +
+                                "\"isAttunable\":true,\"armor\":{\"baseArmorId\":3,\"baseAC\":13,\"ability\":null}}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Potion"));
+
+        ArgumentCaptor<CatalogItemRequestDTO> captor = ArgumentCaptor.forClass(CatalogItemRequestDTO.class);
+        verify(catalogService).createCatalogItem(eq(1L), eq(99L), captor.capture());
+        CatalogItemRequestDTO request = captor.getValue();
+        assertThat(request.getCategory()).isEqualTo(ItemCategory.ARMOR);
+        assertThat(request.getAttunable()).isTrue();
+        assertThat(request.getDescription()).isNull();
+        assertThat(request.getArmor().getBaseArmorId()).isEqualTo(3L);
+        assertThat(request.getArmor().getBaseAC()).isEqualTo(13);
+        assertThat(request.getArmor().getAbility()).isEmpty();
+        assertThat(request.getArmor().getMaxAbilityBonus()).isNull();
     }
 
     @Test
-    void postCatalogReturnsForbiddenFromService() throws Exception {
+    void putUpdatesAnItem() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("message", "only the campaign's DM can create catalog items")))
-                .when(catalogService).createCatalogItem(eq(1L), eq(5L), any(CreateCatalogItemRequestDTO.class));
+        doReturn(ResponseEntity.ok(potion()))
+                .when(catalogService).updateCatalogItem(eq(1L), eq(99L), eq(10L), any(CatalogItemRequestDTO.class));
 
-        CreateCatalogItemRequestDTO request = new CreateCatalogItemRequestDTO("Homebrew Blade", null, ItemType.GEAR, null, null);
-
-        mockMvc.perform(post("/api/1/catalog")
-                        .param("userId", "5")
+        mockMvc.perform(put("/api/1/catalog/10")
+                        .param("userId", "99")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content("{\"description\":null,\"value\":\"12.50\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<CatalogItemRequestDTO> captor = ArgumentCaptor.forClass(CatalogItemRequestDTO.class);
+        verify(catalogService).updateCatalogItem(eq(1L), eq(99L), eq(10L), captor.capture());
+        assertThat(captor.getValue().getDescription()).isEmpty();
+        assertThat(captor.getValue().getValue()).hasValueSatisfying(v -> assertThat(v).isEqualByComparingTo("12.50"));
+        assertThat(captor.getValue().getName()).isNull();
+    }
+
+    @Test
+    void deleteRemovesAnItem() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok().build()).when(catalogService).deleteCatalogItem(1L, 99L, 10L);
+
+        mockMvc.perform(delete("/api/1/catalog/10").param("userId", "99"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void serviceErrorsArePassedThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "still used")))
+                .when(catalogService).deleteCatalogItem(1L, 99L, 10L);
+        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
+                .when(catalogService).updateCatalogItem(eq(1L), eq(5L), eq(10L), any(CatalogItemRequestDTO.class));
+
+        mockMvc.perform(delete("/api/1/catalog/10").param("userId", "99"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("still used"));
+        mockMvc.perform(put("/api/1/catalog/10").param("userId", "5")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
     }
 }
