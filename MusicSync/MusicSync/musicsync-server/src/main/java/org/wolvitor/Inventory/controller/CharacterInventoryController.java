@@ -5,12 +5,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
+import org.wolvitor.dtos.Inventory.AttunementRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO;
 
 // Character inventories and the Party Inventory (MUSYNC-226). Replaces the
@@ -64,6 +66,16 @@ public class CharacterInventoryController {
             @RequestParam("userId") Long userId,
             @RequestBody InventoryQuantityRequestDTO request) {
         return characterInventoryService.moveToParty(campaignId, userId, characterId, entryId, request);
+    }
+
+    @PutMapping("/{campaignId}/characters/{characterId}/inventory/{entryId}/attunement")
+    public ResponseEntity<?> setAttunement(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("characterId") Long characterId,
+            @PathVariable("entryId") Long entryId,
+            @RequestParam("userId") Long userId,
+            @RequestBody AttunementRequestDTO request) {
+        return characterInventoryService.setAttunement(campaignId, userId, characterId, entryId, request);
     }
 
     @GetMapping("/{campaignId}/party-inventory")

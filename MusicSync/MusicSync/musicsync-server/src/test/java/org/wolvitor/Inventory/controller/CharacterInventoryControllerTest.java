@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
+import org.wolvitor.dtos.Inventory.AttunementRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryCharacterDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO;
@@ -132,6 +133,22 @@ class CharacterInventoryControllerTest {
         mockMvc.perform(get("/api/1/characters/7/inventory").param("userId", "6"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
+    }
+
+    @Test
+    void setsAttunement() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "A character can be attuned to at most 3 items.")))
+                .when(characterInventoryService).setAttunement(eq(1L), eq(5L), eq(7L), eq(31L), any(AttunementRequestDTO.class));
+
+        mockMvc.perform(put("/api/1/characters/7/inventory/31/attunement").param("userId", "5")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"attuned\":true}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("A character can be attuned to at most 3 items."));
+
+        ArgumentCaptor<AttunementRequestDTO> captor = ArgumentCaptor.forClass(AttunementRequestDTO.class);
+        verify(characterInventoryService).setAttunement(eq(1L), eq(5L), eq(7L), eq(31L), captor.capture());
+        assertThat(captor.getValue().getAttuned()).isTrue();
     }
 
     @Test

@@ -17,6 +17,7 @@ import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
+import org.wolvitor.dtos.Inventory.AttunementRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryCharacterDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO;
@@ -196,6 +197,48 @@ public class CharacterInventoryService {
             partyStack.setQuantity(partyStack.getQuantity() + request.getQuantity());
             inventoryItemRepository.save(partyStack);
         }
+        return ResponseEntity.ok(inventoryOf(characterId));
+    }
+
+    // The character row is locked for the rest of the transaction, so two
+    // parallel requests for the same character can't both take the last slot.
+    @Transactional
+    public ResponseEntity<?> setAttunement(Long campaignId, Long userId, Long characterId, Long entryId,
+                                           AttunementRequestDTO request) {
+        Object accessOrError = findCharacter(campaignId, characterId, characterRepository::findByIdForUpdate);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden("only the character's owner or the campaign's DM can change attunement");
+        }
+        if (request.getAttuned() == null) {
+            return badRequest("attuned is required");
+        }
+        Optional<InventoryItem> entryOptional = inventoryItemRepository.findById(entryId)
+                .filter(entry -> campaignId.equals(entry.getCampaignId()));
+        if (entryOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        InventoryItem entry = entryOptional.get();
+        if (entry.getCharacterId() == null) {
+            return badRequest("party inventory entries can't be attuned");
+        }
+        if (!characterId.equals(entry.getCharacterId())) {
+            return ResponseEntity.notFound().build();
+        }
+        if (request.getAttuned() && !entry.isAttuned()) {
+            if (!entry.getCatalogItem().isAttunable()) {
+                return badRequest("this item can't be attuned");
+            }
+            if (inventoryItemRepository.countByCharacterIdAndAttunedTrue(characterId) >= MAX_ATTUNED_ITEMS) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body(Map.of("message", "A character can be attuned to at most " + MAX_ATTUNED_ITEMS + " items."));
+            }
+        }
+        entry.setAttuned(request.getAttuned());
+        inventoryItemRepository.save(entry);
         return ResponseEntity.ok(inventoryOf(characterId));
     }
 
