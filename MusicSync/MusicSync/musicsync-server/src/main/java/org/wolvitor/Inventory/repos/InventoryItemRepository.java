@@ -12,4 +12,11 @@ public interface InventoryItemRepository extends JpaRepository<InventoryItem, Lo
     List<InventoryItem> findByCampaignIdAndUserId(Long campaignId, Long userId);
     Optional<InventoryItem> findByCampaignIdAndUserIdAndCatalogItem_Id(Long campaignId, Long userId, Long catalogItemId);
     boolean existsByCatalogItem_Id(Long catalogItemId);
+
+    List<InventoryItem> findByCharacterIdOrderByIdAsc(Long characterId);
+    List<InventoryItem> findByCampaignIdAndUserIdAndCharacterIdIsNullOrderByIdAsc(Long campaignId, Long userId);
+    Optional<InventoryItem> findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(Long characterId, Long catalogItemId);
+    Optional<InventoryItem> findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
+            Long campaignId, Long userId, Long catalogItemId);
+    long countByCharacterIdAndAttunedTrue(Long characterId);
 }

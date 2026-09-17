@@ -16,4 +16,7 @@ public class InventoryItemDTO {
     private Long userId;
     private CatalogItemDTO catalogItem;
     private Integer quantity;
+    // Null for Party Inventory entries.
+    private Long characterId;
+    private boolean attuned;
 }

@@ -117,4 +117,32 @@ class InventoryItemRepositoryTest {
         assertThat(torches.isAttuned()).isFalse();
         assertThat(ringCopy.isStackable()).isFalse();
     }
+
+    @Test
+    void findsACharactersEntriesAndStacks() {
+        CatalogItem torch = catalogItemRepository.save(new CatalogItem(null, "Torch", null, ItemType.GEAR, Rarity.COMMON, 1.0));
+        CatalogItem ring = catalogItemRepository.save(new CatalogItem(null, "Ring", null, ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1));
+        InventoryItem torches = new InventoryItem(null, 1L, 10L, torch, 5);
+        torches.setCharacterId(7L);
+        InventoryItem ringCopy = new InventoryItem(null, 1L, 10L, ring, 1);
+        ringCopy.setCharacterId(7L);
+        ringCopy.setStackable(false);
+        ringCopy.setAttuned(true);
+        InventoryItem otherCharacter = new InventoryItem(null, 1L, 10L, torch, 1);
+        otherCharacter.setCharacterId(8L);
+        InventoryItem party = new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, torch, 2);
+        inventoryItemRepository.saveAll(List.of(torches, ringCopy, otherCharacter, party));
+
+        assertThat(inventoryItemRepository.findByCharacterIdOrderByIdAsc(7L))
+                .extracting(InventoryItem::getId).containsExactly(torches.getId(), ringCopy.getId());
+        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(7L, torch.getId()))
+                .contains(torches);
+        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(7L, ring.getId()))
+                .isEmpty();
+        assertThat(inventoryItemRepository.countByCharacterIdAndAttunedTrue(7L)).isEqualTo(1);
+        assertThat(inventoryItemRepository.findByCampaignIdAndUserIdAndCharacterIdIsNullOrderByIdAsc(1L, InventoryItem.PARTY_USER_ID))
+                .containsExactly(party);
+        assertThat(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
+                1L, InventoryItem.PARTY_USER_ID, torch.getId())).contains(party);
+    }
 }

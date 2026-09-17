@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface CharacterRepository extends JpaRepository<Character, Long> {
     List<Character> findByCampaignIdAndOwnerId(Long campaignId, Long ownerId);
+    List<Character> findByCampaignIdOrderByIdAsc(Long campaignId);
+    List<Character> findByCampaignIdAndOwnerIdOrderByIdAsc(Long campaignId, Long ownerId);
 }

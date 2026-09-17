@@ -47,7 +47,7 @@ class InventoryControllerTest {
 
     private InventoryItemDTO holding() {
         CatalogItemDTO sword = new CatalogItemDTO(1L, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0);
-        return new InventoryItemDTO(10L, 1L, 5L, sword, 2);
+        return new InventoryItemDTO(10L, 1L, 5L, sword, 2, null, false);
     }
 
     @Test
