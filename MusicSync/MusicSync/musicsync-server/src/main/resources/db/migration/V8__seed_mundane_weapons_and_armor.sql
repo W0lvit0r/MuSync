@@ -87,13 +87,13 @@ FROM base_weapons w
 JOIN seed_item_names n ON n.kind = 'WEAPON' AND n.type_name = w.weapon_type
 JOIN catalog_items c ON c.name = n.item_name AND c.category = 'WEAPON' AND c.campaign_id IS NULL;
 
+-- item_weapon_stats only contains the rows inserted above at this point
+-- (the table was created empty by V7 and the app doesn't run between scripts).
 INSERT INTO item_weapon_properties (catalog_item_id, property)
 SELECT s.catalog_item_id, p.property
 FROM item_weapon_stats s
 JOIN base_weapon_properties p ON p.base_weapon_id = s.base_weapon_id;
 
--- item_weapon_stats only contains the rows inserted above at this point
--- (the table was created empty by V7 and the app doesn't run between scripts).
 INSERT INTO item_weapon_damages (catalog_item_id, position, die, amount, base_damage, damage_type)
 SELECT s.catalog_item_id, 0, w.damage_die, w.damage_amount, w.damage_flat, w.damage_type
 FROM item_weapon_stats s
