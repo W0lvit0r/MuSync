@@ -1101,7 +1101,9 @@ reload route 17 if it is on screen).
   0) and are added to the party's stack of that item.
 - Copy of an attunable item: the entry itself moves to the party (same
   entry id, `characterId` becomes `null`, `userId` becomes `0`) and is
-  **no longer attuned**. `quantity` must be `1`.
+  **no longer attuned**. Send `quantity: 1`. A larger quantity is not a
+  400: it is the 409 `insufficient quantity held` below, because a copy
+  holds only 1.
 
 | Status | Message | When |
 |---|---|---|
@@ -1233,7 +1235,10 @@ Every PotionCraft DTO that embeds an item now embeds the new
 an ingredient now reads `"category": "GENERAL_ITEM", "itemType":
 "INGREDIENTS"` and its `rarity` is an enum.
 
-Team-up brewing reads and fills the party inventory's **stacks** only.
+Team-up brewing reads and fills the party inventory's **stacks** only. It
+adds its result to the party's stack of the result item even if that item
+were attunable (no copies are created); recipes produce potions today, so
+this is an edge case (6.8).
 
 #### Route 21 — Character PDF import
 
@@ -1447,11 +1452,18 @@ not be matched" note on most real imports.
 5. Shields are not supported (no base armor, validation message exists).
 6. Inventory rows of users who had **no character** in the campaign when
    the data was migrated (`V12`) were left without a character. No route
-   shows them anymore. Users with several characters had their rows moved
-   to their oldest character, and that character was flagged for manual
-   review with this note:
+   shows them anymore, and no route can remove them. They still count as
+   "the item is in an inventory": deleting such an item gives the 409 of
+   route 7, and changing its `isAttunable` gives the first 409 of route 6.
+   Users with several characters had their rows moved to their oldest
+   character, and that character was flagged for manual review with this
+   note:
    `Inventory was migrated from the user to this character — check whether items belong to another character.`
 7. Deleting a character deletes its inventory entries (database cascade).
+8. Team-up brewing (route 20) always adds its result to a party **stack**,
+   even if the result item were attunable; such a party entry would have a
+   quantity above 1 instead of one entry per copy. Recipes produce potions
+   today, so this is an edge case.
 
 ## 7. Breaking changes
 
