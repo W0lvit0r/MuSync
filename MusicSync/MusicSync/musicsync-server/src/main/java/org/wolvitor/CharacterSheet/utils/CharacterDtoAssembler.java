@@ -27,6 +27,7 @@ import org.wolvitor.enums.AdjustableValue;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 // Converted from a static CharacterMapper to a Spring-managed assembler
@@ -181,6 +182,7 @@ public class CharacterDtoAssembler {
         dto.setSkillDefinitionId(skill.getSkillDefinition().getId());
         dto.setSkillName(skill.getSkillDefinition().getName());
         dto.setMainAbility(skill.getSkillDefinition().getMainAbility());
+        dto.setViews(Set.copyOf(skill.getSkillDefinition().getViews()));
         dto.setProficiency(skill.getProficiency());
         dto.setDisadvantage(skill.isDisadvantage());
         dto.setGoverningAbility(skill.getGoverningAbility());

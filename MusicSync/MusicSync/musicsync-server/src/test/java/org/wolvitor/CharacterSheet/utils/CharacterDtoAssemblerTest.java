@@ -228,6 +228,7 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getSkills().get(0).getSkillDefinitionId()).isEqualTo(101L);
         assertThat(dto.getSkills().get(0).getSkillName()).isEqualTo("Stealth");
         assertThat(dto.getSkills().get(0).getMainAbility()).isEqualTo(Ability.DEX);
+        assertThat(dto.getSkills().get(0).getViews()).containsExactly(CharacterSheetView.COMBAT);
         assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.EXPERTISE);
         assertThat(dto.getSkills().get(0).isDisadvantage()).isTrue();
         assertThat(dto.getSkills().get(0).getGoverningAbility()).isEqualTo(Ability.DEX);
