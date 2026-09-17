@@ -1,12 +1,17 @@
 package org.wolvitor.common.entitites;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Inventory.entities.ItemArmorStats;
+import org.wolvitor.Inventory.entities.ItemWeaponStats;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
+
+import java.math.BigDecimal;
 
 @Entity
 @Getter
@@ -21,6 +26,8 @@ public class CatalogItem {
 
     private String name;
 
+    // TEXT: magic item descriptions easily exceed 255 characters.
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Enumerated(EnumType.STRING)
@@ -36,9 +43,30 @@ public class CatalogItem {
 
     private Double weight;
 
+    // Gold pieces, 2 decimal places (1 cp = 0.01). The column isn't called
+    // "value": that's a reserved word in H2 2.x.
+    @Column(name = "value_gp", precision = 10, scale = 2)
+    private BigDecimal value;
+
+    // Named without an "is" prefix (see Action.attack); the wire name is
+    // "isAttunable". Whether a character is attuned lives on the inventory
+    // entry -- catalog items are shared definitions.
+    private boolean attunable;
+
     // Null = visible to every campaign (e.g. PotionCraft's seeded items).
     // Set = private homebrew, visible only to the campaign that created it.
     private Long campaignId;
+
+    // Set for ARMOR / WEAPON items respectively, never for GENERAL_ITEM
+    // (CatalogItemValidator). Both share this item's primary key; use the
+    // setters below, which also set the back-reference.
+    @OneToOne(mappedBy = "catalogItem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Setter(AccessLevel.NONE)
+    private ItemArmorStats armorStats;
+
+    @OneToOne(mappedBy = "catalogItem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Setter(AccessLevel.NONE)
+    private ItemWeaponStats weaponStats;
 
     // Hand-written instead of relying on @AllArgsConstructor: keeps the 6-arg
     // shape the seeders and many PotionCraft/Inventory tests use. Every item
@@ -52,5 +80,19 @@ public class CatalogItem {
         this.itemType = itemType;
         this.rarity = rarity;
         this.weight = weight;
+    }
+
+    public void setArmorStats(ItemArmorStats armorStats) {
+        this.armorStats = armorStats;
+        if (armorStats != null) {
+            armorStats.setCatalogItem(this);
+        }
+    }
+
+    public void setWeaponStats(ItemWeaponStats weaponStats) {
+        this.weaponStats = weaponStats;
+        if (weaponStats != null) {
+            weaponStats.setCatalogItem(this);
+        }
     }
 }

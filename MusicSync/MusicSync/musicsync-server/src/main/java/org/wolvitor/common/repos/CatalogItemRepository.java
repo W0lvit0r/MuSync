@@ -13,7 +13,12 @@ import java.util.List;
 @Repository
 public interface CatalogItemRepository extends JpaRepository<CatalogItem, Long> {
 
-    @Query("SELECT c FROM CatalogItem c WHERE (c.campaignId IS NULL OR c.campaignId = :campaignId) " +
+    // Fetch-joins the stats and their bases: without it, every listed item
+    // costs extra queries for its one-to-one stats.
+    @Query("SELECT c FROM CatalogItem c " +
+            "LEFT JOIN FETCH c.armorStats a LEFT JOIN FETCH a.baseArmor " +
+            "LEFT JOIN FETCH c.weaponStats w LEFT JOIN FETCH w.baseWeapon " +
+            "WHERE (c.campaignId IS NULL OR c.campaignId = :campaignId) " +
             "AND (:category IS NULL OR c.category = :category) " +
             "AND (:itemType IS NULL OR c.itemType = :itemType)")
     List<CatalogItem> findVisibleToCampaign(@Param("campaignId") Long campaignId,

@@ -15,6 +15,8 @@ import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.Immutable;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
@@ -27,6 +29,7 @@ import java.util.Set;
 // Global SRD reference data (MUSYNC-189), seeded by Flyway and read-only for
 // everyone -- same rules as BaseArmor. martial/ranged record simple vs.
 // martial and melee vs. ranged, so weapon proficiency checks can use them later.
+// Properties load with one subselect for all loaded weapons (no per-row query).
 @Entity
 @Immutable
 @Getter
@@ -65,6 +68,7 @@ public class BaseWeapon {
     private DamageTypes damageType;
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @CollectionTable(name = "base_weapon_properties", joinColumns = @JoinColumn(name = "base_weapon_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "property", nullable = false)
