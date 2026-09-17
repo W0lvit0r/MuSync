@@ -67,8 +67,9 @@ class ClassManagementServiceIntegrationTest {
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
-                campaignRepository, spellListRepository, passiveRepository, modificationEffectRepository,
-                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+                campaignRepository, spellListRepository, passiveRepository,
+                new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
+                        spellEffectRepository, skillDefinitionRepository, spellRepository));
     }
 
     @Test
