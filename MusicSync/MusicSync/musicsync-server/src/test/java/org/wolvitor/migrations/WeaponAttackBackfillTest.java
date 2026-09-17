@@ -22,13 +22,18 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // The seeded global weapons (V8) get their attack Action from the backfill.
-@Import({WeaponAttackActionBackfill.class, WeaponAttackActionSync.class})
+// The backfill itself isn't imported as a bean: as an ApplicationRunner,
+// Spring Boot would run it at context startup, outside this test's
+// transaction, permanently committing rows into the shared container. It is
+// built by hand instead, so both run() calls happen inside the test's own
+// (rolled-back) transaction.
+@Import(WeaponAttackActionSync.class)
 class WeaponAttackBackfillTest extends PostgresMigrationTestBase {
 
     private static final long NO_CAMPAIGN = -1L;
 
     @Autowired
-    private WeaponAttackActionBackfill backfill;
+    private WeaponAttackActionSync weaponAttackActionSync;
     @Autowired
     private CatalogItemRepository catalogItemRepository;
     @Autowired
@@ -47,6 +52,7 @@ class WeaponAttackBackfillTest extends PostgresMigrationTestBase {
 
     @Test
     void everySeededWeaponGetsExactlyOneAttackEvenWhenRunTwice() {
+        WeaponAttackActionBackfill backfill = new WeaponAttackActionBackfill(catalogItemRepository, weaponAttackActionSync);
         backfill.run(null);
         backfill.run(null);
 

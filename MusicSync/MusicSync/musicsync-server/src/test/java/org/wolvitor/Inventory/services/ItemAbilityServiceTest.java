@@ -270,12 +270,17 @@ class ItemAbilityServiceTest {
         givenItem(ring);
         String message = "the weapon attack is generated from the weapon's stats and can't be edited or removed";
 
-        assertThat(service().editAction(CAMPAIGN_ID, DM_ID, 10L, 70L, attackRequest()).getBody())
-                .isEqualTo(Map.of("message", message));
-        assertThat(service().removeAction(CAMPAIGN_ID, DM_ID, 10L, 70L).getBody())
-                .isEqualTo(Map.of("message", message));
+        ResponseEntity<?> editResponse = service().editAction(CAMPAIGN_ID, DM_ID, 10L, 70L, attackRequest());
+        assertThat(editResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(editResponse.getBody()).isEqualTo(Map.of("message", message));
+
+        ResponseEntity<?> removeResponse = service().removeAction(CAMPAIGN_ID, DM_ID, 10L, 70L);
+        assertThat(removeResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(removeResponse.getBody()).isEqualTo(Map.of("message", message));
+
         assertThat(ring.getActions()).containsExactly(attack);
         verify(actionRepository, never()).save(any());
+        verify(catalogItemRepository, never()).save(any());
     }
 
     @Test
