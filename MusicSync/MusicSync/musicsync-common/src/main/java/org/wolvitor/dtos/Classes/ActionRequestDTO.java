@@ -1,7 +1,6 @@
 package org.wolvitor.dtos.Classes;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -16,7 +15,6 @@ import java.util.List;
 // project's YAGNI-driven "don't add a second near-identical DTO" habit).
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 public class ActionRequestDTO {
     private ActionType actionType;
@@ -35,4 +33,23 @@ public class ActionRequestDTO {
     private Integer durationAmount;
     private TimeUnit durationUnit;
     private List<DamageRequestDTO> damages;
+
+    // Item routes only; class routes reject true.
+    private Boolean requiresAttunement;
+
+    // Hand-written instead of @AllArgsConstructor: keeps the parameter list
+    // existing callers use; requiresAttunement is set via its setter.
+    public ActionRequestDTO(ActionType actionType, Boolean attack, String description, Long parentActionId,
+                             Ability mainAbility, Integer range, Integer durationAmount, TimeUnit durationUnit,
+                             List<DamageRequestDTO> damages) {
+        this.actionType = actionType;
+        this.attack = attack;
+        this.description = description;
+        this.parentActionId = parentActionId;
+        this.mainAbility = mainAbility;
+        this.range = range;
+        this.durationAmount = durationAmount;
+        this.durationUnit = durationUnit;
+        this.damages = damages;
+    }
 }

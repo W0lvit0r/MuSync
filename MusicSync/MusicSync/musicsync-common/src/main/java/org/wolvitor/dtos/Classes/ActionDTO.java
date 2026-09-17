@@ -1,7 +1,6 @@
 package org.wolvitor.dtos.Classes;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +12,6 @@ import java.util.List;
 
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 public class ActionDTO {
     private Long id;
@@ -32,4 +30,24 @@ public class ActionDTO {
     private Integer durationAmount;
     private TimeUnit durationUnit;
     private List<DamageDTO> damages;
+
+    // Item-owned Actions only (MUSYNC-221); always false for class Features.
+    private boolean requiresAttunement;
+
+    // Hand-written instead of @AllArgsConstructor: keeps the parameter list
+    // existing callers use; requiresAttunement is set via its setter.
+    public ActionDTO(Long id, ActionType actionType, boolean attack, String description, Long parentActionId,
+                      Ability mainAbility, Integer range, Integer durationAmount, TimeUnit durationUnit,
+                      List<DamageDTO> damages) {
+        this.id = id;
+        this.actionType = actionType;
+        this.attack = attack;
+        this.description = description;
+        this.parentActionId = parentActionId;
+        this.mainAbility = mainAbility;
+        this.range = range;
+        this.durationAmount = durationAmount;
+        this.durationUnit = durationUnit;
+        this.damages = damages;
+    }
 }

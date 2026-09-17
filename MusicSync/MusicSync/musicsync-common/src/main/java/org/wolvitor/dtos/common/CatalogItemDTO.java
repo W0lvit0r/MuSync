@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.dtos.Classes.ActionDTO;
+import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Inventory.ArmorStatsDTO;
 import org.wolvitor.dtos.Inventory.WeaponStatsDTO;
 import org.wolvitor.enums.ItemCategory;
@@ -11,6 +13,8 @@ import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -46,6 +50,11 @@ public class CatalogItemDTO {
 
     // Set only for WEAPON items.
     private WeaponStatsDTO weapon;
+
+    // Actions/Passives this item grants; each says whether it needs attunement.
+    private List<ActionDTO> actions = new ArrayList<>();
+
+    private List<PassiveDTO> passives = new ArrayList<>();
 
     // Same rationale as CatalogItem's constructor: the 6-arg shape existing
     // tests use; always a GENERAL_ITEM.

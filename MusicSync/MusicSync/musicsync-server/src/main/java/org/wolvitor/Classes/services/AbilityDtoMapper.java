@@ -36,7 +36,9 @@ public final class AbilityDtoMapper {
         if (entity.getSpellEffects() != null) {
             entity.getSpellEffects().forEach(e -> effects.add(toDto(e)));
         }
-        return new PassiveDTO(entity.getId(), entity.getName(), entity.getDescription(), effects);
+        PassiveDTO dto = new PassiveDTO(entity.getId(), entity.getName(), entity.getDescription(), effects);
+        dto.setRequiresAttunement(entity.isRequiresAttunement());
+        return dto;
     }
 
     public static ModificationEffectDTO toDto(ModificationEffect entity) {
@@ -82,8 +84,10 @@ public final class AbilityDtoMapper {
                 .map(AbilityDtoMapper::toDto)
                 .toList();
         Long parentActionId = entity.getParentAction() == null ? null : entity.getParentAction().getId();
-        return new ActionDTO(entity.getId(), entity.getActionType(), entity.isAttack(), entity.getDescription(),
+        ActionDTO dto = new ActionDTO(entity.getId(), entity.getActionType(), entity.isAttack(), entity.getDescription(),
                 parentActionId, entity.getMainAbility(), entity.getRange(), entity.getDurationAmount(), entity.getDurationUnit(), damages);
+        dto.setRequiresAttunement(entity.isRequiresAttunement());
+        return dto;
     }
 
     public static DamageDTO toDto(Damage entity) {

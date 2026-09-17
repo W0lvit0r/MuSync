@@ -56,6 +56,7 @@ import org.wolvitor.enums.ValueSource;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -1451,5 +1452,59 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(passive.getModificationEffects()).isEmpty();
+    }
+
+    // --- requiresAttunement is item-only (MUSYNC-221) ---
+
+    @Test
+    void classActionsCantRequireAttunement() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
+        Action existing = new Action(30L, feature, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, new ArrayList<>());
+        feature.getActions().add(existing);
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, null);
+        request.setRequiresAttunement(true);
+
+        ResponseEntity<?> added = service().addAction(1L, 99L, 5L, 20L, request);
+        ResponseEntity<?> edited = service().editAction(1L, 99L, 5L, 20L, 30L, request);
+
+        assertThat(added.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(added.getBody()).isEqualTo(Map.of("message", "requiresAttunement is only allowed on item actions"));
+        assertThat(edited.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(edited.getBody()).isEqualTo(Map.of("message", "requiresAttunement is only allowed on item actions"));
+        verify(actionRepository, never()).save(any());
+    }
+
+    @Test
+    void classPassivesCantRequireAttunement() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        PassiveRequestDTO request = new PassiveRequestDTO("Tough", "Hard to hurt.", List.of());
+        request.setRequiresAttunement(true);
+
+        ResponseEntity<?> added = service().addPassive(1L, 99L, 5L, 20L, request);
+        ResponseEntity<?> edited = service().editPassive(1L, 99L, 5L, 20L, 40L, request);
+
+        assertThat(added.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(added.getBody()).isEqualTo(Map.of("message", "requiresAttunement is only allowed on item passives"));
+        assertThat(edited.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(edited.getBody()).isEqualTo(Map.of("message", "requiresAttunement is only allowed on item passives"));
+        verify(passiveRepository, never()).save(any());
+    }
+
+    @Test
+    void requiresAttunementFalseIsAcceptedOnClassActions() {
+        Feature feature = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
+        CharacterClass clazz = classWithFeature(feature);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, null);
+        request.setRequiresAttunement(false);
+
+        ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
 }

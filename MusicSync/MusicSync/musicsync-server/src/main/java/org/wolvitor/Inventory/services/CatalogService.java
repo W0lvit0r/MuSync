@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.entities.ItemArmorStats;
@@ -149,6 +151,13 @@ public class CatalogService {
         if (attunabilityChanges && inventoryItemRepository.existsByCatalogItem_Id(itemId)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
                     "isAttunable can't change while the item is in an inventory; remove it from every inventory first"));
+        }
+        boolean switchesAttunabilityOff = attunabilityChanges && !request.getAttunable();
+        boolean hasAttunementOnlyAbilities = item.getActions().stream().anyMatch(Action::isRequiresAttunement)
+                || item.getPassives().stream().anyMatch(Passive::isRequiresAttunement);
+        if (switchesAttunabilityOff && hasAttunementOnlyAbilities) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+                    "isAttunable can't be switched off while the item has attunement-only actions or passives"));
         }
 
         BaseArmor newArmorBase = null;

@@ -3,6 +3,8 @@ package org.wolvitor.common.utils;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.entities.ItemArmorStats;
@@ -11,6 +13,7 @@ import org.wolvitor.Inventory.entities.WeaponDamage;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.ArmorClassification;
 import org.wolvitor.enums.ArmorType;
 import org.wolvitor.enums.DamageDie;
@@ -120,5 +123,30 @@ class CatalogItemMapperTest {
 
         assertThat(json.get("isAttunable").asBoolean()).isTrue();
         assertThat(json.has("attunable")).isFalse();
+    }
+
+    @Test
+    void mapsTheItemsActionsAndPassives() {
+        CatalogItem ring = new CatalogItem(7L, "Ring of Embers", null, ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1);
+        Action flare = new Action(70L, null, ActionType.ACTION, false, "Flare", null, null, null, null, null,
+                new java.util.ArrayList<>());
+        flare.setRequiresAttunement(true);
+        ring.getActions().add(flare);
+        Passive warmth = new Passive(71L, null, "Warmth", "Cozy.", new java.util.ArrayList<>(),
+                new java.util.ArrayList<>(), new java.util.ArrayList<>());
+        ring.getPassives().add(warmth);
+
+        CatalogItemDTO dto = CatalogItemMapper.toDto(ring);
+
+        assertThat(dto.getActions()).singleElement().satisfies(action -> {
+            assertThat(action.getId()).isEqualTo(70L);
+            assertThat(action.isRequiresAttunement()).isTrue();
+        });
+        assertThat(dto.getPassives()).singleElement().satisfies(passive -> {
+            assertThat(passive.getName()).isEqualTo("Warmth");
+            assertThat(passive.isRequiresAttunement()).isFalse();
+        });
+        assertThat(CatalogItemMapper.toDto(new CatalogItem(8L, "Torch", null, ItemType.GEAR, Rarity.COMMON, 1.0))
+                .getActions()).isEmpty();
     }
 }

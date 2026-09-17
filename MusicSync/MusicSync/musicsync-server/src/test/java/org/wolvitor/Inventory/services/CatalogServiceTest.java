@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.repos.BaseArmorRepository;
@@ -26,6 +27,7 @@ import org.wolvitor.dtos.Inventory.CatalogItemRequestDTO;
 import org.wolvitor.dtos.Inventory.WeaponStatsRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.ArmorClassification;
 import org.wolvitor.enums.ArmorType;
 import org.wolvitor.enums.DamageDie;
@@ -37,6 +39,7 @@ import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -583,5 +586,48 @@ class CatalogServiceTest {
         verify(catalogItemRepository).save(saved.capture());
         assertThat(saved.getValue().getCampaignId()).isEqualTo(CAMPAIGN_ID);
         assertThat(saved.getValue().getId()).isNull();
+    }
+
+    private static CatalogItem attunableRingWithAttunedAction() {
+        CatalogItem ring = campaignPotion();
+        ring.setAttunable(true);
+        Action flare = new Action(70L, null, ActionType.ACTION, false, "Flare", null, null, null, null, null,
+                new ArrayList<>());
+        flare.setCatalogItem(ring);
+        flare.setRequiresAttunement(true);
+        ring.getActions().add(flare);
+        return ring;
+    }
+
+    @Test
+    void attunabilityCantBeSwitchedOffWhileAttunementOnlyAbilitiesExist() {
+        givenCampaign();
+        when(catalogItemRepository.findById(10L)).thenReturn(Optional.of(attunableRingWithAttunedAction()));
+        when(inventoryItemRepository.existsByCatalogItem_Id(10L)).thenReturn(false);
+        CatalogItemRequestDTO request = new CatalogItemRequestDTO();
+        request.setAttunable(false);
+
+        ResponseEntity<?> response = catalogService.updateCatalogItem(CAMPAIGN_ID, DM_ID, 10L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "isAttunable can't be switched off while the item has attunement-only actions or passives"));
+        verify(catalogItemRepository, never()).save(any());
+    }
+
+    @Test
+    void attunabilityCanBeSwitchedOffWhenNoAbilityNeedsIt() {
+        givenCampaign();
+        givenSaveReturnsItsArgument();
+        CatalogItem ring = attunableRingWithAttunedAction();
+        ring.getActions().get(0).setRequiresAttunement(false);
+        when(catalogItemRepository.findById(10L)).thenReturn(Optional.of(ring));
+        when(inventoryItemRepository.existsByCatalogItem_Id(10L)).thenReturn(false);
+        CatalogItemRequestDTO request = new CatalogItemRequestDTO();
+        request.setAttunable(false);
+
+        ResponseEntity<?> response = catalogService.updateCatalogItem(CAMPAIGN_ID, DM_ID, 10L, request);
+
+        assertThat(((CatalogItemDTO) response.getBody()).isAttunable()).isFalse();
     }
 }

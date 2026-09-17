@@ -264,6 +264,9 @@ public class ClassManagementService {
         }
         Feature feature = featureOptional.get();
 
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item actions");
+        }
         ResponseEntity<?> fieldValidation = actionPassiveRules.validateActionRequest(request);
         if (fieldValidation != null) {
             return fieldValidation;
@@ -312,6 +315,9 @@ public class ClassManagementService {
         }
         Action action = actionOptional.get();
 
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item actions");
+        }
         ResponseEntity<?> fieldValidation = actionPassiveRules.validateActionRequest(request);
         if (fieldValidation != null) {
             return fieldValidation;
@@ -384,6 +390,9 @@ public class ClassManagementService {
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
             return forbidden("only the campaign's DM can add passives");
         }
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item passives");
+        }
         ResponseEntity<?> validation = actionPassiveRules.validatePassiveRequest(request);
         if (validation != null) {
             return validation;
@@ -415,6 +424,9 @@ public class ClassManagementService {
         }
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
             return forbidden("only the campaign's DM can edit passives");
+        }
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item passives");
         }
         ResponseEntity<?> validation = actionPassiveRules.validatePassiveRequest(request);
         if (validation != null) {

@@ -1,5 +1,6 @@
 package org.wolvitor.common.utils;
 
+import org.wolvitor.Classes.services.AbilityDtoMapper;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.entities.ItemArmorStats;
@@ -32,6 +33,8 @@ public class CatalogItemMapper {
         dto.setAttunable(entity.isAttunable());
         dto.setArmor(toDto(entity.getArmorStats()));
         dto.setWeapon(toDto(entity.getWeaponStats()));
+        dto.setActions(entity.getActions().stream().map(AbilityDtoMapper::toDto).toList());
+        dto.setPassives(entity.getPassives().stream().map(AbilityDtoMapper::toDto).toList());
         return dto;
     }
 
