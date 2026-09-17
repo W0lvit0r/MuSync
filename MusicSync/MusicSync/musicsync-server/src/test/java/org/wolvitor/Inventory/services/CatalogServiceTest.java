@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -77,6 +78,8 @@ class CatalogServiceTest {
     private RecipeRepository recipeRepository;
     @Mock
     private RecipeIngredientRepository recipeIngredientRepository;
+    @Spy
+    private WeaponAttackActionSync weaponAttackActionSync = new WeaponAttackActionSync();
 
     @InjectMocks
     private CatalogService catalogService;
@@ -317,6 +320,35 @@ class CatalogServiceTest {
         assertThat(body.getWeapon().getDamages()).hasSize(1);
         assertThat(body.getWeight()).isEqualTo(2.0);
         assertThat(body.getValue()).isEqualByComparingTo("50.00");
+        assertThat(body.getActions()).singleElement().satisfies(action -> {
+            assertThat(action.isWeaponAttack()).isTrue();
+            assertThat(action.getDescription()).isEqualTo("Longbow of Dawn");
+            assertThat(action.getRange()).isEqualTo(150);
+            assertThat(action.getMainAbility()).isEqualTo(Ability.DEX);
+        });
+    }
+
+    @Test
+    void updatingAWeaponUpdatesItsAttack() {
+        givenCampaign();
+        givenSaveReturnsItsArgument();
+        CatalogItem weapon = new CatalogItem();
+        weapon.setId(13L);
+        weapon.setName("Longbow of Dawn");
+        weapon.setCategory(ItemCategory.WEAPON);
+        weapon.setRarity(Rarity.RARE);
+        weapon.setCampaignId(CAMPAIGN_ID);
+        weapon.setWeaponStats(CatalogItemMerger.weaponStatsFrom(longbow()));
+        weaponAttackActionSync.sync(weapon);
+        when(catalogItemRepository.findById(13L)).thenReturn(Optional.of(weapon));
+        CatalogItemRequestDTO request = new CatalogItemRequestDTO();
+        request.setName("Longbow of Dusk");
+
+        ResponseEntity<?> response = catalogService.updateCatalogItem(CAMPAIGN_ID, DM_ID, 13L, request);
+
+        CatalogItemDTO body = (CatalogItemDTO) response.getBody();
+        assertThat(body.getActions()).singleElement()
+                .satisfies(action -> assertThat(action.getDescription()).isEqualTo("Longbow of Dusk"));
     }
 
     @Test

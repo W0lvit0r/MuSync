@@ -262,6 +262,23 @@ class ItemAbilityServiceTest {
     }
 
     @Test
+    void theWeaponAttackCantBeEditedOrRemoved() {
+        givenCampaign();
+        CatalogItem ring = ring(true);
+        Action attack = itemAction(70L, ring, "Ring Punch");
+        attack.setWeaponAttack(true);
+        givenItem(ring);
+        String message = "the weapon attack is generated from the weapon's stats and can't be edited or removed";
+
+        assertThat(service().editAction(CAMPAIGN_ID, DM_ID, 10L, 70L, attackRequest()).getBody())
+                .isEqualTo(Map.of("message", message));
+        assertThat(service().removeAction(CAMPAIGN_ID, DM_ID, 10L, 70L).getBody())
+                .isEqualTo(Map.of("message", message));
+        assertThat(ring.getActions()).containsExactly(attack);
+        verify(actionRepository, never()).save(any());
+    }
+
+    @Test
     void removeActionDetachesSubActionsFirst() {
         givenCampaign();
         CatalogItem ring = ring(true);

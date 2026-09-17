@@ -27,4 +27,10 @@ public interface CatalogItemRepository extends JpaRepository<CatalogItem, Long> 
                                             @Param("itemType") ItemType itemType);
 
     Optional<CatalogItem> findFirstByNameAndCampaignIdIsNullOrderByIdAsc(String name);
+
+    // Weapon items whose generated attack Action doesn't exist yet
+    // (e.g. the globally seeded weapons) -- see WeaponAttackActionBackfill.
+    @Query("SELECT c FROM CatalogItem c WHERE c.category = :category " +
+            "AND NOT EXISTS (SELECT a.id FROM Action a WHERE a.catalogItem = c AND a.weaponAttack = true)")
+    List<CatalogItem> findByCategoryWithoutWeaponAttack(@Param("category") ItemCategory category);
 }

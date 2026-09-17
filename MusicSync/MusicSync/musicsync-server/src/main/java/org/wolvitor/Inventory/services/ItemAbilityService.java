@@ -80,6 +80,9 @@ public class ItemAbilityService {
         if (actionOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
+        if (actionOptional.get().isWeaponAttack()) {
+            return badRequest("the weapon attack is generated from the weapon's stats and can't be edited or removed");
+        }
         ResponseEntity<?> validation = validateAction(item, request);
         if (validation == null) {
             validation = actionPassiveRules.validateSubActionRules(actionId, request);
@@ -108,6 +111,9 @@ public class ItemAbilityService {
         Optional<Action> actionOptional = findAction(item, actionId);
         if (actionOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
+        }
+        if (actionOptional.get().isWeaponAttack()) {
+            return badRequest("the weapon attack is generated from the weapon's stats and can't be edited or removed");
         }
         // Same as the class route: sub-actions become top-level actions, and
         // that has to happen before the parent is orphaned.

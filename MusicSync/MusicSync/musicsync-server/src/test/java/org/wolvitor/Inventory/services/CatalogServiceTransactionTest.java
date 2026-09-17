@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // updateCatalogItem mutates a managed entity before it validates, so a
 // rejected update must be rolled back instead of being flushed on commit.
 @DataJpaTest
-@Import(CatalogService.class)
+@Import({CatalogService.class, WeaponAttackActionSync.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CatalogServiceTransactionTest {
 

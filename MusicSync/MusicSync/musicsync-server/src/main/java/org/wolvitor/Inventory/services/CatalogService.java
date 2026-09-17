@@ -51,6 +51,7 @@ public class CatalogService {
     private final PlayerIngredientHoldingRepository playerIngredientHoldingRepository;
     private final RecipeRepository recipeRepository;
     private final RecipeIngredientRepository recipeIngredientRepository;
+    private final WeaponAttackActionSync weaponAttackActionSync;
 
     public List<CatalogItemDTO> listCatalog(Long campaignId, ItemCategory category, ItemType itemType) {
         return catalogItemRepository.findVisibleToCampaign(campaignId, category, itemType)
@@ -120,6 +121,7 @@ public class CatalogService {
         if (error != null) {
             return badRequest(error);
         }
+        weaponAttackActionSync.sync(item);
         CatalogItem saved = catalogItemRepository.save(item);
         return ResponseEntity.status(HttpStatus.CREATED).body(CatalogItemMapper.toDto(saved));
     }
@@ -197,6 +199,7 @@ public class CatalogService {
             discardChanges();
             return badRequest(error);
         }
+        weaponAttackActionSync.sync(item);
         return ResponseEntity.ok(CatalogItemMapper.toDto(catalogItemRepository.save(item)));
     }
 
