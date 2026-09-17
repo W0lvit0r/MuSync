@@ -82,17 +82,38 @@ public class CatalogItem {
         this.weight = weight;
     }
 
+    // Stats share the item's primary key (@MapsId): a replacement row would
+    // collide with the still-present old one at flush time, since the old
+    // row can only disappear via orphan removal once it stops being
+    // referenced -- it can't be swapped for a new row with the same id in
+    // the same flush. No path in this epic replaces a stats object (updates
+    // change fields and swap only the base reference; the category can't
+    // change), so setting a *different* non-null instance over an existing
+    // one fails loudly. Setting the same instance again, setting the first
+    // one, and clearing it to null all stay allowed.
     public void setArmorStats(ItemArmorStats armorStats) {
+        if (this.armorStats != null && armorStats != null && this.armorStats != armorStats) {
+            throw new IllegalStateException("an item's armor stats are created once; change their fields instead");
+        }
+        ItemArmorStats old = this.armorStats;
         this.armorStats = armorStats;
         if (armorStats != null) {
             armorStats.setCatalogItem(this);
+        } else if (old != null) {
+            old.setCatalogItem(null);
         }
     }
 
     public void setWeaponStats(ItemWeaponStats weaponStats) {
+        if (this.weaponStats != null && weaponStats != null && this.weaponStats != weaponStats) {
+            throw new IllegalStateException("an item's weapon stats are created once; change their fields instead");
+        }
+        ItemWeaponStats old = this.weaponStats;
         this.weaponStats = weaponStats;
         if (weaponStats != null) {
             weaponStats.setCatalogItem(this);
+        } else if (old != null) {
+            old.setCatalogItem(null);
         }
     }
 }
