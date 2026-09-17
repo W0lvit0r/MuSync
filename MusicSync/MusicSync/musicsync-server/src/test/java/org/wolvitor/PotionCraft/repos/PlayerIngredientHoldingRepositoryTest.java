@@ -7,7 +7,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.wolvitor.PotionCraft.entities.PlayerIngredientHolding;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CatalogItemRepository;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +28,7 @@ class PlayerIngredientHoldingRepositoryTest {
     @Test
     void savesAndFindsHoldingWithCatalogItem() {
         CatalogItem herb = catalogItemRepository.save(
-                new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
 
         PlayerIngredientHolding holding = new PlayerIngredientHolding(null, 1L, 2L, herb, 5);
         PlayerIngredientHolding saved = playerIngredientHoldingRepository.save(holding);
@@ -43,9 +44,9 @@ class PlayerIngredientHoldingRepositoryTest {
     @Test
     void findByCampaignIdAndUserIdAndCategoryReturnsOnlyIngredientsCategory() {
         CatalogItem herb = catalogItemRepository.save(
-                new CatalogItem(null, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Iron Sword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Iron Sword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
 
         playerIngredientHoldingRepository.save(new PlayerIngredientHolding(null, 1L, 10L, herb, 3));
         playerIngredientHoldingRepository.save(new PlayerIngredientHolding(null, 1L, 10L, sword, 1));
@@ -53,7 +54,7 @@ class PlayerIngredientHoldingRepositoryTest {
         playerIngredientHoldingRepository.save(new PlayerIngredientHolding(null, 2L, 10L, herb, 9));
 
         List<PlayerIngredientHolding> result = playerIngredientHoldingRepository
-                .findByCampaignIdAndUserIdAndCatalogItem_Category(1L, 10L, ItemCategory.INGREDIENTS);
+                .findByCampaignIdAndUserIdAndCatalogItem_ItemType(1L, 10L, ItemType.INGREDIENTS);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getCatalogItem().getName()).isEqualTo("Sunpetal Herb");
@@ -62,7 +63,7 @@ class PlayerIngredientHoldingRepositoryTest {
     @Test
     void findByCampaignIdAndUserIdAndCatalogItemIdReturnsSingleMatch() {
         CatalogItem herb = catalogItemRepository.save(
-                new CatalogItem(null, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
         playerIngredientHoldingRepository.save(new PlayerIngredientHolding(null, 1L, 10L, herb, 4));
 
         Optional<PlayerIngredientHolding> found = playerIngredientHoldingRepository
@@ -75,7 +76,7 @@ class PlayerIngredientHoldingRepositoryTest {
     @Test
     void rejectsDuplicateCampaignUserCatalogItemTriple() {
         CatalogItem herb = catalogItemRepository.save(
-                new CatalogItem(null, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
         playerIngredientHoldingRepository.saveAndFlush(new PlayerIngredientHolding(null, 1L, 10L, herb, 3));
 
         PlayerIngredientHolding duplicate = new PlayerIngredientHolding(null, 1L, 10L, herb, 5);

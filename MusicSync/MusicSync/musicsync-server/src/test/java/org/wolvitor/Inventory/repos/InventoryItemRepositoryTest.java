@@ -7,7 +7,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CatalogItemRepository;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +28,7 @@ class InventoryItemRepositoryTest {
     @Test
     void savesAndFindsInventoryItemWithCatalogItem() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", "A basic steel longsword.", ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0));
 
         InventoryItem item = new InventoryItem(null, 1L, 10L, sword, 2);
         InventoryItem saved = inventoryItemRepository.save(item);
@@ -43,9 +44,9 @@ class InventoryItemRepositoryTest {
     @Test
     void findByCampaignIdAndUserIdReturnsOnlyThatUsersItems() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
         CatalogItem shield = catalogItemRepository.save(
-                new CatalogItem(null, "Shield", null, ItemCategory.GEAR, "Common", 6.0));
+                new CatalogItem(null, "Shield", null, ItemType.GEAR, Rarity.COMMON, 6.0));
 
         inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, sword, 1));
         inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, shield, 1));
@@ -62,7 +63,7 @@ class InventoryItemRepositoryTest {
     @Test
     void partyUserIdZeroIsQueriedLikeAnyOtherUser() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
         inventoryItemRepository.save(new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 3));
 
         List<InventoryItem> result = inventoryItemRepository.findByCampaignIdAndUserId(1L, InventoryItem.PARTY_USER_ID);
@@ -74,7 +75,7 @@ class InventoryItemRepositoryTest {
     @Test
     void findByCampaignIdAndUserIdAndCatalogItemIdReturnsSingleMatch() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
         inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, sword, 4));
 
         Optional<InventoryItem> found = inventoryItemRepository
@@ -87,7 +88,7 @@ class InventoryItemRepositoryTest {
     @Test
     void rejectsDuplicateCampaignUserCatalogItemTriple() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
         inventoryItemRepository.saveAndFlush(new InventoryItem(null, 1L, 10L, sword, 1));
 
         InventoryItem duplicate = new InventoryItem(null, 1L, 10L, sword, 5);
@@ -99,7 +100,7 @@ class InventoryItemRepositoryTest {
     @Test
     void rejectsDuplicatePartyRowsForSameCatalogItem() {
         CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemCategory.GEAR, "Common", 3.0));
+                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
         inventoryItemRepository.saveAndFlush(new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 1));
 
         InventoryItem duplicateParty = new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 5);

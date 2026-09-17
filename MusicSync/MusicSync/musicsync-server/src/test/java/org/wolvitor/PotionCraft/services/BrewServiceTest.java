@@ -23,7 +23,8 @@ import org.wolvitor.dtos.PotionCraft.BrewRollResponseDTO;
 import org.wolvitor.dtos.PotionCraft.BrewStartResponseDTO;
 import org.wolvitor.enums.BrewOutcome;
 import org.wolvitor.enums.DieType;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,11 +54,11 @@ class BrewServiceTest {
     }
 
     private CatalogItem herb(Long id) {
-        return new CatalogItem(id, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1);
+        return new CatalogItem(id, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
     }
 
     private CatalogItem resultItem(Long id) {
-        return new CatalogItem(id, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        return new CatalogItem(id, "Minor Healing Potion", null, ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
     }
 
     private Recipe recipeWithOneIngredient(Long recipeId, Long campaignId, int hours, int dc, Long herbId, int requiredQty) {

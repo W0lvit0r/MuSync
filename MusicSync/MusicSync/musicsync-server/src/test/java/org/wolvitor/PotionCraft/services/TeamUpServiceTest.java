@@ -30,7 +30,8 @@ import org.wolvitor.dtos.PotionCraft.TeamUpRollResponseDTO;
 import org.wolvitor.dtos.PotionCraft.TeamUpSessionDTO;
 import org.wolvitor.enums.BrewOutcome;
 import org.wolvitor.enums.DieType;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 import org.wolvitor.enums.TeamUpMode;
 
 import java.util.ArrayList;
@@ -70,11 +71,11 @@ class TeamUpServiceTest {
     }
 
     private CatalogItem herb() {
-        return new CatalogItem(50L, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1);
+        return new CatalogItem(50L, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
     }
 
     private CatalogItem potion() {
-        return new CatalogItem(60L, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        return new CatalogItem(60L, "Minor Healing Potion", null, ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
     }
 
     private Recipe recipeWithIngredient(int hours, int dc, int requiredQty) {

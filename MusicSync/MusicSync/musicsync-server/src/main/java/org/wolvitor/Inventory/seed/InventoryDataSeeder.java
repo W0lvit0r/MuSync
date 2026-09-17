@@ -16,7 +16,8 @@ import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.common.utils.AuthUtils;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,25 +71,25 @@ public class InventoryDataSeeder implements CommandLineRunner {
         campaign = campaignRepository.save(campaign);
 
         List<CatalogItem> seeded = new ArrayList<>();
-        seeded.add(save(new CatalogItem(null, "Longsword", "A basic steel longsword.", ItemCategory.GEAR, "Common", 3.0)));
-        seeded.add(save(new CatalogItem(null, "Leather Armor", "Simple protective leather.", ItemCategory.GEAR, "Common", 10.0)));
-        seeded.add(save(new CatalogItem(null, "Traveler's Pack", "A sturdy backpack.", ItemCategory.GEAR, "Common", 5.0)));
+        seeded.add(save(new CatalogItem(null, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0)));
+        seeded.add(save(new CatalogItem(null, "Leather Armor", "Simple protective leather.", ItemType.GEAR, Rarity.COMMON, 10.0)));
+        seeded.add(save(new CatalogItem(null, "Traveler's Pack", "A sturdy backpack.", ItemType.GEAR, Rarity.COMMON, 5.0)));
 
-        seeded.add(save(new CatalogItem(null, "Ring of Protection", "Grants a small bonus to AC.", ItemCategory.MAGIC_ITEMS, "Rare", 0.1)));
-        seeded.add(save(new CatalogItem(null, "Bag of Holding", "Holds far more than it should.", ItemCategory.MAGIC_ITEMS, "Uncommon", 15.0)));
-        seeded.add(save(new CatalogItem(null, "Wand of Magic Missile", "Fires a reliable bolt of force.", ItemCategory.MAGIC_ITEMS, "Uncommon", 1.0)));
+        seeded.add(save(new CatalogItem(null, "Ring of Protection", "Grants a small bonus to AC.", ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1)));
+        seeded.add(save(new CatalogItem(null, "Bag of Holding", "Holds far more than it should.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 15.0)));
+        seeded.add(save(new CatalogItem(null, "Wand of Magic Missile", "Fires a reliable bolt of force.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 1.0)));
 
-        seeded.add(save(new CatalogItem(null, "Scroll of Fireball", "A single-use fireball spell.", ItemCategory.SPELLSCROLLS, "Rare", 0.1)));
-        seeded.add(save(new CatalogItem(null, "Scroll of Identify", "A single-use identify spell.", ItemCategory.SPELLSCROLLS, "Common", 0.1)));
-        seeded.add(save(new CatalogItem(null, "Scroll of Mage Armor", "A single-use mage armor spell.", ItemCategory.SPELLSCROLLS, "Common", 0.1)));
+        seeded.add(save(new CatalogItem(null, "Scroll of Fireball", "A single-use fireball spell.", ItemType.SPELLSCROLLS, Rarity.RARE, 0.1)));
+        seeded.add(save(new CatalogItem(null, "Scroll of Identify", "A single-use identify spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1)));
+        seeded.add(save(new CatalogItem(null, "Scroll of Mage Armor", "A single-use mage armor spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1)));
 
-        seeded.add(save(new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1)));
-        seeded.add(save(new CatalogItem(null, "Iron Vial", "A small glass vial.", ItemCategory.INGREDIENTS, "Common", 0.2)));
-        seeded.add(save(new CatalogItem(null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemCategory.INGREDIENTS, "Common", 0.1)));
+        seeded.add(save(new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1)));
+        seeded.add(save(new CatalogItem(null, "Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2)));
+        seeded.add(save(new CatalogItem(null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1)));
 
-        seeded.add(save(new CatalogItem(null, "Trail Rations", "A day's worth of food.", ItemCategory.MISC, "Common", 2.0)));
-        seeded.add(save(new CatalogItem(null, "Torch", "Burns for about an hour.", ItemCategory.MISC, "Common", 1.0)));
-        seeded.add(save(new CatalogItem(null, "Bedroll", "For a decent night's sleep.", ItemCategory.MISC, "Common", 7.0)));
+        seeded.add(save(new CatalogItem(null, "Trail Rations", "A day's worth of food.", ItemType.MISC, Rarity.COMMON, 2.0)));
+        seeded.add(save(new CatalogItem(null, "Torch", "Burns for about an hour.", ItemType.MISC, Rarity.COMMON, 1.0)));
+        seeded.add(save(new CatalogItem(null, "Bedroll", "For a decent night's sleep.", ItemType.MISC, Rarity.COMMON, 7.0)));
 
         // Enough of a few items for the test player to immediately exercise
         // add/remove/move-to-party without going through the DM-creation
@@ -101,7 +102,7 @@ public class InventoryDataSeeder implements CommandLineRunner {
         inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), rations, 3));
 
         log.info("Inventory dev seed inserted: campaign id={} '{}' | login username='{}' loginCode='{}' | " +
-                        "15 catalog items (3 per category), 3 starter inventory holdings for the test player.",
+                        "15 catalog items (3 per item type), 3 starter inventory holdings for the test player.",
                 campaign.getId(), campaign.getName(), TEST_USER_NAME, TEST_LOGIN_CODE);
     }
 

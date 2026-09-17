@@ -18,7 +18,8 @@ import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.dtos.Inventory.MoveToPartyRequestDTO;
 import org.wolvitor.dtos.Inventory.RemoveInventoryItemRequestDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.Collections;
 import java.util.List;
@@ -49,7 +50,7 @@ class InventoryServiceTest {
     }
 
     private CatalogItem sword() {
-        return new CatalogItem(1L, "Longsword", "A basic steel longsword.", ItemCategory.GEAR, "Common", 3.0);
+        return new CatalogItem(1L, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0);
     }
 
     // --- getInventory ---

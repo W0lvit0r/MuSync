@@ -19,7 +19,8 @@ import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.common.utils.AuthUtils;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,11 +75,11 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
         campaign = campaignRepository.save(campaign);
 
         CatalogItem healingPotion = catalogItemRepository.save(new CatalogItem(
-                null, "Minor Healing Potion", "Restores a small amount of health.", ItemCategory.MAGIC_ITEMS, "Common", 0.5));
+                null, "Minor Healing Potion", "Restores a small amount of health.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5));
         CatalogItem herb = catalogItemRepository.save(new CatalogItem(
-                null, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1));
+                null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
         CatalogItem vial = catalogItemRepository.save(new CatalogItem(
-                null, "Iron Vial", "A small glass vial.", ItemCategory.INGREDIENTS, "Common", 0.2));
+                null, "Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2));
 
         Recipe healingRecipe = new Recipe(null, "Minor Healing Potion", campaign, healingPotion, 2, 10, new ArrayList<>());
         healingRecipe.getIngredients().add(new RecipeIngredient(null, healingRecipe, herb, 2));
@@ -86,9 +87,9 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
         recipeRepository.save(healingRecipe);
 
         CatalogItem fireBomb = catalogItemRepository.save(new CatalogItem(
-                null, "Fire Bomb", "Explodes on impact, dealing fire damage.", ItemCategory.MAGIC_ITEMS, "Uncommon", 0.8));
+                null, "Fire Bomb", "Explodes on impact, dealing fire damage.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 0.8));
         CatalogItem sulfur = catalogItemRepository.save(new CatalogItem(
-                null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemCategory.INGREDIENTS, "Common", 0.1));
+                null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
 
         Recipe fireBombRecipe = new Recipe(null, "Fire Bomb", campaign, fireBomb, 4, 14, new ArrayList<>());
         fireBombRecipe.getIngredients().add(new RecipeIngredient(null, fireBombRecipe, sulfur, 3));

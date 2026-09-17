@@ -13,6 +13,8 @@ import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.Inventory.CreateCatalogItemRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 import java.util.Map;
@@ -25,8 +27,8 @@ public class CatalogService {
     private final CatalogItemRepository catalogItemRepository;
     private final CampaignRepository campaignRepository;
 
-    public List<CatalogItemDTO> listCatalog(Long campaignId, ItemCategory category) {
-        return catalogItemRepository.findVisibleToCampaign(campaignId, category)
+    public List<CatalogItemDTO> listCatalog(Long campaignId, ItemCategory category, ItemType itemType) {
+        return catalogItemRepository.findVisibleToCampaign(campaignId, category, itemType)
                 .stream()
                 .map(CatalogItemMapper::toDto)
                 .toList();
@@ -36,8 +38,8 @@ public class CatalogService {
         if (request.getName() == null || request.getName().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "name is required"));
         }
-        if (request.getCategory() == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "category is required"));
+        if (request.getItemType() == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "itemType is required"));
         }
 
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -49,8 +51,9 @@ public class CatalogService {
                     .body(Map.of("message", "only the campaign's DM can create catalog items"));
         }
 
+        Rarity rarity = request.getRarity() == null ? Rarity.UNKNOWN : request.getRarity();
         CatalogItem entity = new CatalogItem(
-                null, request.getName(), request.getDescription(), request.getCategory(), request.getRarity(), request.getWeight());
+                null, request.getName(), request.getDescription(), request.getItemType(), rarity, request.getWeight());
         entity.setCampaignId(campaignId);
         CatalogItem saved = catalogItemRepository.save(entity);
 

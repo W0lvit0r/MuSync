@@ -9,7 +9,8 @@ import org.wolvitor.PotionCraft.services.PlayerIngredientService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.dtos.PotionCraft.PlayerIngredientDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 
@@ -36,7 +37,7 @@ class PlayerIngredientControllerTest {
     void getIngredientHoldingsReturnsHoldingsForCallingUser() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        CatalogItemDTO herb = new CatalogItemDTO(1L, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1);
+        CatalogItemDTO herb = new CatalogItemDTO(1L, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
         PlayerIngredientDTO holding = new PlayerIngredientDTO(herb, 5);
 
         when(playerIngredientService.getIngredientHoldings(eq(5L), eq(1L))).thenReturn(List.of(holding));
@@ -44,7 +45,7 @@ class PlayerIngredientControllerTest {
         mockMvc.perform(get("/api/potioncraft/5/ingredients").param("userId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].catalogItem.name").value("Sunpetal Herb"))
-                .andExpect(jsonPath("$[0].catalogItem.category").value("INGREDIENTS"))
+                .andExpect(jsonPath("$[0].catalogItem.itemType").value("INGREDIENTS"))
                 .andExpect(jsonPath("$[0].quantity").value(5));
     }
 

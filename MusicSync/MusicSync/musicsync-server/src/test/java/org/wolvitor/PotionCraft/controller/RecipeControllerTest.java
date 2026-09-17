@@ -16,7 +16,8 @@ import org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeIngredientDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 import java.util.Map;
@@ -49,8 +50,8 @@ class RecipeControllerTest {
     void getAllRecipesReturnsSeededRecipesWithNestedIngredientsResultItemAndProgress() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
 
-        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", "Restores a small amount of health.", ItemCategory.MAGIC_ITEMS, "Common", 0.5);
-        CatalogItemDTO herb = new CatalogItemDTO(2L, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1);
+        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", "Restores a small amount of health.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
+        CatalogItemDTO herb = new CatalogItemDTO(2L, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
         RecipeIngredientDTO ingredient = new RecipeIngredientDTO(herb, 2);
         RecipeDTO recipe = new RecipeDTO(10L, "Minor Healing Potion", resultItem, 2, 10, true, 12, List.of(ingredient));
 
@@ -92,7 +93,7 @@ class RecipeControllerTest {
     @Test
     void createRecipeReturnsCreatedRecipe() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        CatalogItemDTO resultItem = new CatalogItemDTO(1L, "Minor Healing Potion", null, ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
         RecipeDTO created = new RecipeDTO(10L, "Minor Healing Potion", resultItem, 4, 10, false, 0, List.of());
         CreateRecipeRequestDTO request = new CreateRecipeRequestDTO(
                 "Minor Healing Potion", List.of(new CreateRecipeIngredientRequestDTO(2L, 2)), 4, 10, 1L);

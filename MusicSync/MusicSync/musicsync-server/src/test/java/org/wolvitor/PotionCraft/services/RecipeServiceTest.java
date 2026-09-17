@@ -21,7 +21,8 @@ import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.dtos.PotionCraft.CreateRecipeIngredientRequestDTO;
 import org.wolvitor.dtos.PotionCraft.CreateRecipeRequestDTO;
 import org.wolvitor.dtos.PotionCraft.RecipeDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,13 +61,13 @@ class RecipeServiceTest {
     }
 
     private CatalogItem herb(Long id, Long campaignId) {
-        CatalogItem item = new CatalogItem(id, "Sunpetal Herb", null, ItemCategory.INGREDIENTS, "Common", 0.1);
+        CatalogItem item = new CatalogItem(id, "Sunpetal Herb", null, ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
         item.setCampaignId(campaignId);
         return item;
     }
 
     private CatalogItem potion(Long id) {
-        return new CatalogItem(id, "Minor Healing Potion", null, ItemCategory.MAGIC_ITEMS, "Common", 0.5);
+        return new CatalogItem(id, "Minor Healing Potion", null, ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
     }
 
     private CreateRecipeRequestDTO validRequest() {
@@ -78,8 +79,8 @@ class RecipeServiceTest {
 
     @Test
     void mapsRecipeEntityToDtoWithNestedIngredientsAndResultItem() {
-        CatalogItem resultItem = new CatalogItem(1L, "Minor Healing Potion", "Restores health.", ItemCategory.MAGIC_ITEMS, "Common", 0.5);
-        CatalogItem herb = new CatalogItem(2L, "Sunpetal Herb", "A herb.", ItemCategory.INGREDIENTS, "Common", 0.1);
+        CatalogItem resultItem = new CatalogItem(1L, "Minor Healing Potion", "Restores health.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
+        CatalogItem herb = new CatalogItem(2L, "Sunpetal Herb", "A herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
 
         Recipe recipe = new Recipe(10L, "Minor Healing Potion", null, resultItem, 2, 10, new ArrayList<>());
         recipe.getIngredients().add(new RecipeIngredient(20L, recipe, herb, 2));
@@ -101,8 +102,8 @@ class RecipeServiceTest {
         assertThat(dto.getItemResult().getId()).isEqualTo(1L);
         assertThat(dto.getItemResult().getName()).isEqualTo("Minor Healing Potion");
         assertThat(dto.getItemResult().getDescription()).isEqualTo("Restores health.");
-        assertThat(dto.getItemResult().getCategory()).isEqualTo(ItemCategory.MAGIC_ITEMS);
-        assertThat(dto.getItemResult().getRarity()).isEqualTo("Common");
+        assertThat(dto.getItemResult().getItemType()).isEqualTo(ItemType.MAGIC_ITEMS);
+        assertThat(dto.getItemResult().getRarity()).isEqualTo(Rarity.COMMON);
         assertThat(dto.getItemResult().getWeight()).isEqualTo(0.5);
 
         assertThat(dto.getIngredients()).hasSize(1);
@@ -110,8 +111,8 @@ class RecipeServiceTest {
         assertThat(dto.getIngredients().get(0).getCatalogItem().getId()).isEqualTo(2L);
         assertThat(dto.getIngredients().get(0).getCatalogItem().getName()).isEqualTo("Sunpetal Herb");
         assertThat(dto.getIngredients().get(0).getCatalogItem().getDescription()).isEqualTo("A herb.");
-        assertThat(dto.getIngredients().get(0).getCatalogItem().getCategory()).isEqualTo(ItemCategory.INGREDIENTS);
-        assertThat(dto.getIngredients().get(0).getCatalogItem().getRarity()).isEqualTo("Common");
+        assertThat(dto.getIngredients().get(0).getCatalogItem().getItemType()).isEqualTo(ItemType.INGREDIENTS);
+        assertThat(dto.getIngredients().get(0).getCatalogItem().getRarity()).isEqualTo(Rarity.COMMON);
         assertThat(dto.getIngredients().get(0).getCatalogItem().getWeight()).isEqualTo(0.1);
     }
 
@@ -127,7 +128,7 @@ class RecipeServiceTest {
 
     @Test
     void mergesCallingUsersProgressIntoLearnedFields() {
-        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemCategory.MISC, null, null);
+        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemType.MISC, null, null);
         Recipe recipe = new Recipe(10L, "Test Recipe", null, item, 2, 10, new ArrayList<>());
 
         when(recipeRepository.findByCampaignId(99L)).thenReturn(List.of(recipe));
@@ -142,7 +143,7 @@ class RecipeServiceTest {
 
     @Test
     void twoDifferentUsersSeeIndependentProgressForSameRecipe() {
-        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemCategory.MISC, null, null);
+        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemType.MISC, null, null);
         Recipe recipe = new Recipe(10L, "Test Recipe", null, item, 2, 10, new ArrayList<>());
 
         when(recipeRepository.findByCampaignId(99L)).thenReturn(List.of(recipe));
@@ -162,7 +163,7 @@ class RecipeServiceTest {
 
     @Test
     void mergesProgressIndependentlyAcrossMultipleRecipesInOneCall() {
-        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemCategory.MISC, null, null);
+        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemType.MISC, null, null);
         Recipe recipeWithProgress = new Recipe(10L, "Recipe With Progress", null, item, 2, 10, new ArrayList<>());
         Recipe recipeWithoutProgress = new Recipe(11L, "Recipe Without Progress", null, item, 3, 15, new ArrayList<>());
 

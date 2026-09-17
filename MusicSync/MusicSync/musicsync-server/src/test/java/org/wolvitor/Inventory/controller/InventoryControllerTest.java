@@ -15,7 +15,8 @@ import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.dtos.Inventory.RemoveInventoryItemRequestDTO;
 import org.wolvitor.dtos.common.CatalogItemDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.List;
 import java.util.Map;
@@ -45,7 +46,7 @@ class InventoryControllerTest {
     private JwtInterceptor jwtInterceptor;
 
     private InventoryItemDTO holding() {
-        CatalogItemDTO sword = new CatalogItemDTO(1L, "Longsword", "A basic steel longsword.", ItemCategory.GEAR, "Common", 3.0);
+        CatalogItemDTO sword = new CatalogItemDTO(1L, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0);
         return new InventoryItemDTO(10L, 1L, 5L, sword, 2);
     }
 

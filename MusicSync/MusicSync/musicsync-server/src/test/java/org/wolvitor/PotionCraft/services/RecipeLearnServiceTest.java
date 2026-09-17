@@ -17,7 +17,7 @@ import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.dtos.PotionCraft.LearnRequestDTO;
 import org.wolvitor.dtos.PotionCraft.LearnResponseDTO;
 import org.wolvitor.enums.DieType;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +47,7 @@ class RecipeLearnServiceTest {
     }
 
     private Recipe recipeInCampaign(Long recipeId, Long campaignId, int dc) {
-        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemCategory.MISC, null, null);
+        CatalogItem item = new CatalogItem(1L, "Test Item", null, ItemType.MISC, null, null);
         return new Recipe(recipeId, "Test Recipe", campaign(campaignId), item, 2, dc, new ArrayList<>());
     }
 

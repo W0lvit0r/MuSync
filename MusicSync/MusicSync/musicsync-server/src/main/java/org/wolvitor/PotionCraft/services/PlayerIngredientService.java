@@ -7,7 +7,7 @@ import org.wolvitor.PotionCraft.entities.PlayerIngredientHolding;
 import org.wolvitor.PotionCraft.repos.PlayerIngredientHoldingRepository;
 import org.wolvitor.common.utils.CatalogItemMapper;
 import org.wolvitor.dtos.PotionCraft.PlayerIngredientDTO;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class PlayerIngredientService {
 
     public List<PlayerIngredientDTO> getIngredientHoldings(Long campaignId, Long userId) {
         return playerIngredientHoldingRepository
-                .findByCampaignIdAndUserIdAndCatalogItem_Category(campaignId, userId, ItemCategory.INGREDIENTS)
+                .findByCampaignIdAndUserIdAndCatalogItem_ItemType(campaignId, userId, ItemType.INGREDIENTS)
                 .stream()
                 .map(this::toDto)
                 .toList();

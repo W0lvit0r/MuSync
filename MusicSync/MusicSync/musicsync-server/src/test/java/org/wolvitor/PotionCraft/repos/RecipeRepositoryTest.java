@@ -9,7 +9,8 @@ import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.CampaignRepository;
-import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,11 +39,11 @@ class RecipeRepositoryTest {
                 new Campaign("Healing Campaign", "HEALCODE", new ArrayList<>(), null, new ArrayList<>(), null));
 
         CatalogItem resultItem = catalogItemRepository.save(
-                new CatalogItem(null, "Minor Healing Potion", "Restores a small amount of health.", ItemCategory.MAGIC_ITEMS, "Common", 0.5));
+                new CatalogItem(null, "Minor Healing Potion", "Restores a small amount of health.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5));
         CatalogItem herb = catalogItemRepository.save(
-                new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
         CatalogItem vial = catalogItemRepository.save(
-                new CatalogItem(null, "Iron Vial", "A small glass vial.", ItemCategory.INGREDIENTS, "Common", 0.2));
+                new CatalogItem(null, "Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2));
 
         Recipe recipe = new Recipe(null, "Minor Healing Potion", campaign, resultItem, 2, 10, new ArrayList<>());
         recipe.getIngredients().add(new RecipeIngredient(null, recipe, herb, 2));
@@ -72,9 +73,9 @@ class RecipeRepositoryTest {
                 new Campaign("Fire Campaign", "FIRECODE", new ArrayList<>(), null, new ArrayList<>(), null));
 
         CatalogItem resultItem = catalogItemRepository.save(
-                new CatalogItem(null, "Fire Bomb", "Explodes on impact.", ItemCategory.MAGIC_ITEMS, "Uncommon", 0.8));
+                new CatalogItem(null, "Fire Bomb", "Explodes on impact.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 0.8));
         CatalogItem sulfur = catalogItemRepository.save(
-                new CatalogItem(null, "Sulfur Dust", "Fine yellow powder.", ItemCategory.INGREDIENTS, "Common", 0.1));
+                new CatalogItem(null, "Sulfur Dust", "Fine yellow powder.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
 
         Recipe recipe = new Recipe(null, "Fire Bomb", campaign, resultItem, 4, 14, new ArrayList<>());
         recipe.getIngredients().add(new RecipeIngredient(null, recipe, sulfur, 3));
@@ -91,7 +92,7 @@ class RecipeRepositoryTest {
     void findByCampaignIdReturnsOnlyRecipesForThatCampaign() {
         Campaign campaignA = campaignRepository.save(new Campaign("Campaign A", "CODEA", new ArrayList<>(), null, new ArrayList<>(), null));
         Campaign campaignB = campaignRepository.save(new Campaign("Campaign B", "CODEB", new ArrayList<>(), null, new ArrayList<>(), null));
-        CatalogItem item = catalogItemRepository.save(new CatalogItem(null, "Test Item", null, ItemCategory.MISC, null, null));
+        CatalogItem item = catalogItemRepository.save(new CatalogItem(null, "Test Item", null, ItemType.MISC, null, null));
 
         Recipe recipeA = recipeRepository.save(new Recipe(null, "Recipe A", campaignA, item, 1, 5, new ArrayList<>()));
         recipeRepository.save(new Recipe(null, "Recipe B", campaignB, item, 1, 5, new ArrayList<>()));
