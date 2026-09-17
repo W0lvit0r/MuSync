@@ -21,19 +21,19 @@ class ItemCategorySplitMigrationTest {
         DataSource db = PostgresTestContainer.newDatabase("category_split");
         MigrationTestSupport.flyway(db).target("1").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
-        insertItem(jdbc, "Herb", "INGREDIENTS", "Common");
-        insertItem(jdbc, "Wand", "MAGIC_ITEMS", "Very Rare");
-        insertItem(jdbc, "Rope", "GEAR", null);
-        insertItem(jdbc, "Idol", "MISC", " legendary ");
-        insertItem(jdbc, "Scroll", "SPELLSCROLLS", "Mythic");
+        insertItem(jdbc, "Legacy Herb", "INGREDIENTS", "Common");
+        insertItem(jdbc, "Legacy Wand", "MAGIC_ITEMS", "Very Rare");
+        insertItem(jdbc, "Legacy Rope", "GEAR", null);
+        insertItem(jdbc, "Legacy Idol", "MISC", " legendary ");
+        insertItem(jdbc, "Legacy Scroll", "SPELLSCROLLS", "Mythic");
 
         MigrationTestSupport.flyway(db).load().migrate();
 
-        assertItem(jdbc, "Herb", "INGREDIENTS", "COMMON");
-        assertItem(jdbc, "Wand", "MAGIC_ITEMS", "VERY_RARE");
-        assertItem(jdbc, "Rope", "GEAR", "UNKNOWN");
-        assertItem(jdbc, "Idol", "MISC", "LEGENDARY");
-        assertItem(jdbc, "Scroll", "SPELLSCROLLS", "UNKNOWN");
+        assertItem(jdbc, "Legacy Herb", "INGREDIENTS", "COMMON");
+        assertItem(jdbc, "Legacy Wand", "MAGIC_ITEMS", "VERY_RARE");
+        assertItem(jdbc, "Legacy Rope", "GEAR", "UNKNOWN");
+        assertItem(jdbc, "Legacy Idol", "MISC", "LEGENDARY");
+        assertItem(jdbc, "Legacy Scroll", "SPELLSCROLLS", "UNKNOWN");
     }
 
     @Test
