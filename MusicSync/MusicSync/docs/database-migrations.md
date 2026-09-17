@@ -85,9 +85,34 @@ checking the schema. Before pointing the app at such a database, reset it (see
 3. Check the log: `Successfully applied N migrations` (or `Schema "public" is up to date`),
    no validation errors. Click through the affected pages.
 4. Delete the branch.
-5. Build and deploy (`deployscript.sh` → select the image in Render).
+5. Right before deploying, create a restore point of the prod database in
+   Neon (see "Rollback").
+6. Build and deploy (`deployscript.sh` → select the image in Render).
 
 Never set `MUSICSYNC_STARTUPSYNC_ENABLED` on Render.
+
+## Rollback
+
+There are no undo scripts. After the item rework (MUSYNC-186, `V2`–`V13`)
+redeploying the previous image alone does not work:
+
+- `V2` changed the values of `catalog_items.category` and `rarity`, so the
+  previous jar can't read `catalog_items` anymore (catalog, inventory and
+  PotionCraft reads fail).
+- The inventory routes changed (`docs/contracts/items-inventory-api.md`,
+  section 7), so BE and FE are always deployed — and rolled back — together.
+
+To roll back:
+
+1. In Neon, restore prod to the restore point taken right before the deploy.
+   Everything written after that point is lost.
+2. In Render, select the previous image, and deploy the previous FE build at
+   the same time.
+
+During the deploy, Render runs the old and the new instance side by side for
+a moment. As soon as the new instance's Flyway has migrated the database, the
+old instance's catalog and inventory reads fail until it is stopped. Expect a
+few errors in its log.
 
 ## Backups
 
