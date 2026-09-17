@@ -68,6 +68,12 @@ class WeaponAttackBackfillTest extends PostgresMigrationTestBase {
         });
         assertThat(attacks.get("Glaive").getRange()).isEqualTo(10);
         assertThat(attacks.get("Longbow").getRange()).isEqualTo(150);
+        // Thrown melee weapons attack in melee; ranged weapons use their normal range.
+        for (String thrownMelee : List.of("Dagger", "Handaxe", "Javelin", "Light Hammer", "Spear", "Trident")) {
+            assertThat(attacks.get(thrownMelee).getRange()).as(thrownMelee).isEqualTo(5);
+        }
+        assertThat(attacks.get("Dart").getRange()).isEqualTo(20);
+        assertThat(attacks.get("Net").getRange()).isEqualTo(5);
         assertThat(attacks.get("Longbow").getMainAbility()).isEqualTo(Ability.DEX);
         assertThat(attacks.get("Net").getDamages()).isEmpty();
         assertThat(attacks.get("Blowgun").getDamages()).extracting(Damage::getBaseDamage).containsExactly(1);

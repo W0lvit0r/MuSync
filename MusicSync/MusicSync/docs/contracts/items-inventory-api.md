@@ -365,7 +365,9 @@ own. The first action is the **generated weapon attack**
 (flat, may be `null`) of `damageType` — same field names as the action
 `damages` in `classes-api.md`. A weapon has at most two damages; their
 order is kept. `damages: []` means no damage (the Net). `normalRange` /
-`longRange` are set for ranged and thrown weapons. `versatileDie` and
+`longRange` are set for ranged and thrown weapons (for a thrown melee
+weapon they are its throwing range; its generated attack still has melee
+range, see 6.4). `versatileDie` and
 `versatileAmount` are either both set or both `null`.
 
 ### 3.2 `BaseArmorDTO`
@@ -1314,7 +1316,7 @@ Its values always mirror the item:
 | `parentActionId` | `null` |
 | `mainAbility` | `weapon.attackAbility` |
 | `attackModifier` | `weapon.attackModifier` |
-| `range` | `weapon.normalRange` if set (ranged and thrown weapons — a dagger gets 20); otherwise 10 with the `REACH` property, else 5 |
+| `range` | base weapon **ranged** (`weapon.ranged: true`): `weapon.normalRange` (5 if it was cleared). Base weapon **melee**: 10 with the `REACH` property, else 5 — also for thrown melee weapons (a Dagger gets 5, not its throwing range 20) |
 | `durationAmount`, `durationUnit` | `null` (instantaneous) |
 | `damages` | copies of `weapon.damages` (their ids change on every item update) |
 | `requiresAttunement` | `false` |
@@ -1325,6 +1327,10 @@ Its values always mirror the item:
 - It can't be a parent action (it is an attack).
 - Versatile damage does not get its own action; read `weapon.versatileDie`
   / `versatileAmount` from the item if you need it.
+- Throwing doesn't get its own action either: the attack of a thrown
+  melee weapon (Dagger, Handaxe, Javelin, Light Hammer, Spear, Trident) is
+  its melee attack. Read the throwing range from `weapon.normalRange` /
+  `longRange` if you need it.
 - The DM can add further actions (including other attacks) to a weapon;
   those have `weaponAttack: false` and are editable.
 
@@ -1613,6 +1619,9 @@ Route: 18 (owner/DM).
   `damages`, and **no duration**.
 - Versatile damage is not a separate action; take it from the item's
   `weapon.versatileDie` / `versatileAmount` if the UI shows it.
+- Throwing is not a separate action either: a Dagger's attack has
+  `range: 5`; its throwing range is the item's `weapon.normalRange` /
+  `longRange`.
 - One set per entry: a stack of 5 daggers shows one Dagger attack.
 - Actions with `requiresAttunement: true` appear only while their entry is
   attuned — re-fetch route 18 after toggling attunement or changing the

@@ -3,6 +3,7 @@ package org.wolvitor.Inventory.services;
 import org.springframework.stereotype.Component;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.entities.ItemWeaponStats;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.enums.ActionType;
@@ -47,10 +48,15 @@ public class WeaponAttackActionSync {
                 damage.getAmount(), damage.getBaseDamage(), damage.getDamageType())));
     }
 
-    // The normal range for ranged/thrown weapons, 10 ft with REACH, else 5 ft.
+    // Ranged base weapons: the normal range (5 ft if it was cleared). Melee
+    // base weapons attack in melee even when they can be thrown (a Dagger's
+    // 20/60 is its throwing range; throwing is a separate attack mode, like
+    // versatile, that doesn't get its own Action yet): 10 ft with REACH, else
+    // 5 ft. Stats without a base weapon count as melee.
     static int rangeOf(ItemWeaponStats stats) {
-        if (stats.getNormalRange() != null) {
-            return stats.getNormalRange();
+        BaseWeapon base = stats.getBaseWeapon();
+        if (base != null && base.isRanged()) {
+            return stats.getNormalRange() != null ? stats.getNormalRange() : MELEE_RANGE;
         }
         return stats.getProperties().contains(WeaponProperty.REACH) ? REACH_RANGE : MELEE_RANGE;
     }

@@ -27,20 +27,62 @@ class WeaponAttackActionSyncTest {
 
     private final WeaponAttackActionSync sync = new WeaponAttackActionSync();
 
+    private static BaseWeapon longsword() {
+        return new BaseWeapon(22L, WeaponType.LONGSWORD, true, false, DamageDie.D8, 1, null, DamageTypes.SLASHING,
+                Set.of(WeaponProperty.VERSATILE), null, null, DamageDie.D10, 1, 3.0, new BigDecimal("15.00"));
+    }
+
+    private static BaseWeapon dagger() {
+        return new BaseWeapon(2L, WeaponType.DAGGER, false, false, DamageDie.D4, 1, null, DamageTypes.PIERCING,
+                Set.of(WeaponProperty.FINESSE, WeaponProperty.LIGHT, WeaponProperty.THROWN), 20, 60, null, null, 1.0,
+                new BigDecimal("2.00"));
+    }
+
+    private static BaseWeapon handaxe() {
+        return new BaseWeapon(4L, WeaponType.HANDAXE, false, false, DamageDie.D6, 1, null, DamageTypes.SLASHING,
+                Set.of(WeaponProperty.LIGHT, WeaponProperty.THROWN), 20, 60, null, null, 2.0, new BigDecimal("5.00"));
+    }
+
+    private static BaseWeapon glaive() {
+        return new BaseWeapon(17L, WeaponType.GLAIVE, true, false, DamageDie.D10, 1, null, DamageTypes.SLASHING,
+                Set.of(WeaponProperty.HEAVY, WeaponProperty.REACH, WeaponProperty.TWO_HANDED), null, null, null, null,
+                6.0, new BigDecimal("20.00"));
+    }
+
+    private static BaseWeapon longbow() {
+        return new BaseWeapon(36L, WeaponType.LONGBOW, true, true, DamageDie.D8, 1, null, DamageTypes.PIERCING,
+                Set.of(WeaponProperty.AMMUNITION, WeaponProperty.HEAVY, WeaponProperty.TWO_HANDED), 150, 600, null,
+                null, 2.0, new BigDecimal("50.00"));
+    }
+
+    private static BaseWeapon net() {
+        return new BaseWeapon(37L, WeaponType.NET, true, true, DamageDie.NONE, 0, null, null,
+                Set.of(WeaponProperty.SPECIAL, WeaponProperty.THROWN), 5, 15, null, null, 3.0, new BigDecimal("1.00"));
+    }
+
+    // A weapon on the Longsword base, with exactly the given properties.
     private static CatalogItem weapon(String name, WeaponProperty... properties) {
+        CatalogItem item = weapon(name, longsword());
+        item.getWeaponStats().getProperties().clear();
+        item.getWeaponStats().getProperties().addAll(Set.of(properties));
+        return item;
+    }
+
+    // A weapon with the base's values, as created through the catalog.
+    private static CatalogItem weapon(String name, BaseWeapon base) {
         CatalogItem item = new CatalogItem();
         item.setId(10L);
         item.setName(name);
         item.setCategory(ItemCategory.WEAPON);
         item.setRarity(Rarity.RARE);
-        ItemWeaponStats stats = CatalogItemMerger.weaponStatsFrom(new BaseWeapon(22L, WeaponType.LONGSWORD, true, false,
-                DamageDie.D8, 1, null, DamageTypes.SLASHING, Set.of(WeaponProperty.VERSATILE), null, null,
-                DamageDie.D10, 1, 3.0, new BigDecimal("15.00")));
-        stats.getProperties().clear();
-        stats.getProperties().addAll(Set.of(properties));
+        ItemWeaponStats stats = CatalogItemMerger.weaponStatsFrom(base);
         stats.setAttackModifier(1);
         item.setWeaponStats(stats);
         return item;
+    }
+
+    private static int rangeOf(CatalogItem item) {
+        return WeaponAttackActionSync.rangeOf(item.getWeaponStats());
     }
 
     private static Action weaponAttack(CatalogItem item) {
@@ -73,17 +115,61 @@ class WeaponAttackActionSyncTest {
     }
 
     @Test
-    void rangeRules() {
-        CatalogItem reach = weapon("Glaive", WeaponProperty.REACH);
-        CatalogItem ranged = weapon("Longbow", WeaponProperty.AMMUNITION);
-        ranged.getWeaponStats().setNormalRange(150);
+    void meleeWeaponsAttackInMeleeRangeWith10FeetForReach() {
+        assertThat(rangeOf(weapon("Longsword", longsword()))).isEqualTo(5);
+        assertThat(rangeOf(weapon("Club"))).isEqualTo(5);
+        assertThat(rangeOf(weapon("Glaive", glaive()))).isEqualTo(10);
+        assertThat(rangeOf(weapon("Odd Polearm", WeaponProperty.REACH))).isEqualTo(10);
+    }
+
+    // Throwing is a separate attack mode (like versatile) that doesn't get its
+    // own Action yet; the generated attack is the melee one.
+    @Test
+    void thrownMeleeWeaponsAttackInMeleeRangeDespiteTheirNormalRange() {
+        CatalogItem dagger = weapon("Dagger", dagger());
+        CatalogItem handaxe = weapon("Handaxe", handaxe());
         CatalogItem thrownWithReach = weapon("Odd Spear", WeaponProperty.REACH, WeaponProperty.THROWN);
         thrownWithReach.getWeaponStats().setNormalRange(20);
+        thrownWithReach.getWeaponStats().setLongRange(60);
 
-        assertThat(WeaponAttackActionSync.rangeOf(weapon("Club").getWeaponStats())).isEqualTo(5);
-        assertThat(WeaponAttackActionSync.rangeOf(reach.getWeaponStats())).isEqualTo(10);
-        assertThat(WeaponAttackActionSync.rangeOf(ranged.getWeaponStats())).isEqualTo(150);
-        assertThat(WeaponAttackActionSync.rangeOf(thrownWithReach.getWeaponStats())).isEqualTo(20);
+        assertThat(dagger.getWeaponStats().getNormalRange()).isEqualTo(20);
+        assertThat(rangeOf(dagger)).isEqualTo(5);
+        assertThat(rangeOf(handaxe)).isEqualTo(5);
+        assertThat(rangeOf(thrownWithReach)).isEqualTo(10);
+    }
+
+    @Test
+    void rangedWeaponsUseTheirNormalRange() {
+        CatalogItem longbow = weapon("Longbow", longbow());
+        CatalogItem shortenedBow = weapon("Short-Sighted Bow", longbow());
+        shortenedBow.getWeaponStats().setNormalRange(40);
+        shortenedBow.getWeaponStats().setLongRange(80);
+        CatalogItem bowWithoutRange = weapon("Rangeless Bow", longbow());
+        bowWithoutRange.getWeaponStats().setNormalRange(null);
+        bowWithoutRange.getWeaponStats().setLongRange(null);
+
+        assertThat(rangeOf(longbow)).isEqualTo(150);
+        assertThat(rangeOf(shortenedBow)).isEqualTo(40);
+        assertThat(rangeOf(weapon("Net", net()))).isEqualTo(5);
+        assertThat(rangeOf(bowWithoutRange)).isEqualTo(5);
+    }
+
+    @Test
+    void statsWithoutABaseWeaponCountAsMelee() {
+        CatalogItem dagger = weapon("Dagger", dagger());
+        dagger.getWeaponStats().setBaseWeapon(null);
+
+        assertThat(rangeOf(dagger)).isEqualTo(5);
+    }
+
+    @Test
+    void theGeneratedAttackOfAThrownMeleeWeaponHasMeleeRange() {
+        CatalogItem dagger = weapon("Dagger", dagger());
+
+        sync.sync(dagger);
+
+        assertThat(weaponAttack(dagger).getRange()).isEqualTo(5);
+        assertThat(weaponAttack(dagger).getMainAbility()).isEqualTo(Ability.STR);
     }
 
     @Test
@@ -120,9 +206,8 @@ class WeaponAttackActionSyncTest {
 
     @Test
     void aWeaponWithoutDamageGetsAnAttackWithoutDamages() {
-        CatalogItem net = weapon("Net", WeaponProperty.SPECIAL, WeaponProperty.THROWN);
-        net.getWeaponStats().getDamages().clear();
-        net.getWeaponStats().setNormalRange(5);
+        CatalogItem net = weapon("Net", net());
+        assertThat(net.getWeaponStats().getDamages()).isEmpty();
 
         sync.sync(net);
 
