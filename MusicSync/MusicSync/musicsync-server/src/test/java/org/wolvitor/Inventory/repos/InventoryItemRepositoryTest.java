@@ -40,50 +40,6 @@ class InventoryItemRepositoryTest {
     }
 
     @Test
-    void findByCampaignIdAndUserIdReturnsOnlyThatUsersItems() {
-        CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
-        CatalogItem shield = catalogItemRepository.save(
-                new CatalogItem(null, "Shield", null, ItemType.GEAR, Rarity.COMMON, 6.0));
-
-        inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, sword, 1));
-        inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, shield, 1));
-        inventoryItemRepository.save(new InventoryItem(null, 1L, 20L, sword, 1));
-        inventoryItemRepository.save(new InventoryItem(null, 2L, 10L, sword, 1));
-
-        List<InventoryItem> result = inventoryItemRepository.findByCampaignIdAndUserId(1L, 10L);
-
-        assertThat(result).hasSize(2);
-        assertThat(result).extracting(i -> i.getCatalogItem().getName())
-                .containsExactlyInAnyOrder("Longsword", "Shield");
-    }
-
-    @Test
-    void partyUserIdZeroIsQueriedLikeAnyOtherUser() {
-        CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
-        inventoryItemRepository.save(new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 3));
-
-        List<InventoryItem> result = inventoryItemRepository.findByCampaignIdAndUserId(1L, InventoryItem.PARTY_USER_ID);
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getQuantity()).isEqualTo(3);
-    }
-
-    @Test
-    void findByCampaignIdAndUserIdAndCatalogItemIdReturnsSingleMatch() {
-        CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
-        inventoryItemRepository.save(new InventoryItem(null, 1L, 10L, sword, 4));
-
-        Optional<InventoryItem> found = inventoryItemRepository
-                .findByCampaignIdAndUserIdAndCatalogItem_Id(1L, 10L, sword.getId());
-
-        assertThat(found).isPresent();
-        assertThat(found.get().getQuantity()).isEqualTo(4);
-    }
-
-    @Test
     void savesTheCharacterAttunementAndStackingFlags() {
         CatalogItem ring = catalogItemRepository.save(
                 new CatalogItem(null, "Ring of Warning", null, ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 0.1));

@@ -125,7 +125,7 @@ class TeamUpServiceTest {
                 .thenReturn(Optional.of(learnedProgress));
         when(teamUpParticipantRepository.findByCampaignIdAndUserId(eq(CAMPAIGN_ID), anyLong())).thenReturn(Optional.empty());
         InventoryItem partyHolding = new InventoryItem(900L, CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, herb(), 5);
-        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
+        when(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
                 .thenReturn(Optional.of(partyHolding));
         when(teamUpSessionRepository.save(any(TeamUpSession.class))).thenAnswer(i -> {
             TeamUpSession s = i.getArgument(0);
@@ -200,7 +200,7 @@ class TeamUpServiceTest {
         when(playerRecipeProgressRepository.findByCampaignIdAndUserIdAndRecipeId(eq(CAMPAIGN_ID), anyLong(), eq(RECIPE_ID)))
                 .thenReturn(Optional.of(new PlayerRecipeProgress(null, CAMPAIGN_ID, 0L, RECIPE_ID, 100, true)));
         when(teamUpParticipantRepository.findByCampaignIdAndUserId(eq(CAMPAIGN_ID), anyLong())).thenReturn(Optional.empty());
-        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
+        when(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
                 .thenReturn(Optional.empty());
 
         ResponseEntity<?> response = teamUpService.initiate(CAMPAIGN_ID, DM_ID, new InitiateTeamUpRequestDTO(RECIPE_ID, List.of(5L, 6L)));
@@ -341,7 +341,7 @@ class TeamUpServiceTest {
         when(teamUpParticipantRepository.findByTeamUpSessionId(500L)).thenReturn(participants);
         when(recipeRepository.findById(RECIPE_ID)).thenReturn(Optional.of(recipeWithIngredient(4, 10, 2)));
         when(diceRoller.roll(DieType.D6)).thenReturn(4);
-        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 60L))
+        when(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 60L))
                 .thenReturn(Optional.empty());
         stubDtoAssemblerPassthrough();
 
@@ -391,7 +391,7 @@ class TeamUpServiceTest {
         when(recipeRepository.findById(RECIPE_ID)).thenReturn(Optional.of(recipeWithIngredient(4, 100, 2)));
         List<TeamUpParticipant> participants = List.of(new TeamUpParticipant(1L, 500L, CAMPAIGN_ID, 5L, 4));
         when(teamUpParticipantRepository.findByTeamUpSessionId(500L)).thenReturn(participants);
-        when(inventoryItemRepository.findByCampaignIdAndUserIdAndCatalogItem_Id(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
+        when(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 50L))
                 .thenReturn(Optional.empty());
         stubDtoAssemblerPassthrough();
 

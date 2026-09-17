@@ -2,6 +2,7 @@ package org.wolvitor.migrations;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Inventory.seed.InventoryDataSeeder;
@@ -35,9 +36,11 @@ class InventoryDataSeederTest extends PostgresMigrationTestBase {
     private RecipeRepository recipeRepository;
     @Autowired
     private PlayerIngredientHoldingRepository playerIngredientHoldingRepository;
+    @Autowired
+    private CharacterRepository characterRepository;
 
     private InventoryDataSeeder seeder() {
-        return new InventoryDataSeeder(catalogItemRepository, inventoryItemRepository, campaignRepository, userRepository);
+        return new InventoryDataSeeder(catalogItemRepository, inventoryItemRepository, campaignRepository, userRepository, characterRepository);
     }
 
     private long countNamed(String name) {
@@ -59,7 +62,7 @@ class InventoryDataSeederTest extends PostgresMigrationTestBase {
                 .map(InventoryItem::getCatalogItem)
                 .map(CatalogItem::getName)
                 .toList();
-        assertThat(held).containsExactlyInAnyOrder("Longsword", "Sunpetal Herb", "Rations (1 day)");
+        assertThat(held).containsExactlyInAnyOrder("Longsword", "Sunpetal Herb", "Rations (1 day)", "Ring of Protection");
     }
 
     @Test
@@ -96,5 +99,22 @@ class InventoryDataSeederTest extends PostgresMigrationTestBase {
         assertThat(countNamed("Sunpetal Herb")).isEqualTo(1);
         assertThat(countNamed("Iron Vial")).isEqualTo(1);
         assertThat(countNamed("Sulfur Dust")).isEqualTo(1);
+    }
+
+    @Test
+    void theStarterItemsBelongToTheSeedCharacterAndTheRingIsAttuned() {
+        seeder().run();
+
+        Long heroId = characterRepository.findAll().stream()
+                .filter(character -> "Seed Hero".equals(character.getName()))
+                .findFirst().orElseThrow().getId();
+        List<InventoryItem> entries = inventoryItemRepository.findAll();
+        assertThat(entries).allSatisfy(entry -> assertThat(entry.getCharacterId()).isEqualTo(heroId));
+        assertThat(entries).filteredOn(InventoryItem::isAttuned)
+                .singleElement()
+                .satisfies(entry -> {
+                    assertThat(entry.getCatalogItem().getName()).isEqualTo("Ring of Protection");
+                    assertThat(entry.isStackable()).isFalse();
+                });
     }
 }

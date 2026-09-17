@@ -6,6 +6,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.CatalogItem;
@@ -35,6 +37,7 @@ public class InventoryDataSeeder implements CommandLineRunner {
     private final InventoryItemRepository inventoryItemRepository;
     private final CampaignRepository campaignRepository;
     private final UserRepository userRepository;
+    private final CharacterRepository characterRepository;
 
     @Override
     @Transactional
@@ -93,16 +96,29 @@ public class InventoryDataSeeder implements CommandLineRunner {
         findOrCreate("Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2);
         findOrCreate("Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
 
-        // Enough of a few items for the test player to immediately exercise
-        // add/remove/move-to-party without going through the DM-creation
-        // endpoint first.
-        inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), longsword, 1));
-        inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), herb, 5));
-        inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), rations, 3));
+        // The inventory belongs to a character (MUSYNC-193), so the test
+        // player gets one. Enough items to exercise add/remove/move-to-party
+        // and attunement right away.
+        Character hero = new Character();
+        hero.setCampaignId(campaign.getId());
+        hero.setOwnerId(testUser.getId());
+        hero.setName("Seed Hero");
+        hero = characterRepository.save(hero);
+
+        inventoryItemRepository.save(entryFor(hero, longsword, 1));
+        inventoryItemRepository.save(entryFor(hero, herb, 5));
+        inventoryItemRepository.save(entryFor(hero, rations, 3));
+        InventoryItem attunedRing = entryFor(hero, ringOfProtection, 1);
+        attunedRing.setAttuned(true);
+        inventoryItemRepository.save(attunedRing);
 
         log.info("Inventory dev seed inserted: campaign id={} '{}' | login username='{}' loginCode='{}' | " +
-                        "demo magic items, scrolls and ingredients, 3 starter inventory holdings for the test player.",
+                        "demo magic items, scrolls and ingredients, character 'Seed Hero' with 4 starter inventory entries.",
                 campaign.getId(), campaign.getName(), TEST_USER_NAME, TEST_LOGIN_CODE);
+    }
+
+    private static InventoryItem entryFor(Character character, CatalogItem item, int quantity) {
+        return InventoryItem.forCharacter(character.getCampaignId(), character.getOwnerId(), character.getId(), item, quantity);
     }
 
     private CatalogItem globalItem(String name) {

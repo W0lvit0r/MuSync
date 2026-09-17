@@ -112,7 +112,8 @@ public class TeamUpService {
             for (RecipeIngredient ingredient : recipe.getIngredients()) {
                 Long catalogItemId = ingredient.getCatalogItem().getId();
                 Optional<InventoryItem> holding = inventoryItemRepository
-                        .findByCampaignIdAndUserIdAndCatalogItem_Id(campaignId, InventoryItem.PARTY_USER_ID, catalogItemId);
+                        .findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
+                                campaignId, InventoryItem.PARTY_USER_ID, catalogItemId);
                 if (holding.isEmpty() || holding.get().getQuantity() < ingredient.getQuantity()) {
                     return conflict("insufficient ingredients in the party inventory");
                 }
@@ -314,7 +315,8 @@ public class TeamUpService {
 
     private void addToPartyInventory(Long campaignId, CatalogItem catalogItem, int delta) {
         InventoryItem holding = inventoryItemRepository
-                .findByCampaignIdAndUserIdAndCatalogItem_Id(campaignId, InventoryItem.PARTY_USER_ID, catalogItem.getId())
+                .findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
+                        campaignId, InventoryItem.PARTY_USER_ID, catalogItem.getId())
                 .orElseGet(() -> new InventoryItem(null, campaignId, InventoryItem.PARTY_USER_ID, catalogItem, 0));
         holding.setQuantity(holding.getQuantity() + delta);
         inventoryItemRepository.save(holding);
