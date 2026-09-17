@@ -41,6 +41,11 @@ public class Action implements Serializable {
     @Column(name = "requires_attunement")
     private boolean requiresAttunement;
 
+    // Marks the Action generated for a WEAPON item (MUSYNC-230). It mirrors
+    // the weapon's values and can't be edited or deleted on its own.
+    @Column(name = "weapon_attack")
+    private boolean weaponAttack;
+
     @Enumerated(EnumType.STRING)
     private ActionType actionType;
 
@@ -62,6 +67,11 @@ public class Action implements Serializable {
     // enforced by ClassManagementService, not the schema.
     @Enumerated(EnumType.STRING)
     private Ability mainAbility;
+
+    // Stored only (MUSYNC-229); the ToHit calculation decides later how it
+    // is applied. Attack-only, like the fields around it.
+    @Column(name = "attack_modifier")
+    private Integer attackModifier;
 
     private Integer range;
 

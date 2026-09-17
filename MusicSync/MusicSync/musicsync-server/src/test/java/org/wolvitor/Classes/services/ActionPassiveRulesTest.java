@@ -16,9 +16,13 @@ import org.wolvitor.Classes.repos.ModificationEffectRepository;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.TimeUnit;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -100,5 +104,33 @@ class ActionPassiveRulesTest {
     @Test
     void noParentIdMeansNoParent() {
         assertThat(rules.resolveParent(null, null, candidate -> true, "item")).isNull();
+    }
+
+    @Test
+    void attackModifierIsAnAttackOnlyField() {
+        ActionRequestDTO nonAttack = new ActionRequestDTO(ActionType.ACTION, false, "Glow", null, null, null, null, null, null);
+        nonAttack.setAttackModifier(1);
+
+        ResponseEntity<?> error = rules.validateActionRequest(nonAttack);
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(error.getBody()).isEqualTo(Map.of("message",
+                "attack-only fields (mainAbility, range, duration, damages, attackModifier) must be omitted when isAttack is false"));
+    }
+
+    @Test
+    void editingAnActionAppliesTheAttackModifierOnlyForAttacks() {
+        Action action = new Action(1L, null, ActionType.ACTION, true, "Swing", null, Ability.STR, 5, 1,
+                TimeUnit.ROUNDS, new ArrayList<>());
+        action.setAttackModifier(2);
+        ActionRequestDTO attack = new ActionRequestDTO(ActionType.ACTION, true, "Swing", null, Ability.DEX, 5, 1,
+                TimeUnit.ROUNDS, List.of());
+        attack.setAttackModifier(3);
+
+        rules.applyActionEdit(action, attack, null);
+        assertThat(action.getAttackModifier()).isEqualTo(3);
+
+        rules.applyActionEdit(action, new ActionRequestDTO(ActionType.ACTION, false, "Glow", null, null, null, null, null, null), null);
+        assertThat(action.getAttackModifier()).isNull();
     }
 }

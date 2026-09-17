@@ -61,6 +61,7 @@ public class ItemAbilityService {
                 request.getDurationUnit(), new ArrayList<>());
         action.setCatalogItem(item);
         action.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
+        action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
         if (isAttack) {
             action.setDamages(actionPassiveRules.buildDamages(request.getDamages(), action));
         }

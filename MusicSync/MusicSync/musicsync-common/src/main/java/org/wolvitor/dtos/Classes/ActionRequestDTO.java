@@ -37,6 +37,9 @@ public class ActionRequestDTO {
     // Item routes only; class routes reject true.
     private Boolean requiresAttunement;
 
+    // Attack Actions only.
+    private Integer attackModifier;
+
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; requiresAttunement is set via its setter.
     public ActionRequestDTO(ActionType actionType, Boolean attack, String description, Long parentActionId,

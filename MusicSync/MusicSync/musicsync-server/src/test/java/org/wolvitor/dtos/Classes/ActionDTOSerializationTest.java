@@ -2,6 +2,7 @@ package org.wolvitor.dtos.Classes;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 
 import java.util.List;
@@ -32,5 +33,16 @@ class ActionDTOSerializationTest {
         ActionDTO dto = new ObjectMapper().readValue(json, ActionDTO.class);
 
         assertThat(dto.isAttack()).isTrue();
+    }
+
+    @Test
+    void writesAttackModifierAndWeaponAttack() throws Exception {
+        ActionDTO dto = new ActionDTO(1L, ActionType.ACTION, true, "Longsword", null, Ability.STR, 5, null, null, List.of());
+        dto.setAttackModifier(1);
+        dto.setWeaponAttack(true);
+
+        String json = new ObjectMapper().writeValueAsString(dto);
+
+        assertThat(json).contains("\"attackModifier\":1").contains("\"weaponAttack\":true").contains("\"isAttack\":true");
     }
 }

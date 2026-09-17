@@ -93,8 +93,9 @@ public class ActionPassiveRules {
         } else {
             if (request.getMainAbility() != null || request.getRange() != null
                     || request.getDurationAmount() != null || request.getDurationUnit() != null
-                    || (request.getDamages() != null && !request.getDamages().isEmpty())) {
-                return badRequest("attack-only fields (mainAbility, range, duration, damages) must be omitted when isAttack is false");
+                    || (request.getDamages() != null && !request.getDamages().isEmpty())
+                    || request.getAttackModifier() != null) {
+                return badRequest("attack-only fields (mainAbility, range, duration, damages, attackModifier) must be omitted when isAttack is false");
             }
         }
         return null;
@@ -168,6 +169,7 @@ public class ActionPassiveRules {
         action.setDescription(request.getDescription());
         action.setParentAction(parent);
         action.setMainAbility(isAttack ? request.getMainAbility() : null);
+        action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
         action.setRange(isAttack ? request.getRange() : null);
         action.setDurationAmount(isAttack ? request.getDurationAmount() : null);
         action.setDurationUnit(isAttack ? request.getDurationUnit() : null);

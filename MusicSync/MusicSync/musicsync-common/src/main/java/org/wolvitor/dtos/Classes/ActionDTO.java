@@ -34,6 +34,11 @@ public class ActionDTO {
     // Item-owned Actions only (MUSYNC-221); always false for class Features.
     private boolean requiresAttunement;
 
+    // Attack Actions only; stored, not yet applied to any roll.
+    private Integer attackModifier;
+    // True for the Action a WEAPON item generates from its stats (read-only).
+    private boolean weaponAttack;
+
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; requiresAttunement is set via its setter.
     public ActionDTO(Long id, ActionType actionType, boolean attack, String description, Long parentActionId,

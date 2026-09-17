@@ -87,6 +87,8 @@ public final class AbilityDtoMapper {
         ActionDTO dto = new ActionDTO(entity.getId(), entity.getActionType(), entity.isAttack(), entity.getDescription(),
                 parentActionId, entity.getMainAbility(), entity.getRange(), entity.getDurationAmount(), entity.getDurationUnit(), damages);
         dto.setRequiresAttunement(entity.isRequiresAttunement());
+        dto.setAttackModifier(entity.getAttackModifier());
+        dto.setWeaponAttack(entity.isWeaponAttack());
         return dto;
     }
 
