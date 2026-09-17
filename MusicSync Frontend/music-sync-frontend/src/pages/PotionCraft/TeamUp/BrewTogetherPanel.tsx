@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useCampaignSocket } from "@/context/CampaignSocketContext";
-import { getInventory } from "@/services/inventoryService";
+import { getPartyInventory } from "@/services/inventoryService";
 import { getRecipes } from "@/services/potionCraftService";
 import { initiateTeamUp } from "@/services/teamUpService";
-import { PARTY_USER_ID } from "@/types/InventoryTypes";
 import { RecipeDTO } from "@/types/PotionCraftTypes";
 import arrowLeftIcon from "@/assets/left-arrow.png";
 import arrowRightIcon from "@/assets/right-arrow.png";
@@ -104,14 +103,15 @@ export default function BrewTogetherPanel({
       return;
     }
     let cancelled = false;
-    getInventory(campaignId, PARTY_USER_ID, dmUserId)
+    getPartyInventory(campaignId, dmUserId)
       .then((partyInventory) => {
         if (cancelled) return;
+        // Copies of attunable items are separate entries, so add them up.
         const sufficient = selectedRecipe.ingredients.every((ingredient) => {
-          const holding = partyInventory.find(
-            (item) => item.catalogItem.id === ingredient.catalogItem.id,
-          );
-          return (holding?.quantity ?? 0) >= ingredient.quantity;
+          const held = partyInventory
+            .filter((item) => item.catalogItem.id === ingredient.catalogItem.id)
+            .reduce((sum, item) => sum + item.quantity, 0);
+          return held >= ingredient.quantity;
         });
         setIngredientsSufficient(sufficient);
       })
