@@ -3,7 +3,6 @@ package org.wolvitor.Inventory.repos;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CatalogItemRepository;
@@ -14,7 +13,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 class InventoryItemRepositoryTest {
@@ -86,26 +84,37 @@ class InventoryItemRepositoryTest {
     }
 
     @Test
-    void rejectsDuplicateCampaignUserCatalogItemTriple() {
-        CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
-        inventoryItemRepository.saveAndFlush(new InventoryItem(null, 1L, 10L, sword, 1));
+    void savesTheCharacterAttunementAndStackingFlags() {
+        CatalogItem ring = catalogItemRepository.save(
+                new CatalogItem(null, "Ring of Warning", null, ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 0.1));
+        InventoryItem entry = new InventoryItem(null, 1L, 10L, ring, 1);
+        entry.setCharacterId(7L);
+        entry.setAttuned(true);
+        entry.setStackable(false);
 
-        InventoryItem duplicate = new InventoryItem(null, 1L, 10L, sword, 5);
+        InventoryItem found = inventoryItemRepository.findById(inventoryItemRepository.save(entry).getId()).orElseThrow();
 
-        assertThatThrownBy(() -> inventoryItemRepository.saveAndFlush(duplicate))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(found.getCharacterId()).isEqualTo(7L);
+        assertThat(found.isAttuned()).isTrue();
+        assertThat(found.isStackable()).isFalse();
+        assertThat(new InventoryItem(null, 1L, 10L, ring, 1).isStackable()).isTrue();
     }
 
     @Test
-    void rejectsDuplicatePartyRowsForSameCatalogItem() {
-        CatalogItem sword = catalogItemRepository.save(
-                new CatalogItem(null, "Longsword", null, ItemType.GEAR, Rarity.COMMON, 3.0));
-        inventoryItemRepository.saveAndFlush(new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 1));
+    void forCharacterBuildsACharacterEntryThatStacksOnlyForNonAttunableItems() {
+        CatalogItem torch = new CatalogItem(null, "Torch", null, ItemType.GEAR, Rarity.COMMON, 1.0);
+        CatalogItem ring = new CatalogItem(null, "Ring", null, ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1);
+        ring.setAttunable(true);
 
-        InventoryItem duplicateParty = new InventoryItem(null, 1L, InventoryItem.PARTY_USER_ID, sword, 5);
+        InventoryItem torches = InventoryItem.forCharacter(1L, 10L, 7L, torch, 5);
+        InventoryItem ringCopy = InventoryItem.forCharacter(1L, 10L, 7L, ring, 1);
 
-        assertThatThrownBy(() -> inventoryItemRepository.saveAndFlush(duplicateParty))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(torches.getCampaignId()).isEqualTo(1L);
+        assertThat(torches.getUserId()).isEqualTo(10L);
+        assertThat(torches.getCharacterId()).isEqualTo(7L);
+        assertThat(torches.getQuantity()).isEqualTo(5);
+        assertThat(torches.isStackable()).isTrue();
+        assertThat(torches.isAttuned()).isFalse();
+        assertThat(ringCopy.isStackable()).isFalse();
     }
 }
