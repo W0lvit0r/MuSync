@@ -19,7 +19,7 @@ function baseClass(): ClassDTO {
           {
             id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage",
             parentActionId: null, mainAbility: null, range: null, durationAmount: null,
-            durationUnit: null, damages: [],
+            durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false,
           },
         ],
         passives: [],
@@ -31,6 +31,7 @@ function baseClass(): ClassDTO {
             id: 50,
             name: "Unarmored Defense",
             description: "AC = 10 + DEX + CON",
+            requiresAttunement: false,
             effects: [
               {
                 id: 200, effectType: "MODIFICATION", targetType: "ADJUSTABLE_VALUE",

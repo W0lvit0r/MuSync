@@ -5,7 +5,7 @@ import { ActionDTO } from "@/types/ClassesTypes";
 
 function action(overrides: Partial<ActionDTO>): ActionDTO {
   return {
-    id: 1, actionType: "ACTION", isAttack: false, description: "Untitled",
+    id: 1, actionType: "ACTION", isAttack: false, description: "Untitled", requiresAttunement: false, attackModifier: null, weaponAttack: false,
     parentActionId: null, mainAbility: null, range: null, durationAmount: null,
     durationUnit: null, damages: [], ...overrides,
   };

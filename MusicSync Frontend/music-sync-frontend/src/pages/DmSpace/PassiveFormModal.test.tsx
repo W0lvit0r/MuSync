@@ -34,7 +34,7 @@ describe("PassiveFormModal", () => {
   });
 
   it("pre-fills from an existing passive", () => {
-    const passive: PassiveDTO = { id: 50, name: "UD", description: "desc", effects: [] };
+    const passive: PassiveDTO = { id: 50, name: "UD", description: "desc", effects: [], requiresAttunement: false };
     render(<PassiveFormModal initial={passive} onClose={vi.fn()} onSubmit={vi.fn()} />);
 
     expect(screen.getByText("Edit Passive")).toBeInTheDocument();

@@ -7,7 +7,7 @@ function action(overrides: Partial<ActionDTO>): ActionDTO {
     id: 1,
     actionType: "ACTION",
     isAttack: false,
-    description: "Untitled",
+    description: "Untitled", requiresAttunement: false, attackModifier: null, weaponAttack: false,
     parentActionId: null,
     mainAbility: null,
     range: null,
