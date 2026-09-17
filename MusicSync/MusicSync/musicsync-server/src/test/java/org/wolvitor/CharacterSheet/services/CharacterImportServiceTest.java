@@ -18,6 +18,8 @@ import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.Inventory.repos.InventoryItemRepository;
+import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Language;
 import org.wolvitor.enums.SenseType;
@@ -41,6 +43,10 @@ class CharacterImportServiceTest {
     private ClassDefinitionRepository classDefinitionRepository;
     @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
+    @Autowired
+    private CatalogItemRepository catalogItemRepository;
+    @Autowired
+    private InventoryItemRepository inventoryItemRepository;
 
     private CharacterImportService importService;
 
@@ -54,7 +60,8 @@ class CharacterImportServiceTest {
                 new ClassSpellcastingImporter(classDefinitionRepository),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
-                new InventoryProficienciesImporter());
+                new InventoryProficienciesImporter(),
+                new InventoryImportService(catalogItemRepository, inventoryItemRepository));
     }
 
     private MockMultipartFile sampleFile(String filename) throws IOException {
@@ -74,7 +81,7 @@ class CharacterImportServiceTest {
         assertThat(character.getSpecies()).isEqualTo("Lightfoot Halfling");
         assertThat(character.getMaxHp()).isEqualTo(83);
         assertThat(character.getTempHp()).isZero();
-        assertThat(character.isManualReview()).isFalse();
+        assertThat(character.isManualReview()).isTrue();
         assertThat(character.getClasses()).hasSize(2);
         assertThat(character.getClasses().stream().mapToInt(c -> c.getSpellcasting().size()).sum()).isEqualTo(2);
         assertThat(character.getSkills()).hasSize(18);
@@ -151,7 +158,7 @@ class CharacterImportServiceTest {
         assertThat(character.getClasses()).hasSize(1);
         assertThat(character.getToolProficiencies()).isEmpty();
         assertThat(character.getSize()).isEqualTo(SizeEnum.MEDIUM);
-        assertThat(character.isManualReview()).isFalse();
+        assertThat(character.isManualReview()).isTrue();
 
         // ProficienciesLang ground truth: "=== ARMOR === Light Armor,
         // Medium Armor, Shields / === WEAPONS === Martial Weapons, Simple

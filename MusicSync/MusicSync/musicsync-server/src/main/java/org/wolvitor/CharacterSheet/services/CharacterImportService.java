@@ -33,6 +33,7 @@ public class CharacterImportService {
     private final SkillsImporter skillsImporter;
     private final BattleDefensesImporter battleDefensesImporter;
     private final InventoryProficienciesImporter inventoryProficienciesImporter;
+    private final InventoryImportService inventoryImportService;
 
     public CharacterImportService(
             CharacterRepository characterRepository,
@@ -40,13 +41,15 @@ public class CharacterImportService {
             ClassSpellcastingImporter classSpellcastingImporter,
             SkillsImporter skillsImporter,
             BattleDefensesImporter battleDefensesImporter,
-            InventoryProficienciesImporter inventoryProficienciesImporter) {
+            InventoryProficienciesImporter inventoryProficienciesImporter,
+            InventoryImportService inventoryImportService) {
         this.characterRepository = characterRepository;
         this.identityAbilitiesImporter = identityAbilitiesImporter;
         this.classSpellcastingImporter = classSpellcastingImporter;
         this.skillsImporter = skillsImporter;
         this.battleDefensesImporter = battleDefensesImporter;
         this.inventoryProficienciesImporter = inventoryProficienciesImporter;
+        this.inventoryImportService = inventoryImportService;
     }
 
     // @Transactional: this method performs multiple independent writes (the
@@ -59,8 +62,9 @@ public class CharacterImportService {
         character.setCampaignId(campaignId);
         character.setOwnerId(ownerId);
 
+        Map<String, String> fields;
         try (PDDocument document = PDDocument.load(file.getInputStream())) {
-            Map<String, String> fields = PdfFormFields.read(document);
+            fields = PdfFormFields.read(document);
 
             identityAbilitiesImporter.apply(fields, character);
             battleDefensesImporter.apply(fields, character);
@@ -75,6 +79,10 @@ public class CharacterImportService {
             character.getSkills().addAll(skills);
         }
 
-        return characterRepository.save(character);
+        Character saved = characterRepository.save(character);
+        // Inventory entries reference the character, so they need its id
+        // (MUSYNC-195). Same transaction: a failure rolls the character back too.
+        inventoryImportService.importInventory(fields, saved);
+        return characterRepository.save(saved);
     }
 }
