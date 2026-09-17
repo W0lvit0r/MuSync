@@ -107,4 +107,57 @@ describe("ActionFormModal", () => {
 
     expect(screen.getByLabelText("Parent action")).toBeDisabled();
   });
+
+  it("sends the attack modifier and requiresAttunement for item attacks", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionFormModal siblingActions={[]} requiresAttunement onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.change(screen.getByLabelText("Attack modifier"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      actionType: "ACTION", isAttack: true, description: "Fire Bolt",
+      mainAbility: "STR", range: 5, durationAmount: 1, durationUnit: "ROUNDS",
+      damages: [], attackModifier: 2, requiresAttunement: true,
+    });
+  });
+
+  it("sends requiresAttunement false for non-attacks when given", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionFormModal siblingActions={[]} requiresAttunement={false} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Glow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      actionType: "ACTION", isAttack: false, description: "Glow", requiresAttunement: false,
+    });
+  });
+
+  it("pre-fills the attack modifier and omits it once cleared", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const editing = action({
+      isAttack: true, description: "Hit", mainAbility: "DEX", range: 30,
+      durationAmount: 1, durationUnit: "ROUNDS", attackModifier: 3,
+    });
+    render(<ActionFormModal initial={editing} siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByLabelText("Attack modifier")).toHaveValue(3);
+    fireEvent.change(screen.getByLabelText("Attack modifier"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("attackModifier");
+  });
+
+  it("rejects a fractional attack modifier", () => {
+    const onSubmit = vi.fn();
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Hit" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.change(screen.getByLabelText("Attack modifier"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Attack modifier must be a whole number.")).toBeInTheDocument();
+  });
 });

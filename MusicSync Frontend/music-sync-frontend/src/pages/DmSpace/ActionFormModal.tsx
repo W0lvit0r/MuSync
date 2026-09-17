@@ -20,6 +20,9 @@ import { actionHasChildren, getEligibleParentActions } from "./actionEligibility
 export interface ActionFormModalProps {
   initial?: ActionDTO;
   siblingActions: ActionDTO[];
+  // Copied into every submitted body when defined. Item action PUTs are full
+  // replacements, so the item editor always passes its section's flag.
+  requiresAttunement?: boolean;
   onClose: () => void;
   onSubmit: (dto: ActionRequestDTO) => Promise<void>;
 }
@@ -27,6 +30,7 @@ export interface ActionFormModalProps {
 export default function ActionFormModal({
   initial,
   siblingActions,
+  requiresAttunement,
   onClose,
   onSubmit,
 }: ActionFormModalProps) {
@@ -55,6 +59,10 @@ export default function ActionFormModal({
       baseDamage: d.baseDamage,
       damageType: d.damageType,
     })) ?? [],
+  );
+  // "" = no modifier (sent as absent, which the BE stores as null).
+  const [attackModifier, setAttackModifier] = useState(
+    initial?.attackModifier != null ? String(initial.attackModifier) : "",
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,12 +98,22 @@ export default function ActionFormModal({
       setError("Description is required.");
       return;
     }
+    if (
+      isAttack &&
+      attackModifier.trim() !== "" &&
+      !Number.isInteger(Number(attackModifier))
+    ) {
+      setError("Attack modifier must be a whole number.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       // parentActionId is omitted entirely (not sent as null) when no
       // parent is selected, matching the contract's minimal request
       // examples and the "optional" field semantics of ActionRequestDTO.
+      const attunement =
+        requiresAttunement !== undefined ? { requiresAttunement } : {};
       const dto: ActionRequestDTO = isAttack
         ? {
             actionType,
@@ -107,12 +125,17 @@ export default function ActionFormModal({
             durationAmount,
             durationUnit,
             damages,
+            ...(attackModifier.trim() !== "" && {
+              attackModifier: Number(attackModifier),
+            }),
+            ...attunement,
           }
         : {
             actionType,
             isAttack: false,
             description: description.trim(),
             ...(parentActionId !== null && { parentActionId }),
+            ...attunement,
           };
       await onSubmit(dto);
       onClose();
@@ -226,6 +249,18 @@ export default function ActionFormModal({
                 />
               </label>
             </div>
+
+            <label className="text-xs tracking-wide text-gray-500">
+              Attack modifier
+              <input
+                type="number"
+                step={1}
+                value={attackModifier}
+                placeholder="none"
+                onChange={(e) => setAttackModifier(e.target.value)}
+                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+              />
+            </label>
 
             <div className="flex gap-3">
               <label className="flex-1 text-xs tracking-wide text-gray-500">

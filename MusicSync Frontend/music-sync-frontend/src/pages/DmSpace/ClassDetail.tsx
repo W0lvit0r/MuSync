@@ -14,6 +14,7 @@ import {
 } from "@/types/ClassesTypes";
 import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
+import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
 
 export interface ClassDetailProps {
@@ -213,40 +214,17 @@ export default function ClassDetail({
                       + Add Action
                     </button>
                   </div>
-                  {feature.actions.length === 0 ? (
-                    <p className="py-1 text-xs text-gray-600">No actions yet.</p>
-                  ) : (
-                    feature.actions
-                      .filter((a) => a.parentActionId === null)
-                      .map((topAction) => (
-                        <div key={topAction.id}>
-                          <ActionRow
-                            action={topAction}
-                            onEdit={() => setEditingAction({ feature, action: topAction })}
-                            onDelete={() =>
-                              window.confirm(`Delete "${topAction.description}"?`) &&
-                              handleDeleteAction(cls.id, feature.id, topAction.id)
-                            }
-                          />
-                          {feature.actions
-                            .filter((a) => a.parentActionId === topAction.id)
-                            .map((sub) => (
-                              <ActionRow
-                                key={sub.id}
-                                action={sub}
-                                indent
-                                onEdit={() => setEditingAction({ feature, action: sub })}
-                                onDelete={() =>
-                                  window.confirm(`Delete "${sub.description}"?`) &&
-                                  handleDeleteAction(cls.id, feature.id, sub.id)
-                                }
-                              />
-                            ))}
-                        </div>
-                      ))
-                  )}
+                  <ActionList
+                    actions={feature.actions}
+                    onEdit={(action) => setEditingAction({ feature, action })}
+                    onDelete={(action) => {
+                      if (window.confirm(`Delete "${action.description}"?`)) {
+                        handleDeleteAction(cls.id, feature.id, action.id);
+                      }
+                    }}
+                  />
                   <PassiveSection
-                    feature={feature}
+                    passives={feature.passives}
                     skillDefinitions={skillDefinitions}
                     spells={spells}
                     referenceError={referenceError}
@@ -310,40 +288,6 @@ export default function ClassDetail({
           }
         />
       )}
-    </div>
-  );
-}
-
-interface ActionRowProps {
-  action: ActionDTO;
-  indent?: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-}
-
-function ActionRow({ action, indent, onEdit, onDelete }: ActionRowProps) {
-  return (
-    <div
-      className={`group flex items-center gap-2 py-1 text-sm text-gray-300 ${indent ? "pl-6" : ""}`}
-    >
-      <span className="flex-1">
-        {`${action.actionType} — ${action.description}`}
-      </span>
-      {action.isAttack && <span className="text-xs text-red-400">ATK</span>}
-      <button
-        aria-label={`Edit action ${action.description}`}
-        onClick={onEdit}
-        className="hidden shrink-0 group-hover:block"
-      >
-        <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
-      </button>
-      <button
-        aria-label={`Delete action ${action.description}`}
-        onClick={onDelete}
-        className="hidden shrink-0 group-hover:block"
-      >
-        <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
-      </button>
     </div>
   );
 }

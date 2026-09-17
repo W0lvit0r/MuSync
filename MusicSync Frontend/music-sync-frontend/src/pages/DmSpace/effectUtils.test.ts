@@ -5,6 +5,7 @@ import {
   formStateToRequest,
   summarizeEffect,
   validateEffectForm,
+  buildEffectLookups,
 } from "./effectUtils";
 import {
   ConditionEffectDTO,
@@ -216,5 +217,17 @@ describe("effectToFormState", () => {
     expect(formStateToRequest(effectToFormState(effect))).toEqual({
       effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 2, regainAt: "SHORT_REST",
     });
+  });
+});
+
+describe("buildEffectLookups", () => {
+  it("looks up skill and spell names by id", () => {
+    const lookups = buildEffectLookups(
+      [{ id: 3, name: "Acrobatics", mainAbility: "DEX" }],
+      [{ id: 42, campaignId: null, name: "Fireball", level: 3 }],
+    );
+    expect(lookups.skillName(3)).toBe("Acrobatics");
+    expect(lookups.spellName(42)).toBe("Fireball");
+    expect(lookups.spellName(1)).toBeUndefined();
   });
 });
