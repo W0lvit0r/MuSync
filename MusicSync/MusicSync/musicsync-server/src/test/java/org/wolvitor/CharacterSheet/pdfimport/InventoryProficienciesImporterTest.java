@@ -8,6 +8,7 @@ import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -233,5 +234,47 @@ class InventoryProficienciesImporterTest {
 
         assertThat(character.getWeaponProficiencies()).containsExactly(WeaponProficiency.SIMPLE_WEAPONS);
         assertThat(character.isManualReview()).isTrue();
+    }
+
+    @Test
+    void readsEquipmentRowsInIndexOrderSkippingBlankNames() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("Eq Name3", "Torch");
+        fields.put("Eq Qty3", "9");
+        fields.put("Eq Weight3", "9 lb.");
+        fields.put("Eq Name0", "Backpack");
+        fields.put("Eq Name1", "");
+        fields.put("Eq Qty1", "5");
+
+        List<EquipmentRow> rows = InventoryProficienciesImporter.readEquipmentRows(fields);
+
+        assertThat(rows).containsExactly(
+                new EquipmentRow("Backpack", "", ""),
+                new EquipmentRow("Torch", "9", "9 lb."));
+    }
+
+    @Test
+    void readsAttunedRowsWithTheNoSpaceWeightQuirk() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("Attuned Name1", "Ember Boots");
+        fields.put("Attuned Qty1", "1");
+        fields.put("Attuned Weight1", "--");
+        fields.put("Attuned Name3", "Molaesmyrian Weave Engine");
+        fields.put("Attuned Qty3", "1");
+        fields.put("AttunedWeight3", "2 lb.");
+
+        assertThat(InventoryProficienciesImporter.readAttunedRows(fields)).containsExactly(
+                new EquipmentRow("Ember Boots", "1", "--"),
+                new EquipmentRow("Molaesmyrian Weave Engine", "1", "2 lb."));
+    }
+
+    @Test
+    void flattensRowsInTheExistingFormat() {
+        assertThat(InventoryProficienciesImporter.flatten(List.of(
+                new EquipmentRow(" Bag of Holding ", "1", "15 lb."),
+                new EquipmentRow("Torch", "", ""),
+                new EquipmentRow("Rope", "2", ""))))
+                .isEqualTo("Bag of Holding x1 (15 lb.); Torch; Rope x2");
+        assertThat(InventoryProficienciesImporter.flatten(List.of())).isEmpty();
     }
 }

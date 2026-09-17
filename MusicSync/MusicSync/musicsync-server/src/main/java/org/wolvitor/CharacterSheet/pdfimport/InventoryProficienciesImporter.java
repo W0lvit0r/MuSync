@@ -39,28 +39,28 @@ public class InventoryProficienciesImporter {
         character.setEncumberedWeight(PdfValueParsing.parseWeightOrZero(fields.getOrDefault("Encumbered", "")));
         character.setPushWeight(PdfValueParsing.parseWeightOrZero(fields.getOrDefault("PushDragLift", "")));
 
-        character.setItems(flattenRows(fields, "Eq Name", "Eq Qty", "Eq Weight"));
-        character.setAttunedItems(flattenAttunedRows(fields));
+        character.setItems(flatten(readEquipmentRows(fields)));
+        character.setAttunedItems(flatten(readAttunedRows(fields)));
 
         applyProficienciesLang(fields.getOrDefault("ProficienciesLang", ""), character);
     }
 
-    private String flattenRows(Map<String, String> fields, String namePrefix, String qtyPrefix, String weightPrefix) {
-        StringBuilder result = new StringBuilder();
+    public static List<EquipmentRow> readEquipmentRows(Map<String, String> fields) {
+        List<EquipmentRow> rows = new ArrayList<>();
         for (int i = 0; i <= MAX_ROW_INDEX; i++) {
-            String name = fields.getOrDefault(namePrefix + i, "");
+            String name = fields.getOrDefault("Eq Name" + i, "");
             if (name.isBlank()) {
                 continue;
             }
-            String qty = fields.getOrDefault(qtyPrefix + i, "");
-            String weight = fields.getOrDefault(weightPrefix + i, "");
-            appendRow(result, name, qty, weight);
+            String qty = fields.getOrDefault("Eq Qty" + i, "");
+            String weight = fields.getOrDefault("Eq Weight" + i, "");
+            rows.add(new EquipmentRow(name, qty, weight));
         }
-        return result.toString();
+        return rows;
     }
 
-    private String flattenAttunedRows(Map<String, String> fields) {
-        StringBuilder result = new StringBuilder();
+    public static List<EquipmentRow> readAttunedRows(Map<String, String> fields) {
+        List<EquipmentRow> rows = new ArrayList<>();
         for (int i = 0; i <= MAX_ROW_INDEX; i++) {
             String name = fields.getOrDefault("Attuned Name" + i, "");
             if (name.isBlank()) {
@@ -74,22 +74,26 @@ public class InventoryProficienciesImporter {
             if (weight.isBlank()) {
                 weight = fields.getOrDefault("AttunedWeight" + i, "");
             }
-            appendRow(result, name, qty, weight);
+            rows.add(new EquipmentRow(name, qty, weight));
         }
-        return result.toString();
+        return rows;
     }
 
-    private void appendRow(StringBuilder result, String name, String qty, String weight) {
-        if (!result.isEmpty()) {
-            result.append("; ");
+    public static String flatten(List<EquipmentRow> rows) {
+        StringBuilder result = new StringBuilder();
+        for (EquipmentRow row : rows) {
+            if (!result.isEmpty()) {
+                result.append("; ");
+            }
+            result.append(row.name().trim());
+            if (!row.quantity().isBlank()) {
+                result.append(" x").append(row.quantity().trim());
+            }
+            if (!row.weight().isBlank()) {
+                result.append(" (").append(row.weight().trim()).append(")");
+            }
         }
-        result.append(name.trim());
-        if (!qty.isBlank()) {
-            result.append(" x").append(qty.trim());
-        }
-        if (!weight.isBlank()) {
-            result.append(" (").append(weight.trim()).append(")");
-        }
+        return result.toString();
     }
 
     // MUSYNC-120: the blob's four sections are parsed into typed sets
@@ -226,10 +230,8 @@ public class InventoryProficienciesImporter {
     }
 
     private void flagTruncated(Character character, String sectionLabel, String fragment) {
-        character.setManualReview(true);
         String addition = "ProficienciesLang appears truncated: unrecognized trailing " + sectionLabel
                 + " fragment \"" + fragment + "\"";
-        String existing = character.getManualReviewReason();
-        character.setManualReviewReason(existing == null || existing.isBlank() ? addition : existing + "; " + addition);
+        ManualReviewNotes.flag(character, addition);
     }
 }
