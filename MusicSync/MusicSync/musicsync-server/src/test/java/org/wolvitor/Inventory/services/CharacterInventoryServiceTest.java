@@ -79,8 +79,15 @@ class CharacterInventoryServiceTest {
         return character;
     }
 
+    // Read paths look the character up without a lock.
     private void givenCharacter() {
         when(characterRepository.findById(CHARACTER_ID))
+                .thenReturn(Optional.of(character(CHARACTER_ID, CAMPAIGN_ID, OWNER_ID, "Ivy")));
+    }
+
+    // Every inventory change locks the character row (SELECT ... FOR UPDATE).
+    private void givenLockedCharacter() {
+        when(characterRepository.findByIdForUpdate(CHARACTER_ID))
                 .thenReturn(Optional.of(character(CHARACTER_ID, CAMPAIGN_ID, OWNER_ID, "Ivy")));
     }
 
@@ -206,7 +213,7 @@ class CharacterInventoryServiceTest {
     @Test
     void addingAStackableItemGrowsTheExistingStack() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         InventoryItem torches = entry(30L, torch(), 5);
         when(catalogItemRepository.findById(20L)).thenReturn(Optional.of(torch()));
@@ -224,7 +231,7 @@ class CharacterInventoryServiceTest {
     @Test
     void addingANewStackableItemCreatesAStackForTheCharacter() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         when(catalogItemRepository.findById(20L)).thenReturn(Optional.of(torch()));
         when(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(CHARACTER_ID, 20L))
@@ -244,7 +251,7 @@ class CharacterInventoryServiceTest {
     @Test
     void addingAnAttunableItemCreatesOneEntryPerCopy() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         when(catalogItemRepository.findById(21L)).thenReturn(Optional.of(ring()));
 
@@ -264,7 +271,7 @@ class CharacterInventoryServiceTest {
     @Test
     void addRejectsBadRequestsAndInvisibleItems() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
 
         assertThat(service.addItem(CAMPAIGN_ID, OTHER_PLAYER_ID, CHARACTER_ID, new AddInventoryItemRequestDTO(20L, 1)).getBody())
                 .isEqualTo(Map.of("message", "only the character's owner or the campaign's DM can add items to this inventory"));
@@ -289,7 +296,7 @@ class CharacterInventoryServiceTest {
     @Test
     void tooManyCopiesAtOnceAreRejected() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         when(catalogItemRepository.findById(21L)).thenReturn(Optional.of(ring()));
 
         ResponseEntity<?> response = service.addItem(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, new AddInventoryItemRequestDTO(21L, 21));
@@ -303,7 +310,7 @@ class CharacterInventoryServiceTest {
     @Test
     void theDmRemovesPiecesAndEmptyEntriesDisappear() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         InventoryItem torches = entry(30L, torch(), 5);
         InventoryItem ringCopy = entry(31L, ring(), 1);
@@ -321,7 +328,7 @@ class CharacterInventoryServiceTest {
     @Test
     void removeRejectsNonDmsForeignEntriesAndTooLargeQuantities() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         assertThat(service.removeItem(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(1)).getBody())
                 .isEqualTo(Map.of("message", "only the campaign's DM can remove items from a character's inventory"));
         assertThat(service.removeItem(CAMPAIGN_ID, DM_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(0)).getBody())
@@ -345,7 +352,7 @@ class CharacterInventoryServiceTest {
     @Test
     void movingPartOfAStackAddsToThePartyStack() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         InventoryItem torches = entry(30L, torch(), 5);
         InventoryItem partyTorches = new InventoryItem(40L, CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, torch(), 1);
@@ -363,7 +370,7 @@ class CharacterInventoryServiceTest {
     @Test
     void movingAWholeStackCreatesThePartyStackAndDeletesTheEntry() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         InventoryItem torches = entry(30L, torch(), 2);
         when(inventoryItemRepository.findById(30L)).thenReturn(Optional.of(torches));
@@ -384,7 +391,7 @@ class CharacterInventoryServiceTest {
     @Test
     void anAttunedCopyMovesAsItIsAndLosesItsAttunement() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
         givenSaveReturnsItsArgument();
         InventoryItem ringCopy = entry(31L, ring(), 1);
         ringCopy.setAttuned(true);
@@ -402,7 +409,7 @@ class CharacterInventoryServiceTest {
     @Test
     void onlyTheOwnerMovesItemsToTheParty() {
         givenCampaign();
-        givenCharacter();
+        givenLockedCharacter();
 
         assertThat(service.moveToParty(CAMPAIGN_ID, DM_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(1)).getBody())
                 .isEqualTo(Map.of("message", "only the character's owner can move items to the party inventory"));
@@ -410,6 +417,55 @@ class CharacterInventoryServiceTest {
         when(inventoryItemRepository.findById(30L)).thenReturn(Optional.of(entry(30L, torch(), 1)));
         assertThat(service.moveToParty(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(2)).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    // --- locking ---
+
+    @Test
+    void everyInventoryChangeLocksTheCharacterRow() {
+        givenCampaign();
+        givenLockedCharacter();
+        givenSaveReturnsItsArgument();
+        when(catalogItemRepository.findById(20L)).thenReturn(Optional.of(torch()));
+        when(inventoryItemRepository.findById(30L)).thenReturn(Optional.of(entry(30L, torch(), 5)));
+
+        assertThat(service.addItem(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, new AddInventoryItemRequestDTO(20L, 1))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(service.removeItem(CAMPAIGN_ID, DM_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(1))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(service.moveToParty(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(1))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        verify(characterRepository, times(3)).findByIdForUpdate(CHARACTER_ID);
+        verify(characterRepository, never()).findById(any());
+    }
+
+    @Test
+    void inventoryChangesAnswer404ForUnknownOrForeignCharactersThroughTheLockedLookup() {
+        givenCampaign();
+        when(characterRepository.findByIdForUpdate(404L)).thenReturn(Optional.empty());
+        when(characterRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(character(8L, 2L, OWNER_ID, "Elsewhere")));
+
+        for (long characterId : new long[]{404L, 8L}) {
+            assertThat(service.addItem(CAMPAIGN_ID, OWNER_ID, characterId, new AddInventoryItemRequestDTO(20L, 1))
+                    .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(service.removeItem(CAMPAIGN_ID, DM_ID, characterId, 30L, new InventoryQuantityRequestDTO(1))
+                    .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+            assertThat(service.moveToParty(CAMPAIGN_ID, OWNER_ID, characterId, 30L, new InventoryQuantityRequestDTO(1))
+                    .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+        verify(characterRepository, never()).findById(any());
+        verify(inventoryItemRepository, never()).save(any());
+    }
+
+    @Test
+    void readingTheInventoryDoesNotLockTheCharacter() {
+        givenCampaign();
+        givenCharacter();
+
+        service.getCharacterInventory(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID);
+
+        verify(characterRepository, never()).findByIdForUpdate(any());
     }
 
     // --- party ---

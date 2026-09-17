@@ -90,7 +90,7 @@ public class CharacterInventoryService {
 
     @Transactional
     public ResponseEntity<?> addItem(Long campaignId, Long userId, Long characterId, AddInventoryItemRequestDTO request) {
-        Object accessOrError = findCharacter(campaignId, characterId);
+        Object accessOrError = findCharacterForUpdate(campaignId, characterId);
         if (accessOrError instanceof ResponseEntity<?> error) {
             return error;
         }
@@ -135,7 +135,7 @@ public class CharacterInventoryService {
     @Transactional
     public ResponseEntity<?> removeItem(Long campaignId, Long userId, Long characterId, Long entryId,
                                         InventoryQuantityRequestDTO request) {
-        Object accessOrError = findCharacter(campaignId, characterId);
+        Object accessOrError = findCharacterForUpdate(campaignId, characterId);
         if (accessOrError instanceof ResponseEntity<?> error) {
             return error;
         }
@@ -161,7 +161,7 @@ public class CharacterInventoryService {
     @Transactional
     public ResponseEntity<?> moveToParty(Long campaignId, Long userId, Long characterId, Long entryId,
                                          InventoryQuantityRequestDTO request) {
-        Object accessOrError = findCharacter(campaignId, characterId);
+        Object accessOrError = findCharacterForUpdate(campaignId, characterId);
         if (accessOrError instanceof ResponseEntity<?> error) {
             return error;
         }
@@ -200,12 +200,13 @@ public class CharacterInventoryService {
         return ResponseEntity.ok(inventoryOf(characterId));
     }
 
-    // The character row is locked for the rest of the transaction, so two
-    // parallel requests for the same character can't both take the last slot.
+    // The character row is locked for the rest of the transaction (see
+    // findCharacterForUpdate), so two parallel requests for the same
+    // character can't both take the last slot.
     @Transactional
     public ResponseEntity<?> setAttunement(Long campaignId, Long userId, Long characterId, Long entryId,
                                            AttunementRequestDTO request) {
-        Object accessOrError = findCharacter(campaignId, characterId, characterRepository::findByIdForUpdate);
+        Object accessOrError = findCharacterForUpdate(campaignId, characterId);
         if (accessOrError instanceof ResponseEntity<?> error) {
             return error;
         }
@@ -263,6 +264,19 @@ public class CharacterInventoryService {
     // (404 unknown campaign, 404 unknown character or one of another campaign).
     Object findCharacter(Long campaignId, Long characterId) {
         return findCharacter(campaignId, characterId, characterRepository::findById);
+    }
+
+    // Same, but the character row stays locked (SELECT ... FOR UPDATE) until
+    // the transaction ends. Every inventory change takes this lock first, so
+    // changes to one character's inventory run one after another: no lost
+    // update between attunement and move/remove (entries have no @Version),
+    // and no two parallel inserts of the same new stack. This relies on READ
+    // COMMITTED (PostgreSQL's default): once a waiting request gets the lock,
+    // its next queries see what the request before it committed. The Party
+    // Inventory's stacks belong to the whole campaign and are not covered by
+    // this lock (move-to-party vs. TeamUp brewing); that race is accepted.
+    Object findCharacterForUpdate(Long campaignId, Long characterId) {
+        return findCharacter(campaignId, characterId, characterRepository::findByIdForUpdate);
     }
 
     Object findCharacter(Long campaignId, Long characterId, Function<Long, Optional<Character>> lookup) {

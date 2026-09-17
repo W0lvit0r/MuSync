@@ -1266,6 +1266,10 @@ the inventory; load it with route 12.
   request. Add more in several requests if needed.
 - The party inventory follows the same rule: moved stacks merge into the
   party's stack, moved copies stay separate entries.
+- Changes to one character's inventory (routes 13–16) run one after
+  another: the character row is locked for the whole request. Two parallel
+  adds of an item the character doesn't hold yet end in **one** stack with
+  both quantities.
 
 ### 6.2 Attunement
 
@@ -1273,8 +1277,9 @@ the inventory; load it with route 12.
   character (409 `A character can be attuned to at most 3 items.`). The
   API doesn't send the count or the limit: count the entries with
   `attuned: true` in route 12's response ("x/3 attuned").
-- The character row is locked during route 16, so the limit holds under
-  parallel requests.
+- The character row is locked during every change to the character's
+  inventory (routes 13–16), so the limit holds under parallel requests and
+  a parallel attunement change can't undo a move to the party or a removal.
 - Moving an attuned copy to the party un-attunes it. Removing it (route 14)
   deletes it, which frees the slot.
 - Party entries can't be attuned (400); another character's entry is a
