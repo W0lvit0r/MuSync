@@ -5,6 +5,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.ItemArmorStats;
 import org.wolvitor.Inventory.entities.ItemWeaponStats;
 import org.wolvitor.enums.ItemCategory;
@@ -12,6 +16,8 @@ import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -67,6 +73,17 @@ public class CatalogItem {
     @OneToOne(mappedBy = "catalogItem", cascade = CascadeType.ALL, orphanRemoval = true)
     @Setter(AccessLevel.NONE)
     private ItemWeaponStats weaponStats;
+
+    // Actions and Passives this item grants (MUSYNC-192), each flagged
+    // whether it needs attunement. Loaded with one subselect per list for all
+    // loaded items, so listing the catalog doesn't query per item.
+    @OneToMany(mappedBy = "catalogItem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Action> actions = new ArrayList<>();
+
+    @OneToMany(mappedBy = "catalogItem", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Passive> passives = new ArrayList<>();
 
     // Hand-written instead of relying on @AllArgsConstructor: keeps the 6-arg
     // shape the seeders and many PotionCraft/Inventory tests use. Every item

@@ -1,10 +1,12 @@
 package org.wolvitor.Classes.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.TimeUnit;
@@ -15,7 +17,6 @@ import java.util.List;
 @Entity
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "actions")
 public class Action implements Serializable {
@@ -27,6 +28,18 @@ public class Action implements Serializable {
     @ManyToOne
     @JoinColumn(name = "feature_id")
     private Feature feature;
+
+    // The other possible owner (MUSYNC-220): exactly one of feature and
+    // catalogItem is set -- enforced by ClassManagementService and
+    // ItemAbilityService, with a check constraint as a safety net.
+    @ManyToOne
+    @JoinColumn(name = "catalog_item_id")
+    private CatalogItem catalogItem;
+
+    // Item-owned Actions only: the Action exists for a character only while
+    // the item's inventory entry is attuned.
+    @Column(name = "requires_attunement")
+    private boolean requiresAttunement;
 
     @Enumerated(EnumType.STRING)
     private ActionType actionType;
@@ -58,5 +71,25 @@ public class Action implements Serializable {
     private TimeUnit durationUnit;
 
     @OneToMany(mappedBy = "action", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
     private List<Damage> damages;
+
+    // Hand-written instead of @AllArgsConstructor: keeps the 11-arg shape
+    // the class code and its tests use. Item-owned Actions set catalogItem
+    // and requiresAttunement via setters.
+    public Action(Long id, Feature feature, ActionType actionType, boolean attack, String description,
+                  Action parentAction, Ability mainAbility, Integer range, Integer durationAmount,
+                  TimeUnit durationUnit, List<Damage> damages) {
+        this.id = id;
+        this.feature = feature;
+        this.actionType = actionType;
+        this.attack = attack;
+        this.description = description;
+        this.parentAction = parentAction;
+        this.mainAbility = mainAbility;
+        this.range = range;
+        this.durationAmount = durationAmount;
+        this.durationUnit = durationUnit;
+        this.damages = damages;
+    }
 }
