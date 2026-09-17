@@ -1,0 +1,307 @@
+package org.wolvitor.migrations;
+
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.TestPropertySource;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.ConditionEffect;
+import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Inventory.entities.BaseArmor;
+import org.wolvitor.Inventory.entities.BaseWeapon;
+import org.wolvitor.Inventory.entities.InventoryItem;
+import org.wolvitor.Inventory.entities.ItemArmorStats;
+import org.wolvitor.Inventory.entities.ItemWeaponStats;
+import org.wolvitor.Inventory.entities.WeaponDamage;
+import org.wolvitor.Inventory.repos.BaseArmorRepository;
+import org.wolvitor.Inventory.repos.BaseWeaponRepository;
+import org.wolvitor.Inventory.services.CharacterActionService;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Inventory.services.WeaponAttackActionSync;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.common.entitites.SettingsEntity;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
+import org.wolvitor.dtos.Inventory.CharacterActionDTO;
+import org.wolvitor.dtos.Inventory.InventoryItemDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ConditionEffectMode;
+import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.TimeUnit;
+import org.wolvitor.enums.ValueSource;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Supplier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// The inventory lists (a character's inventory -- also the response of every
+// inventory change --, the Party Inventory and the character's actions) map
+// every entry's full item: stats, bases, properties, damages, actions with
+// their damages, passives with their effects. Their statement count must not
+// grow with the number of entries.
+@Import({CharacterInventoryService.class, CharacterActionService.class, WeaponAttackActionSync.class})
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+class InventoryListQueryCountTest extends PostgresMigrationTestBase {
+
+    // A little above today's highest count (15); a query per entry would
+    // exceed it at 30 entries anyway.
+    private static final long MAX_STATEMENTS = 20;
+
+    @Autowired
+    private CharacterInventoryService inventoryService;
+    @Autowired
+    private CharacterActionService actionService;
+    @Autowired
+    private WeaponAttackActionSync weaponAttackActionSync;
+    @Autowired
+    private BaseWeaponRepository baseWeaponRepository;
+    @Autowired
+    private BaseArmorRepository baseArmorRepository;
+    @Autowired
+    private TestEntityManager entityManager;
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    private record Fixture(Long campaignId, Long ownerId, Long characterId, int entries) {
+    }
+
+    @Test
+    void theInventoryListsTakeTheSameNumberOfStatementsFor5And30Entries() {
+        Fixture small = seed("small", 5);
+        Fixture large = seed("large", 30);
+
+        long inventorySmall = statementsFor(() -> inventoryOf(small));
+        long inventoryLarge = statementsFor(() -> inventoryOf(large));
+        long partySmall = statementsFor(() -> partyInventoryOf(small));
+        long partyLarge = statementsFor(() -> partyInventoryOf(large));
+        long actionsSmall = statementsFor(() -> actionsOf(small));
+        long actionsLarge = statementsFor(() -> actionsOf(large));
+        long addSmall = statementsFor(() -> addToAStack(small));
+        long addLarge = statementsFor(() -> addToAStack(large));
+
+        // Measured on PostgreSQL 16: 11, 11, 5 and 15 statements for both sizes
+        // (before the entity graph: 31/160, 31/160, 23/105, 33/162).
+        assertThat(inventoryLarge).isEqualTo(inventorySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(partyLarge).isEqualTo(partySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(addLarge).isEqualTo(addSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // --- the measured calls; each one really maps what it loaded ---
+
+    private int inventoryOf(Fixture fixture) {
+        List<InventoryItemDTO> entries = body(inventoryService.getCharacterInventory(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        assertThat(entries).hasSize(fixture.entries());
+        assertThat(entries).anySatisfy(entry -> assertThat(entry.getCatalogItem().getWeapon()).isNotNull());
+        assertThat(entries).anySatisfy(entry -> assertThat(entry.getCatalogItem().getArmor()).isNotNull());
+        assertThat(entries).anySatisfy(entry -> assertThat(entry.getCatalogItem().getPassives())
+                .anySatisfy(passive -> assertThat(passive.getEffects()).hasSize(2)));
+        return entries.size();
+    }
+
+    private int partyInventoryOf(Fixture fixture) {
+        List<InventoryItemDTO> entries = body(inventoryService.getPartyInventory(fixture.campaignId(), fixture.ownerId()));
+        assertThat(entries).hasSize(fixture.entries());
+        return entries.size();
+    }
+
+    private int actionsOf(Fixture fixture) {
+        List<CharacterActionDTO> actions = body(actionService.listCharacterActions(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isWeaponAttack()).isTrue());
+        assertThat(actions).anySatisfy(action -> assertThat(action.getAction().getParentActionId()).isNotNull());
+        assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isRequiresAttunement()).isTrue());
+        return actions.size();
+    }
+
+    // Every inventory change answers with the whole inventory. Adding to a
+    // stack first loads that item and its entry on their own, so the list
+    // meets an already loaded item.
+    private int addToAStack(Fixture fixture) {
+        List<InventoryItemDTO> entries = body(inventoryService.getCharacterInventory(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        entityManager.clear();
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        Long gearId = entries.stream()
+                .filter(entry -> entry.getCatalogItem().getItemType() == ItemType.GEAR)
+                .findFirst().orElseThrow()
+                .getCatalogItem().getId();
+        List<InventoryItemDTO> after = body(inventoryService.addItem(fixture.campaignId(), fixture.ownerId(),
+                fixture.characterId(), new AddInventoryItemRequestDTO(gearId, 1)));
+        assertThat(after).hasSize(fixture.entries());
+        return after.size();
+    }
+
+    private long statementsFor(Supplier<Integer> call) {
+        entityManager.flush();
+        entityManager.clear();
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        call.get();
+        long statements = statistics.getPrepareStatementCount();
+        entityManager.clear();
+        return statements;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> List<T> body(ResponseEntity<?> response) {
+        return (List<T>) response.getBody();
+    }
+
+    // --- fixture: n entries of n different items, cycling through a weapon,
+    // an armor, a gear stack with a sub-action, and an attunable item with an
+    // attunement-only attack and a passive with two effects. The Party
+    // Inventory gets one entry of each item as well.
+
+    private Fixture seed(String name, int entries) {
+        User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@query-count.invalid",
+                null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Query Count " + name, "code-qc-" + name,
+                new ArrayList<>(List.of(owner)), owner, Collections.emptyList(),
+                new SettingsEntity(null, "Query Count " + name, false)));
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(owner.getId());
+        character.setName("Hoarder " + name);
+        entityManager.persist(character);
+
+        List<BaseWeapon> baseWeapons = baseWeaponRepository.findAllByOrderByIdAsc();
+        List<BaseArmor> baseArmors = baseArmorRepository.findAllByOrderByIdAsc();
+        int attuned = 0;
+        for (int i = 0; i < entries; i++) {
+            String itemName = name + " item " + i;
+            CatalogItem item = switch (i % 4) {
+                case 0 -> weapon(itemName, baseWeapons.get(i % baseWeapons.size()));
+                case 1 -> armor(itemName, baseArmors.get(i % baseArmors.size()));
+                case 2 -> gearWithSubAction(itemName);
+                default -> attunableWithPassive(itemName);
+            };
+            item.setCampaignId(campaign.getId());
+            entityManager.persist(item);
+
+            InventoryItem entry = InventoryItem.forCharacter(campaign.getId(), owner.getId(), character.getId(),
+                    item, item.isAttunable() ? 1 : 3);
+            if (item.isAttunable() && attuned < 3) {
+                entry.setAttuned(true);
+                attuned++;
+            }
+            entityManager.persist(entry);
+
+            InventoryItem partyEntry = new InventoryItem(null, campaign.getId(), InventoryItem.PARTY_USER_ID, item, 1);
+            partyEntry.setStackable(!item.isAttunable());
+            entityManager.persist(partyEntry);
+        }
+        return new Fixture(campaign.getId(), owner.getId(), character.getId(), entries);
+    }
+
+    private CatalogItem weapon(String name, BaseWeapon base) {
+        CatalogItem item = item(name, ItemCategory.WEAPON, null);
+        ItemWeaponStats stats = new ItemWeaponStats();
+        stats.setBaseWeapon(base);
+        stats.setAttackAbility(base.isRanged() ? Ability.DEX : Ability.STR);
+        stats.setAttackModifier(1);
+        stats.getProperties().addAll(base.getProperties());
+        stats.setNormalRange(base.getNormalRange());
+        stats.setLongRange(base.getLongRange());
+        stats.getDamages().add(new WeaponDamage(DamageDie.D8, 1, null, DamageTypes.SLASHING));
+        stats.getDamages().add(new WeaponDamage(DamageDie.D6, 1, 1, DamageTypes.FIRE));
+        item.setWeaponStats(stats);
+        weaponAttackActionSync.sync(item);
+        return item;
+    }
+
+    private static CatalogItem armor(String name, BaseArmor base) {
+        CatalogItem item = item(name, ItemCategory.ARMOR, null);
+        ItemArmorStats stats = new ItemArmorStats();
+        stats.setBaseArmor(base);
+        stats.setBaseAc(base.getBaseAc());
+        stats.setAbility(base.getAbility());
+        stats.setMaxAbilityBonus(base.getMaxAbilityBonus());
+        stats.setFlatBonus(1);
+        stats.setStrRequirement(base.getStrRequirement());
+        stats.setStealthDisadvantage(base.isStealthDisadvantage());
+        item.setArmorStats(stats);
+        return item;
+    }
+
+    private static CatalogItem gearWithSubAction(String name) {
+        CatalogItem item = item(name, ItemCategory.GENERAL_ITEM, ItemType.GEAR);
+        Action parent = itemAction(item, "Light it", false);
+        Action child = itemAction(item, "Throw it", false);
+        child.setParentAction(parent);
+        return item;
+    }
+
+    private static CatalogItem attunableWithPassive(String name) {
+        CatalogItem item = item(name, ItemCategory.GENERAL_ITEM, ItemType.MAGIC_ITEMS);
+        item.setAttunable(true);
+        Action bolt = itemAction(item, "Bolt", true);
+        bolt.setRequiresAttunement(true);
+        bolt.setMainAbility(Ability.CHA);
+        bolt.setRange(60);
+        bolt.setDurationAmount(1);
+        bolt.setDurationUnit(TimeUnit.ROUNDS);
+        bolt.getDamages().add(new Damage(null, bolt, DamageDie.D10, 2, null, DamageTypes.LIGHTNING));
+
+        Passive passive = new Passive(null, null, "Warding", "+1 AC", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
+        passive.setCatalogItem(item);
+        passive.setRequiresAttunement(true);
+        ModificationEffect bonus = new ModificationEffect();
+        bonus.setPassive(passive);
+        bonus.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        bonus.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValueSource(ValueSource.FLAT);
+        bonus.setFlatValue(1);
+        bonus.setLabel(name);
+        passive.getModificationEffects().add(bonus);
+        ConditionEffect immunity = new ConditionEffect();
+        immunity.setPassive(passive);
+        immunity.setCondition(Conditions.FRIGHTENED);
+        immunity.setMode(ConditionEffectMode.IMMUNE);
+        passive.getConditionEffects().add(immunity);
+        item.getPassives().add(passive);
+        return item;
+    }
+
+    private static CatalogItem item(String name, ItemCategory category, ItemType itemType) {
+        CatalogItem item = new CatalogItem();
+        item.setName(name);
+        item.setCategory(category);
+        item.setItemType(itemType);
+        item.setRarity(Rarity.RARE);
+        return item;
+    }
+
+    private static Action itemAction(CatalogItem item, String description, boolean attack) {
+        Action action = new Action(null, null, ActionType.BONUS_ACTION, attack, description, null, null, null, null,
+                null, new ArrayList<>());
+        action.setCatalogItem(item);
+        item.getActions().add(action);
+        return action;
+    }
+}
