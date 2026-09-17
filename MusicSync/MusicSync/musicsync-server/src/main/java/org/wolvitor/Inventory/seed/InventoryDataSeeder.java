@@ -48,10 +48,8 @@ public class InventoryDataSeeder implements CommandLineRunner {
             return;
         }
 
-        // Self-contained for the same reason as PotionCraftDataSeeder: the
-        // `local` profile's ddl-auto=create-drop wipes the schema on every
-        // shutdown, so this can't depend on a campaign created earlier
-        // through the UI.
+        // Self-contained: creates its own test user and campaign instead of
+        // relying on data created earlier through the UI.
         User testUser = new User();
         testUser.setName(TEST_USER_NAME);
         testUser.setEmail("inventory-tester@example.invalid");
@@ -70,43 +68,51 @@ public class InventoryDataSeeder implements CommandLineRunner {
                 settings);
         campaign = campaignRepository.save(campaign);
 
-        List<CatalogItem> seeded = new ArrayList<>();
-        seeded.add(save(new CatalogItem(null, "Longsword", "A basic steel longsword.", ItemType.GEAR, Rarity.COMMON, 3.0)));
-        seeded.add(save(new CatalogItem(null, "Leather Armor", "Simple protective leather.", ItemType.GEAR, Rarity.COMMON, 10.0)));
-        seeded.add(save(new CatalogItem(null, "Traveler's Pack", "A sturdy backpack.", ItemType.GEAR, Rarity.COMMON, 5.0)));
+        // SRD items are seeded globally by Flyway (V8/V9) -- reuse them.
+        CatalogItem longsword = globalItem("Longsword");
+        globalItem("Leather");
+        globalItem("Backpack");
+        CatalogItem rations = globalItem("Rations (1 day)");
+        globalItem("Torch");
+        globalItem("Bedroll");
 
-        seeded.add(save(new CatalogItem(null, "Ring of Protection", "Grants a small bonus to AC.", ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1)));
-        seeded.add(save(new CatalogItem(null, "Bag of Holding", "Holds far more than it should.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 15.0)));
-        seeded.add(save(new CatalogItem(null, "Wand of Magic Missile", "Fires a reliable bolt of force.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 1.0)));
-
-        seeded.add(save(new CatalogItem(null, "Scroll of Fireball", "A single-use fireball spell.", ItemType.SPELLSCROLLS, Rarity.RARE, 0.1)));
-        seeded.add(save(new CatalogItem(null, "Scroll of Identify", "A single-use identify spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1)));
-        seeded.add(save(new CatalogItem(null, "Scroll of Mage Armor", "A single-use mage armor spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1)));
-
-        seeded.add(save(new CatalogItem(null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1)));
-        seeded.add(save(new CatalogItem(null, "Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2)));
-        seeded.add(save(new CatalogItem(null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1)));
-
-        seeded.add(save(new CatalogItem(null, "Trail Rations", "A day's worth of food.", ItemType.MISC, Rarity.COMMON, 2.0)));
-        seeded.add(save(new CatalogItem(null, "Torch", "Burns for about an hour.", ItemType.MISC, Rarity.COMMON, 1.0)));
-        seeded.add(save(new CatalogItem(null, "Bedroll", "For a decent night's sleep.", ItemType.MISC, Rarity.COMMON, 7.0)));
+        // Demo items that aren't SRD gear. Find-or-create: PotionCraftDataSeeder
+        // creates some of the same ingredients, and the two seeders run in
+        // either order.
+        CatalogItem ringOfProtection = findOrCreate("Ring of Protection", "Grants a small bonus to AC.", ItemType.MAGIC_ITEMS, Rarity.RARE, 0.1);
+        if (!ringOfProtection.isAttunable()) {
+            ringOfProtection.setAttunable(true);
+            catalogItemRepository.save(ringOfProtection);
+        }
+        findOrCreate("Bag of Holding", "Holds far more than it should.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 15.0);
+        findOrCreate("Wand of Magic Missile", "Fires a reliable bolt of force.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 1.0);
+        findOrCreate("Scroll of Fireball", "A single-use fireball spell.", ItemType.SPELLSCROLLS, Rarity.RARE, 0.1);
+        findOrCreate("Scroll of Identify", "A single-use identify spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1);
+        findOrCreate("Scroll of Mage Armor", "A single-use mage armor spell.", ItemType.SPELLSCROLLS, Rarity.COMMON, 0.1);
+        CatalogItem herb = findOrCreate("Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
+        findOrCreate("Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2);
+        findOrCreate("Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
 
         // Enough of a few items for the test player to immediately exercise
         // add/remove/move-to-party without going through the DM-creation
         // endpoint first.
-        CatalogItem longsword = seeded.get(0);
-        CatalogItem herb = seeded.get(9);
-        CatalogItem rations = seeded.get(12);
         inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), longsword, 1));
         inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), herb, 5));
         inventoryItemRepository.save(new InventoryItem(null, campaign.getId(), testUser.getId(), rations, 3));
 
         log.info("Inventory dev seed inserted: campaign id={} '{}' | login username='{}' loginCode='{}' | " +
-                        "15 catalog items (3 per item type), 3 starter inventory holdings for the test player.",
+                        "demo magic items, scrolls and ingredients, 3 starter inventory holdings for the test player.",
                 campaign.getId(), campaign.getName(), TEST_USER_NAME, TEST_LOGIN_CODE);
     }
 
-    private CatalogItem save(CatalogItem item) {
-        return catalogItemRepository.save(item);
+    private CatalogItem globalItem(String name) {
+        return catalogItemRepository.findFirstByNameAndCampaignIdIsNullOrderByIdAsc(name)
+                .orElseThrow(() -> new IllegalStateException(
+                        "global catalog item '" + name + "' is missing -- have the Flyway seed migrations run?"));
+    }
+
+    private CatalogItem findOrCreate(String name, String description, ItemType itemType, Rarity rarity, Double weight) {
+        return catalogItemRepository.findFirstByNameAndCampaignIdIsNullOrderByIdAsc(name)
+                .orElseGet(() -> catalogItemRepository.save(new CatalogItem(null, name, description, itemType, rarity, weight)));
     }
 }

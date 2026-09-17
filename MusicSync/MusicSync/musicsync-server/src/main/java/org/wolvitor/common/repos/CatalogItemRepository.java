@@ -9,6 +9,7 @@ import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface CatalogItemRepository extends JpaRepository<CatalogItem, Long> {
@@ -24,4 +25,6 @@ public interface CatalogItemRepository extends JpaRepository<CatalogItem, Long> 
     List<CatalogItem> findVisibleToCampaign(@Param("campaignId") Long campaignId,
                                             @Param("category") ItemCategory category,
                                             @Param("itemType") ItemType itemType);
+
+    Optional<CatalogItem> findFirstByNameAndCampaignIdIsNullOrderByIdAsc(String name);
 }
