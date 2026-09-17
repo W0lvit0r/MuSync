@@ -7,6 +7,9 @@ import * as useCharacterSheetDataModule from "@/hooks/useCharacterSheetData";
 import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 
 vi.mock("@/hooks/useCharacterSheetData");
+vi.mock("./CharacterActionsPanel", () => ({
+  default: () => <div>Actions panel</div>,
+}));
 
 function renderAt(path: string) {
   return render(
