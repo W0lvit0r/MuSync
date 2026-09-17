@@ -1,11 +1,16 @@
 package org.wolvitor.dtos.common;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.dtos.Inventory.ArmorStatsDTO;
+import org.wolvitor.dtos.Inventory.WeaponStatsDTO;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -27,6 +32,20 @@ public class CatalogItemDTO {
     private Double weight;
 
     private Long campaignId;
+
+    // Gold pieces.
+    private BigDecimal value;
+
+    // Named "attunable", not "isAttunable" -- same reasoning as
+    // ActionDTO.attack; @JsonProperty pins the wire name.
+    @JsonProperty("isAttunable")
+    private boolean attunable;
+
+    // Set only for ARMOR items.
+    private ArmorStatsDTO armor;
+
+    // Set only for WEAPON items.
+    private WeaponStatsDTO weapon;
 
     // Same rationale as CatalogItem's constructor: the 6-arg shape existing
     // tests use; always a GENERAL_ITEM.

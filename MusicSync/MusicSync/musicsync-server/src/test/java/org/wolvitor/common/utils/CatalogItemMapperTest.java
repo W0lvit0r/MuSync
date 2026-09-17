@@ -1,0 +1,124 @@
+package org.wolvitor.common.utils;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.wolvitor.Inventory.entities.BaseArmor;
+import org.wolvitor.Inventory.entities.BaseWeapon;
+import org.wolvitor.Inventory.entities.ItemArmorStats;
+import org.wolvitor.Inventory.entities.ItemWeaponStats;
+import org.wolvitor.Inventory.entities.WeaponDamage;
+import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.dtos.common.CatalogItemDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ArmorClassification;
+import org.wolvitor.enums.ArmorType;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.ItemCategory;
+import org.wolvitor.enums.ItemType;
+import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.WeaponProperty;
+import org.wolvitor.enums.WeaponType;
+
+import java.math.BigDecimal;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class CatalogItemMapperTest {
+
+    @Test
+    void mapsAGeneralItemWithoutStats() {
+        CatalogItem potion = new CatalogItem(4L, "Potion", "Heals.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5);
+        potion.setValue(new BigDecimal("50.00"));
+        potion.setAttunable(true);
+
+        CatalogItemDTO dto = CatalogItemMapper.toDto(potion);
+
+        assertThat(dto.getCategory()).isEqualTo(ItemCategory.GENERAL_ITEM);
+        assertThat(dto.getItemType()).isEqualTo(ItemType.MAGIC_ITEMS);
+        assertThat(dto.getValue()).isEqualByComparingTo("50.00");
+        assertThat(dto.isAttunable()).isTrue();
+        assertThat(dto.getArmor()).isNull();
+        assertThat(dto.getWeapon()).isNull();
+    }
+
+    @Test
+    void mapsArmorStatsWithTheirBase() {
+        CatalogItem item = new CatalogItem();
+        item.setId(5L);
+        item.setCategory(ItemCategory.ARMOR);
+        ItemArmorStats stats = new ItemArmorStats();
+        stats.setBaseArmor(new BaseArmor(3L, ArmorType.HIDE, ArmorClassification.MEDIUM, 12, Ability.DEX, 2, 0,
+                null, false, 12.0, new BigDecimal("10.00")));
+        stats.setBaseAc(13);
+        stats.setAbility(Ability.DEX);
+        stats.setMaxAbilityBonus(3);
+        stats.setFlatBonus(1);
+        stats.setStealthDisadvantage(true);
+        item.setArmorStats(stats);
+
+        CatalogItemDTO dto = CatalogItemMapper.toDto(item);
+
+        assertThat(dto.getArmor().getBaseArmorId()).isEqualTo(3L);
+        assertThat(dto.getArmor().getArmorType()).isEqualTo(ArmorType.HIDE);
+        assertThat(dto.getArmor().getClassification()).isEqualTo(ArmorClassification.MEDIUM);
+        assertThat(dto.getArmor().getBaseAC()).isEqualTo(13);
+        assertThat(dto.getArmor().getAbility()).isEqualTo(Ability.DEX);
+        assertThat(dto.getArmor().getMaxAbilityBonus()).isEqualTo(3);
+        assertThat(dto.getArmor().getFlatBonus()).isEqualTo(1);
+        assertThat(dto.getArmor().getStrRequirement()).isNull();
+        assertThat(dto.getArmor().isStealthDisadvantage()).isTrue();
+        assertThat(dto.getWeapon()).isNull();
+    }
+
+    @Test
+    void mapsWeaponStatsWithSortedPropertiesAndOrderedDamages() {
+        CatalogItem item = new CatalogItem();
+        item.setId(6L);
+        item.setCategory(ItemCategory.WEAPON);
+        ItemWeaponStats stats = new ItemWeaponStats();
+        stats.setBaseWeapon(new BaseWeapon(22L, WeaponType.LONGSWORD, true, false, DamageDie.D8, 1, null,
+                DamageTypes.SLASHING, Set.of(WeaponProperty.VERSATILE), null, null, DamageDie.D10, 1, 3.0,
+                new BigDecimal("15.00")));
+        stats.setAttackAbility(Ability.STR);
+        stats.setAttackModifier(2);
+        stats.getProperties().add(WeaponProperty.VERSATILE);
+        stats.getProperties().add(WeaponProperty.FINESSE);
+        stats.setVersatileDie(DamageDie.D10);
+        stats.setVersatileAmount(1);
+        stats.getDamages().add(new WeaponDamage(DamageDie.D8, 1, null, DamageTypes.SLASHING));
+        stats.getDamages().add(new WeaponDamage(DamageDie.D6, 2, 1, DamageTypes.FIRE));
+        item.setWeaponStats(stats);
+
+        CatalogItemDTO dto = CatalogItemMapper.toDto(item);
+
+        assertThat(dto.getWeapon().getBaseWeaponId()).isEqualTo(22L);
+        assertThat(dto.getWeapon().getWeaponType()).isEqualTo(WeaponType.LONGSWORD);
+        assertThat(dto.getWeapon().isMartial()).isTrue();
+        assertThat(dto.getWeapon().isRanged()).isFalse();
+        assertThat(dto.getWeapon().getAttackAbility()).isEqualTo(Ability.STR);
+        assertThat(dto.getWeapon().getAttackModifier()).isEqualTo(2);
+        assertThat(dto.getWeapon().getProperties()).containsExactly(WeaponProperty.FINESSE, WeaponProperty.VERSATILE);
+        assertThat(dto.getWeapon().getVersatileDie()).isEqualTo(DamageDie.D10);
+        assertThat(dto.getWeapon().getVersatileAmount()).isEqualTo(1);
+        assertThat(dto.getWeapon().getDamages()).hasSize(2);
+        assertThat(dto.getWeapon().getDamages().get(1).getDie()).isEqualTo(DamageDie.D6);
+        assertThat(dto.getWeapon().getDamages().get(1).getAmount()).isEqualTo(2);
+        assertThat(dto.getWeapon().getDamages().get(1).getBaseDamage()).isEqualTo(1);
+        assertThat(dto.getWeapon().getDamages().get(1).getDamageType()).isEqualTo(DamageTypes.FIRE);
+    }
+
+    @Test
+    void attunableIsWrittenAsIsAttunable() throws Exception {
+        CatalogItemDTO dto = new CatalogItemDTO(1L, "Ring", null, ItemType.MAGIC_ITEMS, Rarity.RARE, null);
+        dto.setAttunable(true);
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
+
+        assertThat(json.get("isAttunable").asBoolean()).isTrue();
+        assertThat(json.has("attunable")).isFalse();
+    }
+}
