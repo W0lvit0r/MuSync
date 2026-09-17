@@ -48,14 +48,8 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
             return;
         }
 
-        // Self-contained: creates its own test user + campaign rather than
-        // attaching to whatever campaign happens to exist at boot time. This
-        // profile is meant to run alongside `local`, whose
-        // ddl-auto=create-drop wipes the schema on every shutdown — relying
-        // on a campaign created earlier through the UI would mean the "seed
-        // runs at boot" window and the "account exists" window could never
-        // overlap across a restart. Creating everything here means a single
-        // `--spring.profiles.active=local,seed` startup is enough on its own.
+        // Self-contained: creates its own test user and campaign instead of
+        // relying on data created earlier through the UI.
         User testUser = new User();
         testUser.setName(TEST_USER_NAME);
         testUser.setEmail("potioncraft-tester@example.invalid");
@@ -76,10 +70,8 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
 
         CatalogItem healingPotion = catalogItemRepository.save(new CatalogItem(
                 null, "Minor Healing Potion", "Restores a small amount of health.", ItemType.MAGIC_ITEMS, Rarity.COMMON, 0.5));
-        CatalogItem herb = catalogItemRepository.save(new CatalogItem(
-                null, "Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
-        CatalogItem vial = catalogItemRepository.save(new CatalogItem(
-                null, "Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2));
+        CatalogItem herb = findOrCreate("Sunpetal Herb", "A common healing herb.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
+        CatalogItem vial = findOrCreate("Iron Vial", "A small glass vial.", ItemType.INGREDIENTS, Rarity.COMMON, 0.2);
 
         Recipe healingRecipe = new Recipe(null, "Minor Healing Potion", campaign, healingPotion, 2, 10, new ArrayList<>());
         healingRecipe.getIngredients().add(new RecipeIngredient(null, healingRecipe, herb, 2));
@@ -88,8 +80,7 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
 
         CatalogItem fireBomb = catalogItemRepository.save(new CatalogItem(
                 null, "Fire Bomb", "Explodes on impact, dealing fire damage.", ItemType.MAGIC_ITEMS, Rarity.UNCOMMON, 0.8));
-        CatalogItem sulfur = catalogItemRepository.save(new CatalogItem(
-                null, "Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1));
+        CatalogItem sulfur = findOrCreate("Sulfur Dust", "Fine yellow powder with a sharp smell.", ItemType.INGREDIENTS, Rarity.COMMON, 0.1);
 
         Recipe fireBombRecipe = new Recipe(null, "Fire Bomb", campaign, fireBomb, 4, 14, new ArrayList<>());
         fireBombRecipe.getIngredients().add(new RecipeIngredient(null, fireBombRecipe, sulfur, 3));
@@ -105,5 +96,10 @@ public class PotionCraftDataSeeder implements CommandLineRunner {
                         "5 catalog items, 2 recipes, ingredient holdings ({}x{}, {}x{}, {}x{}).",
                 campaign.getId(), campaign.getName(), TEST_USER_NAME, TEST_LOGIN_CODE,
                 10, herb.getName(), 10, vial.getName(), 10, sulfur.getName());
+    }
+
+    private CatalogItem findOrCreate(String name, String description, ItemType itemType, Rarity rarity, Double weight) {
+        return catalogItemRepository.findFirstByNameAndCampaignIdIsNullOrderByIdAsc(name)
+                .orElseGet(() -> catalogItemRepository.save(new CatalogItem(null, name, description, itemType, rarity, weight)));
     }
 }

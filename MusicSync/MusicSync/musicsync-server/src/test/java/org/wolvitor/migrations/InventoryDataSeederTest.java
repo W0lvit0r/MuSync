@@ -5,6 +5,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Inventory.seed.InventoryDataSeeder;
+import org.wolvitor.PotionCraft.repos.PlayerIngredientHoldingRepository;
+import org.wolvitor.PotionCraft.repos.RecipeRepository;
+import org.wolvitor.PotionCraft.seed.PotionCraftDataSeeder;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
@@ -28,6 +31,10 @@ class InventoryDataSeederTest extends PostgresMigrationTestBase {
     private CampaignRepository campaignRepository;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private RecipeRepository recipeRepository;
+    @Autowired
+    private PlayerIngredientHoldingRepository playerIngredientHoldingRepository;
 
     private InventoryDataSeeder seeder() {
         return new InventoryDataSeeder(catalogItemRepository, inventoryItemRepository, campaignRepository, userRepository);
@@ -76,5 +83,18 @@ class InventoryDataSeederTest extends PostgresMigrationTestBase {
         seeder().run();
 
         assertThat(countNamed("Sunpetal Herb")).isEqualTo(1);
+    }
+
+    @Test
+    void bothSeedersShareIngredientsWhenTheInventorySeederRunsFirst() {
+        seeder().run();
+
+        PotionCraftDataSeeder potionCraftSeeder = new PotionCraftDataSeeder(
+                catalogItemRepository, recipeRepository, campaignRepository, userRepository, playerIngredientHoldingRepository);
+        potionCraftSeeder.run();
+
+        assertThat(countNamed("Sunpetal Herb")).isEqualTo(1);
+        assertThat(countNamed("Iron Vial")).isEqualTo(1);
+        assertThat(countNamed("Sulfur Dust")).isEqualTo(1);
     }
 }
