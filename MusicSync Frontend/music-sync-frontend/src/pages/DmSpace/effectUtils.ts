@@ -15,7 +15,9 @@ import {
   ModificationEffectDTO,
   ModificationTargetType,
   RegainAt,
+  SkillDefinitionDTO,
   SpellAccessType,
+  SpellSummaryDTO,
   ValueSource,
 } from "@/types/ClassesTypes";
 
@@ -148,6 +150,18 @@ export function formStateToRequest(state: EffectFormState): EffectRequestDTO {
 export interface EffectLookups {
   skillName: (skillDefinitionId: number) => string | undefined;
   spellName: (spellId: number) => string | undefined;
+}
+
+export function buildEffectLookups(
+  skills: SkillDefinitionDTO[],
+  spells: SpellSummaryDTO[],
+): EffectLookups {
+  const skillNames = new Map(skills.map((s) => [s.id, s.name]));
+  const spellNames = new Map(spells.map((s) => [s.id, s.name]));
+  return {
+    skillName: (id) => skillNames.get(id),
+    spellName: (id) => spellNames.get(id),
+  };
 }
 
 function modificationTarget(effect: ModificationEffectDTO, lookups: EffectLookups): string {

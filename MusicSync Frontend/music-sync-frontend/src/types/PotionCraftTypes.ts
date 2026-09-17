@@ -1,22 +1,7 @@
-// Mirrors org.wolvitor.enums.ItemCategory. Re-declared here (not imported
-// from InventoryTypes.ts) — see FE-1 plan's Global Constraints for why.
-export type ItemCategory =
-  | "GEAR"
-  | "MAGIC_ITEMS"
-  | "SPELLSCROLLS"
-  | "INGREDIENTS"
-  | "MISC";
-
-// Mirrors org.wolvitor.dtos.common.CatalogItemDTO. `id` is `number` (backend
-// Long), unlike InventoryTypes.ts's CatalogItemDTO.
-export interface CatalogItemDTO {
-  id: number;
-  name: string;
-  description?: string;
-  category: ItemCategory;
-  rarity?: string;
-  weight?: number;
-}
+// PotionCraft DTOs embed the full catalog item (items-inventory-api.md
+// route 20), so the shape is shared with the inventory.
+import type { CatalogItemDTO } from "@/types/InventoryTypes";
+export type { CatalogItemDTO };
 
 // Mirrors org.wolvitor.enums.DieType.
 export type DieType = "D4" | "D6" | "D8" | "D10";

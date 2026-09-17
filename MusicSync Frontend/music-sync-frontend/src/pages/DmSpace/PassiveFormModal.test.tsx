@@ -34,7 +34,7 @@ describe("PassiveFormModal", () => {
   });
 
   it("pre-fills from an existing passive", () => {
-    const passive: PassiveDTO = { id: 50, name: "UD", description: "desc", effects: [] };
+    const passive: PassiveDTO = { id: 50, name: "UD", description: "desc", effects: [], requiresAttunement: false };
     render(<PassiveFormModal initial={passive} onClose={vi.fn()} onSubmit={vi.fn()} />);
 
     expect(screen.getByText("Edit Passive")).toBeInTheDocument();
@@ -53,5 +53,16 @@ describe("PassiveFormModal", () => {
 
     expect(await screen.findByText("name must not be blank")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("passes requiresAttunement through when given", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<PassiveFormModal requiresAttunement onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Glow" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Sheds light." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: "Glow", description: "Sheds light.", requiresAttunement: true,
+    });
   });
 });

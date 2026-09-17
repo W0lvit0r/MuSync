@@ -183,7 +183,7 @@ describe("useClassesData", () => {
       id: 1,
       features: [{
         id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null,
-        actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }], passives: [],
+        actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [],
       }],
     });
     vi.mocked(classesService.createAction).mockResolvedValue(updated);
@@ -206,7 +206,7 @@ describe("useClassesData", () => {
         id: 1,
         features: [{
           id: 10, level: 1, description: "Rage", maxUses: null, regainAt: null,
-          actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [] }], passives: [],
+          actions: [{ id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [],
         }],
       }),
     ]);
@@ -246,7 +246,7 @@ describe("useClassesData", () => {
     expect(result.current.referenceError).toBe("Failed to load spells and skills.");
   });
 
-  const passive: PassiveDTO = { id: 50, name: "Unarmored Defense", description: "d", effects: [] };
+  const passive: PassiveDTO = { id: 50, name: "Unarmored Defense", description: "d", effects: [], requiresAttunement: false };
   const featureWith = (passives: PassiveDTO[]) =>
     cls({ id: 1, features: [{ id: 10, level: 1, description: "UD", maxUses: null, regainAt: null, actions: [], passives }] });
 

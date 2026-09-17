@@ -6,6 +6,9 @@ export interface PassiveFormModalProps {
   initial?: PassiveDTO;
   onClose: () => void;
   onSubmit: (dto: PassiveRequestDTO) => Promise<void>;
+  // Copied into the request when defined (item passives); class passives
+  // leave it out.
+  requiresAttunement?: boolean;
 }
 
 // Effects are never part of this body -- the BE rejects a non-empty
@@ -14,6 +17,7 @@ export default function PassiveFormModal({
   initial,
   onClose,
   onSubmit,
+  requiresAttunement,
 }: PassiveFormModalProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -32,7 +36,11 @@ export default function PassiveFormModal({
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit({ name: name.trim(), description: description.trim() });
+      await onSubmit({
+        name: name.trim(),
+        description: description.trim(),
+        ...(requiresAttunement !== undefined && { requiresAttunement }),
+      });
       onClose();
     } catch (err) {
       setError((err as Error).message);

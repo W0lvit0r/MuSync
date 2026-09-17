@@ -1,105 +1,137 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
+import { InventoryItemDTO, MAX_ATTUNED_ITEMS } from "@/types/InventoryTypes";
+import AttuneToggle from "./AttuneToggle";
+import { AttunementBadge, RarityBadge } from "./ItemBadges";
+import ItemFilterBar from "./ItemFilterBar";
+import { EMPTY_ITEM_FILTERS, filterEntries } from "./itemFilters";
 import {
-  ALL_CATEGORIES,
-  ITEM_CATEGORY_LABELS,
-  InventoryItemDTO,
-  ItemCategory,
-} from "@/types/InventoryTypes";
+  formatArmorSummary,
+  formatGp,
+  formatWeaponSummary,
+  formatWeight,
+  itemKindLabel,
+} from "./itemFormat";
 
-type FilterCategory = ItemCategory | "ALL";
+interface Attunement {
+  count: number;
+  onToggle: (entryId: number, attuned: boolean) => Promise<void>;
+}
 
 interface InventoryGridProps {
-  items: InventoryItemDTO[];
-  filter: FilterCategory;
-  onFilterChange: (filter: FilterCategory) => void;
+  entries: InventoryItemDTO[];
   emptyMessage: string;
-  renderRowAction?: (item: InventoryItemDTO) => ReactNode;
+  // Set for character inventories: shows "x/3 attuned" and the toggles.
+  attunement?: Attunement;
+  error?: string | null;
+  renderRowAction?: (entry: InventoryItemDTO) => ReactNode;
+  onOpenDetails: (entry: InventoryItemDTO) => void;
 }
 
 export default function InventoryGrid({
-  items,
-  filter,
-  onFilterChange,
+  entries,
   emptyMessage,
+  attunement,
+  error,
   renderRowAction,
+  onOpenDetails,
 }: InventoryGridProps) {
-  const filteredItems =
-    filter === "ALL"
-      ? items
-      : items.filter((i) => i.catalogItem.category === filter);
+  const [filters, setFilters] = useState(EMPTY_ITEM_FILTERS);
+  const visible = filterEntries(entries, filters);
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2 border-b border-[#1E1E1E] px-8 py-3">
-        <button
-          onClick={() => onFilterChange("ALL")}
-          className={`px-3 py-1 text-sm tracking-wide transition ${
-            filter === "ALL"
-              ? "border border-[#3A3A3A] bg-[#1E1E1E] text-[#EDEDED]"
-              : "border border-transparent text-gray-500 hover:text-gray-300"
-          }`}
-        >
-          All
-        </button>
-        {ALL_CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => onFilterChange(cat)}
-            className={`px-3 py-1 text-sm tracking-wide transition ${
-              filter === cat
-                ? "border border-[#3A3A3A] bg-[#1E1E1E] text-[#EDEDED]"
-                : "border border-transparent text-gray-500 hover:text-gray-300"
-            }`}
-          >
-            {ITEM_CATEGORY_LABELS[cat]}
-          </button>
-        ))}
+      <div className="border-b border-[#1E1E1E] px-8 py-3">
+        <ItemFilterBar filters={filters} onChange={setFilters} showSearch />
       </div>
-
+      {attunement && (
+        <p className="px-8 pt-4 text-sm text-gray-400">
+          {`${attunement.count}/${MAX_ATTUNED_ITEMS} attuned`}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="px-8 pt-4 text-sm text-red-500">
+          {error}
+        </p>
+      )}
       <div className="px-8 py-6">
-        {filteredItems.length === 0 ? (
+        {visible.length === 0 ? (
           <p className="text-sm text-gray-500">{emptyMessage}</p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between border border-[#1E1E1E] bg-[#111111] p-4 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]"
-              >
-                <div>
-                  <div className="mb-1 flex items-start justify-between gap-2">
-                    <span className="text-sm font-medium tracking-wide text-[#EDEDED]">
-                      {item.catalogItem.name}
-                    </span>
-                    <span className="shrink-0 text-xs text-gray-600">
-                      {ITEM_CATEGORY_LABELS[item.catalogItem.category]}
-                    </span>
-                  </div>
-                  {item.catalogItem.description && (
-                    <p className="mb-2 text-xs leading-relaxed text-gray-500">
-                      {item.catalogItem.description}
-                    </p>
-                  )}
-                  <div className="flex gap-4 text-xs text-gray-600">
-                    {item.catalogItem.rarity && (
-                      <span>{item.catalogItem.rarity}</span>
-                    )}
-                    {item.catalogItem.weight != null && (
-                      <span>{item.catalogItem.weight} lb</span>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between border-t border-[#1E1E1E] pt-3">
-                  <span className="text-xs text-gray-500">
-                    Qty: <span className="text-[#EDEDED]">{item.quantity}</span>
-                  </span>
-                  {renderRowAction?.(item)}
-                </div>
-              </div>
+            {visible.map((entry) => (
+              <EntryCard
+                key={entry.id}
+                entry={entry}
+                attunement={attunement}
+                renderRowAction={renderRowAction}
+                onOpenDetails={onOpenDetails}
+              />
             ))}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+interface EntryCardProps {
+  entry: InventoryItemDTO;
+  attunement?: Attunement;
+  renderRowAction?: (entry: InventoryItemDTO) => ReactNode;
+  onOpenDetails: (entry: InventoryItemDTO) => void;
+}
+
+function EntryCard({ entry, attunement, renderRowAction, onOpenDetails }: EntryCardProps) {
+  const item = entry.catalogItem;
+  const facts = [formatGp(item.value), formatWeight(item.weight)].filter(
+    (fact): fact is string => fact !== null,
+  );
+  const stats = item.armor
+    ? formatArmorSummary(item.armor)
+    : item.weapon
+      ? formatWeaponSummary(item.weapon)
+      : null;
+  const canAttune = item.isAttunable && entry.characterId !== null;
+  // Copies of attunable items hold one piece each; only stacks show a quantity.
+  const showQuantity = !item.isAttunable || entry.quantity > 1;
+
+  return (
+    <article
+      aria-label={item.name}
+      className="flex flex-col justify-between border border-[#1E1E1E] bg-[#111111] p-4 shadow-[inset_0_2px_4px_rgba(0,0,0,0.6)]"
+    >
+      <div>
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenDetails(entry)}
+            className="text-left text-sm font-medium tracking-wide text-[#EDEDED] hover:underline"
+          >
+            {item.name}
+          </button>
+          <RarityBadge rarity={item.rarity} />
+        </div>
+        <p className="text-xs text-gray-600">{itemKindLabel(item)}</p>
+        {item.isAttunable && (
+          <div className="mt-1">
+            <AttunementBadge />
+          </div>
+        )}
+        {stats && <p className="mt-2 text-xs text-gray-400">{stats}</p>}
+        {facts.length > 0 && <p className="mt-1 text-xs text-gray-600">{facts.join(" · ")}</p>}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#1E1E1E] pt-3">
+        {attunement && canAttune ? (
+          <AttuneToggle entry={entry} attunedCount={attunement.count} onChange={attunement.onToggle} />
+        ) : showQuantity ? (
+          <span className="text-xs text-gray-500">
+            Qty: <span className="text-[#EDEDED]">{entry.quantity}</span>
+          </span>
+        ) : (
+          <span />
+        )}
+        {renderRowAction?.(entry)}
+      </div>
+    </article>
   );
 }

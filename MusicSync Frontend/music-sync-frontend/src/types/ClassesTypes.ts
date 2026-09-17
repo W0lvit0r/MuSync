@@ -45,6 +45,12 @@ export interface ActionDTO {
   durationAmount: number | null;
   durationUnit: TimeUnit | null;
   damages: DamageDTO[];
+  // Item actions only; always false for class Feature actions.
+  requiresAttunement: boolean;
+  // Stored only, not applied to any roll yet. null unless isAttack.
+  attackModifier: number | null;
+  // true only for the attack a WEAPON item generates; read-only.
+  weaponAttack: boolean;
 }
 
 export interface FeatureDTO {
@@ -96,6 +102,8 @@ export interface ActionRequestDTO {
   durationAmount?: number;
   durationUnit?: TimeUnit;
   damages?: DamageRequestDTO[];
+  attackModifier?: number;
+  requiresAttunement?: boolean;
 }
 
 // --- Passives & Effects (MUSYNC-166) ---------------------------------------
@@ -174,11 +182,13 @@ export interface PassiveDTO {
   name: string;
   description: string;
   effects: EffectDTO[];
+  requiresAttunement: boolean;
 }
 
 export interface PassiveRequestDTO {
   name: string;
   description: string;
+  requiresAttunement?: boolean;
 }
 
 export interface ModificationEffectRequestDTO {

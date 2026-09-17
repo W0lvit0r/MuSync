@@ -4,7 +4,6 @@ import {
   EffectDTO,
   EffectRequestDTO,
   EffectType,
-  FeatureDTO,
   PassiveDTO,
   PassiveRequestDTO,
   SkillDefinitionDTO,
@@ -12,12 +11,16 @@ import {
 } from "@/types/ClassesTypes";
 import EffectFormModal from "./EffectFormModal";
 import PassiveFormModal from "./PassiveFormModal";
-import { EffectLookups, summarizeEffect } from "./effectUtils";
+import { buildEffectLookups, EffectLookups, summarizeEffect } from "./effectUtils";
 
-// The Passives half of an expanded Feature in ClassDetail. Callbacks are
-// already bound to this feature's class/feature ids by the caller.
+// A list of passives with add/edit/delete and their effects. Callbacks are
+// already bound to the owner (class feature or item) by the caller.
 export interface PassiveSectionProps {
-  feature: FeatureDTO;
+  passives: PassiveDTO[];
+  // Section heading; defaults to "Passives".
+  title?: string;
+  // Item sections pass their fixed flag; class features leave it undefined.
+  requiresAttunement?: boolean;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
   referenceError: string | null;
@@ -40,7 +43,9 @@ export interface PassiveSectionProps {
 }
 
 export default function PassiveSection({
-  feature,
+  passives,
+  title = "Passives",
+  requiresAttunement,
   skillDefinitions,
   spells,
   referenceError,
@@ -60,14 +65,10 @@ export default function PassiveSection({
     effect: EffectDTO;
   } | null>(null);
 
-  const lookups = useMemo<EffectLookups>(() => {
-    const skillNames = new Map(skillDefinitions.map((s) => [s.id, s.name]));
-    const spellNames = new Map(spells.map((s) => [s.id, s.name]));
-    return {
-      skillName: (id) => skillNames.get(id),
-      spellName: (id) => spellNames.get(id),
-    };
-  }, [skillDefinitions, spells]);
+  const lookups = useMemo<EffectLookups>(
+    () => buildEffectLookups(skillDefinitions, spells),
+    [skillDefinitions, spells],
+  );
 
   async function run(mutation: () => Promise<void>) {
     onError(null);
@@ -97,7 +98,7 @@ export default function PassiveSection({
   return (
     <div className="mt-2 border-t border-[#1A1A1A] pt-2">
       <div className="flex items-center justify-between pb-2">
-        <span className="text-xs tracking-wide text-gray-500">Passives</span>
+        <span className="text-xs tracking-wide text-gray-500">{title}</span>
         <button
           onClick={() => setShowCreateModal(true)}
           className="text-xs text-gray-400 hover:text-[#EDEDED]"
@@ -106,10 +107,10 @@ export default function PassiveSection({
         </button>
       </div>
 
-      {feature.passives.length === 0 ? (
+      {passives.length === 0 ? (
         <p className="py-1 text-xs text-gray-600">No passives yet.</p>
       ) : (
-        feature.passives.map((passive) => (
+        passives.map((passive) => (
           <div key={passive.id} className="py-1">
             <div className="group flex items-center gap-2 text-sm text-gray-300">
               <span className="flex-1">{passive.name}</span>
@@ -177,6 +178,7 @@ export default function PassiveSection({
 
       {showCreateModal && (
         <PassiveFormModal
+          requiresAttunement={requiresAttunement}
           onClose={() => setShowCreateModal(false)}
           onSubmit={onCreatePassive}
         />
@@ -184,6 +186,7 @@ export default function PassiveSection({
 
       {editingPassive && (
         <PassiveFormModal
+          requiresAttunement={requiresAttunement}
           initial={editingPassive}
           onClose={() => setEditingPassive(null)}
           onSubmit={(dto) => onUpdatePassive(editingPassive.id, dto)}

@@ -19,6 +19,7 @@ import {
   updateEffect,
   deleteEffect,
   getErrorMessage,
+  stripAttackOnlyFields,
 } from "./classesService";
 
 vi.mock("@/services/authService", () => ({
@@ -335,5 +336,13 @@ describe("classesService", () => {
 
   it("getErrorMessage falls back for a non-axios error", () => {
     expect(getErrorMessage(new Error("boom"), "fallback")).toBe("fallback");
+  });
+
+  it("stripAttackOnlyFields also drops attackModifier from non-attacks", () => {
+    expect(
+      stripAttackOnlyFields({
+        actionType: "ACTION", isAttack: false, description: "Rage", attackModifier: 1,
+      }),
+    ).toEqual({ actionType: "ACTION", isAttack: false, description: "Rage" });
   });
 });

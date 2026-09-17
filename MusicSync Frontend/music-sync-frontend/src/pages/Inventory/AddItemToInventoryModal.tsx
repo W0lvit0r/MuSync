@@ -1,13 +1,11 @@
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
-import {
-  ALL_CATEGORIES,
-  CatalogItemDTO,
-  ITEM_CATEGORY_LABELS,
-  ItemCategory,
-} from "@/types/InventoryTypes";
-
-type FilterCategory = ItemCategory | "ALL";
+import { CatalogItemDTO, MAX_ATTUNABLE_COPIES_PER_ADD } from "@/types/InventoryTypes";
+import { RarityBadge } from "./ItemBadges";
+import ItemFilterBar from "./ItemFilterBar";
+import { EMPTY_ITEM_FILTERS, filterCatalog } from "./itemFilters";
+import { itemKindLabel } from "./itemFormat";
 
 interface AddItemToInventoryModalProps {
   catalog: CatalogItemDTO[];
@@ -20,14 +18,24 @@ export default function AddItemToInventoryModal({
   onClose,
   onAdd,
 }: AddItemToInventoryModalProps) {
-  const [filter, setFilter] = useState<FilterCategory>("ALL");
+  const [filters, setFilters] = useState(EMPTY_ITEM_FILTERS);
   const [selected, setSelected] = useState<CatalogItemDTO | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const filteredCatalog =
-    filter === "ALL" ? catalog : catalog.filter((c) => c.category === filter);
+  const visible = filterCatalog(catalog, filters);
+  const maxQuantity = selected?.isAttunable ? MAX_ATTUNABLE_COPIES_PER_ADD : undefined;
+
+  function clamp(value: number, item: CatalogItemDTO | null): number {
+    const atLeastOne = Math.max(1, value);
+    return item?.isAttunable ? Math.min(MAX_ATTUNABLE_COPIES_PER_ADD, atLeastOne) : atLeastOne;
+  }
+
+  function selectItem(item: CatalogItemDTO) {
+    setSelected(item);
+    setQuantity((q) => clamp(q, item));
+  }
 
   async function handleAdd() {
     if (!selected) return;
@@ -37,20 +45,18 @@ export default function AddItemToInventoryModal({
       await onAdd(selected.id, quantity);
       onClose();
     } catch (err) {
-      console.error("Failed to add item:", err);
-      setError("Failed to add item.");
+      setError((err as Error).message);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <ModalShell>
+    <ModalShell wide>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg tracking-wide text-[#EDEDED]">
-          Add Item to Inventory
-        </h2>
+        <h2 className="text-lg tracking-wide text-[#EDEDED]">Add Item to Inventory</h2>
         <button
+          aria-label="Close"
           onClick={onClose}
           className="text-gray-500 transition hover:text-[#EDEDED]"
         >
@@ -58,76 +64,56 @@ export default function AddItemToInventoryModal({
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          onClick={() => setFilter("ALL")}
-          className={`px-2 py-0.5 text-xs transition ${
-            filter === "ALL"
-              ? "border border-[#3A3A3A] bg-[#1E1E1E] text-[#EDEDED]"
-              : "border border-transparent text-gray-500 hover:text-gray-300"
-          }`}
-        >
-          All
-        </button>
-        {ALL_CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setFilter(cat)}
-            className={`px-2 py-0.5 text-xs transition ${
-              filter === cat
-                ? "border border-[#3A3A3A] bg-[#1E1E1E] text-[#EDEDED]"
-                : "border border-transparent text-gray-500 hover:text-gray-300"
-            }`}
-          >
-            {ITEM_CATEGORY_LABELS[cat]}
-          </button>
-        ))}
+      <div className="mt-3">
+        <ItemFilterBar filters={filters} onChange={setFilters} showSearch />
       </div>
 
-      <div className="mt-3 max-h-64 overflow-y-auto">
-        {filteredCatalog.length === 0 ? (
+      <div className="mt-3 max-h-72 overflow-y-auto">
+        {visible.length === 0 ? (
           <p className="text-sm text-gray-500">No items available.</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {filteredCatalog.map((c) => (
+            {visible.map((item) => (
               <button
-                key={c.id}
-                onClick={() => setSelected(c)}
-                className={`flex items-start justify-between border p-3 text-left transition ${
-                  selected?.id === c.id
+                key={item.id}
+                onClick={() => selectItem(item)}
+                className={cn(
+                  "flex items-start justify-between gap-3 border p-3 text-left transition",
+                  selected?.id === item.id
                     ? "border-[#3A3A3A] bg-[#1E1E1E]"
-                    : "border-[#1E1E1E] bg-[#111111] hover:bg-[#161616]"
-                }`}
+                    : "border-[#1E1E1E] bg-[#111111] hover:bg-[#161616]",
+                )}
               >
                 <div>
-                  <p className="text-sm text-[#EDEDED]">{c.name}</p>
-                  {c.description && (
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      {c.description}
-                    </p>
-                  )}
+                  <p className="text-sm text-[#EDEDED]">{item.name}</p>
+                  <p className="mt-0.5 text-xs text-gray-600">{itemKindLabel(item)}</p>
                 </div>
-                <span className="ml-4 shrink-0 text-xs text-gray-600">
-                  {ITEM_CATEGORY_LABELS[c.category]}
-                </span>
+                <RarityBadge rarity={item.rarity} />
               </button>
             ))}
           </div>
         )}
       </div>
 
+      {selected?.isAttunable && (
+        <p className="mt-2 text-xs text-gray-500">
+          Attunable items are added as separate copies (max 20 at once).
+        </p>
+      )}
       {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
 
       <div className="mt-4 flex items-center justify-between border-t border-[#1E1E1E] pt-4">
         <div className="flex items-center gap-3">
-          <label className="text-sm text-gray-400">Quantity</label>
+          <label htmlFor="add-item-quantity" className="text-sm text-gray-400">
+            Quantity
+          </label>
           <input
+            id="add-item-quantity"
             type="number"
             min={1}
+            max={maxQuantity}
             value={quantity}
-            onChange={(e) =>
-              setQuantity(Math.max(1, parseInt(e.target.value) || 1))
-            }
+            onChange={(e) => setQuantity(clamp(parseInt(e.target.value) || 1, selected))}
             className="w-16 border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-center text-sm text-[#EDEDED] focus:outline-none"
           />
         </div>

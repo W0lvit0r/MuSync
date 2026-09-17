@@ -122,6 +122,7 @@ export function stripAttackOnlyFields(dto: ActionRequestDTO): ActionRequestDTO {
     durationAmount,
     durationUnit,
     damages,
+    attackModifier,
     ...rest
   } = dto;
   return rest;

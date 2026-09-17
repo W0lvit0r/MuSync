@@ -54,10 +54,10 @@ export default function RecipeCreationPanel({
       });
   }, [campaignId, dmUserId]);
 
-  // Ingredient rows are scoped to the INGREDIENTS category — the result
+  // Ingredient rows are scoped to the INGREDIENTS item type — the result
   // item is not (a potion's reward is typically GEAR/MAGIC_ITEMS/MISC).
   const ingredientItems = catalog.filter(
-    (item) => item.category === "INGREDIENTS",
+    (item) => item.itemType === "INGREDIENTS",
   );
 
   const filledRows = rows.filter((row) => row.catalogItemId !== null);

@@ -4,6 +4,7 @@ import CharacterImportPanel from "./CharacterImportPanel";
 import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
 import DefensesMovement from "./DefensesMovement";
 import SkillPanels from "./SkillPanels";
+import CharacterActionsPanel from "./CharacterActionsPanel";
 
 export default function CharacterSheetView() {
   const { campaignId, isOwner } = useParams<{
@@ -56,6 +57,10 @@ export default function CharacterSheetView() {
           <AbilitiesSavingThrows character={character} />
           <DefensesMovement character={character} />
           <SkillPanels character={character} />
+          <CharacterActionsPanel
+            campaignId={Number(campaignId)}
+            characterId={character.id}
+          />
         </div>
       )}
     </div>
