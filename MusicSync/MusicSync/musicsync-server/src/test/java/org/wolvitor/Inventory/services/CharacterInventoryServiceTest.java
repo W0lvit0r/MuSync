@@ -137,6 +137,22 @@ class CharacterInventoryServiceTest {
     }
 
     @Test
+    void thePickerToleratesAnOwnerWithNoName() {
+        givenCampaign();
+        Character ivy = character(CHARACTER_ID, CAMPAIGN_ID, OWNER_ID, "Ivy");
+        when(characterRepository.findByCampaignIdOrderByIdAsc(CAMPAIGN_ID)).thenReturn(List.of(ivy));
+        when(userRepository.findAllById(any()))
+                .thenReturn(List.of(new User(OWNER_ID, null, "owner@example.invalid", null, null, true, null)));
+
+        ResponseEntity<?> response = service.listInventoryCharacters(CAMPAIGN_ID, DM_ID);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @SuppressWarnings("unchecked")
+        List<InventoryCharacterDTO> characters = (List<InventoryCharacterDTO>) response.getBody();
+        assertThat(characters).singleElement().satisfies(dto -> assertThat(dto.getOwnerName()).isNull());
+    }
+
+    @Test
     void thePickerNeedsAMember() {
         when(campaignRepository.findById(2L)).thenReturn(Optional.empty());
         assertThat(service.listInventoryCharacters(2L, DM_ID).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);

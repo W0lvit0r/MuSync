@@ -11,7 +11,6 @@ import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.CatalogItem;
-import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.UserRepository;
@@ -22,11 +21,11 @@ import org.wolvitor.dtos.Inventory.InventoryCharacterDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.dtos.Inventory.InventoryQuantityRequestDTO;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 // Character inventories and the Party Inventory (MUSYNC-193). Permissions
 // map today's user rules onto characters: view/add = owner or DM,
@@ -67,8 +66,10 @@ public class CharacterInventoryService {
                 ? characterRepository.findByCampaignIdOrderByIdAsc(campaignId)
                 : characterRepository.findByCampaignIdAndOwnerIdOrderByIdAsc(campaignId, userId);
         List<Long> ownerIds = characters.stream().map(Character::getOwnerId).distinct().toList();
-        Map<Long, String> ownerNames = userRepository.findAllById(ownerIds).stream()
-                .collect(Collectors.toMap(User::getId, User::getName, (a, b) -> a));
+        // Not Collectors.toMap: it throws on a null value, and a user's name
+        // is nullable (UserService.saveUser copies it unvalidated).
+        Map<Long, String> ownerNames = new HashMap<>();
+        userRepository.findAllById(ownerIds).forEach(user -> ownerNames.put(user.getId(), user.getName()));
         return ResponseEntity.ok(characters.stream()
                 .map(c -> new InventoryCharacterDTO(c.getId(), c.getName(), c.getOwnerId(), ownerNames.get(c.getOwnerId())))
                 .toList());
