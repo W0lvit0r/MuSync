@@ -16,6 +16,7 @@ import org.wolvitor.enums.Rarity;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -141,6 +142,51 @@ class InventoryImportServiceTest {
                         tuple(ring.getId(), 1, false));
         assertThat(character.isManualReview()).isFalse();
         assertThat(character.getItems()).isEmpty();
+    }
+
+    @Test
+    void anAttunableRowAddsAtMost20CopiesAndTheCappedRowsAreNamedInANote() {
+        CatalogItem ring = campaignItem("Ring of Warning", true, CAMPAIGN_ID);
+        CatalogItem amulet = campaignItem("Amulet of Health", true, CAMPAIGN_ID);
+        CatalogItem cloak = campaignItem("Cloak of Elvenkind", true, CAMPAIGN_ID);
+        global("Torch");
+        equipment("Ring of Warning", "25");
+        equipment("Cloak of Elvenkind", "20");
+        equipment("Amulet of Health", "21");
+        equipment("ring of warning ", "30");
+        equipment("Amulet of Health", "2000000000");
+        equipment("Tenacity (9)", "1");
+        attuned("Torch");
+
+        service.importInventory(fields, character);
+
+        Map<Long, Long> copiesByItem = entries().stream()
+                .filter(entry -> !entry.isStackable())
+                .collect(Collectors.groupingBy(e -> e.getCatalogItem().getId(), Collectors.counting()));
+        assertThat(copiesByItem).containsExactlyInAnyOrderEntriesOf(Map.of(
+                ring.getId(), 40L,
+                cloak.getId(), 20L,
+                amulet.getId(), 40L));
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).isEqualTo(
+                "1 item could not be matched to the item catalog — see Items.; "
+                        + "Listed as attuned but not attunable: Torch; "
+                        + "More than 20 copies of an attunable item — only 20 added: Ring of Warning, Amulet of Health");
+    }
+
+    @Test
+    void stackSumsStopAtTheLargestQuantity() {
+        CatalogItem torch = global("Torch");
+        CatalogItem chalk = global("Chalk");
+        equipment("Torch", "2147483647");
+        equipment("Torch", "5");
+        equipment("Chalk", "2147483648");
+
+        service.importInventory(fields, character);
+
+        assertThat(entries()).extracting(e -> e.getCatalogItem().getId(), InventoryItem::getQuantity)
+                .containsExactly(tuple(torch.getId(), Integer.MAX_VALUE), tuple(chalk.getId(), 1));
+        assertThat(character.isManualReview()).isFalse();
     }
 
     @Test

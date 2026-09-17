@@ -1369,17 +1369,20 @@ have the same name, the campaign item wins; among items of the same kind,
 the one with the lowest id wins. There is no fuzzy matching.
 
 **Quantity.** The row's quantity text as a whole number; blank, unparsable
-or less than 1 counts as 1.
+(including numbers above 2147483647) or less than 1 counts as 1.
 
 **Equipment rows** (`Eq Name…`), in row order:
 
 - Not matched → kept for the character's `items` text.
 - Matched item that is **not attunable** → one stack per item; the
   quantities of duplicate rows are **summed** (two `Torch` rows with
-  quantities 5 and 4 → one `Torch` stack of 9).
+  quantities 5 and 4 → one `Torch` stack of 9). A sum above 2147483647
+  stays at 2147483647.
 - Matched **attunable** item → one entry (quantity 1) per copy; the row's
-  quantity is the number of copies (the 20-copy limit of route 13 doesn't
-  apply here).
+  quantity is the number of copies, but **at most 20 per row** (the limit
+  of route 13). A row with a larger quantity adds 20 copies and its name
+  goes into the "more than 20 copies" note. Two such rows of the same item
+  add 20 copies each.
 
 **Attuned rows** (`Attuned Name…`), in row order (D&D Beyond lists attuned
 items in the equipment rows too):
@@ -1409,11 +1412,15 @@ rows (same text format as before). Both are empty when every row matched.
 | `<n> items could not be matched to the item catalog — see Items.` | n > 1 unmatched rows |
 | `Listed as attuned but not attunable: <names joined with ', '>` | at least one matched attuned row whose item isn't attunable |
 | `More than 3 attuned items — not attuned: <names joined with ', '>` | more than 3 matched attunable attuned rows |
+| `More than 20 copies of an attunable item — only 20 added: <names joined with ', '>` | at least one matched equipment row of an attunable item has a quantity above 20 |
 
 The unmatched count is: unmatched equipment rows **plus** unmatched
 attuned rows whose name isn't also among the unmatched equipment rows (so
 an attuned item that D&D Beyond lists twice is counted once). The names in
-the two other notes are the row names as written in the PDF (trimmed).
+the three other notes are the row names as written in the PDF (trimmed),
+in row order. In the "more than 20 copies" note each name appears once
+(rows whose names differ only in case count as one name; the first
+spelling is used).
 
 Magic and homebrew items only match when the campaign has an item with
 exactly that name (apart from `Potion of Healing`, the seeds are mundane

@@ -34,6 +34,10 @@ import java.util.stream.Collectors;
 public class InventoryImportService {
 
     static final int MAX_ATTUNED_ITEMS = 3;
+    // The quantity comes from an uploaded PDF: one attunable row must not
+    // create an unbounded number of rows. Same limit as one add request
+    // (CharacterInventoryService.MAX_COPIES_PER_REQUEST).
+    static final int MAX_COPIES_PER_ROW = 20;
 
     // Campaign items before global ones, then by id: the first item per name wins.
     private static final Comparator<CatalogItem> MATCH_PRIORITY = Comparator
@@ -49,18 +53,26 @@ public class InventoryImportService {
         List<EquipmentRow> unmatchedEquipment = new ArrayList<>();
         Map<Long, InventoryItem> stacks = new LinkedHashMap<>();
         Map<Long, Deque<InventoryItem>> unattunedCopies = new HashMap<>();
+        // Row names by key: each capped name is listed once, as first written.
+        Map<String, String> tooManyCopies = new LinkedHashMap<>();
         for (EquipmentRow row : InventoryProficienciesImporter.readEquipmentRows(fields)) {
             CatalogItem item = catalog.get(key(row.name()));
             if (item == null) {
                 unmatchedEquipment.add(row);
-            } else if (item.isAttunable()) {
-                for (int i = 0; i < parseQuantity(row.quantity()); i++) {
+                continue;
+            }
+            int quantity = parseQuantity(row.quantity());
+            if (item.isAttunable()) {
+                if (quantity > MAX_COPIES_PER_ROW) {
+                    tooManyCopies.putIfAbsent(key(row.name()), row.name().trim());
+                }
+                for (int i = 0; i < Math.min(quantity, MAX_COPIES_PER_ROW); i++) {
                     InventoryItem copy = inventoryItemRepository.save(newEntry(character, item, 1));
                     unattunedCopies.computeIfAbsent(item.getId(), id -> new ArrayDeque<>()).add(copy);
                 }
             } else {
                 InventoryItem stack = stacks.computeIfAbsent(item.getId(), id -> newEntry(character, item, 0));
-                stack.setQuantity(stack.getQuantity() + parseQuantity(row.quantity()));
+                stack.setQuantity(saturatedSum(stack.getQuantity(), quantity));
             }
         }
         stacks.values().forEach(inventoryItemRepository::save);
@@ -90,12 +102,13 @@ public class InventoryImportService {
 
         character.setItems(InventoryProficienciesImporter.flatten(unmatchedEquipment));
         character.setAttunedItems(InventoryProficienciesImporter.flatten(unmatchedAttuned));
-        addNotes(character, unmatchedEquipment, unmatchedAttuned, notAttunable, overLimit);
+        addNotes(character, unmatchedEquipment, unmatchedAttuned, notAttunable, overLimit,
+                List.copyOf(tooManyCopies.values()));
     }
 
     private static void addNotes(Character character, List<EquipmentRow> unmatchedEquipment,
                                  List<EquipmentRow> unmatchedAttuned, List<String> notAttunable,
-                                 List<String> overLimit) {
+                                 List<String> overLimit, List<String> tooManyCopies) {
         // D&D Beyond lists attuned items in both lists -- don't count them twice.
         Set<String> unmatchedEquipmentKeys = unmatchedEquipment.stream()
                 .map(row -> key(row.name()))
@@ -113,6 +126,10 @@ public class InventoryImportService {
         if (!overLimit.isEmpty()) {
             ManualReviewNotes.flag(character, "More than " + MAX_ATTUNED_ITEMS + " attuned items — not attuned: "
                     + String.join(", ", overLimit));
+        }
+        if (!tooManyCopies.isEmpty()) {
+            ManualReviewNotes.flag(character, "More than " + MAX_COPIES_PER_ROW + " copies of an attunable item — only "
+                    + MAX_COPIES_PER_ROW + " added: " + String.join(", ", tooManyCopies));
         }
     }
 
@@ -135,6 +152,11 @@ public class InventoryImportService {
         } catch (NumberFormatException e) {
             return 1;
         }
+    }
+
+    // Two huge rows of one item must not overflow into a negative stack.
+    private static int saturatedSum(int a, int b) {
+        return (int) Math.min(Integer.MAX_VALUE, (long) a + b);
     }
 
     private static InventoryItem newEntry(Character character, CatalogItem item, int quantity) {
