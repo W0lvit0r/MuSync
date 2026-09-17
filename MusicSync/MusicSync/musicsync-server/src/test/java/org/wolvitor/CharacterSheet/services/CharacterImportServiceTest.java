@@ -92,6 +92,7 @@ class CharacterImportServiceTest {
         assertThat(character.getDefenses()).hasSize(1);
         assertThat(character.getItems()).contains("Bag of Holding");
         assertThat(character.getAttunedItems()).contains("Molaesmyrian Weave Engine");
+        assertThat(character.getManualReviewReason()).contains("56 items could not be matched to the item catalog");
 
         // ProficienciesLang ground truth: "=== ARMOR === Heavy Armor, Light
         // Armor, Medium Armor, Shields / === WEAPONS === Martial Weapons,
