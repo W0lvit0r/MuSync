@@ -170,12 +170,17 @@ six fields in this project's history:
 imported this epic — see the design doc's scope section). `classes[].
 classDefinitionId`/`hitDie` are `null` when the PDF's class name didn't
 match any seeded `ClassDefinition` (e.g. a homebrew class) — those two
-genuinely require a definition. `classes[].className` is **not** null in
-that case: it falls back to the class name exactly as parsed from the
-PDF (BE-3), so a homebrew class still has something to display. When a
-`ClassDefinition` does match, `className` is always the definition's
-name (the canonical spelling), even if it differs from what the PDF's
-own text said.
+genuinely require a definition. `classes[].className` falls back to the
+class name exactly as parsed from the PDF (BE-3), so a homebrew class
+still has something to display — but only for characters imported from
+BE-3 onward. `V17` backfilled `name` as `NULL` for every pre-existing
+`character_classes` row (the value was never stored before BE-3, so
+there is nothing to recover), so a homebrew class entry imported before
+this feature shipped still returns `className: null`. Callers must
+null-check `className` rather than assume the fallback always fires.
+When a `ClassDefinition` does match, `className` is always the
+definition's name (the canonical spelling), even if it differs from
+what the PDF's own text said.
 
 `skills[].views` is the `SkillDefinition`'s `CharacterSheetView` set —
 `"COMBAT"`/`"EXPLORATION"`/`"SOCIAL"`, zero or more. This is what

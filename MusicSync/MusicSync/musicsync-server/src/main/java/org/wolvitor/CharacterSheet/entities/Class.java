@@ -37,7 +37,11 @@ public class Class {
 
     // The class name exactly as parsed from the imported PDF. Kept even when
     // no ClassDefinition matched, so a homebrew class still has a name to
-    // show and to resolve the campaign class by later.
+    // show and to resolve the campaign class by later. Matches Action.name
+    // and Feature.name's length bound; the importer truncates to this same
+    // 120 before it ever reaches here (ClassSpellcastingImporter), since the
+    // source is an unbounded external PDF form field.
+    @Column(length = 120)
     private String name;
 
     // The campaign's homebrew class whose Features this entry grants, or null

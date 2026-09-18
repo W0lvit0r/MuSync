@@ -13,8 +13,11 @@ public interface CharacterClassRepository extends JpaRepository<CharacterClass, 
 
     // A List, not an Optional: two campaign classes are never supposed to
     // share a name (ClassManagementService rejects that with 409 on both
-    // create and rename), but this is the only way to detect a legacy or
-    // hand-inserted violation instead of an Optional-returning query
+    // create and rename), but that check is check-then-act with no unique
+    // constraint backing it, so it only prevents duplicates within a single
+    // API call -- two concurrent creates can still both pass the check and
+    // both insert. A List lets that case (and any legacy or hand-inserted
+    // violation) be detected instead of an Optional-returning query
     // throwing IncorrectResultSizeDataAccessException on it.
     List<CharacterClass> findByCampaignIdAndNameIgnoreCase(Long campaignId, String name);
 }

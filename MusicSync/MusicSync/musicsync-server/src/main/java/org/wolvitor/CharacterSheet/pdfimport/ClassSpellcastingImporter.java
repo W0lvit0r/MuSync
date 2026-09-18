@@ -21,6 +21,14 @@ public class ClassSpellcastingImporter {
 
     private static final Pattern NAME_AND_LEVEL = Pattern.compile("^(.*\\S)\\s+(\\d+)$");
 
+    // Class.name is @Column(length = 120), matching Action/Feature -- but
+    // unlike those, this value comes straight from an unbounded external PDF
+    // form field with no length bound in the regex above. Truncate here so a
+    // pathological PDF degrades gracefully (a clipped name, still linkable
+    // and flaggable) instead of raising a DataException on flush and
+    // aborting the whole import.
+    private static final int NAME_MAX_LENGTH = 120;
+
     private final ClassDefinitionRepository classDefinitionRepository;
     private final CharacterClassRepository characterClassRepository;
 
@@ -48,6 +56,9 @@ public class ClassSpellcastingImporter {
                 continue;
             }
             String name = matcher.group(1).trim();
+            if (name.length() > NAME_MAX_LENGTH) {
+                name = name.substring(0, NAME_MAX_LENGTH);
+            }
             // Regex-guarded to digits-only, but an absurdly long digit
             // string can still overflow int -- Class.level is a nullable
             // Integer, so an unparseable level just ends up null instead
@@ -83,13 +94,16 @@ public class ClassSpellcastingImporter {
         if (matches.size() == 1) {
             characterClass.setCampaignClass(matches.get(0));
         } else if (matches.size() > 1) {
-            // Unreachable through the API today -- ClassManagementService
+            // Not reachable through a single API call -- ClassManagementService
             // rejects a duplicate class name per campaign with 409 on both
-            // create and rename -- so this only guards against legacy or
-            // hand-inserted rows that violate that invariant directly in
-            // the database. Link neither and flag for manual review,
+            // create and rename. But existsByCampaignIdAndNameIgnoreCase
+            // followed by save is check-then-act with no transaction and no
+            // unique constraint backing it, so two concurrent creates can
+            // both pass the check and both insert. This guard is therefore
+            // genuinely load-bearing against that race, not just legacy or
+            // hand-inserted rows. Link neither and flag for manual review,
             // matching this class's existing manual-review pattern below.
-            ManualReviewNotes.flag(character, "Two campaign classes are named '" + name + "'; linked neither.");
+            ManualReviewNotes.flag(character, matches.size() + " campaign classes are named '" + name + "'; linked neither.");
         }
     }
 

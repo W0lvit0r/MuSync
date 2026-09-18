@@ -154,6 +154,29 @@ class ClassSpellcastingImporterTest {
         assertThat(classes).hasSize(1);
         assertThat(classes.get(0).getName()).isEqualTo("Bloodhunter");
         assertThat(classes.get(0).getClassDefinition()).isNull();
+        // Pins the real behaviour, not an assumed one: character has no
+        // campaignId here, and Spring Data JPA translates a null argument on
+        // a derived query into "IS NULL", not a guaranteed no-match -- so a
+        // null campaignId would match `classes` rows that also have a null
+        // campaign_id. No such rows exist today (campaignId is required to
+        // create a class), so this is inert, but it must stay null on
+        // purpose rather than by accident.
+        assertThat(classes.get(0).getCampaignClass()).isNull();
+    }
+
+    @Test
+    void aPathologicallyLongParsedNameIsTruncatedToTheColumnLimitInsteadOfFailingTheImport() {
+        String oversizedName = "A".repeat(200);
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", oversizedName + " 5");
+        Character character = new Character();
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getName()).hasSize(120);
+        assertThat(classes.get(0).getName()).isEqualTo("A".repeat(120));
+        assertThat(classes.get(0).getLevel()).isEqualTo(5);
     }
 
     @Test
@@ -172,6 +195,25 @@ class ClassSpellcastingImporterTest {
 
         assertThat(classes).hasSize(1);
         assertThat(classes.get(0).getCampaignClass()).isEqualTo(campaignClass);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void doesNotLinkACampaignClassOfTheSameNameFromAnotherCampaign() {
+        CharacterClass classInAnotherCampaign = new CharacterClass();
+        classInAnotherCampaign.setCampaignId(2L);
+        classInAnotherCampaign.setName("Barbarian");
+        characterClassRepository.save(classInAnotherCampaign);
+
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Barbarian 5");
+        Character character = new Character();
+        character.setCampaignId(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getCampaignClass()).isNull();
         assertThat(character.isManualReview()).isFalse();
     }
 

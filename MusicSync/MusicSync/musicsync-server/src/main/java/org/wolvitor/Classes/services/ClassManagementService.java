@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
@@ -87,6 +88,14 @@ public class ClassManagementService {
         return ResponseEntity.ok(toDto(classOptional.get()));
     }
 
+    // @Transactional (BE-3): this method now performs multiple writes -- the
+    // class save, plus one save per unlinked entry the back-link repair
+    // finds. Before BE-3 this was a single write. If a back-link save fails
+    // partway through, the class must not stay committed: there's no repair
+    // endpoint, rename deliberately doesn't re-run this repair, and retrying
+    // the POST would 409 on the now-existing class. One transaction makes
+    // that retry clean again.
+    @Transactional
     public ResponseEntity<?> createClass(Long campaignId, Long userId, ClassRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
