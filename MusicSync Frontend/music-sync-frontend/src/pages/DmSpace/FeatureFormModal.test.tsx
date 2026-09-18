@@ -39,7 +39,7 @@ describe("FeatureFormModal", () => {
 
   it("pre-fills from an existing feature and shows the limited-use fields", () => {
     const feature: FeatureDTO = {
-      id: 10, level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [],
+      id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [],
     };
     render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={vi.fn()} />);
 

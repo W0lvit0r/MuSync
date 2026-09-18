@@ -5,6 +5,7 @@ import { getEligibleParentActions, actionHasChildren } from "./actionEligibility
 function action(overrides: Partial<ActionDTO>): ActionDTO {
   return {
     id: 1,
+    name: "Untitled Action",
     actionType: "ACTION",
     isAttack: false,
     description: "Untitled", requiresAttunement: false, attackModifier: null, weaponAttack: false,

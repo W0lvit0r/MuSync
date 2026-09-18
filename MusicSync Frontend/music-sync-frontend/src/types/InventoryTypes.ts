@@ -143,6 +143,23 @@ export const WEAPON_PROPERTY_LABELS: Record<WeaponProperty, string> = {
   VERSATILE: "Versatile",
 };
 
+export type WeaponMastery =
+  | "CLEAVE" | "GRAZE" | "NICK" | "PUSH"
+  | "SAP" | "SLOW" | "TOPPLE" | "VEX";
+export const WEAPON_MASTERIES: WeaponMastery[] = [
+  "CLEAVE", "GRAZE", "NICK", "PUSH", "SAP", "SLOW", "TOPPLE", "VEX",
+];
+export const WEAPON_MASTERY_LABELS: Record<WeaponMastery, string> = {
+  CLEAVE: "Cleave",
+  GRAZE: "Graze",
+  NICK: "Nick",
+  PUSH: "Push",
+  SAP: "Sap",
+  SLOW: "Slow",
+  TOPPLE: "Topple",
+  VEX: "Vex",
+};
+
 // --- Response shapes (§3) ----------------------------------------------------
 
 // userId 0 on an InventoryItemDTO means the campaign's Party Inventory.
@@ -185,6 +202,8 @@ export interface WeaponStatsDTO {
   versatileDie: Die | null;
   versatileAmount: number | null;
   damages: WeaponDamageDTO[];
+  // Nullable on purpose -- the Net has no mastery, and a DM may clear one.
+  mastery: WeaponMastery | null;
 }
 
 export interface CatalogItemDTO {
@@ -238,6 +257,8 @@ export interface BaseWeaponDTO {
   versatileAmount: number | null;
   weight: number;
   value: number;
+  // Nullable on purpose -- the Net has no mastery, and a DM may clear one.
+  mastery: WeaponMastery | null;
 }
 
 export interface InventoryItemDTO {
@@ -300,6 +321,8 @@ export interface WeaponStatsRequestDTO {
   versatileDie?: Die | null;
   versatileAmount?: number | null;
   damages?: WeaponDamageRequestDTO[];
+  // Nullable on purpose -- the Net has no mastery, and a DM may clear one.
+  mastery?: WeaponMastery | null;
 }
 
 export interface CatalogItemRequestDTO {

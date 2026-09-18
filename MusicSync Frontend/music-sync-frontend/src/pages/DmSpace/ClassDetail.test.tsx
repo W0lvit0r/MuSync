@@ -11,13 +11,14 @@ function baseClass(): ClassDTO {
     features: [
       {
         id: 10,
+        name: "Rage",
         level: 1,
         description: "Rage",
         maxUses: 2,
         regainAt: "LONG_REST",
         actions: [
           {
-            id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage",
+            id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage",
             parentActionId: null, mainAbility: null, range: null, durationAmount: null,
             durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false,
           },
@@ -25,7 +26,7 @@ function baseClass(): ClassDTO {
         passives: [],
       },
       {
-        id: 11, level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
+        id: 11, name: "Unarmored Defense", level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
         passives: [
           {
             id: 50,
