@@ -63,4 +63,30 @@ describe("AttackRow", () => {
 
     expect(screen.getByTestId("attack-tohit")).toHaveTextContent("—");
   });
+
+  it("renders the versatile line for a weapon with versatile damage", () => {
+    // makeWeaponItem's weapon carries versatileDie D10 / versatileAmount 1.
+    render(<AttackRow row={makeRow()} weapon={makeWeapon()} />);
+
+    expect(screen.getByTestId("attack-versatile")).toHaveTextContent("Versatile 1d10");
+  });
+
+  it("renders no versatile line for a non-versatile weapon", () => {
+    render(
+      <AttackRow
+        row={makeRow()}
+        weapon={makeWeapon({ versatileDie: null, versatileAmount: null })}
+      />,
+    );
+
+    expect(screen.queryByTestId("attack-versatile")).not.toBeInTheDocument();
+  });
+
+  it("renders dashes and no versatile line when the entry's weapon can't be resolved", () => {
+    render(<AttackRow row={makeRow()} weapon={null} />);
+
+    expect(screen.getByTestId("attack-mastery")).toHaveTextContent("—");
+    expect(screen.getByTestId("attack-range")).toHaveTextContent("5 ft");
+    expect(screen.queryByTestId("attack-versatile")).not.toBeInTheDocument();
+  });
 });

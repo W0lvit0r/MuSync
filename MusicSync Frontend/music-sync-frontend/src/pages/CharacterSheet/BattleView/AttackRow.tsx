@@ -1,4 +1,9 @@
-import { formatActionRange, formatDamages, formatModifier } from "@/pages/Inventory/itemFormat";
+import {
+  formatActionRange,
+  formatDamages,
+  formatModifier,
+  formatVersatile,
+} from "@/pages/Inventory/itemFormat";
 import { CharacterActionDTO, WEAPON_MASTERY_LABELS, WeaponStatsDTO } from "@/types/InventoryTypes";
 
 const DASH = "—";
@@ -23,9 +28,11 @@ function IconPlaceholder() {
   );
 }
 
-// One weapon attack: icon, name, mastery, range, to-hit and up to two damage
-// rolls. The backend caps an attack's damages at two (CatalogItemValidator),
-// so formatDamages's output is already the right shape -- no truncation here.
+// One weapon attack: icon, name, mastery, range, to-hit, up to two damage
+// rolls, and -- for a versatile weapon -- a second line naming its
+// two-handed damage. The backend caps an attack's damages at two
+// (CatalogItemValidator), so formatDamages's output is already the right
+// shape -- no truncation here.
 export default function AttackRow({ row, weapon }: AttackRowProps) {
   const { action } = row;
   const mastery = weapon?.mastery ? WEAPON_MASTERY_LABELS[weapon.mastery] : DASH;
@@ -34,6 +41,10 @@ export default function AttackRow({ row, weapon }: AttackRowProps) {
   // proficiency arithmetic here (that belongs server-side).
   const toHit = action.attackModifier === null ? DASH : formatModifier(action.attackModifier);
   const damages = formatDamages(action.damages);
+  // Versatile damage lives on the item, not the action -- old
+  // CharacterActionsPanel showed it as a second line under the damages;
+  // matching that here so replacing the panel doesn't drop it.
+  const versatile = weapon ? formatVersatile(weapon) : null;
 
   return (
     <div
@@ -55,6 +66,11 @@ export default function AttackRow({ row, weapon }: AttackRowProps) {
       </span>
       <span className="w-40 shrink-0 text-xs text-gray-300" data-testid="attack-damages">
         {damages}
+        {versatile && (
+          <span className="block text-gray-500" data-testid="attack-versatile">
+            {`Versatile ${versatile}`}
+          </span>
+        )}
       </span>
     </div>
   );
