@@ -35,6 +35,7 @@ public class WeaponAttackActionSync {
         attack.setActionType(ActionType.ACTION);
         attack.setAttack(true);
         attack.setDescription(item.getName());
+        attack.setName(item.getName());
         attack.setParentAction(null);
         attack.setMainAbility(stats.getAttackAbility());
         attack.setAttackModifier(stats.getAttackModifier());
@@ -64,6 +65,7 @@ public class WeaponAttackActionSync {
     private static Action newWeaponAttack(CatalogItem item) {
         Action attack = new Action(null, null, ActionType.ACTION, true, item.getName(), null, null, null, null, null,
                 new ArrayList<>());
+        attack.setName(item.getName());
         attack.setCatalogItem(item);
         attack.setWeaponAttack(true);
         item.getActions().add(attack);

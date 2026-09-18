@@ -50,18 +50,24 @@ public class BarbarianClassSeeder {
         CharacterClass barbarian = characterClassRepository.save(
                 new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>()));
 
-        Feature rage = featureRepository.save(new Feature(null, barbarian, 1,
+        Feature rageFeature = new Feature(null, barbarian, 1,
                 "Rage",
                 // A level 1-2 Barbarian gets 2 rages per long rest per the
                 // PHB progression table; the schema has no notion of a
                 // level-scaling formula, so this is a fixed reference value,
                 // not the full progression. See the API contract's open items.
-                2, RegainAt.LONG_REST, new ArrayList<>(), new ArrayList<>()));
-        actionRepository.save(new Action(null, rage, ActionType.BONUS_ACTION, false,
-                "Rage", null, null, null, null, null, new ArrayList<>()));
+                2, RegainAt.LONG_REST, new ArrayList<>(), new ArrayList<>());
+        rageFeature.setName("Rage");
+        Feature rage = featureRepository.save(rageFeature);
+        Action rageAction = new Action(null, rage, ActionType.BONUS_ACTION, false,
+                "Rage", null, null, null, null, null, new ArrayList<>());
+        rageAction.setName("Rage");
+        actionRepository.save(rageAction);
 
-        Feature unarmoredDefense = featureRepository.save(new Feature(null, barbarian, 1,
-                "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>()));
+        Feature unarmoredDefenseFeature = new Feature(null, barbarian, 1,
+                "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>());
+        unarmoredDefenseFeature.setName("Unarmored Defense");
+        Feature unarmoredDefense = featureRepository.save(unarmoredDefenseFeature);
         Passive unarmoredDefensePassive = passiveRepository.save(new Passive(null, unarmoredDefense,
                 "Unarmored Defense", "AC = 10 + DEX modifier + CON modifier while not wearing armor.",
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
@@ -75,15 +81,21 @@ public class BarbarianClassSeeder {
         // Deliberately no Passive on Danger Sense -- it needs advantage on a
         // Dexterity *saving throw*, but ConditionEffect's ADVANTAGE_AGAINST
         // mode covers conditions only (see MUSYNC-166's deferred scope).
-        featureRepository.save(new Feature(null, barbarian, 2,
-                "Danger Sense", null, null, new ArrayList<>(), new ArrayList<>()));
-        featureRepository.save(new Feature(null, barbarian, 5,
-                "Extra Attack", null, null, new ArrayList<>(), new ArrayList<>()));
+        Feature dangerSenseFeature = new Feature(null, barbarian, 2,
+                "Danger Sense", null, null, new ArrayList<>(), new ArrayList<>());
+        dangerSenseFeature.setName("Danger Sense");
+        featureRepository.save(dangerSenseFeature);
+        Feature extraAttackFeature = new Feature(null, barbarian, 5,
+                "Extra Attack", null, null, new ArrayList<>(), new ArrayList<>());
+        extraAttackFeature.setName("Extra Attack");
+        featureRepository.save(extraAttackFeature);
         // Deliberately no Passive on Fast Movement -- it needs a "not
         // wearing heavy armor" conditional gate, and conditional activation
         // isn't modeled at all yet (see MUSYNC-166's deferred scope).
-        featureRepository.save(new Feature(null, barbarian, 5,
-                "Fast Movement", null, null, new ArrayList<>(), new ArrayList<>()));
+        Feature fastMovementFeature = new Feature(null, barbarian, 5,
+                "Fast Movement", null, null, new ArrayList<>(), new ArrayList<>());
+        fastMovementFeature.setName("Fast Movement");
+        featureRepository.save(fastMovementFeature);
     }
 
     private ModificationEffect unarmoredDefenseEffect(Passive passive, ModificationType type, ValueSource valueSource,

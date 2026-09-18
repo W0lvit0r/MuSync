@@ -223,4 +223,24 @@ class WeaponAttackActionSyncTest {
 
         assertThat(torch.getActions()).isEmpty();
     }
+
+    @Test
+    void theGeneratedAttackTakesItsNameFromTheItem() {
+        CatalogItem item = weapon("Ember Longsword");
+
+        sync.sync(item);
+
+        assertThat(weaponAttack(item).getName()).isEqualTo("Ember Longsword");
+    }
+
+    @Test
+    void renamingTheItemRenamesTheAttack() {
+        CatalogItem item = weapon("Ember Longsword");
+        sync.sync(item);
+
+        item.setName("Frost Longsword");
+        sync.sync(item);
+
+        assertThat(weaponAttack(item).getName()).isEqualTo("Frost Longsword");
+    }
 }
