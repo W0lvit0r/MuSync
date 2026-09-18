@@ -89,4 +89,22 @@ describe("AttackRow", () => {
     expect(screen.getByTestId("attack-range")).toHaveTextContent("5 ft");
     expect(screen.queryByTestId("attack-versatile")).not.toBeInTheDocument();
   });
+
+  // Fix round 2: a thrown weapon's range ("5 ft · thrown 20/60 ft") wrapped
+  // to two lines at the column's fixed width, growing that row taller than
+  // its neighbours. It should truncate to one line, with the full value
+  // still reachable via the title tooltip -- same treatment as other
+  // fixed-width columns in this codebase (e.g. NoteTreeNode's title).
+  it("truncates a long thrown-weapon range to one line but keeps the full text in a title attribute", () => {
+    render(
+      <AttackRow
+        row={makeRow()}
+        weapon={makeWeapon({ properties: ["THROWN"], normalRange: 20, longRange: 60 })}
+      />,
+    );
+
+    const rangeCell = screen.getByTestId("attack-range");
+    expect(rangeCell).toHaveClass("truncate");
+    expect(rangeCell).toHaveAttribute("title", rangeCell.textContent ?? "");
+  });
 });

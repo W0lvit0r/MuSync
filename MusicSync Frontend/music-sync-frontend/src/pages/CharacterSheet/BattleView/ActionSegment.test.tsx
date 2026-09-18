@@ -140,8 +140,28 @@ describe("ActionSegment", () => {
   // Fix round 1: the design spec calls for the Attacks heading to carry a
   // count of attacks remaining this turn. No turn state or attacks-per-turn
   // value exists anywhere in this epic, so it's a static placeholder next
-  // to the heading -- present only where Attacks itself renders.
-  it("shows a static attacks-remaining placeholder beside the Attacks heading", () => {
+  // to the heading -- present only where Attacks itself renders. Fix round
+  // 2 (requester's call) put a word on it -- "1 / 1 left" -- so a bare
+  // fraction doesn't read as unfinished.
+  it("shows a labeled attacks-remaining placeholder beside the Attacks heading when there are attacks", () => {
+    const attack = itemRow({ id: 900, weaponAttack: true });
+    render(
+      <ActionSegment
+        segment={emptySegment({ attacks: [attack] })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Attacks")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1 left")).toBeInTheDocument();
+  });
+
+  // Fix round 2 (requester's call): a bare "ATTACKS 1 / 1" heading floating
+  // over empty space was the most unfinished-looking thing in the view.
+  // Hide the whole Attacks subsection -- heading and count both -- when
+  // there are no weapon attacks, rather than just the row list.
+  it("hides the Attacks heading and count entirely when the Action segment has no attacks", () => {
     render(
       <ActionSegment
         segment={emptySegment()}
@@ -150,8 +170,24 @@ describe("ActionSegment", () => {
         showAbilitiesHint={false}
       />,
     );
-    expect(screen.getByText("Attacks")).toBeInTheDocument();
-    expect(screen.getByText("1 / 1")).toBeInTheDocument();
+    expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 / 1 left")).not.toBeInTheDocument();
+  });
+
+  // Deliberate asymmetry with the fix above: Abilities and Items keep
+  // their headings when empty (the requester's decision) -- only Attacks'
+  // dangling count made hiding worth it there.
+  it("keeps the Abilities and Items headings even when both subsections are empty", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Abilities")).toBeInTheDocument();
+    expect(screen.getByText("Items")).toBeInTheDocument();
   });
 
   it("does not show the attacks-remaining placeholder in a segment with no Attacks subsection", () => {
@@ -164,7 +200,7 @@ describe("ActionSegment", () => {
       />,
     );
     expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
-    expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 / 1 left")).not.toBeInTheDocument();
   });
 
   it("Free Action has Abilities and Items but no Attacks, even if a row were somehow present", () => {

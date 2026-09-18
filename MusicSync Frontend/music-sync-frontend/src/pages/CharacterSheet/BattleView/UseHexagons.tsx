@@ -1,8 +1,13 @@
 import { Hexagon } from "../Hexagon";
 
-// Fill color for an available use. Reuses the same blue SkillPanels uses for
-// a fully-filled proficiency hexagon, since both mean "fully available".
-const USE_FILL_COLOR = "#3B82F6";
+// Fill color for an available use. Deliberately its own violet, not the
+// proficiency blue (#3B82F6, skillPanelsUtils' proficiencyFillColor for
+// both HALF and FULL) or the expertise amber (#EAB308) -- a one-use
+// Feature used to draw a single full blue hexagon pixel-identical to a
+// FULL-proficiency skill marker just above it in the skills grid. Violet
+// reads as its own glyph against the dark palette without being confused
+// for either (fix round 2, requester's call).
+const USE_FILL_COLOR = "#8B5CF6";
 
 interface UseHexagonsProps {
   featureMaxUses: number | null;

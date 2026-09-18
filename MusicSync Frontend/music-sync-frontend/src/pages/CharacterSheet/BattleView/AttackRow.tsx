@@ -58,7 +58,16 @@ export default function AttackRow({ row, weapon }: AttackRowProps) {
       <span className="w-16 shrink-0 text-xs text-gray-400" data-testid="attack-mastery">
         {mastery}
       </span>
-      <span className="w-28 shrink-0 text-xs text-gray-400" data-testid="attack-range">
+      {/* Thrown weapons (dagger, handaxe) format as "5 ft · thrown 20/60 ft",
+          which wraps to two lines at this width and grows the row taller
+          than its neighbours. Truncate with the full value in a title
+          tooltip -- same treatment NoteTreeNode and TeamUpParticipantRow
+          give a name column that can outgrow its fixed width. */}
+      <span
+        className="w-28 shrink-0 truncate text-xs text-gray-400"
+        title={range}
+        data-testid="attack-range"
+      >
         {range}
       </span>
       <span className="w-10 shrink-0 text-xs text-gray-300" data-testid="attack-tohit">

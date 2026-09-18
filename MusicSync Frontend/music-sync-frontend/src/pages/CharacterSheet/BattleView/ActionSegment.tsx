@@ -35,7 +35,9 @@ function SubsectionHeading({ children, note }: { children: string; note?: string
 // description string, not data -- so there is no real count to read here.
 // This mirrors the use-counter hexagons being drawn all-full: a fixed,
 // non-interactive stand-in for a mechanic no backend data supports yet.
-const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1";
+// Spelled out with "left" (fix round 2, requester's call) rather than a
+// bare "1 / 1" -- a fraction with no unit reads as unfinished on its own.
+const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1 left";
 
 // One collapsible segment: a header (label, chevron, Spells button) and,
 // while expanded, its Attacks/Abilities/Items subsections.
@@ -48,7 +50,8 @@ const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1";
 // Action / Reaction / Free Action. Gating explicitly says that in the
 // code instead of resting on that invariant holding forever elsewhere,
 // and it means Free Action never shows an "Attacks" heading with nothing
-// under it.
+// under it. Within the Action segment itself, an empty `attacks` array
+// also hides the heading -- see the comment at that check below.
 export default function ActionSegment({
   segment,
   defaultExpanded,
@@ -90,7 +93,14 @@ export default function ActionSegment({
 
       {expanded && (
         <div className="flex flex-col gap-4 border-t border-[#1E1E1E] px-4 py-3">
-          {actionType === "ACTION" && (
+          {/* Fix round 2 (requester's call): Attacks hides entirely -- no
+              heading, no count -- when there are no weapon attacks, because
+              a dangling "Attacks / 1 / 1 left" over empty space is the
+              specific defect being fixed. Abilities and Items below
+              deliberately do NOT do this: their empty states keep their
+              headings. Do not "fix" this into consistency either way --
+              the asymmetry is intentional, not an oversight. */}
+          {actionType === "ACTION" && attacks.length > 0 && (
             <div>
               <SubsectionHeading note={ATTACKS_REMAINING_PLACEHOLDER}>Attacks</SubsectionHeading>
               <div className="mt-1 flex flex-col gap-1">
@@ -110,13 +120,13 @@ export default function ActionSegment({
             <div className="mt-1 flex flex-col gap-1">
               {abilities.length === 0 && showAbilitiesHint ? (
                 <p className="text-xs text-gray-500" data-testid="abilities-hint">
-                  No class abilities yet -- the campaign has no class matching this
+                  No class abilities yet — the campaign has no class matching this
                   character&apos;s class.
                 </p>
               ) : (
                 abilities.map((node) => (
                   <AbilityRow
-                    key={`${node.row.sourceType}-${node.row.featureId}-${node.row.action.id}`}
+                    key={`${node.row.sourceType}-${node.row.featureId}-${node.row.classEntryId}-${node.row.action.id}`}
                     node={node}
                     showUseCounter={showAbilityCounter}
                   />
