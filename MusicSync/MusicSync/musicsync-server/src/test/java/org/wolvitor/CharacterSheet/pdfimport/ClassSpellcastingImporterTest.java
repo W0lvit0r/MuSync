@@ -8,6 +8,8 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.enums.Ability;
 
 import java.util.HashMap;
@@ -21,13 +23,15 @@ class ClassSpellcastingImporterTest {
 
     @Autowired
     private ClassDefinitionRepository classDefinitionRepository;
+    @Autowired
+    private CharacterClassRepository characterClassRepository;
 
     private ClassSpellcastingImporter importer;
 
     @BeforeEach
     void seedClassDefinitions() {
         new ClassDefinitionSeeder(classDefinitionRepository).onStartup();
-        importer = new ClassSpellcastingImporter(classDefinitionRepository);
+        importer = new ClassSpellcastingImporter(classDefinitionRepository, characterClassRepository);
     }
 
     @Test
@@ -137,5 +141,75 @@ class ClassSpellcastingImporterTest {
         List<Class> classes = importer.importClasses(new HashMap<>(), character);
 
         assertThat(classes).isEmpty();
+    }
+
+    @Test
+    void theParsedNameIsStoredEvenWhenNoDefinitionMatches() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Bloodhunter 5");
+        Character character = new Character();
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getName()).isEqualTo("Bloodhunter");
+        assertThat(classes.get(0).getClassDefinition()).isNull();
+    }
+
+    @Test
+    void theCampaignClassIsLinkedWhenOneMatchesByName() {
+        CharacterClass campaignClass = new CharacterClass();
+        campaignClass.setCampaignId(1L);
+        campaignClass.setName("barbarian");
+        characterClassRepository.save(campaignClass);
+
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Barbarian 5");
+        Character character = new Character();
+        character.setCampaignId(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getCampaignClass()).isEqualTo(campaignClass);
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void theLinkStaysNullWhenNoCampaignClassMatches() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Barbarian 5");
+        Character character = new Character();
+        character.setCampaignId(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getCampaignClass()).isNull();
+        assertThat(character.isManualReview()).isFalse();
+    }
+
+    @Test
+    void multipleMatchesLinkNeitherAndFlagManualReview() {
+        CharacterClass first = new CharacterClass();
+        first.setCampaignId(1L);
+        first.setName("Barbarian");
+        characterClassRepository.save(first);
+        CharacterClass second = new CharacterClass();
+        second.setCampaignId(1L);
+        second.setName("Barbarian");
+        characterClassRepository.save(second);
+
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Barbarian 5");
+        Character character = new Character();
+        character.setCampaignId(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).hasSize(1);
+        assertThat(classes.get(0).getCampaignClass()).isNull();
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).contains("Barbarian");
     }
 }

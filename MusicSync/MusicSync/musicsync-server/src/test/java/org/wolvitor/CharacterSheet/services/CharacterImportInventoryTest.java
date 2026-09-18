@@ -16,6 +16,7 @@ import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.CatalogItem;
@@ -43,6 +44,8 @@ class CharacterImportInventoryTest {
     @Autowired
     private ClassDefinitionRepository classDefinitionRepository;
     @Autowired
+    private CharacterClassRepository characterClassRepository;
+    @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
     @Autowired
     private CatalogItemRepository catalogItemRepository;
@@ -58,7 +61,7 @@ class CharacterImportInventoryTest {
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
-                new ClassSpellcastingImporter(classDefinitionRepository),
+                new ClassSpellcastingImporter(classDefinitionRepository, characterClassRepository),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),
