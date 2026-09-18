@@ -1,0 +1,61 @@
+import { formatActionRange, formatDamages, formatModifier } from "@/pages/Inventory/itemFormat";
+import { CharacterActionDTO, WEAPON_MASTERY_LABELS, WeaponStatsDTO } from "@/types/InventoryTypes";
+
+const DASH = "—";
+
+interface AttackRowProps {
+  row: CharacterActionDTO;
+  // The weapon behind this attack, from the inventory entry -- looked up by
+  // the caller, since AttackRow doesn't own entriesById. null when the
+  // entry can't be resolved (e.g. it no longer exists).
+  weapon: WeaponStatsDTO | null;
+}
+
+// A placeholder for the real icon this epic doesn't draw yet -- fixed size,
+// no artwork.
+function IconPlaceholder() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="attack-icon-placeholder"
+      className="size-6 shrink-0 rounded border border-[#2A2A2A] bg-[#1E1E1E]"
+    />
+  );
+}
+
+// One weapon attack: icon, name, mastery, range, to-hit and up to two damage
+// rolls. The backend caps an attack's damages at two (CatalogItemValidator),
+// so formatDamages's output is already the right shape -- no truncation here.
+export default function AttackRow({ row, weapon }: AttackRowProps) {
+  const { action } = row;
+  const mastery = weapon?.mastery ? WEAPON_MASTERY_LABELS[weapon.mastery] : DASH;
+  const range = formatActionRange(action, weapon) ?? DASH;
+  // Stored only, not applied to any roll yet -- shown raw, no ability +
+  // proficiency arithmetic here (that belongs server-side).
+  const toHit = action.attackModifier === null ? DASH : formatModifier(action.attackModifier);
+  const damages = formatDamages(action.damages);
+
+  return (
+    <div
+      data-testid="attack-row"
+      className="flex items-center gap-3 rounded bg-[#151515] px-3 py-2 text-[#EDEDED]"
+    >
+      <IconPlaceholder />
+      <span className="flex-1 truncate text-sm" data-testid="attack-name">
+        {action.name}
+      </span>
+      <span className="w-16 shrink-0 text-xs text-gray-400" data-testid="attack-mastery">
+        {mastery}
+      </span>
+      <span className="w-28 shrink-0 text-xs text-gray-400" data-testid="attack-range">
+        {range}
+      </span>
+      <span className="w-10 shrink-0 text-xs text-gray-300" data-testid="attack-tohit">
+        {toHit}
+      </span>
+      <span className="w-40 shrink-0 text-xs text-gray-300" data-testid="attack-damages">
+        {damages}
+      </span>
+    </div>
+  );
+}
