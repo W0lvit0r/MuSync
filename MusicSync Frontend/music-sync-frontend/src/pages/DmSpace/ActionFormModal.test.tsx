@@ -59,9 +59,9 @@ describe("ActionFormModal", () => {
 
   it("only offers eligible actions as ParentAction options", () => {
     const siblings = [
-      action({ id: 2, description: "Channel Divinity", isAttack: false, parentActionId: null }),
-      action({ id: 3, description: "An Attack", isAttack: true, parentActionId: null }),
-      action({ id: 4, description: "Already A Sub", isAttack: false, parentActionId: 2 }),
+      action({ id: 2, name: "Channel Divinity", isAttack: false, parentActionId: null }),
+      action({ id: 3, name: "An Attack", isAttack: true, parentActionId: null }),
+      action({ id: 4, name: "Already A Sub", isAttack: false, parentActionId: 2 }),
     ];
     render(<ActionFormModal siblingActions={siblings} onClose={vi.fn()} onSubmit={vi.fn()} />);
 

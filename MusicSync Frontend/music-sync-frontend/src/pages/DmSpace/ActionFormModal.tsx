@@ -220,7 +220,7 @@ export default function ActionFormModal({
             <option value="">None</option>
             {eligibleParents.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.description}
+                {a.name}
               </option>
             ))}
           </select>

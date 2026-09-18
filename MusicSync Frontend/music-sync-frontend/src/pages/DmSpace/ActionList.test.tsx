@@ -13,9 +13,9 @@ describe("ActionList", () => {
     render(
       <ActionList
         actions={[
-          makeAction({ id: 1, description: "Parent" }),
-          makeAction({ id: 2, description: "Child", parentActionId: 1 }),
-          makeAction({ id: 3, description: "Orphan", parentActionId: 99 }),
+          makeAction({ id: 1, name: "Parent" }),
+          makeAction({ id: 2, name: "Child", parentActionId: 1 }),
+          makeAction({ id: 3, name: "Orphan", parentActionId: 99 }),
         ]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
@@ -25,10 +25,22 @@ describe("ActionList", () => {
     expect(screen.getByText("ACTION — Orphan").closest("div.pl-6")).toBeNull();
   });
 
+  it("shows the action's name as the label and its description beneath", () => {
+    render(
+      <ActionList
+        actions={[makeAction({ id: 1, name: "Rage", description: "Fly into a rage." })]}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("ACTION — Rage")).toBeInTheDocument();
+    expect(screen.getByText("Fly into a rage.")).toBeInTheDocument();
+  });
+
   it("calls onEdit / onDelete with the action", () => {
     const onEdit = vi.fn();
     const onDelete = vi.fn();
-    const action = makeAction({ id: 1, description: "Rage" });
+    const action = makeAction({ id: 1, name: "Rage" });
     render(<ActionList actions={[action]} onEdit={onEdit} onDelete={onDelete} />);
     fireEvent.click(screen.getByLabelText("Edit action Rage"));
     fireEvent.click(screen.getByLabelText("Delete action Rage"));
@@ -39,7 +51,7 @@ describe("ActionList", () => {
   it("locks rows that have a read-only hint", () => {
     render(
       <ActionList
-        actions={[makeAction({ id: 1, description: "Sword", isAttack: true, weaponAttack: true })]}
+        actions={[makeAction({ id: 1, name: "Sword", isAttack: true, weaponAttack: true })]}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         readOnlyHint={(a) => (a.weaponAttack ? "Generated." : null)}

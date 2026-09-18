@@ -13,12 +13,12 @@ function baseClass(): ClassDTO {
         id: 10,
         name: "Rage",
         level: 1,
-        description: "Rage",
+        description: "A furious battle state.",
         maxUses: 2,
         regainAt: "LONG_REST",
         actions: [
           {
-            id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage",
+            id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Enter a berserker fury.",
             parentActionId: null, mainAbility: null, range: null, durationAmount: null,
             durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false,
           },
@@ -75,17 +75,19 @@ function baseProps() {
 }
 
 describe("ClassDetail", () => {
-  it("renders every feature with its level/description and limited-use badge", () => {
+  it("renders every feature with its level/name and limited-use badge", () => {
     render(<ClassDetail {...baseProps()} />);
     expect(screen.getByText("Level 1 — Rage")).toBeInTheDocument();
     expect(screen.getByText("2× / LONG_REST")).toBeInTheDocument();
     expect(screen.getByText("Level 1 — Unarmored Defense")).toBeInTheDocument();
   });
 
-  it("expands a feature to show its actions", () => {
+  it("expands a feature to show its description and its actions' names and descriptions", () => {
     render(<ClassDetail {...baseProps()} />);
     fireEvent.click(screen.getByText("Level 1 — Rage"));
+    expect(screen.getByText("A furious battle state.")).toBeInTheDocument();
     expect(screen.getByText("BONUS_ACTION — Rage")).toBeInTheDocument();
+    expect(screen.getByText("Enter a berserker fury.")).toBeInTheDocument();
   });
 
   it("opens the create-feature modal and calls onCreateFeature", async () => {

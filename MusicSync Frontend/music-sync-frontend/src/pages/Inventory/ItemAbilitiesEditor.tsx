@@ -64,7 +64,7 @@ function AbilityGroupEditor({
   const [editingAction, setEditingAction] = useState<ActionDTO | null>(null);
 
   async function handleDeleteAction(action: ActionDTO) {
-    if (!window.confirm(`Delete "${action.description}"?`)) return;
+    if (!window.confirm(`Delete "${action.name}"?`)) return;
     onError(null);
     try {
       await handlers.deleteAction(action.id);

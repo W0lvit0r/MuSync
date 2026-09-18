@@ -70,7 +70,7 @@ describe("ItemDetailPane", () => {
   it("shows the weapon attack locked at the top of Always", () => {
     const item = makeWeaponItem({
       actions: [
-        makeAction({ id: 5, description: "Ignite", actionType: "BONUS_ACTION" }),
+        makeAction({ id: 5, name: "Ignite", description: "Ignite", actionType: "BONUS_ACTION" }),
         ...makeWeaponItem().actions,
       ],
     });
@@ -123,7 +123,7 @@ describe("ItemDetailPane", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const h = handlers();
     vi.mocked(h.deleteAction).mockRejectedValue(new Error("nope"));
-    renderPane(makeItem({ actions: [makeAction({ id: 5, description: "Ignite" })] }), { handlers: h });
+    renderPane(makeItem({ actions: [makeAction({ id: 5, name: "Ignite", description: "Ignite" })] }), { handlers: h });
     fireEvent.click(screen.getByLabelText("Delete action Ignite"));
     expect(h.deleteAction).toHaveBeenCalledWith(5);
     expect(await screen.findByRole("alert")).toHaveTextContent("nope");
