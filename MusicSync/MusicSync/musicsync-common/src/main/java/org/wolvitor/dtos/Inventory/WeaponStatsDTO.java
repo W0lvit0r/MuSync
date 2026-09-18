@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -31,4 +32,7 @@ public class WeaponStatsDTO {
     private DamageDie versatileDie;
     private Integer versatileAmount;
     private List<WeaponDamageDTO> damages;
+    // Null = this weapon has no mastery. Copied from the base weapon on
+    // create; a homebrew item may override it.
+    private WeaponMastery mastery;
 }

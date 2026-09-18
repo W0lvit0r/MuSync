@@ -18,6 +18,7 @@ import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -91,6 +92,28 @@ class CatalogItemMergerTest {
 
         assertThat(CatalogItemMerger.weaponStatsFrom(longbow()).getAttackAbility()).isEqualTo(Ability.DEX);
         assertThat(CatalogItemMerger.weaponStatsFrom(net()).getDamages()).isEmpty();
+    }
+
+    @Test
+    void newWeaponStatsCopyTheBasesMastery() {
+        BaseWeapon spearWithMastery = new BaseWeapon(7L, WeaponType.SPEAR, false, false, DamageDie.D6, 1, null,
+                DamageTypes.PIERCING, Set.of(WeaponProperty.THROWN, WeaponProperty.VERSATILE), 20, 60, DamageDie.D8,
+                1, 3.0, new BigDecimal("1.00"), WeaponMastery.SAP);
+
+        ItemWeaponStats stats = CatalogItemMerger.weaponStatsFrom(spearWithMastery);
+
+        assertThat(stats.getMastery()).isEqualTo(WeaponMastery.SAP);
+    }
+
+    @Test
+    void newWeaponStatsCopyANullMastery() {
+        BaseWeapon netWithoutMastery = new BaseWeapon(37L, WeaponType.NET, true, true, DamageDie.NONE, 0, null, null,
+                Set.of(WeaponProperty.SPECIAL, WeaponProperty.THROWN), 5, 15, null, null, 3.0,
+                new BigDecimal("1.00"), null);
+
+        ItemWeaponStats stats = CatalogItemMerger.weaponStatsFrom(netWithoutMastery);
+
+        assertThat(stats.getMastery()).isNull();
     }
 
     @Test

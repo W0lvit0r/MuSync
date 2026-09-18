@@ -12,6 +12,7 @@ import org.wolvitor.Inventory.entities.ItemWeaponStats;
 import org.wolvitor.Inventory.entities.WeaponDamage;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.dtos.common.CatalogItemDTO;
+import org.wolvitor.dtos.Inventory.WeaponStatsDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.ArmorClassification;
@@ -21,6 +22,7 @@ import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -76,11 +78,7 @@ class CatalogItemMapperTest {
         assertThat(dto.getWeapon()).isNull();
     }
 
-    @Test
-    void mapsWeaponStatsWithSortedPropertiesAndOrderedDamages() {
-        CatalogItem item = new CatalogItem();
-        item.setId(6L);
-        item.setCategory(ItemCategory.WEAPON);
+    private static ItemWeaponStats longswordStats() {
         ItemWeaponStats stats = new ItemWeaponStats();
         stats.setBaseWeapon(new BaseWeapon(22L, WeaponType.LONGSWORD, true, false, DamageDie.D8, 1, null,
                 DamageTypes.SLASHING, Set.of(WeaponProperty.VERSATILE), null, null, DamageDie.D10, 1, 3.0,
@@ -93,7 +91,15 @@ class CatalogItemMapperTest {
         stats.setVersatileAmount(1);
         stats.getDamages().add(new WeaponDamage(DamageDie.D8, 1, null, DamageTypes.SLASHING));
         stats.getDamages().add(new WeaponDamage(DamageDie.D6, 2, 1, DamageTypes.FIRE));
-        item.setWeaponStats(stats);
+        return stats;
+    }
+
+    @Test
+    void mapsWeaponStatsWithSortedPropertiesAndOrderedDamages() {
+        CatalogItem item = new CatalogItem();
+        item.setId(6L);
+        item.setCategory(ItemCategory.WEAPON);
+        item.setWeaponStats(longswordStats());
 
         CatalogItemDTO dto = CatalogItemMapper.toDto(item);
 
@@ -111,6 +117,23 @@ class CatalogItemMapperTest {
         assertThat(dto.getWeapon().getDamages().get(1).getAmount()).isEqualTo(2);
         assertThat(dto.getWeapon().getDamages().get(1).getBaseDamage()).isEqualTo(1);
         assertThat(dto.getWeapon().getDamages().get(1).getDamageType()).isEqualTo(DamageTypes.FIRE);
+    }
+
+    @Test
+    void theWeaponsMasteryReachesTheDto() {
+        ItemWeaponStats stats = longswordStats();
+        stats.setMastery(WeaponMastery.SAP);
+
+        WeaponStatsDTO dto = CatalogItemMapper.toDto(stats);
+
+        assertThat(dto.getMastery()).isEqualTo(WeaponMastery.SAP);
+    }
+
+    @Test
+    void aWeaponWithoutAMasteryMapsToNull() {
+        WeaponStatsDTO dto = CatalogItemMapper.toDto(longswordStats());
+
+        assertThat(dto.getMastery()).isNull();
     }
 
     @Test

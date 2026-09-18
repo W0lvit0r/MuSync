@@ -59,6 +59,7 @@ public class CatalogItemMapper {
                 stats.getNormalRange(), stats.getLongRange(), stats.getVersatileDie(), stats.getVersatileAmount(),
                 stats.getDamages().stream()
                         .map(d -> new WeaponDamageDTO(d.getDie(), d.getAmount(), d.getBaseDamage(), d.getDamageType()))
-                        .toList());
+                        .toList(),
+                stats.getMastery());
     }
 }

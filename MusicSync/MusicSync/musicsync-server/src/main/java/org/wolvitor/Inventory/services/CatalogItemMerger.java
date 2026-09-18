@@ -51,6 +51,7 @@ public final class CatalogItemMerger {
         stats.setLongRange(base.getLongRange());
         stats.setVersatileDie(base.getVersatileDie());
         stats.setVersatileAmount(base.getVersatileAmount());
+        stats.setMastery(base.getMastery());
         List<WeaponDamage> damages = new ArrayList<>();
         if (base.getDamageType() != null) {
             damages.add(new WeaponDamage(base.getDamageDie(), base.getDamageAmount(), base.getDamageFlat(),
