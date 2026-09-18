@@ -7,8 +7,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -23,6 +27,7 @@ import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.RegainAt;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,11 +56,20 @@ class CharacterActionServiceTest {
     private CharacterRepository characterRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private CharacterClassEntryRepository characterClassEntryRepository;
 
     private CharacterActionService service() {
         CharacterInventoryService inventoryService = new CharacterInventoryService(inventoryItemRepository,
                 catalogItemRepository, campaignRepository, characterRepository, userRepository);
-        return new CharacterActionService(inventoryService, inventoryItemRepository);
+        return new CharacterActionService(inventoryService, inventoryItemRepository, characterClassEntryRepository);
+    }
+
+    // No linked classes by default; tests that exercise feature rows override
+    // this stub with real class entries.
+    private void givenNoLinkedClasses() {
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of());
     }
 
     private void givenCampaignAndCharacter() {
@@ -118,6 +132,7 @@ class CharacterActionServiceTest {
     @Test
     void oneSetOfActionsPerEntryWithTheWeaponAttackFirst() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(30L, dagger(), 5, false),
                 entry(31L, flameTongue(), 1, true)));
@@ -137,6 +152,7 @@ class CharacterActionServiceTest {
     @Test
     void attunementOnlyActionsNeedAnAttunedEntry() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(31L, flameTongue(), 1, false)));
 
@@ -149,6 +165,7 @@ class CharacterActionServiceTest {
     @Test
     void twoCopiesOfAWeaponGiveTwoAttacks() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         CatalogItem sword = flameTongue();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(31L, sword, 1, false), entry(32L, sword, 1, false)));
@@ -174,6 +191,7 @@ class CharacterActionServiceTest {
     @Test
     void anEmptyInventoryHasNoActions() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(33L, new CatalogItem(22L, "Torch", null, ItemType.GEAR, Rarity.COMMON, 1.0), 3, false)));
 
@@ -183,6 +201,7 @@ class CharacterActionServiceTest {
     @Test
     void anItemRowCarriesTheItemFieldsAndNoFeatureFields() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(30L, dagger(), 5, false)));
 
@@ -195,5 +214,201 @@ class CharacterActionServiceTest {
         assertThat(row.getFeatureName()).isNull();
         assertThat(row.getFeatureMaxUses()).isNull();
         assertThat(row.getFeatureRegainAt()).isNull();
+    }
+
+    // --- feature-side fixtures ---
+
+    private static Class classEntry(long id, CharacterClass campaignClass, Integer level) {
+        Class entry = new Class();
+        entry.setId(id);
+        entry.setCharacter(null);
+        entry.setCampaignClass(campaignClass);
+        entry.setLevel(level);
+        return entry;
+    }
+
+    private static CharacterClass campaignClass(long id, String name, Feature... features) {
+        CharacterClass characterClass = new CharacterClass();
+        characterClass.setId(id);
+        characterClass.setName(name);
+        characterClass.setFeatures(new ArrayList<>(List.of(features)));
+        for (Feature feature : features) {
+            feature.setCharacterClass(characterClass);
+        }
+        return characterClass;
+    }
+
+    private static Feature feature(long id, String name, int level, Integer maxUses, RegainAt regainAt,
+                                    Action... actions) {
+        Feature feature = new Feature(id, null, level, "Description of " + name, maxUses, regainAt,
+                new ArrayList<>(List.of(actions)), new ArrayList<>());
+        feature.setName(name);
+        for (Action action : actions) {
+            action.setFeature(feature);
+        }
+        return feature;
+    }
+
+    private static Action featureAction(long id, String description) {
+        return new Action(id, null, ActionType.ACTION, false, description, null, null, null, null, null,
+                new ArrayList<>());
+    }
+
+    @Test
+    void aLinkedClassContributesItsFeaturesActions() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        Feature reckless = feature(41L, "Reckless Attack", 3, null, null, featureAction(401L, "Reckless Attack"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage, reckless);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription())
+                .containsExactly("Rage", "Reckless Attack");
+        assertThat(actions).allSatisfy(dto -> assertThat(dto.getSourceType()).isEqualTo(ActionSourceType.FEATURE));
+    }
+
+    @Test
+    void featuresAboveTheCharactersLevelAreExcluded() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature low = feature(40L, "Low Feature", 1, null, null, featureAction(400L, "Low Action"));
+        Feature high = feature(41L, "High Feature", 5, null, null, featureAction(401L, "High Action"));
+        CharacterClass wizard = campaignClass(50L, "Wizard", low, high);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, wizard, 2)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription()).containsExactly("Low Action");
+    }
+
+    @Test
+    void anUnlinkedClassEntryContributesNothing() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
+                entry(30L, dagger(), 5, false)));
+        // An entry whose campaignClass is null never comes back from the
+        // repository's findByCharacter_IdAndCampaignClassIsNotNull query --
+        // simulated here by an empty result, exactly as production sees it.
+        givenNoLinkedClasses();
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription()).containsExactly("Dagger");
+        assertThat(actions).allSatisfy(dto -> assertThat(dto.getSourceType()).isEqualTo(ActionSourceType.ITEM));
+    }
+
+    @Test
+    void aNullLevelContributesNothing() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, null)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).isEmpty();
+    }
+
+    @Test
+    void aMulticlassedCharacterIsFilteredPerClassEntry() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature barbLow = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        Feature barbHigh = feature(41L, "Reckless Attack", 3, null, null, featureAction(401L, "Reckless Attack"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", barbLow, barbHigh);
+        Feature rogueLow = feature(42L, "Sneak Attack", 1, null, null, featureAction(402L, "Sneak Attack"));
+        Feature rogueHigh = feature(43L, "Cunning Action", 3, null, null, featureAction(403L, "Cunning Action"));
+        CharacterClass rogue = campaignClass(51L, "Rogue", rogueLow, rogueHigh);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5), classEntry(61L, rogue, 2)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription())
+                .containsExactly("Rage", "Reckless Attack", "Sneak Attack");
+    }
+
+    @Test
+    void aLimitedUseFeaturePopulatesUsesAndAPlainOneDoesNot() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature limited = feature(40L, "Rage", 1, 2, RegainAt.LONG_REST, featureAction(400L, "Rage"));
+        Feature plain = feature(41L, "Unarmored Defense", 1, null, null, featureAction(401L, "Unarmored Defense"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", limited, plain);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterActionDTO limitedRow = actions.stream()
+                .filter(dto -> dto.getFeatureId().equals(40L)).findFirst().orElseThrow();
+        assertThat(limitedRow.getFeatureMaxUses()).isEqualTo(2);
+        assertThat(limitedRow.getFeatureRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        CharacterActionDTO plainRow = actions.stream()
+                .filter(dto -> dto.getFeatureId().equals(41L)).findFirst().orElseThrow();
+        assertThat(plainRow.getFeatureMaxUses()).isNull();
+        assertThat(plainRow.getFeatureRegainAt()).isNull();
+    }
+
+    @Test
+    void itemRowsAreUnchangedWhenFeaturesArePresent() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
+                entry(30L, dagger(), 5, false),
+                entry(31L, flameTongue(), 1, true)));
+        Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription())
+                .containsExactly("Dagger", "Flame Tongue", "Parry", "Ignite", "Rage");
+        assertThat(actions.get(0).getSourceType()).isEqualTo(ActionSourceType.ITEM);
+        assertThat(actions.get(0).getInventoryEntryId()).isEqualTo(30L);
+        assertThat(actions.get(0).getCatalogItemId()).isEqualTo(20L);
+        assertThat(actions.get(0).getItemName()).isEqualTo("Dagger");
+        assertThat(actions.get(0).getAction().isWeaponAttack()).isTrue();
+        assertThat(actions.get(3).getAction().isRequiresAttunement()).isTrue();
+        assertThat(actions.get(4).getSourceType()).isEqualTo(ActionSourceType.FEATURE);
+    }
+
+    @Test
+    void subActionsComeThroughWithTheirParentId() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Action parent = featureAction(400L, "Wild Shape");
+        Action child = featureAction(401L, "Attack While Shaped");
+        child.setParentAction(parent);
+        Feature wildShape = feature(40L, "Wild Shape", 1, null, null, parent, child);
+        CharacterClass druid = campaignClass(50L, "Druid", wildShape);
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, druid, 2)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterActionDTO childRow = actions.stream()
+                .filter(dto -> dto.getAction().getDescription().equals("Attack While Shaped"))
+                .findFirst().orElseThrow();
+        assertThat(childRow.getAction().getParentActionId()).isEqualTo(400L);
+    }
+
+    @Test
+    void aNonOwnerNonDmIsStillRejected() {
+        givenCampaignAndCharacter();
+
+        ResponseEntity<?> response = service().listCharacterActions(CAMPAIGN_ID, OTHER_PLAYER_ID, CHARACTER_ID);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "only the character's owner or the campaign's DM can view this character's actions"));
     }
 }

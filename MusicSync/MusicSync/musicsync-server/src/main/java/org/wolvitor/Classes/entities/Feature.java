@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import org.wolvitor.enums.RegainAt;
 
 import java.io.Serializable;
@@ -46,10 +48,18 @@ public class Feature implements Serializable {
     @Enumerated(EnumType.STRING)
     private RegainAt regainAt;
 
+    // Loaded with one subselect for all loaded features (BE-4, MUSYNC-231) --
+    // same pattern as CatalogItem.actions/passives -- so a character's
+    // feature actions don't query per feature. Left un-fetch-joined with
+    // CharacterClass.features in the same query on purpose: two List
+    // collections fetch-joined together throws MultipleBagFetchException at
+    // context startup.
     @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
     private List<Action> actions;
 
     @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
     private List<Passive> passives;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list

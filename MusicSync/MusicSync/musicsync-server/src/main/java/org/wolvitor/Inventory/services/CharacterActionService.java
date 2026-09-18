@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
@@ -14,12 +15,14 @@ import org.wolvitor.enums.ActionSourceType;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
-// The Actions a character has because of their inventory (MUSYNC-231): one set
-// per inventory entry (a stack of five daggers gives one Dagger attack),
-// attunement-only Actions only while the entry is attuned. Party Inventory
-// entries have no character and never contribute. Class Feature Actions are
-// not part of this list yet.
+// The Actions a character has because of their inventory and their class
+// Features (MUSYNC-231): one set per inventory entry (a stack of five
+// daggers gives one Dagger attack), attunement-only Actions only while the
+// entry is attuned, followed by every Feature Action the character's level
+// grants through each of its linked classes. Party Inventory entries have no
+// character and never contribute.
 @Service
 @RequiredArgsConstructor
 public class CharacterActionService {
@@ -29,8 +32,16 @@ public class CharacterActionService {
             .comparing((Action action) -> !action.isWeaponAttack())
             .thenComparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder()));
 
+    // Feature rows: by class entry (repository order, i.e. entry id), then
+    // feature level, then feature id, then action id -- deterministic, so
+    // tests and the UI are stable.
+    private static final Comparator<Feature> FEATURE_ORDER = Comparator
+            .comparingInt(Feature::getLevel)
+            .thenComparing(Feature::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
     private final CharacterInventoryService characterInventoryService;
     private final InventoryItemRepository inventoryItemRepository;
+    private final CharacterClassEntryRepository characterClassEntryRepository;
 
     public ResponseEntity<?> listCharacterActions(Long campaignId, Long userId, Long characterId) {
         Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
@@ -42,13 +53,33 @@ public class CharacterActionService {
             return CharacterInventoryService.forbidden(
                     "only the character's owner or the campaign's DM can view this character's actions");
         }
-        List<CharacterActionDTO> actions = inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId).stream()
+        Stream<CharacterActionDTO> itemRows = inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId).stream()
                 .flatMap(entry -> entry.getCatalogItem().getActions().stream()
                         .filter(action -> !action.isRequiresAttunement() || entry.isAttuned())
                         .sorted(ACTION_ORDER)
-                        .map(action -> itemRow(entry, action)))
-                .toList();
+                        .map(action -> itemRow(entry, action)));
+        Stream<CharacterActionDTO> featureRows = characterClassEntryRepository
+                .findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(characterId).stream()
+                .flatMap(CharacterActionService::featureRowsFor);
+        List<CharacterActionDTO> actions = Stream.concat(itemRows, featureRows).toList();
         return ResponseEntity.ok(actions);
+    }
+
+    // A class entry's own level gates its own Features (a multiclassed
+    // character is filtered per class entry, not by any other class's
+    // level). A null level -- the PDF's level text didn't parse -- yields no
+    // Features: guessing level 1 would silently grant abilities the
+    // character may not have.
+    private static Stream<CharacterActionDTO> featureRowsFor(Class classEntry) {
+        if (classEntry.getLevel() == null) {
+            return Stream.empty();
+        }
+        return classEntry.getCampaignClass().getFeatures().stream()
+                .filter(feature -> feature.getLevel() <= classEntry.getLevel())
+                .sorted(FEATURE_ORDER)
+                .flatMap(feature -> feature.getActions().stream()
+                        .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .map(action -> featureRow(classEntry, feature, action)));
     }
 
     private static CharacterActionDTO itemRow(InventoryItem entry, Action action) {

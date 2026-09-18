@@ -16,4 +16,11 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // through the owning character's campaign. Used to repair links when a
     // campaign class is created after the characters were imported.
     List<Class> findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(String name, Long campaignId);
+
+    // A character's linked class entries (BE-4, MUSYNC-231): only entries
+    // whose campaignClass is set contribute Feature actions -- an unlinked
+    // entry (the common case; campaign classes are homebrew) contributes
+    // nothing and is left out here rather than filtered later. Ordered by id
+    // so the feature rows built from these entries are deterministic.
+    List<Class> findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(Long characterId);
 }

@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.io.Serializable;
 import java.util.List;
@@ -28,6 +30,10 @@ public class CharacterClass implements Serializable {
 
     private String name;
 
+    // Loaded with one subselect for all loaded classes (BE-4, MUSYNC-231), so
+    // reading a character's feature actions doesn't query per class entry --
+    // same pattern as CatalogItem.actions/passives.
     @OneToMany(mappedBy = "characterClass", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
     private List<Feature> features;
 }

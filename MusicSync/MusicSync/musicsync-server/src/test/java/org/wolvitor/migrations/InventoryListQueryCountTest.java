@@ -10,9 +10,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.BaseArmor;
@@ -34,6 +37,7 @@ import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ConditionEffectMode;
@@ -45,6 +49,7 @@ import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.Rarity;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.TimeUnit;
 import org.wolvitor.enums.ValueSource;
 
@@ -100,8 +105,9 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         long addSmall = statementsFor(() -> addToAStack(small));
         long addLarge = statementsFor(() -> addToAStack(large));
 
-        // Measured on PostgreSQL 16: 11, 11, 5 and 15 statements for both sizes
-        // (before the entity graph: 31/160, 31/160, 23/105, 33/162).
+        // Measured on PostgreSQL 16: 12, 12, 11 and 16 statements for both sizes
+        // (before class Feature actions (BE-4): 12, 12, 7, 16; before the
+        // entity graph: 31/160, 31/160, 23/105, 33/162).
         assertThat(inventoryLarge).isEqualTo(inventorySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(partyLarge).isEqualTo(partySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
@@ -133,6 +139,7 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isWeaponAttack()).isTrue());
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().getParentActionId()).isNotNull());
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isRequiresAttunement()).isTrue());
+        assertThat(actions).anySatisfy(action -> assertThat(action.getSourceType()).isEqualTo(ActionSourceType.FEATURE));
         return actions.size();
     }
 
@@ -187,6 +194,33 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         character.setOwnerId(owner.getId());
         character.setName("Hoarder " + name);
         entityManager.persist(character);
+
+        // A linked campaign class with several Features and Actions (BE-4,
+        // MUSYNC-231), so the actions route's statement count is measured
+        // with feature rows in the mix, not just item rows.
+        CharacterClass campaignClass = new CharacterClass();
+        campaignClass.setCampaignId(campaign.getId());
+        campaignClass.setName("Fighter " + name);
+        List<Feature> features = new ArrayList<>();
+        campaignClass.setFeatures(features);
+        for (int i = 0; i < 3; i++) {
+            Feature feature = new Feature(null, campaignClass, i == 0 ? 1 : 3, "Feature " + i + " " + name,
+                    i == 0 ? 2 : null, i == 0 ? RegainAt.LONG_REST : null, new ArrayList<>(), new ArrayList<>());
+            feature.setName("Feature " + i + " " + name);
+            Action action = new Action(null, feature, ActionType.ACTION, false, "Feature Action " + i + " " + name,
+                    null, null, null, null, null, new ArrayList<>());
+            action.setName("Feature Action " + i + " " + name);
+            feature.getActions().add(action);
+            features.add(feature);
+        }
+        entityManager.persist(campaignClass);
+
+        Class classEntry = new Class();
+        classEntry.setCharacter(character);
+        classEntry.setName(campaignClass.getName());
+        classEntry.setCampaignClass(campaignClass);
+        classEntry.setLevel(5);
+        entityManager.persist(classEntry);
 
         List<BaseWeapon> baseWeapons = baseWeaponRepository.findAllByOrderByIdAsc();
         List<BaseArmor> baseArmors = baseArmorRepository.findAllByOrderByIdAsc();
