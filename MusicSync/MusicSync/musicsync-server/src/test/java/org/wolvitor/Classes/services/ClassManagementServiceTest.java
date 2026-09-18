@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
@@ -87,10 +88,12 @@ class ClassManagementServiceTest {
     private SkillDefinitionRepository skillDefinitionRepository;
     @Mock
     private SpellRepository spellRepository;
+    @Mock
+    private CharacterClassEntryRepository characterClassEntryRepository;
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
-                campaignRepository, spellListRepository, passiveRepository,
+                campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
                         spellEffectRepository, skillDefinitionRepository, spellRepository));
     }
@@ -199,6 +202,74 @@ class ClassManagementServiceTest {
         ArgumentCaptor<CharacterClass> captor = ArgumentCaptor.forClass(CharacterClass.class);
         verify(characterClassRepository).save(captor.capture());
         assertThat(captor.getValue().getCampaignId()).isEqualTo(1L);
+    }
+
+    @Test
+    void creatingAClassBackLinksMatchingUnlinkedEntries() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
+        when(characterClassRepository.save(any(CharacterClass.class)))
+                .thenAnswer(inv -> {
+                    CharacterClass c = inv.getArgument(0);
+                    c.setId(10L);
+                    return c;
+                });
+        org.wolvitor.CharacterSheet.entities.Class unlinkedEntry = new org.wolvitor.CharacterSheet.entities.Class();
+        unlinkedEntry.setName("Barbarian");
+        when(characterClassEntryRepository.findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L))
+                .thenReturn(List.of(unlinkedEntry));
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ArgumentCaptor<org.wolvitor.CharacterSheet.entities.Class> captor =
+                ArgumentCaptor.forClass(org.wolvitor.CharacterSheet.entities.Class.class);
+        verify(characterClassEntryRepository).save(captor.capture());
+        assertThat(captor.getValue()).isSameAs(unlinkedEntry);
+        assertThat(captor.getValue().getCampaignClass()).isNotNull();
+        assertThat(captor.getValue().getCampaignClass().getId()).isEqualTo(10L);
+    }
+
+    @Test
+    void creatingAClassDoesNotTouchEntriesInAnotherCampaign() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
+        when(characterClassRepository.save(any(CharacterClass.class)))
+                .thenAnswer(inv -> {
+                    CharacterClass c = inv.getArgument(0);
+                    c.setId(10L);
+                    return c;
+                });
+        when(characterClassEntryRepository.findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L))
+                .thenReturn(List.of());
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        verify(characterClassEntryRepository).findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
+        verify(characterClassEntryRepository, never()).save(any());
+    }
+
+    @Test
+    void creatingAClassMatchesTheNameCaseInsensitively() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
+        when(characterClassRepository.save(any(CharacterClass.class)))
+                .thenAnswer(inv -> {
+                    CharacterClass c = inv.getArgument(0);
+                    c.setId(10L);
+                    return c;
+                });
+        org.wolvitor.CharacterSheet.entities.Class unlinkedEntry = new org.wolvitor.CharacterSheet.entities.Class();
+        unlinkedEntry.setName("barbarian");
+        when(characterClassEntryRepository.findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L))
+                .thenReturn(List.of(unlinkedEntry));
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        verify(characterClassEntryRepository).save(unlinkedEntry);
+        assertThat(unlinkedEntry.getCampaignClass()).isNotNull();
     }
 
     // --- renameClass ---

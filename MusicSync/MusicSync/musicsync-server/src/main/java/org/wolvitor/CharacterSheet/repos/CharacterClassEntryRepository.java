@@ -11,4 +11,9 @@ import java.util.List;
 // which reposes over the CAMPAIGN class (table `classes`). Confusing the
 // two produces code that compiles and is wrong.
 public interface CharacterClassEntryRepository extends JpaRepository<Class, Long> {
+
+    // Unlinked entries in one campaign whose parsed name matches, reached
+    // through the owning character's campaign. Used to repair links when a
+    // campaign class is created after the characters were imported.
+    List<Class> findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(String name, Long campaignId);
 }

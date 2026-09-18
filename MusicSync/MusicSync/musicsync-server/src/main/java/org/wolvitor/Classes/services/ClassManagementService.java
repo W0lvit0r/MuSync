@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -46,6 +47,11 @@ public class ClassManagementService {
     // both live in musicsync-server, so there's no build-level cycle.
     private final SpellListRepository spellListRepository;
     private final PassiveRepository passiveRepository;
+    // Cross-module dependency on CharacterSheet, used only to back-link a
+    // character's unlinked class entry when the campaign class it was
+    // parsed against gets created after the character was imported. Same
+    // direction as the SpellListRepository dependency above.
+    private final CharacterClassEntryRepository characterClassEntryRepository;
     // Owner-independent Action/Passive/Effect validation and building
     // (MUSYNC-221), shared with ItemAbilityService.
     private final ActionPassiveRules actionPassiveRules;
@@ -99,6 +105,17 @@ public class ClassManagementService {
 
         CharacterClass entity = new CharacterClass(null, campaignId, request.getName(), new ArrayList<>());
         CharacterClass saved = characterClassRepository.save(entity);
+
+        // Repair links for characters imported before this class existed:
+        // any unlinked entry in this campaign whose parsed name matches is
+        // back-filled now that the class it was waiting for exists.
+        characterClassEntryRepository
+                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(request.getName(), campaignId)
+                .forEach(unlinkedEntry -> {
+                    unlinkedEntry.setCampaignClass(saved);
+                    characterClassEntryRepository.save(unlinkedEntry);
+                });
+
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
@@ -124,6 +141,11 @@ public class ClassManagementService {
                     .body(Map.of("message", "a class named '" + request.getName() + "' already exists in this campaign"));
         }
 
+        // Deliberately does NOT re-run the back-link repair that createClass
+        // does: a rename would have to both acquire newly-matching unlinked
+        // entries and release entries that no longer match, and releasing
+        // would silently strip a character's abilities. That's an accepted
+        // edge, not an oversight.
         CharacterClass entity = classOptional.get();
         entity.setName(request.getName());
         CharacterClass saved = characterClassRepository.save(entity);
