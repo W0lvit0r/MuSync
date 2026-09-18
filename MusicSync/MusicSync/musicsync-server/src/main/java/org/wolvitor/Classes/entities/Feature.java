@@ -30,8 +30,10 @@ public class Feature implements Serializable {
 
     // Short display label (BE-1). Distinct from description, which stays the
     // long-form text. Defaults so the hand-written constructor below can keep
-    // the parameter list its ~100 existing callers use; every writer in main
-    // sets it explicitly.
+    // the parameter list its ~100 existing callers use. Production writers
+    // (ClassManagementService, BarbarianClassSeeder) still create Features
+    // without setting this and get "Unnamed" until later tasks in this plan
+    // (BE-1 Tasks 3-5) update them to set it explicitly.
     @Column(nullable = false)
     private String name = "Unnamed";
 
