@@ -52,6 +52,7 @@ whole view from the response instead of patching state locally.
     {
       "id": 10,
       "level": 1,
+      "name": "Rage",
       "description": "Rage",
       "maxUses": 2,
       "regainAt": "LONG_REST",
@@ -60,6 +61,7 @@ whole view from the response instead of patching state locally.
           "id": 100,
           "actionType": "BONUS_ACTION",
           "isAttack": false,
+          "name": "Rage",
           "description": "Rage",
           "parentActionId": null,
           "mainAbility": null,
@@ -74,6 +76,7 @@ whole view from the response instead of patching state locally.
     {
       "id": 11,
       "level": 1,
+      "name": "Unarmored Defense",
       "description": "Unarmored Defense",
       "maxUses": null,
       "regainAt": null,
@@ -145,6 +148,7 @@ totals — `{"die":"D12","amount":1,...}` means "roll 1d12"):
   "id": 101,
   "actionType": "ACTION",
   "isAttack": true,
+  "name": "Greataxe Swing",
   "description": "Greataxe Swing",
   "parentActionId": null,
   "mainAbility": "STR",
@@ -199,6 +203,14 @@ context.
 
 ### Field rules the FE forms need to enforce (also enforced server-side)
 
+- A `Feature`'s `name` and an `Action`'s `name` are **required on create
+  and edit** — missing or blank is a `400` (`name is required`). Both are
+  trimmed server-side before saving (send whatever you have; don't rely on
+  your own trim, and don't expect the stored/returned value to be
+  re-trimmed on a later read). The column allows at most 120 characters,
+  but nothing validates that length before saving today — send something
+  longer and it fails at the database level instead of coming back as a
+  clean `400`.
 - A `Feature`'s `maxUses` and `regainAt` are **both-or-neither** — set
   neither for a purely passive feature (e.g. Unarmored Defense), or set
   both together for a limited-use one (e.g. Rage). Sending only one of the
@@ -315,7 +327,7 @@ DELETE /api/{campaignId}/classes/{classId}/features/{featureId}?userId={dmId}
 Body (POST and PUT, same shape):
 
 ```json
-{ "level": 1, "description": "Rage", "maxUses": 2, "regainAt": "LONG_REST" }
+{ "level": 1, "name": "Rage", "description": "Rage", "maxUses": 2, "regainAt": "LONG_REST" }
 ```
 
 - `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's **full
@@ -336,13 +348,14 @@ Body (POST and PUT, same shape — a non-attack example and an attack
 example):
 
 ```json
-{ "actionType": "BONUS_ACTION", "isAttack": false, "description": "Rage" }
+{ "actionType": "BONUS_ACTION", "isAttack": false, "name": "Rage", "description": "Rage" }
 ```
 
 ```json
 {
   "actionType": "ACTION",
   "isAttack": true,
+  "name": "Greataxe Swing",
   "description": "Greataxe Swing",
   "parentActionId": null,
   "mainAbility": "STR",

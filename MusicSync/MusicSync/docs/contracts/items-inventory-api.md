@@ -327,6 +327,7 @@ own. The first action is the **generated weapon attack**
       "id": 900,
       "actionType": "ACTION",
       "isAttack": true,
+      "name": "Ember Longsword",
       "description": "Ember Longsword",
       "parentActionId": null,
       "mainAbility": "STR",
@@ -345,6 +346,7 @@ own. The first action is the **generated weapon attack**
       "id": 901,
       "actionType": "BONUS_ACTION",
       "isAttack": false,
+      "name": "Ignite the blade",
       "description": "Ignite the blade",
       "parentActionId": null,
       "mainAbility": null,
@@ -480,9 +482,13 @@ Entry 32 above isn't attuned, so it has no "Ignite the blade" action.
 
 Both DTOs are otherwise unchanged; see `classes-api.md` for all other
 fields. The new fields are also present in the Classes API responses.
+`name` is the exception: it was added to the shared `ActionDTO` by
+`classes-api.md`'s BE-1 change, not by this epic, but is listed here too
+since every item action carries it.
 
 | DTO | Field | Type | Meaning |
 |---|---|---|---|
+| `ActionDTO` | `name` | string | Short display label (BE-1), shared with `classes-api.md`'s `ActionDTO`. **Required on create and edit** — missing or blank is `400` `name is required`. Trimmed server-side on write, max 120 characters (not enforced by a validation check — see `classes-api.md`'s Field rules). For the action a WEAPON item generates (`weaponAttack: true`), `name` always mirrors the item's `name`, is read-only, and updates automatically when the item is renamed (route 6) — see 6.4. |
 | `ActionDTO` | `requiresAttunement` | boolean | The action only counts while the item's inventory entry is attuned. Always `false` for class Feature actions and for the generated weapon attack. |
 | `ActionDTO` | `attackModifier` | number or null | Extra modifier for attack actions. Stored and returned; **not applied to any roll yet**. Always `null` when `isAttack` is `false`. |
 | `ActionDTO` | `weaponAttack` | boolean | `true` only for the action a WEAPON item generates from its weapon values. That action is read-only through the item routes. Always `false` for class Feature actions. |
@@ -859,13 +865,14 @@ DELETE /api/{campaignId}/catalog/{itemId}/actions/{actionId}?userId={dmId}
 Body (POST and PUT):
 
 ```json
-{ "actionType": "BONUS_ACTION", "isAttack": false, "description": "Ignite the blade", "requiresAttunement": true }
+{ "actionType": "BONUS_ACTION", "isAttack": false, "name": "Ignite the blade", "description": "Ignite the blade", "requiresAttunement": true }
 ```
 
 ```json
 {
   "actionType": "ACTION",
   "isAttack": true,
+  "name": "Fire Bolt from the hilt",
   "description": "Fire Bolt from the hilt",
   "parentActionId": null,
   "mainAbility": "DEX",
@@ -898,6 +905,7 @@ Errors after the common checks:
 | 400 | `the weapon attack is generated from the weapon's stats and can't be edited or removed` | PUT/DELETE on the generated weapon attack |
 | 400 | `actionType is required` | POST/PUT |
 | 400 | `description is required` | missing or blank |
+| 400 | `name is required` | missing or blank |
 | 400 | `mainAbility is required when isAttack is true` | |
 | 400 | `range is required when isAttack is true` | missing or negative |
 | 400 | `durationAmount is required when isAttack is true` | missing or < 1 |
@@ -1317,6 +1325,7 @@ Its values always mirror the item:
 |---|---|
 | `actionType` | `ACTION` |
 | `isAttack` | `true` |
+| `name` | the item's `name` |
 | `description` | the item's `name` |
 | `parentActionId` | `null` |
 | `mainAbility` | `weapon.attackAbility` |
@@ -1326,6 +1335,9 @@ Its values always mirror the item:
 | `damages` | copies of `weapon.damages` (their ids change on every item update) |
 | `requiresAttunement` | `false` |
 
+- Its `name` (like its `description`) always equals the item's current
+  `name`, is read-only, and updates automatically the moment the item is
+  renamed through route 6 — there's no way to set it independently.
 - It can't be edited or deleted through route 8 (400 `the weapon attack
   is generated from the weapon's stats and can't be edited or removed`).
   Change the weapon values instead.
