@@ -1532,8 +1532,9 @@ not be matched" note on most real imports.
    order. Sort by `id` (and put `weaponAttack: true` first) on the client.
 3. `attackModifier` is stored but not applied to any roll yet.
 4. Item passives and `requiresAttunement` passives are not applied to
-   characters yet (no AC or other value changes). Route 18 lists only item
-   actions, no class Feature actions and no passives.
+   characters yet (no AC or other value changes). Route 18 lists actions
+   only (item actions and, since MUSYNC-231, class Feature actions) — no
+   passives of either kind.
 5. Shields are not supported (no base armor, validation message exists).
 6. Inventory rows of users who had **no character** in the campaign when
    the data was migrated (`V12`) were left without a character. No route
