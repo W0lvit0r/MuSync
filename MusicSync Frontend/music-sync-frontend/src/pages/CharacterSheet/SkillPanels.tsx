@@ -1,5 +1,6 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { CharacterDTO, CharacterSkillDTO, ProficencyLevel, SkillPanel } from "@/types/CharacterSheetTypes";
+import { Hexagon } from "./Hexagon";
 import { formatOptionalModifier } from "./modifiedValueUtils";
 import { filterSkillsByPanel, proficiencyFillColor, proficiencyFillFraction } from "./skillPanelsUtils";
 
@@ -9,35 +10,14 @@ const PANELS: { panel: SkillPanel; label: string }[] = [
   { panel: "SOCIAL", label: "Social" },
 ];
 
-const HEX_POINTS = "10,1 18,5.5 18,14.5 10,19 2,14.5 2,5.5";
-
 function ProficiencyHexagon({ proficiency }: { proficiency: ProficencyLevel }) {
-  const clipId = useId();
-  const fraction = proficiencyFillFraction(proficiency);
-
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 20 20"
-      className="shrink-0"
+    <Hexagon
+      fraction={proficiencyFillFraction(proficiency)}
+      fillColor={proficiencyFillColor(proficiency)}
       data-testid="proficiency-hexagon"
       data-proficiency={proficiency}
-    >
-      <polygon points={HEX_POINTS} fill="none" stroke="#6B7280" strokeWidth="1.5" />
-      {fraction > 0 && (
-        <>
-          <clipPath id={clipId}>
-            <rect x="0" y="0" width={20 * fraction} height="20" />
-          </clipPath>
-          <polygon
-            points={HEX_POINTS}
-            fill={proficiencyFillColor(proficiency)}
-            clipPath={`url(#${clipId})`}
-          />
-        </>
-      )}
-    </svg>
+    />
   );
 }
 
