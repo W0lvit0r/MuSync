@@ -81,11 +81,13 @@ class ItemAbilityServiceIntegrationTest {
         Long ringId = catalogItemRepository.save(ring).getId();
 
         ItemAbilityService service = service();
-        service.addAction(campaign.getId(), dm.getId(), ringId,
-                new ActionRequestDTO(ActionType.ACTION, false, "Container", null, null, null, null, null, null));
+        ActionRequestDTO containerRequest = new ActionRequestDTO(ActionType.ACTION, false, "Container", null, null, null, null, null, null);
+        containerRequest.setName("Container");
+        service.addAction(campaign.getId(), dm.getId(), ringId, containerRequest);
         Long containerId = catalogItemRepository.findById(ringId).orElseThrow().getActions().get(0).getId();
-        service.addAction(campaign.getId(), dm.getId(), ringId,
-                new ActionRequestDTO(ActionType.ACTION, false, "Child", containerId, null, null, null, null, null));
+        ActionRequestDTO childRequest = new ActionRequestDTO(ActionType.ACTION, false, "Child", containerId, null, null, null, null, null);
+        childRequest.setName("Child");
+        service.addAction(campaign.getId(), dm.getId(), ringId, childRequest);
         service.addPassive(campaign.getId(), dm.getId(), ringId, new PassiveRequestDTO("Warmth", "Cozy.", List.of()));
         entityManager.flush();
 

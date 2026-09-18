@@ -401,6 +401,7 @@ class ClassManagementServiceTest {
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null,
                 List.of(new DamageRequestDTO(DamageDie.D6, 1, null, DamageTypes.SLASHING)));
+        request.setName("Rage");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -416,6 +417,7 @@ class ClassManagementServiceTest {
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
                 null, 5, 1, TimeUnit.ROUNDS, List.of());
+        request.setName("Greataxe Swing");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -434,6 +436,7 @@ class ClassManagementServiceTest {
                         new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING),
                         new DamageRequestDTO(DamageDie.D6, 1, null, DamageTypes.FIRE),
                         new DamageRequestDTO(DamageDie.D4, 1, null, DamageTypes.ACID)));
+        request.setName("Greataxe Swing");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -454,6 +457,7 @@ class ClassManagementServiceTest {
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
                 Ability.STR, 5, 1, TimeUnit.ROUNDS, List.of(new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING)));
+        request.setName("Greataxe Swing");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -476,6 +480,7 @@ class ClassManagementServiceTest {
         when(actionRepository.findById(2L)).thenReturn(Optional.of(parent));
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Leaf", 2L, null, null, null, null, List.of());
+        request.setName("Leaf");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -493,6 +498,7 @@ class ClassManagementServiceTest {
         when(actionRepository.findById(1L)).thenReturn(Optional.of(attackParent));
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Leaf", 1L, null, null, null, null, List.of());
+        request.setName("Leaf");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -515,6 +521,7 @@ class ClassManagementServiceTest {
         });
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Turn Undead", 1L, null, null, null, null, List.of());
+        request.setName("Turn Undead");
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
@@ -567,6 +574,7 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, List.of());
+        request.setName("Rage");
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
@@ -584,6 +592,7 @@ class ClassManagementServiceTest {
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Greataxe Swing", null,
                 Ability.STR, 5, 1, TimeUnit.ROUNDS, List.of(new DamageRequestDTO(DamageDie.D12, 1, null, DamageTypes.SLASHING)));
+        request.setName("Greataxe Swing");
 
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
 
@@ -608,6 +617,7 @@ class ClassManagementServiceTest {
         when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, List.of());
+        request.setName("Rage");
 
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 30L, request);
 
@@ -631,6 +641,7 @@ class ClassManagementServiceTest {
 
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Channel Divinity", null,
                 Ability.WIS, 5, 1, TimeUnit.ROUNDS, List.of());
+        request.setName("Channel Divinity");
 
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 1L, request);
 
@@ -652,6 +663,7 @@ class ClassManagementServiceTest {
         // Trying to re-parent "container" (which already has "child" beneath
         // it) under "otherContainer" -- would create a 2-level-deep chain.
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Channel Divinity", 1L, null, null, null, null, List.of());
+        request.setName("Channel Divinity");
 
         ResponseEntity<?> response = service().editAction(1L, 99L, 5L, 20L, 2L, request);
 
@@ -1465,6 +1477,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, null);
+        request.setName("Rage");
         request.setRequiresAttunement(true);
 
         ResponseEntity<?> added = service().addAction(1L, 99L, 5L, 20L, request);
@@ -1501,6 +1514,7 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
         ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Rage", null, null, null, null, null, null);
+        request.setName("Rage");
         request.setRequiresAttunement(false);
 
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);

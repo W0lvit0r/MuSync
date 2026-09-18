@@ -109,6 +109,7 @@ class ActionPassiveRulesTest {
     @Test
     void attackModifierIsAnAttackOnlyField() {
         ActionRequestDTO nonAttack = new ActionRequestDTO(ActionType.ACTION, false, "Glow", null, null, null, null, null, null);
+        nonAttack.setName("Glow");
         nonAttack.setAttackModifier(1);
 
         ResponseEntity<?> error = rules.validateActionRequest(nonAttack);
@@ -125,12 +126,51 @@ class ActionPassiveRulesTest {
         action.setAttackModifier(2);
         ActionRequestDTO attack = new ActionRequestDTO(ActionType.ACTION, true, "Swing", null, Ability.DEX, 5, 1,
                 TimeUnit.ROUNDS, List.of());
+        attack.setName("Swing");
         attack.setAttackModifier(3);
 
         rules.applyActionEdit(action, attack, null);
         assertThat(action.getAttackModifier()).isEqualTo(3);
 
-        rules.applyActionEdit(action, new ActionRequestDTO(ActionType.ACTION, false, "Glow", null, null, null, null, null, null), null);
+        ActionRequestDTO nonAttack = new ActionRequestDTO(ActionType.ACTION, false, "Glow", null, null, null, null, null, null);
+        nonAttack.setName("Glow");
+        rules.applyActionEdit(action, nonAttack, null);
         assertThat(action.getAttackModifier()).isNull();
+    }
+
+    @Test
+    void anActionRequestWithoutANameIsRejected() {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "You fly into a rage.",
+                null, null, null, null, null, null);
+
+        ResponseEntity<?> response = rules.validateActionRequest(request);
+
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "name is required"));
+    }
+
+    @Test
+    void aBlankNameIsRejectedJustLikeAMissingOne() {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "You fly into a rage.",
+                null, null, null, null, null, null);
+        request.setName("   ");
+
+        ResponseEntity<?> response = rules.validateActionRequest(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void applyingAnEditTrimsAndStoresTheName() {
+        Action action = new Action(1L, null, ActionType.ACTION, false, "Old", null, null, null, null, null,
+                new ArrayList<>());
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "You fly into a rage.",
+                null, null, null, null, null, null);
+        request.setName("  Rage  ");
+
+        rules.applyActionEdit(action, request, null);
+
+        assertThat(action.getName()).isEqualTo("Rage");
     }
 }

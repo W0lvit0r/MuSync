@@ -281,6 +281,7 @@ public class ClassManagementService {
         boolean isAttack = Boolean.TRUE.equals(request.getAttack());
         Action action = new Action(null, feature, request.getActionType(), isAttack, request.getDescription(), parent,
                 request.getMainAbility(), request.getRange(), request.getDurationAmount(), request.getDurationUnit(), new ArrayList<>());
+        action.setName(request.getName().trim());
         action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
         if (isAttack) {
             action.setDamages(actionPassiveRules.buildDamages(request.getDamages(), action));

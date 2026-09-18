@@ -60,6 +60,7 @@ public class ItemAbilityService {
                 (Action) parentOrError, request.getMainAbility(), request.getRange(), request.getDurationAmount(),
                 request.getDurationUnit(), new ArrayList<>());
         action.setCatalogItem(item);
+        action.setName(request.getName().trim());
         action.setRequiresAttunement(Boolean.TRUE.equals(request.getRequiresAttunement()));
         action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
         if (isAttack) {

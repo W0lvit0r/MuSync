@@ -61,6 +61,9 @@ public class ActionPassiveRules {
         if (request.getDescription() == null || request.getDescription().isBlank()) {
             return badRequest("description is required");
         }
+        if (request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
+        }
         boolean isAttack = Boolean.TRUE.equals(request.getAttack());
         if (isAttack) {
             if (request.getMainAbility() == null) {
@@ -167,6 +170,7 @@ public class ActionPassiveRules {
         action.setActionType(request.getActionType());
         action.setAttack(isAttack);
         action.setDescription(request.getDescription());
+        action.setName(request.getName().trim());
         action.setParentAction(parent);
         action.setMainAbility(isAttack ? request.getMainAbility() : null);
         action.setAttackModifier(isAttack ? request.getAttackModifier() : null);

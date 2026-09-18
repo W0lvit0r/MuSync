@@ -115,8 +115,10 @@ class ItemAbilityServiceTest {
     }
 
     private static ActionRequestDTO attackRequest() {
-        return new ActionRequestDTO(ActionType.ACTION, true, "Flare", null, Ability.CHA, 30, 1, TimeUnit.ROUNDS,
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, true, "Flare", null, Ability.CHA, 30, 1, TimeUnit.ROUNDS,
                 List.of(new DamageRequestDTO(DamageDie.D6, 2, null, DamageTypes.FIRE)));
+        request.setName("Flare");
+        return request;
     }
 
     private static ConditionEffectRequestDTO conditionRequest() {
@@ -226,6 +228,7 @@ class ItemAbilityServiceTest {
         Action foreignParent = itemAction(80L, otherItem, "Elsewhere");
         when(actionRepository.findById(80L)).thenReturn(Optional.of(foreignParent));
         ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "Child", 80L, null, null, null, null, null);
+        request.setName("Child");
 
         ResponseEntity<?> response = service().addAction(CAMPAIGN_ID, DM_ID, 10L, request);
 
