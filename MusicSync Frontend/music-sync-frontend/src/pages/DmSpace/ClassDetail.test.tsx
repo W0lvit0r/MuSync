@@ -99,7 +99,7 @@ describe("ClassDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateFeature).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ description: "Danger Sense" }),
+      expect.objectContaining({ name: "Danger Sense", description: "Danger Sense" }),
     );
   });
 
@@ -108,6 +108,9 @@ describe("ClassDetail", () => {
     const props = baseProps();
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getAllByRole("button", { name: /delete feature/i })[0]);
+    expect(window.confirm).toHaveBeenCalledWith(
+      'Delete "Rage" and every Action, Passive and Effect under it?',
+    );
     expect(props.onDeleteFeature).toHaveBeenCalledWith(1, 10);
   });
 
@@ -121,7 +124,7 @@ describe("ClassDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateAction).toHaveBeenCalledWith(
       1, 11,
-      expect.objectContaining({ description: "Passive" }),
+      expect.objectContaining({ name: "Passive", description: "Passive" }),
     );
   });
 

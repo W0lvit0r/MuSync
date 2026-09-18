@@ -123,8 +123,9 @@ describe("ItemDetailPane", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const h = handlers();
     vi.mocked(h.deleteAction).mockRejectedValue(new Error("nope"));
-    renderPane(makeItem({ actions: [makeAction({ id: 5, name: "Ignite", description: "Ignite" })] }), { handlers: h });
+    renderPane(makeItem({ actions: [makeAction({ id: 5, name: "Ignite", description: "Set the blade alight." })] }), { handlers: h });
     fireEvent.click(screen.getByLabelText("Delete action Ignite"));
+    expect(window.confirm).toHaveBeenCalledWith('Delete "Ignite"?');
     expect(h.deleteAction).toHaveBeenCalledWith(5);
     expect(await screen.findByRole("alert")).toHaveTextContent("nope");
   });

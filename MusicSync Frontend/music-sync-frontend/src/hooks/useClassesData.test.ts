@@ -152,11 +152,11 @@ describe("useClassesData", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(async () =>
-      result.current.createFeature(1, { level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" }),
+      result.current.createFeature(1, { name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" }),
     );
 
     expect(classesService.createFeature).toHaveBeenCalledWith(
-      7, 5, 1, { level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" },
+      7, 5, 1, { name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" },
     );
     expect(result.current.classes[0].features).toHaveLength(1);
   });
@@ -191,11 +191,11 @@ describe("useClassesData", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(async () =>
-      result.current.createAction(1, 10, { actionType: "BONUS_ACTION", isAttack: false, description: "Rage" }),
+      result.current.createAction(1, 10, { name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage" }),
     );
 
     expect(classesService.createAction).toHaveBeenCalledWith(
-      7, 5, 1, 10, { actionType: "BONUS_ACTION", isAttack: false, description: "Rage" },
+      7, 5, 1, 10, { name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage" },
     );
     expect(result.current.classes[0].features[0].actions).toHaveLength(1);
   });

@@ -92,5 +92,19 @@ describe("FeatureFormModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Name is required.")).toBeInTheDocument();
+  });
+
+  it("refuses to submit a name over 120 characters", async () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "a".repeat(121) } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Name must be at most 120 characters.")).toBeInTheDocument();
   });
 });

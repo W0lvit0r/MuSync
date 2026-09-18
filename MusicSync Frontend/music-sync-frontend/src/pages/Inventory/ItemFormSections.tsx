@@ -317,7 +317,7 @@ export function WeaponFieldsSection({ weapon, onChange }: WeaponFieldsSectionPro
             onChange={(e) => onChange({ mastery: e.target.value as WeaponMastery | "" })}
             className={inputClass}
           >
-            <option value="">—</option>
+            <option value="">None</option>
             {WEAPON_MASTERIES.map((mastery) => (
               <option key={mastery} value={mastery}>
                 {WEAPON_MASTERY_LABELS[mastery]}
