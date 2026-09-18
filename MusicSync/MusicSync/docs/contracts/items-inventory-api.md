@@ -85,6 +85,7 @@ All enums are sent and received as their constant names (e.g.
 | `ArmorClassification` | `LIGHT`, `MEDIUM`, `HEAVY`, `SHIELD` | `ArmorStatsDTO.classification`, `BaseArmorDTO.classification` |
 | `WeaponType` | see table below | `WeaponStatsDTO.weaponType`, `BaseWeaponDTO.weaponType` |
 | `WeaponProperty` | `AMMUNITION`, `FINESSE`, `HEAVY`, `LIGHT`, `LOADING`, `REACH`, `SPECIAL`, `THROWN`, `TWO_HANDED`, `VERSATILE` | weapon `properties` (responses sort them in this order) |
+| `WeaponMastery` | `CLEAVE`, `GRAZE`, `NICK`, `PUSH`, `SAP`, `SLOW`, `TOPPLE`, `VEX` | `WeaponStatsDTO.mastery`, `WeaponStatsRequestDTO.mastery` |
 | `DamageDie` | `NONE`, `D4`, `D6`, `D8`, `D10`, `D12`, `D20` | weapon damages, `versatileDie`, action damages |
 | `DamageTypes` | `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`, `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`, `THUNDER` | weapon damages, action damages |
 | `Ability` | `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA` | armor `ability`, weapon `attackAbility`, action `mainAbility` |
@@ -320,7 +321,8 @@ own. The first action is the **generated weapon attack**
     "damages": [
       { "die": "D8", "amount": 1, "baseDamage": 1, "damageType": "SLASHING" },
       { "die": "D6", "amount": 1, "baseDamage": null, "damageType": "FIRE" }
-    ]
+    ],
+    "mastery": "SAP"
   },
   "actions": [
     {
@@ -370,7 +372,11 @@ order is kept. `damages: []` means no damage (the Net). `normalRange` /
 `longRange` are set for ranged and thrown weapons (for a thrown melee
 weapon they are its throwing range; its generated attack still has melee
 range, see 6.4). `versatileDie` and
-`versatileAmount` are either both set or both `null`.
+`versatileAmount` are either both set or both `null`. `mastery` is `null`
+for a weapon with no mastery in the 2024 table (only the Net) — a normal
+value, not an error. It is copied from the base weapon once, when the
+item is created; a homebrew item may set a different mastery, or clear it
+(4.3, 4.4).
 
 ### 3.2 `BaseArmorDTO`
 
@@ -421,6 +427,12 @@ A base weapon has **one** `damage` object (not a list); `damage: null`
 means the weapon deals no damage (only the Net). The Blowgun deals a flat 1
 (`die: "NONE"`, `amount: 0`, `baseDamage: 1`). `name` is the `WeaponType`
 display name.
+
+`BaseWeaponDTO` does **not** expose `mastery`, even though the entity
+behind it has one (2). The only way to see a base weapon's mastery through
+this API is on an item created from it: `WeaponStatsDTO.mastery` (3.1), or
+directly in the database. If the FE needs to show "this base weapon's
+mastery" ahead of creating an item, it currently can't from this route.
 
 ### 3.4 `InventoryItemDTO`
 
@@ -573,6 +585,7 @@ as well — a cap means nothing without an ability.
 | `longRange` | number | base value | keep | **yes** |
 | `versatileDie` | `DamageDie` | base value | keep | **yes** |
 | `versatileAmount` | number | base value | keep | **yes** |
+| `mastery` | `WeaponMastery` | base value (`null` for the Net) | keep | **yes** (= no mastery) |
 | `damages` | `{die, amount, baseDamage, damageType}[]` | the base damage (one entry, or none for the Net) | keep | no; a list replaces all damages |
 
 In `damages`, `die`, `amount` and `damageType` are required per entry;
@@ -590,6 +603,14 @@ In `damages`, `die`, `amount` and `damageType` are required per entry;
   as they are unless the same request sends them**. If the FE wants "take
   over the new base's values", it must read them from
   `GET /base-armors` / `GET /base-weapons` and send them explicitly.
+- `mastery` follows the same rule as every other weapon value: it is
+  copied from the base weapon only **once, on create**. Swapping
+  `baseWeaponId` on update does **not** re-copy it, even though the base
+  weapon's own mastery is fixed per weapon type — the item keeps whatever
+  `mastery` it already had unless the same request also sends `weapon.mastery`.
+  Unlike the other base values, there's no way to "read the new base's
+  mastery and send it explicitly" either: `GET /base-weapons` doesn't
+  return `mastery` at all (3.3).
 - `category` can't change after creation.
 
 ### 4.5 Validation messages
@@ -1372,6 +1393,13 @@ These global items exist in every environment (Flyway `V8`, `V9`):
   `Crossbow Bolts`, `Sling Bullets` — one item per piece, so "Crossbow
   Bolts x20" is a stack of 20) and 37 tools, kits, gaming sets and
   instruments. Equipment packs, mounts and vehicles are not seeded.
+- Weapon mastery (`V15`) was added after the 37 seeded weapon items
+  already existed, and their `item_weapon_stats` rows were **not**
+  back-filled: each one has `weapon.mastery: null` even though its base
+  weapon now has a mastery, until the item is next saved with
+  `weapon.mastery` sent explicitly (an update doesn't re-copy it from the
+  base either, see 4.4). The same is true for any other WEAPON item that
+  existed before `V15` ran.
 - All names follow **D&D Beyond (2014)** exactly (e.g. `Crossbow, Light`,
   `Rations (1 day)`, `Thieves' Tools`), because the PDF import matches by
   name.
