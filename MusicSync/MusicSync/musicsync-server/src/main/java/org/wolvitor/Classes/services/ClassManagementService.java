@@ -177,6 +177,7 @@ public class ClassManagementService {
 
         Feature feature = new Feature(null, characterClass, request.getLevel(), request.getDescription(),
                 request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
+        feature.setName(request.getName().trim());
         Feature saved = featureRepository.save(feature);
         characterClass.getFeatures().add(saved);
 
@@ -209,6 +210,7 @@ public class ClassManagementService {
         Feature feature = featureOptional.get();
         feature.setLevel(request.getLevel());
         feature.setDescription(request.getDescription());
+        feature.setName(request.getName().trim());
         feature.setMaxUses(request.getMaxUses());
         feature.setRegainAt(request.getRegainAt());
         featureRepository.save(feature);
@@ -625,6 +627,9 @@ public class ClassManagementService {
         }
         if (request.getDescription() == null || request.getDescription().isBlank()) {
             return badRequest("description is required");
+        }
+        if (request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
         }
         if (request.getMaxUses() != null && request.getRegainAt() == null) {
             return badRequest("regainAt is required when maxUses is set");

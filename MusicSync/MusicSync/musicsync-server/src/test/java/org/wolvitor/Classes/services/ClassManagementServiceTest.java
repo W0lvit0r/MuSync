@@ -270,7 +270,9 @@ class ClassManagementServiceTest {
     void addFeatureInvalidLevelIsBadRequest() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, new FeatureRequestDTO(0, "desc", null, null));
+        FeatureRequestDTO invalidLevelRequest = new FeatureRequestDTO(0, "desc", null, null);
+        invalidLevelRequest.setName("desc");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, invalidLevelRequest);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
@@ -279,7 +281,9 @@ class ClassManagementServiceTest {
     void addFeatureMaxUsesWithoutRegainAtIsBadRequest() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, new FeatureRequestDTO(1, "Rage", 2, null));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", 2, null);
+        request.setName("Rage");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
@@ -288,7 +292,9 @@ class ClassManagementServiceTest {
     void addFeatureRegainAtWithoutMaxUsesIsBadRequest() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, new FeatureRequestDTO(1, "Rage", null, RegainAt.LONG_REST));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, RegainAt.LONG_REST);
+        request.setName("Rage");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
@@ -304,7 +310,9 @@ class ClassManagementServiceTest {
             return f;
         });
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, new FeatureRequestDTO(1, "Rage", 2, RegainAt.LONG_REST));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", 2, RegainAt.LONG_REST);
+        request.setName("Rage");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         ClassDTO body = (ClassDTO) response.getBody();
@@ -320,7 +328,9 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.empty());
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, new FeatureRequestDTO(1, "Rage", null, null));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
+        request.setName("Rage");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -333,7 +343,9 @@ class ClassManagementServiceTest {
         CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
 
-        ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, new FeatureRequestDTO(1, "Rage", null, null));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
+        request.setName("Rage");
+        ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
@@ -347,12 +359,39 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, new FeatureRequestDTO(2, "Rage (updated)", 3, RegainAt.LONG_REST));
+        FeatureRequestDTO request = new FeatureRequestDTO(2, "Rage (updated)", 3, RegainAt.LONG_REST);
+        request.setName("Rage (updated)");
+        ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.getLevel()).isEqualTo(2);
         assertThat(existing.getDescription()).isEqualTo("Rage (updated)");
         assertThat(existing.getMaxUses()).isEqualTo(3);
+    }
+
+    @Test
+    void addingAFeatureWithoutANameIsRejected() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L,
+                new FeatureRequestDTO(1, "You fly into a rage.", null, null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "name is required"));
+    }
+
+    @Test
+    void editingAFeatureStoresTheTrimmedName() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Feature existing = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(classWithFeature(existing)));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setName("  Rage  ");
+
+        service().editFeature(1L, 99L, 5L, 20L, request);
+
+        assertThat(existing.getName()).isEqualTo("Rage");
     }
 
     // --- removeFeature ---
