@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 
 import java.util.List;
@@ -29,5 +30,7 @@ public class WeaponStatsRequestDTO {
     private Optional<Integer> longRange;
     private Optional<DamageDie> versatileDie;
     private Optional<Integer> versatileAmount;
+    // Clearable: absent keeps, Optional.empty() clears, a value overrides.
+    private Optional<WeaponMastery> mastery;
     private List<WeaponDamageDTO> damages;
 }

@@ -102,6 +102,7 @@ public final class CatalogItemMerger {
         stats.setLongRange(sentOrCleared(request.getLongRange(), stats.getLongRange()));
         stats.setVersatileDie(sentOrCleared(request.getVersatileDie(), stats.getVersatileDie()));
         stats.setVersatileAmount(sentOrCleared(request.getVersatileAmount(), stats.getVersatileAmount()));
+        stats.setMastery(sentOrCleared(request.getMastery(), stats.getMastery()));
         if (request.getDamages() != null) {
             stats.getDamages().clear();
             request.getDamages().forEach(d -> stats.getDamages().add(

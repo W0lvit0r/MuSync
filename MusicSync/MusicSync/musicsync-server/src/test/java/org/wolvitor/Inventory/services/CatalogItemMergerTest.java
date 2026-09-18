@@ -220,6 +220,41 @@ class CatalogItemMergerTest {
     }
 
     @Test
+    void anAbsentMasteryKeepsTheCurrentOne() {
+        ItemWeaponStats stats = new ItemWeaponStats();
+        stats.setMastery(WeaponMastery.SAP);
+        WeaponStatsRequestDTO request = new WeaponStatsRequestDTO();
+
+        CatalogItemMerger.applyWeapon(stats, request);
+
+        assertThat(stats.getMastery()).isEqualTo(WeaponMastery.SAP);
+    }
+
+    @Test
+    void anEmptyOptionalClearsTheMastery() {
+        ItemWeaponStats stats = new ItemWeaponStats();
+        stats.setMastery(WeaponMastery.SAP);
+        WeaponStatsRequestDTO request = new WeaponStatsRequestDTO();
+        request.setMastery(Optional.empty());
+
+        CatalogItemMerger.applyWeapon(stats, request);
+
+        assertThat(stats.getMastery()).isNull();
+    }
+
+    @Test
+    void aValueOverridesTheMastery() {
+        ItemWeaponStats stats = new ItemWeaponStats();
+        stats.setMastery(WeaponMastery.SAP);
+        WeaponStatsRequestDTO request = new WeaponStatsRequestDTO();
+        request.setMastery(Optional.of(WeaponMastery.VEX));
+
+        CatalogItemMerger.applyWeapon(stats, request);
+
+        assertThat(stats.getMastery()).isEqualTo(WeaponMastery.VEX);
+    }
+
+    @Test
     void laterBaseChangesDontTouchCopiedStats() {
         BaseArmor base = hide();
         ItemArmorStats stats = CatalogItemMerger.armorStatsFrom(base);
