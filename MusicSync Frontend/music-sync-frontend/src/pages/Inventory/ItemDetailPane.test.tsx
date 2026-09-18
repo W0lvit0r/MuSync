@@ -95,11 +95,12 @@ describe("ItemDetailPane", () => {
     const props = renderPane(makeItem({ isAttunable: true }));
     const attuned = screen.getByRole("region", { name: "When attuned" });
     fireEvent.click(within(attuned).getByRole("button", { name: "+ Add Action" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Vanish" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Vanish" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(props.handlers.createAction).toHaveBeenCalledWith({
-        actionType: "ACTION", isAttack: false, description: "Vanish", requiresAttunement: true,
+        actionType: "ACTION", isAttack: false, name: "Vanish", description: "Vanish", requiresAttunement: true,
       }),
     );
   });

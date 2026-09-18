@@ -92,6 +92,7 @@ describe("ClassDetail", () => {
     const props = baseProps();
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Danger Sense" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Danger Sense" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateFeature).toHaveBeenCalledWith(
@@ -113,6 +114,7 @@ describe("ClassDetail", () => {
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
     fireEvent.click(screen.getByRole("button", { name: "+ Add Action" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Passive" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Passive" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateAction).toHaveBeenCalledWith(

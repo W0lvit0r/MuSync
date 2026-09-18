@@ -16,12 +16,14 @@ describe("ActionFormModal", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
 
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       actionType: "ACTION",
       isAttack: false,
+      name: "Rage",
       description: "Rage",
     });
   });
@@ -30,6 +32,7 @@ describe("ActionFormModal", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
 
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Greataxe Swing" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Greataxe Swing" } });
     fireEvent.click(screen.getByLabelText("Is attack?"));
     fireEvent.change(screen.getByLabelText("Main ability"), { target: { value: "STR" } });
@@ -44,6 +47,7 @@ describe("ActionFormModal", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       actionType: "ACTION",
       isAttack: true,
+      name: "Greataxe Swing",
       description: "Greataxe Swing",
       mainAbility: "STR",
       range: 5,
@@ -113,13 +117,14 @@ describe("ActionFormModal", () => {
     render(
       <ActionFormModal siblingActions={[]} requiresAttunement onClose={vi.fn()} onSubmit={onSubmit} />,
     );
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
     fireEvent.click(screen.getByLabelText("Is attack?"));
     fireEvent.change(screen.getByLabelText("Attack modifier"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
-      actionType: "ACTION", isAttack: true, description: "Fire Bolt",
+      actionType: "ACTION", isAttack: true, name: "Fire Bolt", description: "Fire Bolt",
       mainAbility: "STR", range: 5, durationAmount: 1, durationUnit: "ROUNDS",
       damages: [], attackModifier: 2, requiresAttunement: true,
     });
@@ -130,10 +135,11 @@ describe("ActionFormModal", () => {
     render(
       <ActionFormModal siblingActions={[]} requiresAttunement={false} onClose={vi.fn()} onSubmit={onSubmit} />,
     );
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Glow" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Glow" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSubmit).toHaveBeenCalledWith({
-      actionType: "ACTION", isAttack: false, description: "Glow", requiresAttunement: false,
+      actionType: "ACTION", isAttack: false, name: "Glow", description: "Glow", requiresAttunement: false,
     });
   });
 
@@ -153,11 +159,38 @@ describe("ActionFormModal", () => {
   it("rejects a fractional attack modifier", () => {
     const onSubmit = vi.fn();
     render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Hit" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Hit" } });
     fireEvent.click(screen.getByLabelText("Is attack?"));
     fireEvent.change(screen.getByLabelText("Attack modifier"), { target: { value: "1.5" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Attack modifier must be a whole number.")).toBeInTheDocument();
+  });
+
+  it("submits the name alongside the description", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "  Rage  " } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "You fly into a rage." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      actionType: "ACTION",
+      isAttack: false,
+      name: "Rage",
+      description: "You fly into a rage.",
+    });
+  });
+
+  it("refuses to submit a blank name", async () => {
+    const onSubmit = vi.fn();
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -8,12 +8,14 @@ describe("FeatureFormModal", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
 
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Unarmored Defense" } });
     fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Unarmored Defense" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
       level: 1,
+      name: "Unarmored Defense",
       description: "Unarmored Defense",
     });
   });
@@ -22,6 +24,7 @@ describe("FeatureFormModal", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
 
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
     fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
     fireEvent.click(screen.getByLabelText("Limited use?"));
@@ -31,6 +34,7 @@ describe("FeatureFormModal", () => {
 
     expect(onSubmit).toHaveBeenCalledWith({
       level: 1,
+      name: "Rage",
       description: "Rage",
       maxUses: 2,
       regainAt: "LONG_REST",
@@ -43,6 +47,7 @@ describe("FeatureFormModal", () => {
     };
     render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={vi.fn()} />);
 
+    expect(screen.getByLabelText("Name")).toHaveValue("Rage");
     expect(screen.getByLabelText("Level")).toHaveValue(1);
     expect(screen.getByLabelText("Description")).toHaveValue("Rage");
     expect(screen.getByLabelText("Limited use?")).toBeChecked();
@@ -54,10 +59,38 @@ describe("FeatureFormModal", () => {
     const onClose = vi.fn();
     render(<FeatureFormModal onClose={onClose} onSubmit={onSubmit} />);
 
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Both-or-neither.")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("submits the name alongside the description", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "  Rage  " } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "You fly into a rage." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      level: 1,
+      name: "Rage",
+      description: "You fly into a rage.",
+    });
+  });
+
+  it("refuses to submit a blank name", async () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

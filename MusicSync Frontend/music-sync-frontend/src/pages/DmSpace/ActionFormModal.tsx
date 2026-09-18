@@ -37,6 +37,7 @@ export default function ActionFormModal({
   const [actionType, setActionType] = useState<ActionType>(
     initial?.actionType ?? "ACTION",
   );
+  const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [isAttack, setIsAttack] = useState(initial?.isAttack ?? false);
   const [parentActionId, setParentActionId] = useState<number | null>(
@@ -94,6 +95,14 @@ export default function ActionFormModal({
   }
 
   async function handleSubmit() {
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    if (name.trim().length > 120) {
+      setError("Name must be at most 120 characters.");
+      return;
+    }
     if (!description.trim()) {
       setError("Description is required.");
       return;
@@ -118,6 +127,7 @@ export default function ActionFormModal({
         ? {
             actionType,
             isAttack: true,
+            name: name.trim(),
             description: description.trim(),
             ...(parentActionId !== null && { parentActionId }),
             mainAbility,
@@ -133,6 +143,7 @@ export default function ActionFormModal({
         : {
             actionType,
             isAttack: false,
+            name: name.trim(),
             description: description.trim(),
             ...(parentActionId !== null && { parentActionId }),
             ...attunement,
@@ -174,6 +185,16 @@ export default function ActionFormModal({
               </option>
             ))}
           </select>
+        </label>
+
+        <label className="text-xs tracking-wide text-gray-500">
+          Name
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+          />
         </label>
 
         <label className="text-xs tracking-wide text-gray-500">
