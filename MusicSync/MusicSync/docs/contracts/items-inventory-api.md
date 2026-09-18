@@ -89,7 +89,7 @@ All enums are sent and received as their constant names (e.g.
 | `DamageDie` | `NONE`, `D4`, `D6`, `D8`, `D10`, `D12`, `D20` | weapon damages, `versatileDie`, action damages |
 | `DamageTypes` | `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`, `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`, `THUNDER` | weapon damages, action damages |
 | `Ability` | `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA` | armor `ability`, weapon `attackAbility`, action `mainAbility` |
-| `ActionSourceType` | `ITEM` | `CharacterActionDTO.sourceType` |
+| `ActionSourceType` | `ITEM`, `FEATURE` | `CharacterActionDTO.sourceType` |
 
 `classes-api.md` calls three of these `Die`, `DamageType` and
 `MainAbility`. The Java names are `DamageDie`, `DamageTypes` and `Ability`;
@@ -474,20 +474,46 @@ can be `null` (a user's name isn't validated on sign-up).
 
 ### 3.6 `CharacterActionDTO`
 
-One action a character has, with where it comes from:
+One action a character has, with where it comes from — either an
+inventory item or a class Feature (MUSYNC-231):
 
 ```json
 [
-  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
-  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "action": { "id": 901, "isAttack": false, "requiresAttunement": true, "...": "full ActionDTO" } },
-  { "sourceType": "ITEM", "inventoryEntryId": 32, "catalogItemId": 414, "itemName": "Ember Longsword", "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } }
+  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
+  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 901, "isAttack": false, "requiresAttunement": true, "...": "full ActionDTO" } },
+  { "sourceType": "ITEM", "inventoryEntryId": 32, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
+  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 12, "featureName": "Rage", "featureMaxUses": 2, "featureRegainAt": "LONG_REST", "action": { "id": 950, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } },
+  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 13, "featureName": "Reckless Attack", "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 951, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } }
 ]
 ```
 
-`sourceType` is always `ITEM` today. `inventoryEntryId` is the
-`InventoryItemDTO.id` the action comes from, `catalogItemId` and
-`itemName` describe the item. `action` is the full `ActionDTO` (3.7).
+`sourceType` is `ITEM` or `FEATURE`. Which other fields are set depends on
+it — the two sides are mutually exclusive, never both non-null on the same
+row:
+
+| Field | Set on `ITEM` | Set on `FEATURE` |
+|---|---|---|
+| `inventoryEntryId` | the `InventoryItemDTO.id` the action comes from | `null` |
+| `catalogItemId` | the item's catalog id | `null` |
+| `itemName` | the item's name | `null` |
+| `featureId` | `null` | the Feature's id |
+| `featureName` | `null` | the Feature's name |
+| `featureMaxUses` | `null` | the Feature's max uses, or `null` if it isn't limited-use |
+| `featureRegainAt` | `null` | the Feature's regain timing, or `null` if it isn't limited-use |
+| `action` | the full `ActionDTO` (3.7) | the full `ActionDTO` (3.7) |
+
+`featureMaxUses` and `featureRegainAt` are both-or-neither: a Feature is
+either limited-use (both set, as `Rage` above) or not (both `null`, as
+`Reckless Attack` above) — never one without the other. This mirrors the
+write-side rule `classes-api.md` already documents for Features.
+
 Entry 32 above isn't attuned, so it has no "Ignite the blade" action.
+
+**Breaking change for existing consumers**: `inventoryEntryId`,
+`catalogItemId` and `itemName` were always non-null before FEATURE rows
+existed. They are now `null` on any FEATURE row, so a caller that reads
+them unconditionally (the frontend's `useCharacterActions`, for example)
+must branch on `sourceType` before touching them.
 
 ### 3.7 `ActionDTO` and `PassiveDTO` additions
 
@@ -1201,14 +1227,15 @@ GET /api/{campaignId}/characters/{characterId}/actions?userId={ownerOrDmId}
 ```
 
 Who: the character's owner or the DM (the same rule as reading the
-inventory).
+inventory) — **unchanged by MUSYNC-231's FEATURE rows below.** The
+frontend never reads the DM's class tree directly; this route is still the
+only, character-scoped, permission-checked view onto it.
 
-`200 OK`: `CharacterActionDTO[]` (3.6). Today this lists **only actions
-from items** in the character's inventory; class Feature actions are not
-included yet.
+`200 OK`: `CharacterActionDTO[]` (3.6). Item rows come first, then Feature
+rows (MUSYNC-231):
 
-- Entries are processed in entry-id order. Within one entry the weapon
-  attack comes first, then the item's other actions by action id.
+- Item rows: entries are processed in entry-id order. Within one entry the
+  weapon attack comes first, then the item's other actions by action id.
 - **One set of actions per entry**: a stack of five daggers gives one
   Dagger attack; two copies of an attunable sword give two sets.
 - An action with `requiresAttunement: true` is only listed while its entry
@@ -1216,6 +1243,23 @@ included yet.
 - Sub-actions are listed too, in the same flat list; use
   `action.parentActionId` to nest them.
 - Passives are not part of this list. Party entries never contribute.
+- Feature rows: grouped by character class entry (the same "class entry"
+  `classes-api.md` describes — one row per class for a multiclassed
+  character), in class-entry-id order. Within one class entry, Features are
+  ordered by Feature level then Feature id, and a Feature's own actions by
+  action id.
+- **Which Features a character gets**: the Features of the class entry's
+  linked campaign class whose `level` is `<= that class entry's own
+  level`, applied **per class entry** — a multiclassed character is
+  filtered against each class's own level independently, never a combined
+  or highest level.
+- A class entry with **no campaign class linked** yet, or with a **`level`
+  the PDF import couldn't parse (`null`)**, contributes no Feature rows.
+  Both are normal states, not errors — most freshly imported characters
+  will show no Feature rows until their class entry is linked (see
+  `classes-api.md`'s class-create back-link). The `null`-level case is
+  deliberate: guessing level 1 would silently grant abilities the
+  character may not actually have.
 
 | Status | Message | When |
 |---|---|---|
@@ -1578,6 +1622,11 @@ to be deployed together; there is no compatibility layer.
     (additive).
 12. No query params or JSON fields were renamed. `category` kept its name
     but has new values; `itemType` is a new query param and field.
+13. **`CharacterActionDTO.sourceType` gained `FEATURE`** (MUSYNC-231,
+    route 18): `inventoryEntryId`, `catalogItemId` and `itemName`, always
+    present before, are now `null` on any FEATURE row. A consumer that
+    reads them unconditionally — the frontend's `useCharacterActions` —
+    must branch on `sourceType` first. See 3.6.
 
 ## 8. FE checklist
 
@@ -1666,8 +1715,10 @@ only), 15 (move to party: owner only), 16 (attunement: owner/DM), 17
 
 Route: 18 (owner/DM).
 
-- Each row: `sourceType` (`ITEM`), `inventoryEntryId`, `catalogItemId`,
-  `itemName`, `action` (full `ActionDTO`, wire name `isAttack`).
+- Each item row: `sourceType` (`ITEM`), `inventoryEntryId`,
+  `catalogItemId`, `itemName`, `action` (full `ActionDTO`, wire name
+  `isAttack`). `featureId`/`featureName`/`featureMaxUses`/
+  `featureRegainAt` are `null` on these rows.
 - The weapon attack has `weaponAttack: true`, `mainAbility`,
   `attackModifier` (display only, not applied to rolls yet), `range`,
   `damages`, and **no duration**.
@@ -1681,4 +1732,8 @@ Route: 18 (owner/DM).
   attuned — re-fetch route 18 after toggling attunement or changing the
   inventory.
 - Sub-actions are in the same list; nest them by `parentActionId`.
-- Class Feature actions are not in this list yet.
+- Class Feature actions are now in this list too (`sourceType: "FEATURE"`,
+  MUSYNC-231) — see 3.6 for their fields and Route 18 for the
+  per-class-entry filtering and ordering rules. This is the breaking
+  change in 7.13: branch on `sourceType` before reading the item-side
+  fields.
