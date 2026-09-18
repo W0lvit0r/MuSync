@@ -75,6 +75,8 @@ class BarbarianClassSeederTest {
         List<Feature> saved = featureCaptor.getAllValues();
         assertThat(saved.stream().map(Feature::getDescription)).contains(
                 "Rage", "Unarmored Defense", "Danger Sense", "Extra Attack", "Fast Movement");
+        assertThat(saved.stream().map(Feature::getName)).contains(
+                "Rage", "Unarmored Defense", "Danger Sense", "Extra Attack", "Fast Movement");
         assertThat(saved.stream().filter(f -> f.getLevel() == 1)).hasSize(2);
         assertThat(saved.stream().filter(f -> f.getLevel() == 5)).hasSize(2);
     }
@@ -98,6 +100,7 @@ class BarbarianClassSeederTest {
         verify(actionRepository, times(1)).save(actionCaptor.capture());
         Action rageAction = actionCaptor.getValue();
         assertThat(rageAction.getDescription()).isEqualTo("Rage");
+        assertThat(rageAction.getName()).isEqualTo("Rage");
         assertThat(rageAction.isAttack()).isFalse();
         assertThat(rageAction.getFeature().getRegainAt()).isEqualTo(RegainAt.LONG_REST);
     }
