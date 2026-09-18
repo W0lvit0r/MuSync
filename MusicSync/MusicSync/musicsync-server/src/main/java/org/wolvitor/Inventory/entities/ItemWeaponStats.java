@@ -22,6 +22,7 @@ import org.hibernate.annotations.FetchMode;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 
 import java.util.ArrayList;
@@ -81,6 +82,12 @@ public class ItemWeaponStats {
 
     @Column(name = "versatile_amount")
     private Integer versatileAmount;
+
+    // Copied from the base weapon on create; a homebrew item may override
+    // or clear it. Null is normal.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mastery")
+    private WeaponMastery mastery;
 
     // At most two, enforced by CatalogItemValidator.
     @ElementCollection(fetch = FetchType.EAGER)

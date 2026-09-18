@@ -12,7 +12,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Fetch;
@@ -20,6 +19,7 @@ import org.hibernate.annotations.FetchMode;
 import org.hibernate.annotations.Immutable;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -33,7 +33,6 @@ import java.util.Set;
 @Entity
 @Immutable
 @Getter
-@AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "base_weapons")
 public class BaseWeapon {
@@ -94,4 +93,39 @@ public class BaseWeapon {
     // Gold pieces. The column isn't called "value": that's a reserved word in H2 2.x.
     @Column(name = "value_gp", precision = 10, scale = 2)
     private BigDecimal value;
+
+    // Null = this weapon has no mastery in the 2024 table (the Net).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mastery")
+    private WeaponMastery mastery;
+
+    public BaseWeapon(Long id, WeaponType weaponType, boolean martial, boolean ranged, DamageDie damageDie,
+            int damageAmount, Integer damageFlat, DamageTypes damageType, Set<WeaponProperty> properties,
+            Integer normalRange, Integer longRange, DamageDie versatileDie, Integer versatileAmount, double weight,
+            BigDecimal value, WeaponMastery mastery) {
+        this.id = id;
+        this.weaponType = weaponType;
+        this.martial = martial;
+        this.ranged = ranged;
+        this.damageDie = damageDie;
+        this.damageAmount = damageAmount;
+        this.damageFlat = damageFlat;
+        this.damageType = damageType;
+        this.properties = properties;
+        this.normalRange = normalRange;
+        this.longRange = longRange;
+        this.versatileDie = versatileDie;
+        this.versatileAmount = versatileAmount;
+        this.weight = weight;
+        this.value = value;
+        this.mastery = mastery;
+    }
+
+    public BaseWeapon(Long id, WeaponType weaponType, boolean martial, boolean ranged, DamageDie damageDie,
+            int damageAmount, Integer damageFlat, DamageTypes damageType, Set<WeaponProperty> properties,
+            Integer normalRange, Integer longRange, DamageDie versatileDie, Integer versatileAmount, double weight,
+            BigDecimal value) {
+        this(id, weaponType, martial, ranged, damageDie, damageAmount, damageFlat, damageType, properties,
+                normalRange, longRange, versatileDie, versatileAmount, weight, value, null);
+    }
 }
