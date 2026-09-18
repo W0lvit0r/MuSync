@@ -169,7 +169,7 @@ export default function ClassDetail({
                   <ChevronRight className="size-4 shrink-0" />
                 )}
                 <span className="flex-1 text-sm">
-                  {`Level ${feature.level} — ${feature.description}`}
+                  {`Level ${feature.level} — ${feature.name}`}
                 </span>
                 {feature.maxUses != null && (
                   <span className="text-xs text-gray-500">
@@ -177,7 +177,7 @@ export default function ClassDetail({
                   </span>
                 )}
                 <button
-                  aria-label={`Edit feature ${feature.description}`}
+                  aria-label={`Edit feature ${feature.name}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     setEditingFeature(feature);
@@ -187,12 +187,12 @@ export default function ClassDetail({
                   <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
                 </button>
                 <button
-                  aria-label={`Delete feature ${feature.description}`}
+                  aria-label={`Delete feature ${feature.name}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (
                       window.confirm(
-                        `Delete "${feature.description}" and every Action, Passive and Effect under it?`,
+                        `Delete "${feature.name}" and every Action, Passive and Effect under it?`,
                       )
                     ) {
                       handleDeleteFeature(cls.id, feature.id);
@@ -206,6 +206,7 @@ export default function ClassDetail({
 
               {isExpanded && (
                 <div className="border-t border-[#1E1E1E] px-4 py-2">
+                  <p className="pb-2 text-xs text-gray-500">{feature.description}</p>
                   <div className="flex justify-end pb-2">
                     <button
                       onClick={() => setActionModalFeature(feature)}
@@ -218,7 +219,7 @@ export default function ClassDetail({
                     actions={feature.actions}
                     onEdit={(action) => setEditingAction({ feature, action })}
                     onDelete={(action) => {
-                      if (window.confirm(`Delete "${action.description}"?`)) {
+                      if (window.confirm(`Delete "${action.name}"?`)) {
                         handleDeleteAction(cls.id, feature.id, action.id);
                       }
                     }}

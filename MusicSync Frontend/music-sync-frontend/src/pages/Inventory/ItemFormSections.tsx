@@ -6,7 +6,13 @@ import {
   MAIN_ABILITIES,
   MainAbility,
 } from "@/types/ClassesTypes";
-import { WEAPON_PROPERTIES, WEAPON_PROPERTY_LABELS } from "@/types/InventoryTypes";
+import {
+  WEAPON_MASTERIES,
+  WEAPON_MASTERY_LABELS,
+  WEAPON_PROPERTIES,
+  WEAPON_PROPERTY_LABELS,
+  WeaponMastery,
+} from "@/types/InventoryTypes";
 import {
   ArmorFormState,
   DamageRowState,
@@ -303,6 +309,21 @@ export function WeaponFieldsSection({ weapon, onChange }: WeaponFieldsSectionPro
             onChange={(e) => onChange({ versatileAmount: e.target.value })}
             className={inputClass}
           />
+        </label>
+        <label className={labelClass}>
+          Mastery
+          <select
+            value={weapon.mastery}
+            onChange={(e) => onChange({ mastery: e.target.value as WeaponMastery | "" })}
+            className={inputClass}
+          >
+            <option value="">None</option>
+            {WEAPON_MASTERIES.map((mastery) => (
+              <option key={mastery} value={mastery}>
+                {WEAPON_MASTERY_LABELS[mastery]}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
     </fieldset>

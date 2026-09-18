@@ -65,23 +65,23 @@ function ActionRow({ action, indent, hint, onEdit, onDelete }: ActionRowProps) {
   return (
     <div className={indent ? "py-1 pl-6" : "py-1"}>
       <div className="group flex items-center gap-2 text-sm text-gray-300">
-        <span className="flex-1">{`${action.actionType} — ${action.description}`}</span>
+        <span className="flex-1">{`${action.actionType} — ${action.name}`}</span>
         {action.isAttack && <span className="text-xs text-red-400">ATK</span>}
         {hint !== null ? (
-          <span aria-label={`${action.description} is read-only`} title={hint}>
+          <span aria-label={`${action.name} is read-only`} title={hint}>
             <Lock className="size-3 shrink-0 text-gray-500" />
           </span>
         ) : (
           <>
             <button
-              aria-label={`Edit action ${action.description}`}
+              aria-label={`Edit action ${action.name}`}
               onClick={onEdit}
               className="hidden shrink-0 group-hover:block"
             >
               <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
             </button>
             <button
-              aria-label={`Delete action ${action.description}`}
+              aria-label={`Delete action ${action.name}`}
               onClick={onDelete}
               className="hidden shrink-0 group-hover:block"
             >
@@ -90,6 +90,7 @@ function ActionRow({ action, indent, hint, onEdit, onDelete }: ActionRowProps) {
           </>
         )}
       </div>
+      <p className="whitespace-pre-line text-xs text-gray-500">{action.description}</p>
       {hint !== null && <p className="text-xs text-gray-600">{hint}</p>}
     </div>
   );

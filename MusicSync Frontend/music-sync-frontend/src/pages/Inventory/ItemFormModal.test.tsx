@@ -116,6 +116,23 @@ describe("ItemFormModal — create", () => {
     );
   });
 
+  it("creates a weapon with a chosen mastery, and lets it be cleared", async () => {
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fang" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "WEAPON" } });
+    fireEvent.change(screen.getByLabelText("Base weapon"), { target: { value: "2" } });
+    // dagger's base mastery is "NICK".
+    expect(screen.getByLabelText("Mastery")).toHaveValue("NICK");
+    fireEvent.change(screen.getByLabelText("Mastery"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith({
+        name: "Fang", category: "WEAPON", rarity: "COMMON", isAttunable: false,
+        weapon: { baseWeaponId: 2, attackAbility: "DEX", mastery: null },
+      }),
+    );
+  });
+
   it("shows client validation errors without submitting", () => {
     const { onSubmit } = renderForm();
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Plate" } });
@@ -146,6 +163,15 @@ describe("ItemFormModal — edit", () => {
     fireEvent.change(screen.getByLabelText("Ability"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ armor: { ability: null } }));
+  });
+
+  it("edits a weapon's mastery", async () => {
+    const item = makeWeaponItem();
+    const { onSubmit } = renderForm({ item });
+    expect(screen.getByLabelText("Mastery")).toHaveValue("VEX");
+    fireEvent.change(screen.getByLabelText("Mastery"), { target: { value: "SAP" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ weapon: { mastery: "SAP" } }));
   });
 
   it("closes without a request when nothing changed", () => {

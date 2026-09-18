@@ -3,6 +3,7 @@ import { EffectLookups } from "@/pages/DmSpace/effectUtils";
 import {
   ArmorStatsDTO,
   CatalogItemDTO,
+  WEAPON_MASTERY_LABELS,
   WEAPON_PROPERTY_LABELS,
   WeaponStatsDTO,
 } from "@/types/InventoryTypes";
@@ -101,6 +102,10 @@ function WeaponStats({ weapon }: { weapon: WeaponStatsDTO }) {
       <Stat label="Versatile" value={formatVersatile(weapon) ?? "—"} />
       <Stat label="Properties" value={properties || "None"} />
       <Stat label="Range" value={formatRange(weapon.normalRange, weapon.longRange) ?? "Melee"} />
+      <Stat
+        label="Mastery"
+        value={weapon.mastery === null ? "—" : WEAPON_MASTERY_LABELS[weapon.mastery]}
+      />
     </StatList>
   );
 }

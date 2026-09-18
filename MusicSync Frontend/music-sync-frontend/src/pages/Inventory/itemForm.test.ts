@@ -36,9 +36,14 @@ const longsword = makeBaseWeapon({
   id: 22, weaponType: "LONGSWORD", name: "Longsword", martial: true,
   damage: { die: "D8", amount: 1, baseDamage: null, damageType: "SLASHING" },
   properties: ["VERSATILE"], normalRange: null, longRange: null,
-  versatileDie: "D10", versatileAmount: 1, weight: 3, value: 15,
+  versatileDie: "D10", versatileAmount: 1, weight: 3, value: 15, mastery: "SAP",
 });
-const bases = { armors: [hide, chainMail], weapons: [dagger, longbow, longsword] };
+const net = makeBaseWeapon({
+  id: 40, weaponType: "NET", name: "Net", martial: false, ranged: true,
+  damage: null, properties: ["SPECIAL", "THROWN"], normalRange: 5, longRange: 15,
+  weight: 3, value: 1, mastery: null,
+});
+const bases = { armors: [hide, chainMail], weapons: [dagger, longbow, longsword, net] };
 
 function general(overrides: Partial<ItemFormState> = {}): ItemFormState {
   return { ...emptyItemFormState(), name: "Rope", ...overrides };
@@ -64,7 +69,18 @@ describe("base fill", () => {
       attackAbility: "STR", attackModifier: "0", properties: ["VERSATILE"],
       normalRange: "", longRange: "", versatileDie: "D10", versatileAmount: "1",
       damages: [{ die: "D8", amount: "1", baseDamage: "", damageType: "SLASHING" }],
+      mastery: "SAP",
     });
+  });
+
+  it("weaponFromBase defaults the mastery from the chosen base weapon", () => {
+    const base: ItemFormState = { ...emptyItemFormState(), category: "WEAPON" };
+    expect(applyBaseWeapon(base, longsword).weapon.mastery).toBe("SAP");
+  });
+
+  it("weaponFromBase leaves the mastery empty when the base has none", () => {
+    const base: ItemFormState = { ...emptyItemFormState(), category: "WEAPON" };
+    expect(applyBaseWeapon(base, net).weapon.mastery).toBe("");
   });
 
   it("sectionDiffersFromBase is false until the section is edited", () => {
@@ -152,6 +168,21 @@ describe("buildCreateRequest", () => {
     expect(buildCreateRequest(filled, bases)).toEqual({
       name: "Knife", category: "WEAPON", rarity: "COMMON", isAttunable: false,
       weapon: { baseWeaponId: 2, attackAbility: "DEX" },
+    });
+  });
+
+  it("the submitted request carries the mastery, and null when cleared", () => {
+    // dagger's base mastery is "NICK", so both edits below differ from it.
+    const filled = applyBaseWeapon(general({ name: "Knife", category: "WEAPON" }), dagger);
+    const cleared = { ...filled, weapon: { ...filled.weapon, mastery: "" as const } };
+    expect(buildCreateRequest(cleared, bases)).toEqual({
+      name: "Knife", category: "WEAPON", rarity: "COMMON", isAttunable: false,
+      weapon: { baseWeaponId: 2, attackAbility: "DEX", mastery: null },
+    });
+    const vexed = { ...filled, weapon: { ...filled.weapon, mastery: "VEX" as const } };
+    expect(buildCreateRequest(vexed, bases)).toEqual({
+      name: "Knife", category: "WEAPON", rarity: "COMMON", isAttunable: false,
+      weapon: { baseWeaponId: 2, attackAbility: "DEX", mastery: "VEX" },
     });
   });
 });

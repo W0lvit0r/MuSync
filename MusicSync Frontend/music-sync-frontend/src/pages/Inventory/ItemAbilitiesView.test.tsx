@@ -10,8 +10,14 @@ const cloak = makeItem({
   name: "Cloak",
   isAttunable: true,
   actions: [
-    makeAction({ id: 2, description: "Vanish", actionType: "BONUS_ACTION", requiresAttunement: true }),
-    makeAction({ id: 3, description: "Blink", parentActionId: 2, requiresAttunement: true }),
+    makeAction({
+      id: 2, name: "Vanish", description: "Turn invisible.",
+      actionType: "BONUS_ACTION", requiresAttunement: true,
+    }),
+    makeAction({
+      id: 3, name: "Blink", description: "Step through the Ethereal Plane.",
+      parentActionId: 2, requiresAttunement: true,
+    }),
   ],
   passives: [
     makePassive({
@@ -36,7 +42,9 @@ describe("ItemAbilitiesView", () => {
     expect(within(always).getByText("Light — permanent")).toBeInTheDocument();
     expect(within(attuned).getByText("Protection")).toBeInTheDocument();
     expect(within(attuned).getByText("Bonus action — Vanish")).toBeInTheDocument();
+    expect(within(attuned).getByText("Turn invisible.")).toBeInTheDocument();
     expect(within(attuned).getByText("Action — Blink").closest("div")).toHaveClass("pl-4");
+    expect(within(attuned).getByText("Step through the Ethereal Plane.")).toBeInTheDocument();
   });
 
   it("marks the attuned group inactive when the entry isn't attuned", () => {

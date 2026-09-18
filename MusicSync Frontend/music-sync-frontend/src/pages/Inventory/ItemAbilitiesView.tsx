@@ -104,9 +104,10 @@ function ActionLine({ action, weapon, indent }: ActionLineProps) {
   return (
     <div className={cn("mt-1", indent && "pl-4")}>
       <p className="text-sm text-gray-300">
-        {`${ACTION_TYPE_LABELS[action.actionType]} — ${action.description}`}
+        {`${ACTION_TYPE_LABELS[action.actionType]} — ${action.name}`}
         {action.weaponAttack && <span className="ml-2 text-xs text-red-400">Weapon attack</span>}
       </p>
+      <p className="whitespace-pre-line text-xs text-gray-500">{action.description}</p>
       {action.isAttack && (
         <p className="text-xs text-gray-500">
           {formatAttackDetails(action, action.weaponAttack ? weapon : null)}

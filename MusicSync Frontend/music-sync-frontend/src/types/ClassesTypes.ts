@@ -36,6 +36,9 @@ export interface DamageDTO {
 
 export interface ActionDTO {
   id: number;
+  // Short label, separate from description. Backend column is NOT NULL;
+  // every response carries it.
+  name: string;
   actionType: ActionType;
   isAttack: boolean;
   description: string;
@@ -55,6 +58,9 @@ export interface ActionDTO {
 
 export interface FeatureDTO {
   id: number;
+  // Short label, separate from description. Backend column is NOT NULL;
+  // every response carries it.
+  name: string;
   level: number;
   description: string;
   maxUses: number | null;
@@ -79,6 +85,10 @@ export interface RenameClassRequestDTO {
 }
 
 export interface FeatureRequestDTO {
+  // Optional here to match the other fields' style, but the backend
+  // requires it on create and rejects blank -- do not make the form
+  // treat it as optional.
+  name?: string;
   level: number;
   description: string;
   maxUses?: number | null;
@@ -93,6 +103,10 @@ export interface DamageRequestDTO {
 }
 
 export interface ActionRequestDTO {
+  // Optional here to match the other fields' style, but the backend
+  // requires it on create and rejects blank -- do not make the form
+  // treat it as optional.
+  name?: string;
   actionType: ActionType;
   isAttack: boolean;
   description: string;

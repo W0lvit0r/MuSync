@@ -18,6 +18,7 @@ export default function FeatureFormModal({
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
+  const [name, setName] = useState(initial?.name ?? "");
   const [level, setLevel] = useState(initial?.level ?? 1);
   const [description, setDescription] = useState(initial?.description ?? "");
   const [limitedUse, setLimitedUse] = useState(initial?.maxUses != null);
@@ -29,6 +30,14 @@ export default function FeatureFormModal({
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit() {
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    if (name.trim().length > 120) {
+      setError("Name must be at most 120 characters.");
+      return;
+    }
     if (!description.trim()) {
       setError("Description is required.");
       return;
@@ -37,8 +46,8 @@ export default function FeatureFormModal({
     setError(null);
     try {
       const dto: FeatureRequestDTO = limitedUse
-        ? { level, description: description.trim(), maxUses, regainAt }
-        : { level, description: description.trim() };
+        ? { level, name: name.trim(), description: description.trim(), maxUses, regainAt }
+        : { level, name: name.trim(), description: description.trim() };
       await onSubmit(dto);
       onClose();
     } catch (err) {
@@ -63,6 +72,16 @@ export default function FeatureFormModal({
       </div>
 
       <div className="mt-4 flex flex-col gap-3">
+        <label className="text-xs tracking-wide text-gray-500">
+          Name
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+          />
+        </label>
+
         <label className="text-xs tracking-wide text-gray-500">
           Level
           <input

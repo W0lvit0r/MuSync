@@ -10,6 +10,7 @@ import {
 export function makeAction(overrides: Partial<ActionDTO> = {}): ActionDTO {
   return {
     id: 1,
+    name: "Untitled Action",
     actionType: "ACTION",
     isAttack: false,
     description: "Untitled",
@@ -107,10 +108,12 @@ export function makeWeaponItem(overrides: Partial<CatalogItemDTO> = {}): Catalog
         { die: "D8", amount: 1, baseDamage: 1, damageType: "SLASHING" },
         { die: "D6", amount: 1, baseDamage: null, damageType: "FIRE" },
       ],
+      mastery: "VEX",
     },
     actions: [
       makeAction({
         id: 900,
+        name: "Ember Longsword",
         isAttack: true,
         description: "Ember Longsword",
         mainAbility: "STR",
@@ -160,6 +163,7 @@ export function makeBaseWeapon(overrides: Partial<BaseWeaponDTO> = {}): BaseWeap
     versatileAmount: null,
     weight: 1,
     value: 2,
+    mastery: "NICK",
     ...overrides,
   };
 }

@@ -70,7 +70,7 @@ describe("ItemDetailPane", () => {
   it("shows the weapon attack locked at the top of Always", () => {
     const item = makeWeaponItem({
       actions: [
-        makeAction({ id: 5, description: "Ignite", actionType: "BONUS_ACTION" }),
+        makeAction({ id: 5, name: "Ignite", description: "Ignite", actionType: "BONUS_ACTION" }),
         ...makeWeaponItem().actions,
       ],
     });
@@ -95,11 +95,12 @@ describe("ItemDetailPane", () => {
     const props = renderPane(makeItem({ isAttunable: true }));
     const attuned = screen.getByRole("region", { name: "When attuned" });
     fireEvent.click(within(attuned).getByRole("button", { name: "+ Add Action" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Vanish" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Vanish" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(props.handlers.createAction).toHaveBeenCalledWith({
-        actionType: "ACTION", isAttack: false, description: "Vanish", requiresAttunement: true,
+        actionType: "ACTION", isAttack: false, name: "Vanish", description: "Vanish", requiresAttunement: true,
       }),
     );
   });
@@ -122,8 +123,9 @@ describe("ItemDetailPane", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const h = handlers();
     vi.mocked(h.deleteAction).mockRejectedValue(new Error("nope"));
-    renderPane(makeItem({ actions: [makeAction({ id: 5, description: "Ignite" })] }), { handlers: h });
+    renderPane(makeItem({ actions: [makeAction({ id: 5, name: "Ignite", description: "Set the blade alight." })] }), { handlers: h });
     fireEvent.click(screen.getByLabelText("Delete action Ignite"));
+    expect(window.confirm).toHaveBeenCalledWith('Delete "Ignite"?');
     expect(h.deleteAction).toHaveBeenCalledWith(5);
     expect(await screen.findByRole("alert")).toHaveTextContent("nope");
   });

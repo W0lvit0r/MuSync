@@ -11,13 +11,14 @@ function baseClass(): ClassDTO {
     features: [
       {
         id: 10,
+        name: "Rage",
         level: 1,
-        description: "Rage",
+        description: "A furious battle state.",
         maxUses: 2,
         regainAt: "LONG_REST",
         actions: [
           {
-            id: 100, actionType: "BONUS_ACTION", isAttack: false, description: "Rage",
+            id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Enter a berserker fury.",
             parentActionId: null, mainAbility: null, range: null, durationAmount: null,
             durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false,
           },
@@ -25,7 +26,7 @@ function baseClass(): ClassDTO {
         passives: [],
       },
       {
-        id: 11, level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
+        id: 11, name: "Unarmored Defense", level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
         passives: [
           {
             id: 50,
@@ -74,28 +75,31 @@ function baseProps() {
 }
 
 describe("ClassDetail", () => {
-  it("renders every feature with its level/description and limited-use badge", () => {
+  it("renders every feature with its level/name and limited-use badge", () => {
     render(<ClassDetail {...baseProps()} />);
     expect(screen.getByText("Level 1 — Rage")).toBeInTheDocument();
     expect(screen.getByText("2× / LONG_REST")).toBeInTheDocument();
     expect(screen.getByText("Level 1 — Unarmored Defense")).toBeInTheDocument();
   });
 
-  it("expands a feature to show its actions", () => {
+  it("expands a feature to show its description and its actions' names and descriptions", () => {
     render(<ClassDetail {...baseProps()} />);
     fireEvent.click(screen.getByText("Level 1 — Rage"));
+    expect(screen.getByText("A furious battle state.")).toBeInTheDocument();
     expect(screen.getByText("BONUS_ACTION — Rage")).toBeInTheDocument();
+    expect(screen.getByText("Enter a berserker fury.")).toBeInTheDocument();
   });
 
   it("opens the create-feature modal and calls onCreateFeature", async () => {
     const props = baseProps();
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Danger Sense" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Danger Sense" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateFeature).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ description: "Danger Sense" }),
+      expect.objectContaining({ name: "Danger Sense", description: "Danger Sense" }),
     );
   });
 
@@ -104,6 +108,9 @@ describe("ClassDetail", () => {
     const props = baseProps();
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getAllByRole("button", { name: /delete feature/i })[0]);
+    expect(window.confirm).toHaveBeenCalledWith(
+      'Delete "Rage" and every Action, Passive and Effect under it?',
+    );
     expect(props.onDeleteFeature).toHaveBeenCalledWith(1, 10);
   });
 
@@ -112,11 +119,12 @@ describe("ClassDetail", () => {
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
     fireEvent.click(screen.getByRole("button", { name: "+ Add Action" }));
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Passive" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Passive" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(props.onCreateAction).toHaveBeenCalledWith(
       1, 11,
-      expect.objectContaining({ description: "Passive" }),
+      expect.objectContaining({ name: "Passive", description: "Passive" }),
     );
   });
 

@@ -10,6 +10,7 @@ import {
   Rarity,
   WEAPON_PROPERTIES,
   WeaponDamageDTO,
+  WeaponMastery,
   WeaponProperty,
   WeaponStatsRequestDTO,
 } from "@/types/InventoryTypes";
@@ -44,6 +45,8 @@ export interface WeaponFormState {
   versatileDie: Die | "";
   versatileAmount: string;
   damages: DamageRowState[];
+  // "" = no mastery.
+  mastery: WeaponMastery | "";
 }
 
 export interface ItemFormState {
@@ -96,6 +99,7 @@ function emptyWeaponState(): WeaponFormState {
     versatileDie: "",
     versatileAmount: "",
     damages: [],
+    mastery: "",
   };
 }
 
@@ -155,6 +159,7 @@ function weaponFromBase(base: BaseWeaponDTO): WeaponFormState {
     versatileDie: base.versatileDie ?? "",
     versatileAmount: numToStr(base.versatileAmount),
     damages: base.damage ? [damageRow(base.damage)] : [],
+    mastery: base.mastery ?? "",
   };
 }
 
@@ -181,6 +186,7 @@ export function itemToFormState(item: CatalogItemDTO): ItemFormState {
           versatileDie: item.weapon.versatileDie ?? "",
           versatileAmount: numToStr(item.weapon.versatileAmount),
           damages: item.weapon.damages.map(damageRow),
+          mastery: item.weapon.mastery ?? "",
         }
       : emptyWeaponState(),
   };
@@ -349,6 +355,7 @@ function weaponRequest(weapon: WeaponFormState): FullWeaponRequest {
       baseDamage: strToNum(d.baseDamage),
       damageType: d.damageType,
     })),
+    mastery: weapon.mastery || null,
   };
 }
 
