@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Classes.entities.CharacterClass;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,18 @@ public class Class {
     @ManyToOne
     @JoinColumn(name = "class_definition_id")
     private ClassDefinition classDefinition;
+
+    // The class name exactly as parsed from the imported PDF. Kept even when
+    // no ClassDefinition matched, so a homebrew class still has a name to
+    // show and to resolve the campaign class by later.
+    private String name;
+
+    // The campaign's homebrew class whose Features this entry grants, or null
+    // when no class of that name exists in the campaign yet. Set at import,
+    // and back-filled when the DM later creates a class of that name.
+    @ManyToOne
+    @JoinColumn(name = "class_id")
+    private CharacterClass campaignClass;
 
     private Integer level;
 
