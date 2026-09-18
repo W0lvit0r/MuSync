@@ -90,6 +90,7 @@ All enums are sent and received as their constant names (e.g.
 | `DamageTypes` | `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`, `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`, `THUNDER` | weapon damages, action damages |
 | `Ability` | `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA` | armor `ability`, weapon `attackAbility`, action `mainAbility` |
 | `ActionSourceType` | `ITEM`, `FEATURE` | `CharacterActionDTO.sourceType` |
+| `RegainAt` | `LONG_REST`, `SHORT_REST`, `DAWN`, `NEVER` | `CharacterActionDTO.featureRegainAt` (first time on this document's wire; unchanged from `classes-api.md`) |
 
 `classes-api.md` calls three of these `Die`, `DamageType` and
 `MainAbility`. The Java names are `DamageDie`, `DamageTypes` and `Ability`;
@@ -152,7 +153,7 @@ The enum order is: `CLUB`, `DAGGER`, `GREATCLUB`, `HANDAXE`, `JAVELIN`,
 melee, martial ranged).
 
 Unchanged, see `classes-api.md`: `ActionType`, `TimeUnit` (action
-`durationUnit`), `RegainAt`, `EffectType`, `ModificationTargetType`,
+`durationUnit`), `EffectType`, `ModificationTargetType`,
 `AdjustableValue`, `ValueSource`, `ModificationType`,
 `ConditionEffectMode`, `Conditions`, `SpeedType`, `SenseType`,
 `SpellAccessType`.
@@ -479,11 +480,11 @@ inventory item or a class Feature (MUSYNC-231):
 
 ```json
 [
-  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
-  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 901, "isAttack": false, "requiresAttunement": true, "...": "full ActionDTO" } },
-  { "sourceType": "ITEM", "inventoryEntryId": 32, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
-  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 12, "featureName": "Rage", "featureMaxUses": 2, "featureRegainAt": "LONG_REST", "action": { "id": 950, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } },
-  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 13, "featureName": "Reckless Attack", "featureMaxUses": null, "featureRegainAt": null, "action": { "id": 951, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } }
+  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "classEntryId": null, "className": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
+  { "sourceType": "ITEM", "inventoryEntryId": 31, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "classEntryId": null, "className": null, "action": { "id": 901, "isAttack": false, "requiresAttunement": true, "...": "full ActionDTO" } },
+  { "sourceType": "ITEM", "inventoryEntryId": 32, "catalogItemId": 414, "itemName": "Ember Longsword", "featureId": null, "featureName": null, "featureMaxUses": null, "featureRegainAt": null, "classEntryId": null, "className": null, "action": { "id": 900, "isAttack": true, "weaponAttack": true, "...": "full ActionDTO" } },
+  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 12, "featureName": "Rage", "featureMaxUses": 2, "featureRegainAt": "LONG_REST", "classEntryId": 60, "className": "Barbarian", "action": { "id": 950, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } },
+  { "sourceType": "FEATURE", "inventoryEntryId": null, "catalogItemId": null, "itemName": null, "featureId": 13, "featureName": "Reckless Attack", "featureMaxUses": null, "featureRegainAt": null, "classEntryId": 60, "className": "Barbarian", "action": { "id": 951, "isAttack": false, "weaponAttack": false, "...": "full ActionDTO" } }
 ]
 ```
 
@@ -500,12 +501,27 @@ row:
 | `featureName` | `null` | the Feature's name |
 | `featureMaxUses` | `null` | the Feature's max uses, or `null` if it isn't limited-use |
 | `featureRegainAt` | `null` | the Feature's regain timing, or `null` if it isn't limited-use |
+| `classEntryId` | `null` | the id of the character's class entry (`classes-api.md`'s "class entry") the Feature came through |
+| `className` | `null` | the name of the campaign class that owns the Feature |
 | `action` | the full `ActionDTO` (3.7) | the full `ActionDTO` (3.7) |
 
 `featureMaxUses` and `featureRegainAt` are both-or-neither: a Feature is
 either limited-use (both set, as `Rage` above) or not (both `null`, as
 `Reckless Attack` above) — never one without the other. This mirrors the
 write-side rule `classes-api.md` already documents for Features.
+
+Rows are per **action**, not per Feature: a Feature with several actions
+produces one row per action, and `featureId`, `featureName`,
+`featureMaxUses` and `featureRegainAt` (and `classEntryId`/`className`)
+repeat identically across all of them — group by `featureId` before
+rendering a per-Feature use-counter.
+
+`classEntryId` and `className` identify which of the character's class
+entries the Feature came through — the same "class entry" `classes-api.md`
+describes. `className` is the **campaign class's** name (`classes-api.md`'s
+`ClassDTO.name`), not the character's own parsed class name: the campaign
+class is what actually owns the Feature, and it's the only one of the two
+names guaranteed non-null on this path.
 
 Entry 32 above isn't attuned, so it has no "Ignite the blade" action.
 
@@ -1228,8 +1244,10 @@ GET /api/{campaignId}/characters/{characterId}/actions?userId={ownerOrDmId}
 
 Who: the character's owner or the DM (the same rule as reading the
 inventory) — **unchanged by MUSYNC-231's FEATURE rows below.** The
-frontend never reads the DM's class tree directly; this route is still the
-only, character-scoped, permission-checked view onto it.
+player-facing Battle-View never needs the classes API (`classes-api.md`'s
+DM-only routes are for the DM-Space class-tree screens); this route is the
+only, character-scoped, permission-checked view onto it that Battle-View
+needs.
 
 `200 OK`: `CharacterActionDTO[]` (3.6). Item rows come first, then Feature
 rows (MUSYNC-231):
@@ -1244,10 +1262,11 @@ rows (MUSYNC-231):
   `action.parentActionId` to nest them.
 - Passives are not part of this list. Party entries never contribute.
 - Feature rows: grouped by character class entry (the same "class entry"
-  `classes-api.md` describes — one row per class for a multiclassed
-  character), in class-entry-id order. Within one class entry, Features are
-  ordered by Feature level then Feature id, and a Feature's own actions by
-  action id.
+  `classes-api.md` describes), in class-entry-id order — group the rows by
+  `classEntryId` (3.6) to reconstruct this, and use `className` to label
+  each group; a multiclassed character has one group per linked class.
+  Within one class entry, Features are ordered by Feature level then
+  Feature id, and a Feature's own actions by action id.
 - **Which Features a character gets**: the Features of the class entry's
   linked campaign class whose `level` is `<= that class entry's own
   level`, applied **per class entry** — a multiclassed character is
@@ -1550,6 +1569,10 @@ not be matched" note on most real imports.
    even if the result item were attunable; such a party entry would have a
    quantity above 1 instead of one entry per copy. Recipes produce potions
    today, so this is an edge case.
+9. No Feature uses are tracked (MUSYNC-231). `featureMaxUses` says how many
+   hexagons to draw for a limited-use Feature; nothing in this API says how
+   many are currently spent, and there is no route to spend or reset one.
+   This is deliberate, not an oversight to design around.
 
 ## 7. Breaking changes
 
@@ -1719,7 +1742,7 @@ Route: 18 (owner/DM).
 - Each item row: `sourceType` (`ITEM`), `inventoryEntryId`,
   `catalogItemId`, `itemName`, `action` (full `ActionDTO`, wire name
   `isAttack`). `featureId`/`featureName`/`featureMaxUses`/
-  `featureRegainAt` are `null` on these rows.
+  `featureRegainAt`/`classEntryId`/`className` are `null` on these rows.
 - The weapon attack has `weaponAttack: true`, `mainAbility`,
   `attackModifier` (display only, not applied to rolls yet), `range`,
   `damages`, and **no duration**.

@@ -214,6 +214,8 @@ class CharacterActionServiceTest {
         assertThat(row.getFeatureName()).isNull();
         assertThat(row.getFeatureMaxUses()).isNull();
         assertThat(row.getFeatureRegainAt()).isNull();
+        assertThat(row.getClassEntryId()).isNull();
+        assertThat(row.getClassName()).isNull();
     }
 
     // --- feature-side fixtures ---
@@ -269,6 +271,10 @@ class CharacterActionServiceTest {
         assertThat(actions).extracting(dto -> dto.getAction().getDescription())
                 .containsExactly("Rage", "Reckless Attack");
         assertThat(actions).allSatisfy(dto -> assertThat(dto.getSourceType()).isEqualTo(ActionSourceType.FEATURE));
+        assertThat(actions).allSatisfy(dto -> {
+            assertThat(dto.getClassEntryId()).isEqualTo(60L);
+            assertThat(dto.getClassName()).isEqualTo("Barbarian");
+        });
     }
 
     @Test
@@ -333,6 +339,17 @@ class CharacterActionServiceTest {
 
         assertThat(actions).extracting(dto -> dto.getAction().getDescription())
                 .containsExactly("Rage", "Reckless Attack", "Sneak Attack");
+        assertThat(actions).filteredOn(dto -> dto.getAction().getDescription().equals("Rage")
+                        || dto.getAction().getDescription().equals("Reckless Attack"))
+                .allSatisfy(dto -> {
+                    assertThat(dto.getClassEntryId()).isEqualTo(60L);
+                    assertThat(dto.getClassName()).isEqualTo("Barbarian");
+                });
+        assertThat(actions).filteredOn(dto -> dto.getAction().getDescription().equals("Sneak Attack"))
+                .allSatisfy(dto -> {
+                    assertThat(dto.getClassEntryId()).isEqualTo(61L);
+                    assertThat(dto.getClassName()).isEqualTo("Rogue");
+                });
     }
 
     @Test

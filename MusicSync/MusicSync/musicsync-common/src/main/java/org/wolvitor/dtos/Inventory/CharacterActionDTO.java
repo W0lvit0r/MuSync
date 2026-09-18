@@ -1,6 +1,5 @@
 package org.wolvitor.dtos.Inventory;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -9,9 +8,11 @@ import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.RegainAt;
 
 // One Action a character has, with where it comes from.
+// No @AllArgsConstructor: every construction site uses the no-arg
+// constructor plus setters, and a positional constructor is a footgun that
+// silently breaks callers whenever a field is added or reordered.
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 public class CharacterActionDTO {
     private ActionSourceType sourceType;
@@ -27,5 +28,11 @@ public class CharacterActionDTO {
     // the rule ClassManagementService enforces on write.
     private Integer featureMaxUses;
     private RegainAt featureRegainAt;
+    // The class entry (character_classes row) the Feature came through, and
+    // that entry's campaign class name -- so a multiclassed character's rows
+    // can be grouped and labeled by class. Feature-side, same null rule as
+    // featureId etc.
+    private Long classEntryId;
+    private String className;
     private ActionDTO action;
 }

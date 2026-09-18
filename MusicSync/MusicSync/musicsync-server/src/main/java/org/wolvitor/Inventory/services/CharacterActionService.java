@@ -99,6 +99,15 @@ public class CharacterActionService {
         dto.setFeatureName(feature.getName());
         dto.setFeatureMaxUses(feature.getMaxUses());
         dto.setFeatureRegainAt(feature.getRegainAt());
+        dto.setClassEntryId(classEntry.getId());
+        // The campaign class, not classEntry.getName() (the character's
+        // parsed class name): the campaign class is what actually owns the
+        // Features, its name is guaranteed non-null (ClassManagementService
+        // rejects a blank name on create), and Class.name is null for every
+        // row imported before BE-3's migration. getCampaignClass() is never
+        // null here -- the repository query above filters on
+        // CampaignClassIsNotNull.
+        dto.setClassName(classEntry.getCampaignClass().getName());
         dto.setAction(AbilityDtoMapper.toDto(action));
         return dto;
     }
