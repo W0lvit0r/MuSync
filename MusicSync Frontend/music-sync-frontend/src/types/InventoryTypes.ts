@@ -4,6 +4,7 @@ import {
   Die,
   MainAbility,
   PassiveDTO,
+  RegainAt,
 } from "@/types/ClassesTypes";
 
 // --- Enums (items-inventory-api.md §2) --------------------------------------
@@ -282,11 +283,24 @@ export interface InventoryCharacterDTO {
   ownerName: string | null;
 }
 
+export type ActionSourceType = "ITEM" | "FEATURE";
+
 export interface CharacterActionDTO {
-  sourceType: "ITEM";
-  inventoryEntryId: number;
-  catalogItemId: number;
-  itemName: string;
+  sourceType: ActionSourceType;
+  // Set on an ITEM row, null on a FEATURE row.
+  inventoryEntryId: number | null;
+  catalogItemId: number | null;
+  itemName: string | null;
+  // Set on a FEATURE row, null on an ITEM row.
+  featureId: number | null;
+  featureName: string | null;
+  // Both null unless the Feature is limited-use; both-or-neither.
+  featureMaxUses: number | null;
+  featureRegainAt: RegainAt | null;
+  // The class entry the Feature came through, and that entry's campaign class
+  // name — so a multiclassed character's rows can be grouped and labelled.
+  classEntryId: number | null;
+  className: string | null;
   action: ActionDTO;
 }
 

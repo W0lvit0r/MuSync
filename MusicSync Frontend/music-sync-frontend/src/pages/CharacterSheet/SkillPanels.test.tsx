@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 import SkillPanels from "./SkillPanels";
 import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
@@ -159,5 +159,27 @@ describe("SkillPanels", () => {
       />,
     );
     expect(screen.getByTestId("skill-row-1")).not.toHaveClass("bg-red-900/40");
+  });
+
+  // onPanelChange is additive -- SkillPanels still owns selectedPanel
+  // itself, so a caller that never passes it (every test above) behaves
+  // exactly as before.
+  it("reports the default Combat panel on mount when onPanelChange is given", () => {
+    const onPanelChange = vi.fn();
+    render(
+      <SkillPanels character={buildCharacterDTO({ skills: [] })} onPanelChange={onPanelChange} />,
+    );
+    expect(onPanelChange).toHaveBeenCalledWith("COMBAT");
+  });
+
+  it("reports the newly selected panel when a different tab is clicked", () => {
+    const onPanelChange = vi.fn();
+    render(
+      <SkillPanels character={buildCharacterDTO({ skills: [] })} onPanelChange={onPanelChange} />,
+    );
+    onPanelChange.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "Social" }));
+    expect(onPanelChange).toHaveBeenCalledWith("SOCIAL");
   });
 });

@@ -16,6 +16,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    exclude: ["**/node_modules/**", "**/dist/**", "**/.claude/**", "**/.git/**"],
     setupFiles: ["./src/test/setup.ts"],
     env: {
       // A real, well-formed value so any test file that imports

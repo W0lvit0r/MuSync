@@ -13,7 +13,17 @@ const sword = makeWeaponItem();
 const entry = makeEntry({ id: 31, catalogItem: sword });
 const attack: CharacterActionDTO = {
   sourceType: "ITEM", inventoryEntryId: 31, catalogItemId: 414,
-  itemName: "Ember Longsword", action: sword.actions[0],
+  itemName: "Ember Longsword",
+  featureId: null, featureName: null, featureMaxUses: null, featureRegainAt: null,
+  classEntryId: null, className: null,
+  action: sword.actions[0],
+};
+
+const rage: CharacterActionDTO = {
+  sourceType: "FEATURE", inventoryEntryId: null, catalogItemId: null, itemName: null,
+  featureId: 12, featureName: "Rage", featureMaxUses: 2, featureRegainAt: "LONG_REST",
+  classEntryId: 60, className: "Barbarian",
+  action: sword.actions[0],
 };
 
 beforeEach(() => {
@@ -31,6 +41,19 @@ describe("useCharacterActions", () => {
     expect(inventoryService.getCharacterInventory).toHaveBeenCalledWith(1, 5, 7);
     expect(result.current.actions).toEqual([attack]);
     expect(result.current.entriesById.get(31)).toBe(entry);
+  });
+
+  it("handles a mixed list of ITEM and FEATURE rows without throwing", async () => {
+    vi.mocked(inventoryService.getCharacterActions).mockResolvedValue([attack, rage]);
+    const { result } = renderHook(() => useCharacterActions(1, 7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBeNull();
+    expect(result.current.actions).toEqual([attack, rage]);
+    // ITEM row still resolves through entriesById by its inventoryEntryId.
+    expect(result.current.entriesById.get(31)).toBe(entry);
+    // FEATURE row's inventoryEntryId is null; looking it up must not throw
+    // and simply misses (Map.get(null) on a Map<number, InventoryItemDTO>).
+    expect(result.current.entriesById.get(rage.inventoryEntryId as unknown as number)).toBeUndefined();
   });
 
   it("reloads on demand", async () => {

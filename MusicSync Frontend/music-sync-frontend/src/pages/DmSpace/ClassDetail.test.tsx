@@ -134,6 +134,7 @@ describe("ClassDetail", () => {
     render(<ClassDetail {...props} />);
     fireEvent.click(screen.getByText("Level 1 — Rage"));
     fireEvent.click(screen.getByRole("button", { name: /delete action/i }));
+    expect(window.confirm).toHaveBeenCalledWith('Delete "Rage"?');
     expect(props.onDeleteAction).toHaveBeenCalledWith(1, 10, 100);
   });
 

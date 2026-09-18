@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { ACTION_TYPE_LABELS } from "@/pages/Inventory/itemFormat";
+import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
+import AbilityRow from "./AbilityRow";
+import AttackRow from "./AttackRow";
+import { BattleViewSegment, resolveWeaponForAttackRow, selectFeatureUseCounterRows } from "./battleViewUtils";
+
+interface ActionSegmentProps {
+  segment: BattleViewSegment;
+  // Action starts expanded, the other three collapsed -- BattleView decides
+  // this per segment; this component only owns the toggle once mounted.
+  defaultExpanded: boolean;
+  entriesById: Map<number, InventoryItemDTO>;
+  // True when the character has class entries but none of them resolved to
+  // a linked campaign class -- most characters, since campaign classes are
+  // homebrew. Shown as a one-line hint in place of a bare-blank Abilities
+  // list, in every segment (a character with no linked class has no
+  // Feature actions anywhere, not just in this one segment).
+  showAbilitiesHint: boolean;
+}
+
+function SubsectionHeading({ children, note }: { children: string; note?: string }) {
+  return (
+    <h4 className="text-xs uppercase tracking-wide text-gray-500">
+      {children}
+      {note && <span className="ml-2 normal-case">{note}</span>}
+    </h4>
+  );
+}
+
+// A static "attacks remaining this turn" placeholder for the Attacks
+// heading. Nothing in this epic tracks turn state, and nothing models
+// attacks-per-turn as a number -- Extra Attack is a seeded Feature's
+// description string, not data -- so there is no real count to read here.
+// This mirrors the use-counter hexagons being drawn all-full: a fixed,
+// non-interactive stand-in for a mechanic no backend data supports yet.
+// Spelled out with "left" (fix round 2, requester's call) rather than a
+// bare "1 / 1" -- a fraction with no unit reads as unfinished on its own.
+const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1 left";
+
+// One collapsible segment: a header (label, chevron, Spells button) and,
+// while expanded, its Attacks/Abilities/Items subsections.
+//
+// Attacks is gated explicitly on actionType === "ACTION" rather than left
+// to simply come out empty for the other three segments. Weapon attacks
+// are always actionType ACTION -- CatalogItemValidator only ever generates
+// a weapon's attack under ACTION, an enforced backend invariant -- so an
+// empty `attacks` array would already happen to be correct for Bonus
+// Action / Reaction / Free Action. Gating explicitly says that in the
+// code instead of resting on that invariant holding forever elsewhere,
+// and it means Free Action never shows an "Attacks" heading with nothing
+// under it. Within the Action segment itself, an empty `attacks` array
+// also hides the heading -- see the comment at that check below.
+export default function ActionSegment({
+  segment,
+  defaultExpanded,
+  entriesById,
+  showAbilitiesHint,
+}: ActionSegmentProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const { actionType, attacks, abilities, items } = segment;
+
+  // A Feature can grant several actions off one shared use-pool; this
+  // decides which single row among them draws the hexagon counter, so a
+  // two-use Feature with three actions still shows as two hexagons, not six
+  // (see selectFeatureUseCounterRows / the bug this closes).
+  const abilityCounterRows = selectFeatureUseCounterRows(abilities);
+  const showAbilityCounter = (row: CharacterActionDTO) => abilityCounterRows.has(row);
+
+  return (
+    <div data-testid={`action-segment-${actionType}`} className="border border-[#1E1E1E]">
+      <div
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex cursor-pointer items-center gap-2 px-4 py-3 hover:bg-[#141414]"
+      >
+        {expanded ? (
+          <ChevronDown className="size-4 shrink-0" data-testid="segment-chevron" />
+        ) : (
+          <ChevronRight className="size-4 shrink-0" data-testid="segment-chevron" />
+        )}
+        <span className="flex-1 text-sm tracking-wide">{ACTION_TYPE_LABELS[actionType]}</span>
+        <button
+          // Renders and does nothing -- no handler beyond existing, per the
+          // spec ("Out of scope: ... the Spells button"). stopPropagation
+          // keeps a click on it from also toggling the segment.
+          onClick={(e) => e.stopPropagation()}
+          className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
+        >
+          Spells
+        </button>
+      </div>
+
+      {expanded && (
+        <div className="flex flex-col gap-4 border-t border-[#1E1E1E] px-4 py-3">
+          {/* Fix round 2 (requester's call): Attacks hides entirely -- no
+              heading, no count -- when there are no weapon attacks, because
+              a dangling "Attacks / 1 / 1 left" over empty space is the
+              specific defect being fixed. Abilities and Items below
+              deliberately do NOT do this: their empty states keep their
+              headings. Do not "fix" this into consistency either way --
+              the asymmetry is intentional, not an oversight. */}
+          {actionType === "ACTION" && attacks.length > 0 && (
+            <div>
+              <SubsectionHeading note={ATTACKS_REMAINING_PLACEHOLDER}>Attacks</SubsectionHeading>
+              <div className="mt-1 flex flex-col gap-1">
+                {attacks.map((row) => (
+                  <AttackRow
+                    key={`${row.catalogItemId}-${row.action.id}`}
+                    row={row}
+                    weapon={resolveWeaponForAttackRow(row, entriesById)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <SubsectionHeading>Abilities</SubsectionHeading>
+            <div className="mt-1 flex flex-col gap-1">
+              {abilities.length === 0 && showAbilitiesHint ? (
+                <p className="text-xs text-gray-500" data-testid="abilities-hint">
+                  No class abilities yet — the campaign has no class matching this
+                  character&apos;s class.
+                </p>
+              ) : (
+                abilities.map((node) => (
+                  <AbilityRow
+                    key={`${node.row.sourceType}-${node.row.featureId}-${node.row.classEntryId}-${node.row.action.id}`}
+                    node={node}
+                    showUseCounter={showAbilityCounter}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+
+          <div>
+            <SubsectionHeading>Items</SubsectionHeading>
+            <div className="mt-1 flex flex-col gap-1">
+              {items.map((node) => (
+                <AbilityRow
+                  key={`${node.row.sourceType}-${node.row.inventoryEntryId}-${node.row.action.id}`}
+                  node={node}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
