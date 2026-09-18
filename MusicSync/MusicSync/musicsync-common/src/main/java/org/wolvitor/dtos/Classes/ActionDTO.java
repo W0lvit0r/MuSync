@@ -24,6 +24,11 @@ public class ActionDTO {
     private boolean attack;
 
     private String description;
+
+    // Short display label (BE-1). Set via its setter, like requiresAttunement
+    // -- the hand-written constructor keeps the parameter list callers use.
+    private String name;
+
     private Long parentActionId;
     private Ability mainAbility;
     private Integer range;

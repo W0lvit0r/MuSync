@@ -656,7 +656,10 @@ public class ClassManagementService {
         List<PassiveDTO> passives = entity.getPassives() == null ? List.of() : entity.getPassives().stream()
                 .map(AbilityDtoMapper::toDto)
                 .toList();
-        return new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(), entity.getMaxUses(), entity.getRegainAt(), actions, passives);
+        FeatureDTO dto = new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(),
+                entity.getMaxUses(), entity.getRegainAt(), actions, passives);
+        dto.setName(entity.getName());
+        return dto;
     }
 
     private ResponseEntity<?> badRequest(String message) {

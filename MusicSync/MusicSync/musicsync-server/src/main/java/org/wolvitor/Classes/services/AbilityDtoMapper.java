@@ -89,6 +89,7 @@ public final class AbilityDtoMapper {
         dto.setRequiresAttunement(entity.isRequiresAttunement());
         dto.setAttackModifier(entity.getAttackModifier());
         dto.setWeaponAttack(entity.isWeaponAttack());
+        dto.setName(entity.getName());
         return dto;
     }
 
