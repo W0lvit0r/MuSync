@@ -43,7 +43,13 @@ class CharacterActionControllerTest {
         ActionDTO attack = new ActionDTO(210L, ActionType.ACTION, true, "Longsword", null, Ability.STR, 5, null, null, List.of());
         attack.setWeaponAttack(true);
         attack.setAttackModifier(1);
-        doReturn(ResponseEntity.ok(List.of(new CharacterActionDTO(ActionSourceType.ITEM, 30L, 20L, "Longsword", attack))))
+        CharacterActionDTO row = new CharacterActionDTO();
+        row.setSourceType(ActionSourceType.ITEM);
+        row.setInventoryEntryId(30L);
+        row.setCatalogItemId(20L);
+        row.setItemName("Longsword");
+        row.setAction(attack);
+        doReturn(ResponseEntity.ok(List.of(row)))
                 .when(characterActionService).listCharacterActions(1L, 5L, 7L);
 
         mockMvc.perform(get("/api/1/characters/7/actions").param("userId", "5"))

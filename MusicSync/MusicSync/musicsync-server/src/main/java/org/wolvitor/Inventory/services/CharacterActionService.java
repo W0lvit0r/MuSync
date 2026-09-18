@@ -3,7 +3,9 @@ package org.wolvitor.Inventory.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -44,13 +46,29 @@ public class CharacterActionService {
                 .flatMap(entry -> entry.getCatalogItem().getActions().stream()
                         .filter(action -> !action.isRequiresAttunement() || entry.isAttuned())
                         .sorted(ACTION_ORDER)
-                        .map(action -> toDto(entry, action)))
+                        .map(action -> itemRow(entry, action)))
                 .toList();
         return ResponseEntity.ok(actions);
     }
 
-    private static CharacterActionDTO toDto(InventoryItem entry, Action action) {
-        return new CharacterActionDTO(ActionSourceType.ITEM, entry.getId(), entry.getCatalogItem().getId(),
-                entry.getCatalogItem().getName(), AbilityDtoMapper.toDto(action));
+    private static CharacterActionDTO itemRow(InventoryItem entry, Action action) {
+        CharacterActionDTO dto = new CharacterActionDTO();
+        dto.setSourceType(ActionSourceType.ITEM);
+        dto.setInventoryEntryId(entry.getId());
+        dto.setCatalogItemId(entry.getCatalogItem().getId());
+        dto.setItemName(entry.getCatalogItem().getName());
+        dto.setAction(AbilityDtoMapper.toDto(action));
+        return dto;
+    }
+
+    private static CharacterActionDTO featureRow(Class classEntry, Feature feature, Action action) {
+        CharacterActionDTO dto = new CharacterActionDTO();
+        dto.setSourceType(ActionSourceType.FEATURE);
+        dto.setFeatureId(feature.getId());
+        dto.setFeatureName(feature.getName());
+        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureRegainAt(feature.getRegainAt());
+        dto.setAction(AbilityDtoMapper.toDto(action));
+        return dto;
     }
 }

@@ -179,4 +179,21 @@ class CharacterActionServiceTest {
 
         assertThat(body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID))).isEmpty();
     }
+
+    @Test
+    void anItemRowCarriesTheItemFieldsAndNoFeatureFields() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
+                entry(30L, dagger(), 5, false)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterActionDTO row = actions.get(0);
+        assertThat(row.getSourceType()).isEqualTo(ActionSourceType.ITEM);
+        assertThat(row.getInventoryEntryId()).isNotNull();
+        assertThat(row.getFeatureId()).isNull();
+        assertThat(row.getFeatureName()).isNull();
+        assertThat(row.getFeatureMaxUses()).isNull();
+        assertThat(row.getFeatureRegainAt()).isNull();
+    }
 }
