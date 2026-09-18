@@ -22,19 +22,19 @@ class ItemOwnedAbilitiesMigrationTest {
         Long itemId = jdbc.queryForObject("SELECT id FROM catalog_items WHERE name = 'Torch' AND campaign_id IS NULL", Long.class);
         Long classId = jdbc.queryForObject("INSERT INTO classes (campaign_id, name) VALUES (1, 'Barbarian') RETURNING id", Long.class);
         Long featureId = jdbc.queryForObject(
-                "INSERT INTO features (class_id, level, description) VALUES (?, 1, 'Rage') RETURNING id", Long.class, classId);
+                "INSERT INTO features (class_id, level, description, name) VALUES (?, 1, 'Rage', 'Rage') RETURNING id", Long.class, classId);
 
-        jdbc.update("INSERT INTO actions (attack, description, catalog_item_id, requires_attunement) VALUES (false, 'Light', ?, true)", itemId);
-        jdbc.update("INSERT INTO actions (attack, description, feature_id) VALUES (false, 'Rage', ?)", featureId);
+        jdbc.update("INSERT INTO actions (attack, description, name, catalog_item_id, requires_attunement) VALUES (false, 'Light', 'Light', ?, true)", itemId);
+        jdbc.update("INSERT INTO actions (attack, description, name, feature_id) VALUES (false, 'Rage', 'Rage', ?)", featureId);
         jdbc.update("INSERT INTO passives (name, catalog_item_id, requires_attunement) VALUES ('Glow', ?, true)", itemId);
 
-        assertThatThrownBy(() -> jdbc.update("INSERT INTO actions (attack, description) VALUES (false, 'Orphan')"))
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO actions (attack, description, name) VALUES (false, 'Orphan', 'Orphan')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO actions (attack, description, feature_id, catalog_item_id) VALUES (false, 'Both', ?, ?)", featureId, itemId))
+                "INSERT INTO actions (attack, description, name, feature_id, catalog_item_id) VALUES (false, 'Both', 'Both', ?, ?)", featureId, itemId))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO actions (attack, description, feature_id, requires_attunement) VALUES (false, 'Attuned feature', ?, true)", featureId))
+                "INSERT INTO actions (attack, description, name, feature_id, requires_attunement) VALUES (false, 'Attuned feature', 'Attuned feature', ?, true)", featureId))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("INSERT INTO passives (name) VALUES ('Orphan')"))
                 .isInstanceOf(DataIntegrityViolationException.class);

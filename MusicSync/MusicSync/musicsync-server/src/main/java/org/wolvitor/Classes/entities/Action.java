@@ -56,6 +56,13 @@ public class Action implements Serializable {
 
     private String description;
 
+    // Short display label (BE-1). Distinct from description, which stays the
+    // long-form text. Defaults so the hand-written constructor below can keep
+    // the parameter list its ~100 existing callers use; every writer in main
+    // sets it explicitly.
+    @Column(nullable = false)
+    private String name = "Unnamed";
+
     // Max 1 level deep: a Sub-Action's own parentAction must itself have a
     // null parentAction. Enforced by ClassManagementService on write, not
     // by the schema (a self-referencing FK can't express "depth <= 1").

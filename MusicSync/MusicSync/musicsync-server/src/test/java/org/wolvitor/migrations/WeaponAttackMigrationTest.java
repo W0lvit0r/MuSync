@@ -23,17 +23,17 @@ class WeaponAttackMigrationTest {
         long dagger = jdbc.queryForObject("SELECT id FROM catalog_items WHERE name = 'Dagger' AND campaign_id IS NULL", Long.class);
         long classId = jdbc.queryForObject("INSERT INTO classes (campaign_id, name) VALUES (1, 'Fighter') RETURNING id", Long.class);
         long featureId = jdbc.queryForObject(
-                "INSERT INTO features (class_id, level, description) VALUES (?, 1, 'Second Wind') RETURNING id", Long.class, classId);
+                "INSERT INTO features (class_id, level, description, name) VALUES (?, 1, 'Second Wind', 'Second Wind') RETURNING id", Long.class, classId);
 
-        jdbc.update("INSERT INTO actions (attack, description, catalog_item_id, weapon_attack, attack_modifier) VALUES (true, 'Longsword', ?, true, 1)", longsword);
-        jdbc.update("INSERT INTO actions (attack, description, catalog_item_id, weapon_attack) VALUES (true, 'Dagger', ?, true)", dagger);
-        jdbc.update("INSERT INTO actions (attack, description, catalog_item_id) VALUES (false, 'Extra', ?)", longsword);
+        jdbc.update("INSERT INTO actions (attack, description, name, catalog_item_id, weapon_attack, attack_modifier) VALUES (true, 'Longsword', 'Longsword', ?, true, 1)", longsword);
+        jdbc.update("INSERT INTO actions (attack, description, name, catalog_item_id, weapon_attack) VALUES (true, 'Dagger', 'Dagger', ?, true)", dagger);
+        jdbc.update("INSERT INTO actions (attack, description, name, catalog_item_id) VALUES (false, 'Extra', 'Extra', ?)", longsword);
 
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO actions (attack, description, catalog_item_id, weapon_attack) VALUES (true, 'Second', ?, true)", longsword))
+                "INSERT INTO actions (attack, description, name, catalog_item_id, weapon_attack) VALUES (true, 'Second', 'Second', ?, true)", longsword))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(
-                "INSERT INTO actions (attack, description, feature_id, weapon_attack) VALUES (true, 'Feature', ?, true)", featureId))
+                "INSERT INTO actions (attack, description, name, feature_id, weapon_attack) VALUES (true, 'Feature', 'Feature', ?, true)", featureId))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(jdbc.queryForObject("SELECT attack_modifier FROM actions WHERE description = 'Longsword'", Integer.class))
                 .isEqualTo(1);

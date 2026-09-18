@@ -1,7 +1,6 @@
 package org.wolvitor.Classes.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -13,7 +12,6 @@ import java.util.List;
 @Entity
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "features")
 public class Feature implements Serializable {
@@ -30,6 +28,13 @@ public class Feature implements Serializable {
 
     private String description;
 
+    // Short display label (BE-1). Distinct from description, which stays the
+    // long-form text. Defaults so the hand-written constructor below can keep
+    // the parameter list its ~100 existing callers use; every writer in main
+    // sets it explicitly.
+    @Column(nullable = false)
+    private String name = "Unnamed";
+
     // Nullable: a purely passive feature (e.g. Unarmored Defense) has no
     // limited-use resource at all, so both maxUses and regainAt stay null
     // together -- enforced by ClassManagementService, not the schema.
@@ -43,4 +48,18 @@ public class Feature implements Serializable {
 
     @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Passive> passives;
+
+    // Hand-written instead of @AllArgsConstructor: keeps the parameter list
+    // the ~100 existing callers use. name stays at its default.
+    public Feature(Long id, CharacterClass characterClass, int level, String description,
+                    Integer maxUses, RegainAt regainAt, List<Action> actions, List<Passive> passives) {
+        this.id = id;
+        this.characterClass = characterClass;
+        this.level = level;
+        this.description = description;
+        this.maxUses = maxUses;
+        this.regainAt = regainAt;
+        this.actions = actions;
+        this.passives = passives;
+    }
 }
