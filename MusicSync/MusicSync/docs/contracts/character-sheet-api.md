@@ -168,8 +168,14 @@ six fields in this project's history:
 `conditions`, `strain`, `tenacity`, `deathSaveSuccesses`,
 `deathSaveFailures` are always present with their default values (never
 imported this epic — see the design doc's scope section). `classes[].
-classDefinitionId`/`className`/`hitDie` are `null` when the PDF's class
-name didn't match any seeded `ClassDefinition` (e.g. a homebrew class).
+classDefinitionId`/`hitDie` are `null` when the PDF's class name didn't
+match any seeded `ClassDefinition` (e.g. a homebrew class) — those two
+genuinely require a definition. `classes[].className` is **not** null in
+that case: it falls back to the class name exactly as parsed from the
+PDF (BE-3), so a homebrew class still has something to display. When a
+`ClassDefinition` does match, `className` is always the definition's
+name (the canonical spelling), even if it differs from what the PDF's
+own text said.
 
 `skills[].views` is the `SkillDefinition`'s `CharacterSheetView` set —
 `"COMBAT"`/`"EXPLORATION"`/`"SOCIAL"`, zero or more. This is what

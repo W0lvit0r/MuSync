@@ -147,6 +147,9 @@ class CharacterDtoAssemblerTest {
         rogueClass.setId(401L);
         rogueClass.setCharacter(character);
         rogueClass.setClassDefinition(classDefinition);
+        // Stored parsed name deliberately differs from the definition's name,
+        // to prove the definition wins when both are present.
+        rogueClass.setName("Rogueish Scoundrel");
         rogueClass.setLevel(5);
 
         SpellClass spellClass = new SpellClass();
@@ -162,6 +165,9 @@ class CharacterDtoAssemblerTest {
         homebrewClass.setId(402L);
         homebrewClass.setCharacter(character);
         homebrewClass.setClassDefinition(null);
+        // No ClassDefinition matched at import, but the parsed name was kept
+        // (Task 1/BE-3) -- toClassDto should fall back to it.
+        homebrewClass.setName("Blade Singer");
         homebrewClass.setLevel(3);
 
         character.getClasses().add(rogueClass);
@@ -253,7 +259,9 @@ class CharacterDtoAssemblerTest {
         ClassDTO homebrewDto = dto.getClasses().stream()
                 .filter(c -> Long.valueOf(402L).equals(c.getId())).findFirst().orElseThrow();
         assertThat(homebrewDto.getClassDefinitionId()).isNull();
-        assertThat(homebrewDto.getClassName()).isNull();
+        // Falls back to the entry's stored parsed name when there's no
+        // ClassDefinition to take the canonical spelling from.
+        assertThat(homebrewDto.getClassName()).isEqualTo("Blade Singer");
         assertThat(homebrewDto.getHitDie()).isNull();
         assertThat(homebrewDto.getLevel()).isEqualTo(3);
         assertThat(homebrewDto.getSpellcasting()).isEmpty();

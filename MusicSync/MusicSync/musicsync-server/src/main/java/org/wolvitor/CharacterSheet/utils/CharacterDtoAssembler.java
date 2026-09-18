@@ -209,6 +209,12 @@ public class CharacterDtoAssembler {
             dto.setClassDefinitionId(characterClass.getClassDefinition().getId());
             dto.setClassName(characterClass.getClassDefinition().getName());
             dto.setHitDie(characterClass.getClassDefinition().getHitDie());
+        } else {
+            // No ClassDefinition matched (a homebrew class) -- fall back to
+            // the name as parsed from the PDF (Task 1/BE-3) so the sheet
+            // still has something to show. classDefinitionId and hitDie
+            // genuinely require a definition and stay null here.
+            dto.setClassName(characterClass.getName());
         }
         dto.setLevel(characterClass.getLevel());
         dto.setSpellcasting(characterClass.getSpellcasting().stream().map(this::toSpellClassDto).toList());

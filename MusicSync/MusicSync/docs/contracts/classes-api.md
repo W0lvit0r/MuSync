@@ -291,6 +291,15 @@ body: { "name": "Barbarian" }
 - `400` if `name` is missing/blank.
 - `409` if a class with that name (case-insensitive) already exists in
   this campaign.
+- **Back-links matching character class entries (BE-3).** Any character
+  class entry in this campaign that has no campaign class linked yet
+  (the internal `class_id` back-link — separate from, and unrelated to,
+  the `classDefinitionId` seeded-lookup field on the character sheet;
+  not currently exposed on any character-facing wire format) whose
+  parsed name matches this new class's name, case-insensitively, is
+  linked to it now. This only repairs characters imported *before* the
+  class existed — re-uploading a PDF is not a recovery path (see
+  `character-sheet-api.md` open item 1).
 
 ## 4. Rename a class
 
@@ -303,6 +312,11 @@ body: { "name": "Berserker" }
 - `400`/`409`/`404` same rules as create (the `409` check excludes the
   class's own current name, so renaming to the same name is a no-op, not
   a conflict).
+- **Does not re-run the back-link repair (BE-3).** Unlike create, a
+  rename never links or unlinks character class entries — even entries
+  that would now match the new name, or would no longer match the old
+  one. This is deliberate: releasing entries that no longer match would
+  silently strip a character's Features once BE-4 materialises them.
 
 ## 5. Delete a class
 
@@ -318,6 +332,14 @@ put one in the UI.
 SpellLists (see `spells-api.md`). The cascade deliberately stops at the
 module boundary: the DM has to detach the class from those lists first
 rather than have them edited silently.
+
+**Character class entries survive the delete (BE-3).** Any character
+class entry linked to this class (the internal `class_id` back-link —
+not currently exposed on any character-facing wire format) is left in
+place with that link cleared, not deleted or orphaned — the FK is
+`ON DELETE SET NULL` at the database level. The character keeps its
+level and its parsed `className`; it just stops resolving to this
+class's Features.
 
 ## 6. Add / edit / remove a Feature
 
@@ -507,10 +529,15 @@ all (see Open Items below and MUSYNC-166's own deferred-scope list).
    `ClassDefinition` entity (Cleric/Wizard/etc., seeded for the
    Character-Sheet PDF importer, exposed via `CharacterDTO.classes[]`) is
    completely separate from this epic's `Class` — same word, no link
-   between them. A DM's homebrew "Barbarian" here does not affect, and
-   isn't affected by, a player's imported "Barbarian" character class.
-   Flag it if DM-Space content is expected to eventually drive character
-   sheets.
+   between them, and creating/renaming/deleting a `Class` here never
+   touches `ClassDefinition` or `classDefinitionId`. **Update (BE-3):** a
+   character's individual class *entry* (not `ClassDefinition` itself)
+   now can link to a `Class` here — see section 3's back-link note and
+   `character-sheet-api.md`. That link is metadata only: creating this
+   `Class` doesn't yet change anything a player sees, since nothing reads
+   the link back onto the character sheet or its abilities (that's
+   deferred, like item 7 below). Flag it if DM-Space content is expected
+   to drive character sheets more directly than that.
 7. **Passive/Effect is a template, not a live effect.** Nothing in this
    epic writes a `Modification`, `DefenseEntry`, or `CharacterSpell` row
    onto an actual character — these routes only manage the DM-authored
