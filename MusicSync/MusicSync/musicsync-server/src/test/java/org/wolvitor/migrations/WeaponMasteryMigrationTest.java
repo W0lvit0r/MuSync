@@ -9,6 +9,7 @@ import javax.sql.DataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 // V15 (BE-2): weapon mastery, seeded per weapon type on the base weapons.
+// V16: one-time backfill of item_weapon_stats.mastery from the base weapon.
 @Testcontainers(disabledWithoutDocker = true)
 class WeaponMasteryMigrationTest {
 
@@ -33,8 +34,24 @@ class WeaponMasteryMigrationTest {
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM base_weapons WHERE mastery IS NULL", Integer.class))
                 .isEqualTo(1);
+
+        // V16 backfills every item_weapon_stats row from its base weapon, so
+        // only the Net's seeded item is left without a mastery.
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM item_weapon_stats WHERE mastery IS NOT NULL", Integer.class))
+                "SELECT count(*) FROM item_weapon_stats WHERE mastery IS NULL", Integer.class))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                "SELECT s.mastery FROM item_weapon_stats s "
+                        + "JOIN base_weapons b ON b.id = s.base_weapon_id "
+                        + "WHERE b.weapon_type = 'NET'", String.class))
+                .isNull();
+
+        // Every item_weapon_stats row still matches its base weapon's
+        // mastery -- a genuine all-rows check, not a sample.
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM item_weapon_stats s "
+                        + "JOIN base_weapons b ON b.id = s.base_weapon_id "
+                        + "WHERE s.mastery IS DISTINCT FROM b.mastery", Integer.class))
                 .isEqualTo(0);
     }
 

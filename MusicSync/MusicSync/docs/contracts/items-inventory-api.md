@@ -85,7 +85,7 @@ All enums are sent and received as their constant names (e.g.
 | `ArmorClassification` | `LIGHT`, `MEDIUM`, `HEAVY`, `SHIELD` | `ArmorStatsDTO.classification`, `BaseArmorDTO.classification` |
 | `WeaponType` | see table below | `WeaponStatsDTO.weaponType`, `BaseWeaponDTO.weaponType` |
 | `WeaponProperty` | `AMMUNITION`, `FINESSE`, `HEAVY`, `LIGHT`, `LOADING`, `REACH`, `SPECIAL`, `THROWN`, `TWO_HANDED`, `VERSATILE` | weapon `properties` (responses sort them in this order) |
-| `WeaponMastery` | `CLEAVE`, `GRAZE`, `NICK`, `PUSH`, `SAP`, `SLOW`, `TOPPLE`, `VEX` | `WeaponStatsDTO.mastery`, `WeaponStatsRequestDTO.mastery` |
+| `WeaponMastery` | `CLEAVE`, `GRAZE`, `NICK`, `PUSH`, `SAP`, `SLOW`, `TOPPLE`, `VEX` | `WeaponStatsDTO.mastery`, `WeaponStatsRequestDTO.mastery`, `BaseWeaponDTO.mastery` |
 | `DamageDie` | `NONE`, `D4`, `D6`, `D8`, `D10`, `D12`, `D20` | weapon damages, `versatileDie`, action damages |
 | `DamageTypes` | `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`, `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`, `THUNDER` | weapon damages, action damages |
 | `Ability` | `STR`, `DEX`, `CON`, `INT`, `WIS`, `CHA` | armor `ability`, weapon `attackAbility`, action `mainAbility` |
@@ -404,21 +404,21 @@ numbers.
     "damage": { "die": "D4", "amount": 1, "baseDamage": null, "damageType": "PIERCING" },
     "properties": ["FINESSE", "LIGHT", "THROWN"],
     "normalRange": 20, "longRange": 60, "versatileDie": null, "versatileAmount": null,
-    "weight": 1.0, "value": 2.00
+    "weight": 1.0, "value": 2.00, "mastery": "NICK"
   },
   {
     "id": 33, "weaponType": "BLOWGUN", "name": "Blowgun", "martial": true, "ranged": true,
     "damage": { "die": "NONE", "amount": 0, "baseDamage": 1, "damageType": "PIERCING" },
     "properties": ["AMMUNITION", "LOADING"],
     "normalRange": 25, "longRange": 100, "versatileDie": null, "versatileAmount": null,
-    "weight": 1.0, "value": 10.00
+    "weight": 1.0, "value": 10.00, "mastery": "VEX"
   },
   {
     "id": 37, "weaponType": "NET", "name": "Net", "martial": true, "ranged": true,
     "damage": null,
     "properties": ["SPECIAL", "THROWN"],
     "normalRange": 5, "longRange": 15, "versatileDie": null, "versatileAmount": null,
-    "weight": 3.0, "value": 1.00
+    "weight": 3.0, "value": 1.00, "mastery": null
   }
 ]
 ```
@@ -428,11 +428,10 @@ means the weapon deals no damage (only the Net). The Blowgun deals a flat 1
 (`die: "NONE"`, `amount: 0`, `baseDamage: 1`). `name` is the `WeaponType`
 display name.
 
-`BaseWeaponDTO` does **not** expose `mastery`, even though the entity
-behind it has one (2). The only way to see a base weapon's mastery through
-this API is on an item created from it: `WeaponStatsDTO.mastery` (3.1), or
-directly in the database. If the FE needs to show "this base weapon's
-mastery" ahead of creating an item, it currently can't from this route.
+`BaseWeaponDTO` exposes the base weapon's `mastery` (`null` only for the
+Net). The FE can show "this base weapon's mastery" ahead of creating an
+item straight from this route, without needing an item's
+`WeaponStatsDTO.mastery` (3.1) as a stand-in.
 
 ### 3.4 `InventoryItemDTO`
 
@@ -608,9 +607,9 @@ In `damages`, `die`, `amount` and `damageType` are required per entry;
   `baseWeaponId` on update does **not** re-copy it, even though the base
   weapon's own mastery is fixed per weapon type — the item keeps whatever
   `mastery` it already had unless the same request also sends `weapon.mastery`.
-  Unlike the other base values, there's no way to "read the new base's
-  mastery and send it explicitly" either: `GET /base-weapons` doesn't
-  return `mastery` at all (3.3).
+  Like the other base values, the FE **can** "take over the new base's
+  mastery": `GET /base-weapons` returns `mastery` (3.3), so it can be read
+  from there and sent explicitly.
 - `category` can't change after creation.
 
 ### 4.5 Validation messages
@@ -1394,12 +1393,14 @@ These global items exist in every environment (Flyway `V8`, `V9`):
   Bolts x20" is a stack of 20) and 37 tools, kits, gaming sets and
   instruments. Equipment packs, mounts and vehicles are not seeded.
 - Weapon mastery (`V15`) was added after the 37 seeded weapon items
-  already existed, and their `item_weapon_stats` rows were **not**
-  back-filled: each one has `weapon.mastery: null` even though its base
-  weapon now has a mastery, until the item is next saved with
-  `weapon.mastery` sent explicitly (an update doesn't re-copy it from the
-  base either, see 4.4). The same is true for any other WEAPON item that
-  existed before `V15` ran.
+  already existed. `V16` completed the copy that `V15` couldn't do at seed
+  time: it back-filled `item_weapon_stats.mastery` from the base weapon
+  for every row that was still `NULL`, so the 37 seeded weapon items (and
+  any other WEAPON item that existed before `V15` ran) now have
+  `weapon.mastery` set. That was a one-time completion, not an ongoing
+  link — from here on, an item's `mastery` only changes if a request
+  sends `weapon.mastery` explicitly (an update doesn't re-copy it from the
+  base, see 4.4).
 - All names follow **D&D Beyond (2014)** exactly (e.g. `Crossbow, Light`,
   `Rations (1 day)`, `Thieves' Tools`), because the PDF import matches by
   name.
@@ -1594,8 +1595,8 @@ Routes: 3 (list, `category` / `itemType` filters), 4 (details), 5, 6, 7
 - **Tri-state PUT** (section 4): leave out unchanged fields; send `null`
   only to clear `description`, `value`, `weight`, `armor.ability`,
   `armor.maxAbilityBonus`, `armor.strRequirement`, `weapon.normalRange`,
-  `weapon.longRange`, `weapon.versatileDie`, `weapon.versatileAmount`.
-  `properties` and `damages` replace the whole list.
+  `weapon.longRange`, `weapon.versatileDie`, `weapon.versatileAmount`,
+  `weapon.mastery`. `properties` and `damages` replace the whole list.
 - Changing the base on PUT only changes the reference. If the form shows
   "values from the new base", send them explicitly.
 - Don't offer a category change on edit (400).

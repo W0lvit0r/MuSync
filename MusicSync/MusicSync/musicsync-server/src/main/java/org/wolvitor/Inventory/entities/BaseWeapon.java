@@ -121,6 +121,9 @@ public class BaseWeapon {
         this.mastery = mastery;
     }
 
+    // Delegates to the 16-arg constructor with a null mastery. Exists only so
+    // pre-mastery test call sites keep compiling -- new fields go in the long
+    // form only, not here.
     public BaseWeapon(Long id, WeaponType weaponType, boolean martial, boolean ranged, DamageDie damageDie,
             int damageAmount, Integer damageFlat, DamageTypes damageType, Set<WeaponProperty> properties,
             Integer normalRange, Integer longRange, DamageDie versatileDie, Integer versatileAmount, double weight,

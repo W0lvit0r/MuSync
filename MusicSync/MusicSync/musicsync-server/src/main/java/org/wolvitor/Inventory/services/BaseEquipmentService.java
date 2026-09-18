@@ -64,7 +64,7 @@ public class BaseEquipmentService {
                 entity.isMartial(), entity.isRanged(), damage,
                 entity.getProperties().stream().sorted().toList(),
                 entity.getNormalRange(), entity.getLongRange(), entity.getVersatileDie(), entity.getVersatileAmount(),
-                entity.getWeight(), entity.getValue());
+                entity.getWeight(), entity.getValue(), entity.getMastery());
     }
 
     private ResponseEntity<?> checkMembership(Long campaignId, Long userId) {

@@ -21,6 +21,7 @@ import org.wolvitor.enums.ArmorClassification;
 import org.wolvitor.enums.ArmorType;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -63,7 +64,7 @@ class BaseEquipmentServiceTest {
     private BaseWeapon spear() {
         return new BaseWeapon(7L, WeaponType.SPEAR, false, false, DamageDie.D6, 1, null, DamageTypes.PIERCING,
                 Set.of(WeaponProperty.VERSATILE, WeaponProperty.THROWN), 20, 60, DamageDie.D8, 1, 3.0,
-                new BigDecimal("1.00"));
+                new BigDecimal("1.00"), WeaponMastery.SAP);
     }
 
     private BaseWeapon net() {
@@ -112,11 +113,13 @@ class BaseEquipmentServiceTest {
         assertThat(spear.getDamage().getDamageType()).isEqualTo(DamageTypes.PIERCING);
         assertThat(spear.getVersatileDie()).isEqualTo(DamageDie.D8);
         assertThat(spear.getNormalRange()).isEqualTo(20);
+        assertThat(spear.getMastery()).isEqualTo(WeaponMastery.SAP);
 
         BaseWeaponDTO net = body.get(1);
         assertThat(net.getDamage()).isNull();
         assertThat(net.isMartial()).isTrue();
         assertThat(net.isRanged()).isTrue();
+        assertThat(net.getMastery()).isNull();
     }
 
     @Test

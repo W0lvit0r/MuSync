@@ -89,6 +89,7 @@ class MundaneWeaponAndArmorSeedTest extends PostgresMigrationTestBase {
             assertThat(stats.getLongRange()).isEqualTo(base.getLongRange());
             assertThat(stats.getVersatileDie()).isEqualTo(base.getVersatileDie());
             assertThat(stats.getVersatileAmount()).isEqualTo(base.getVersatileAmount());
+            assertThat(stats.getMastery()).isEqualTo(base.getMastery());
             if (base.getDamageType() == null) {
                 assertThat(stats.getDamages()).isEmpty();
             } else {

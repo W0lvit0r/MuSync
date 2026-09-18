@@ -17,6 +17,7 @@ import org.wolvitor.enums.ArmorClassification;
 import org.wolvitor.enums.ArmorType;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -70,7 +71,7 @@ class BaseEquipmentControllerTest {
         BaseWeaponDTO spear = new BaseWeaponDTO(7L, WeaponType.SPEAR, "Spear", false, false,
                 new WeaponDamageDTO(DamageDie.D6, 1, null, DamageTypes.PIERCING),
                 List.of(WeaponProperty.THROWN, WeaponProperty.VERSATILE), 20, 60, DamageDie.D8, 1, 3.0,
-                new BigDecimal("1.00"));
+                new BigDecimal("1.00"), WeaponMastery.SAP);
         doReturn(ResponseEntity.ok(List.of(spear))).when(baseEquipmentService).listBaseWeapons(eq(1L), eq(5L));
 
         mockMvc.perform(get("/api/1/base-weapons").param("userId", "5"))
@@ -81,7 +82,8 @@ class BaseEquipmentControllerTest {
                 .andExpect(jsonPath("$[0].damage.die").value("D6"))
                 .andExpect(jsonPath("$[0].damage.damageType").value("PIERCING"))
                 .andExpect(jsonPath("$[0].properties[1]").value("VERSATILE"))
-                .andExpect(jsonPath("$[0].versatileDie").value("D8"));
+                .andExpect(jsonPath("$[0].versatileDie").value("D8"))
+                .andExpect(jsonPath("$[0].mastery").value("SAP"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.WeaponMastery;
 import org.wolvitor.enums.WeaponProperty;
 import org.wolvitor.enums.WeaponType;
 
@@ -32,4 +33,6 @@ public class BaseWeaponDTO {
     private Integer versatileAmount;
     private double weight;
     private BigDecimal value;
+    // Fixed per weapon type in the 2024 rules; null = no mastery (the Net).
+    private WeaponMastery mastery;
 }
