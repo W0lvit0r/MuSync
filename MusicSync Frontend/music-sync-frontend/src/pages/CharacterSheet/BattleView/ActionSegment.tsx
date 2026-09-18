@@ -20,11 +20,22 @@ interface ActionSegmentProps {
   showAbilitiesHint: boolean;
 }
 
-function SubsectionHeading({ children }: { children: string }) {
+function SubsectionHeading({ children, note }: { children: string; note?: string }) {
   return (
-    <h4 className="text-xs uppercase tracking-wide text-gray-500">{children}</h4>
+    <h4 className="text-xs uppercase tracking-wide text-gray-500">
+      {children}
+      {note && <span className="ml-2 normal-case">{note}</span>}
+    </h4>
   );
 }
+
+// A static "attacks remaining this turn" placeholder for the Attacks
+// heading. Nothing in this epic tracks turn state, and nothing models
+// attacks-per-turn as a number -- Extra Attack is a seeded Feature's
+// description string, not data -- so there is no real count to read here.
+// This mirrors the use-counter hexagons being drawn all-full: a fixed,
+// non-interactive stand-in for a mechanic no backend data supports yet.
+const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1";
 
 // One collapsible segment: a header (label, chevron, Spells button) and,
 // while expanded, its Attacks/Abilities/Items subsections.
@@ -81,7 +92,7 @@ export default function ActionSegment({
         <div className="flex flex-col gap-4 border-t border-[#1E1E1E] px-4 py-3">
           {actionType === "ACTION" && (
             <div>
-              <SubsectionHeading>Attacks</SubsectionHeading>
+              <SubsectionHeading note={ATTACKS_REMAINING_PLACEHOLDER}>Attacks</SubsectionHeading>
               <div className="mt-1 flex flex-col gap-1">
                 {attacks.map((row) => (
                   <AttackRow

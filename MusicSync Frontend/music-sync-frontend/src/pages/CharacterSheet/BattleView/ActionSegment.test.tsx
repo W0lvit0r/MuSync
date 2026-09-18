@@ -137,6 +137,36 @@ describe("ActionSegment", () => {
     expect(screen.getByTestId("attack-row")).toBeInTheDocument();
   });
 
+  // Fix round 1: the design spec calls for the Attacks heading to carry a
+  // count of attacks remaining this turn. No turn state or attacks-per-turn
+  // value exists anywhere in this epic, so it's a static placeholder next
+  // to the heading -- present only where Attacks itself renders.
+  it("shows a static attacks-remaining placeholder beside the Attacks heading", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Attacks")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
+  });
+
+  it("does not show the attacks-remaining placeholder in a segment with no Attacks subsection", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment({ actionType: "BONUS_ACTION" })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 / 1")).not.toBeInTheDocument();
+  });
+
   it("Free Action has Abilities and Items but no Attacks, even if a row were somehow present", () => {
     const attack = itemRow({ id: 900, weaponAttack: true });
     render(
