@@ -105,9 +105,14 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         long addSmall = statementsFor(() -> addToAStack(small));
         long addLarge = statementsFor(() -> addToAStack(large));
 
-        // Measured on PostgreSQL 16: 12, 12, 11 and 16 statements for both sizes
-        // (before class Feature actions (BE-4): 12, 12, 7, 16; before the
-        // entity graph: 31/160, 31/160, 23/105, 33/162).
+        // Measured on PostgreSQL 16: 12, 12, 11 and 16 statements for both sizes,
+        // with the linked class's Feature/Action count now scaling with
+        // `entries` like the item count does (5 vs. 30 features) -- so this
+        // equality can actually fail if the feature-side fetch strategy
+        // regresses to one query per feature (confirmed: reverting
+        // Feature.actions to default lazy loading made actionsSmall/Large
+        // diverge to 19/69) (before class Feature actions (BE-4): 12, 12, 7,
+        // 16; before the entity graph: 31/160, 31/160, 23/105, 33/162).
         assertThat(inventoryLarge).isEqualTo(inventorySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(partyLarge).isEqualTo(partySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
@@ -195,17 +200,20 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         character.setName("Hoarder " + name);
         entityManager.persist(character);
 
-        // A linked campaign class with several Features and Actions (BE-4,
-        // MUSYNC-231), so the actions route's statement count is measured
-        // with feature rows in the mix, not just item rows.
+        // A linked campaign class with Features and Actions that scale with
+        // `entries`, exactly like the inventory items below (BE-4,
+        // MUSYNC-231): a fixed feature count would make actionsLarge equal
+        // actionsSmall even if the fetch strategy regressed to one query per
+        // feature -- the equality has to be able to fail for it to guard
+        // anything.
         CharacterClass campaignClass = new CharacterClass();
         campaignClass.setCampaignId(campaign.getId());
         campaignClass.setName("Fighter " + name);
         List<Feature> features = new ArrayList<>();
         campaignClass.setFeatures(features);
-        for (int i = 0; i < 3; i++) {
-            Feature feature = new Feature(null, campaignClass, i == 0 ? 1 : 3, "Feature " + i + " " + name,
-                    i == 0 ? 2 : null, i == 0 ? RegainAt.LONG_REST : null, new ArrayList<>(), new ArrayList<>());
+        for (int i = 0; i < entries; i++) {
+            Feature feature = new Feature(null, campaignClass, i % 3 == 0 ? 1 : 3, "Feature " + i + " " + name,
+                    i % 3 == 0 ? 2 : null, i % 3 == 0 ? RegainAt.LONG_REST : null, new ArrayList<>(), new ArrayList<>());
             feature.setName("Feature " + i + " " + name);
             Action action = new Action(null, feature, ActionType.ACTION, false, "Feature Action " + i + " " + name,
                     null, null, null, null, null, new ArrayList<>());
