@@ -107,16 +107,19 @@ class ClassControllerTest {
     @Test
     void addFeaturePostsAndReturnsCreated() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        FeatureDTO featureDTO = new FeatureDTO(20L, 1, "Rage", 2, null, List.of(), List.of());
+        featureDTO.setName("Rage");
         doReturn(ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ClassDTO(5L, 1L, "Barbarian", List.of(new FeatureDTO(20L, 1, "Rage", 2, null, List.of(), List.of())))))
+                .body(new ClassDTO(5L, 1L, "Barbarian", List.of(featureDTO))))
                 .when(classManagementService).addFeature(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(post("/api/1/classes/5/features")
                         .param("userId", "99")
                         .contentType("application/json")
-                        .content("{\"level\":1,\"description\":\"Rage\",\"maxUses\":2,\"regainAt\":\"LONG_REST\"}"))
+                        .content("{\"level\":1,\"name\":\"Rage\",\"description\":\"Rage\",\"maxUses\":2,\"regainAt\":\"LONG_REST\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.features[0].description").value("Rage"));
+                .andExpect(jsonPath("$.features[0].description").value("Rage"))
+                .andExpect(jsonPath("$.features[0].name").value("Rage"));
     }
 
     @Test
@@ -151,7 +154,7 @@ class ClassControllerTest {
         mockMvc.perform(post("/api/1/classes/5/features/20/actions")
                         .param("userId", "99")
                         .contentType("application/json")
-                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"description\":\"Rage\"}"))
+                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"name\":\"Rage\",\"description\":\"Rage\"}"))
                 .andExpect(status().isCreated());
     }
 
@@ -164,7 +167,7 @@ class ClassControllerTest {
         mockMvc.perform(put("/api/1/classes/5/features/20/actions/30")
                         .param("userId", "99")
                         .contentType("application/json")
-                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"description\":\"Rage\"}"))
+                        .content("{\"actionType\":\"BONUS_ACTION\",\"isAttack\":false,\"name\":\"Rage\",\"description\":\"Rage\"}"))
                 .andExpect(status().isOk());
     }
 

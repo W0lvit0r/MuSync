@@ -243,4 +243,28 @@ class WeaponAttackActionSyncTest {
 
         assertThat(weaponAttack(item).getName()).isEqualTo("Frost Longsword");
     }
+
+    // The weapon attack path is exempt from the request-path name-length
+    // validation by design and must never throw; an item name beyond the
+    // Action's 120-char column is truncated instead of rejected.
+    @Test
+    void anOverLongItemNameIsTruncatedRatherThanRejected() {
+        String longName = "x".repeat(255);
+        CatalogItem item = weapon(longName);
+
+        sync.sync(item);
+
+        assertThat(weaponAttack(item).getName()).isEqualTo("x".repeat(120));
+    }
+
+    @Test
+    void reSyncingAfterAnOverLongRenameTruncatesAgain() {
+        CatalogItem item = weapon("Ember Longsword");
+        sync.sync(item);
+
+        item.setName("y".repeat(200));
+        sync.sync(item);
+
+        assertThat(weaponAttack(item).getName()).isEqualTo("y".repeat(120));
+    }
 }

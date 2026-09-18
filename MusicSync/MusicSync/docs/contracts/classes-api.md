@@ -208,9 +208,12 @@ context.
   trimmed server-side before saving (send whatever you have; don't rely on
   your own trim, and don't expect the stored/returned value to be
   re-trimmed on a later read). The column allows at most 120 characters,
-  but nothing validates that length before saving today — send something
-  longer and it fails at the database level instead of coming back as a
-  clean `400`.
+  and this is enforced on the trimmed value before saving — sending a
+  longer name is a clean `400` (`name must be at most 120 characters`),
+  not a database error. The one exception is the `name` a WEAPON item
+  generates for its weapon attack Action (see `items-inventory-api.md`
+  section 3.7): that path is exempt from this validation by design and
+  instead silently truncates to 120 characters.
 - A `Feature`'s `maxUses` and `regainAt` are **both-or-neither** — set
   neither for a purely passive feature (e.g. Unarmored Defense), or set
   both together for a limited-use one (e.g. Rage). Sending only one of the

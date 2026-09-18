@@ -631,6 +631,9 @@ public class ClassManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
+        if (request.getName().trim().length() > 120) {
+            return badRequest("name must be at most 120 characters");
+        }
         if (request.getMaxUses() != null && request.getRegainAt() == null) {
             return badRequest("regainAt is required when maxUses is set");
         }

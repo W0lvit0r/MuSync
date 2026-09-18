@@ -22,6 +22,17 @@ public class WeaponAttackActionSync {
     static final int MELEE_RANGE = 5;
     static final int REACH_RANGE = 10;
 
+    // Weapon attack names are exempt from the request-path "name is required
+    // / at most 120 characters" validation by design -- this path must never
+    // throw -- so a legal (up to 255-char) item name is truncated to fit the
+    // Action's 120-char column instead of being rejected.
+    private static final int MAX_NAME_LENGTH = 120;
+
+    private static String truncatedName(CatalogItem item) {
+        String name = item.getName();
+        return name != null && name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH) : name;
+    }
+
     public void sync(CatalogItem item) {
         if (item.getCategory() != ItemCategory.WEAPON || item.getWeaponStats() == null) {
             return;
@@ -35,7 +46,7 @@ public class WeaponAttackActionSync {
         attack.setActionType(ActionType.ACTION);
         attack.setAttack(true);
         attack.setDescription(item.getName());
-        attack.setName(item.getName());
+        attack.setName(truncatedName(item));
         attack.setParentAction(null);
         attack.setMainAbility(stats.getAttackAbility());
         attack.setAttackModifier(stats.getAttackModifier());
@@ -65,7 +76,7 @@ public class WeaponAttackActionSync {
     private static Action newWeaponAttack(CatalogItem item) {
         Action attack = new Action(null, null, ActionType.ACTION, true, item.getName(), null, null, null, null, null,
                 new ArrayList<>());
-        attack.setName(item.getName());
+        attack.setName(truncatedName(item));
         attack.setCatalogItem(item);
         attack.setWeaponAttack(true);
         item.getActions().add(attack);

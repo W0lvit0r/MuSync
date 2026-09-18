@@ -57,13 +57,14 @@ public class Action implements Serializable {
     private String description;
 
     // Short display label (BE-1). Distinct from description, which stays the
-    // long-form text. Defaults so the hand-written constructor below can keep
-    // the parameter list its ~100 existing callers use. Production writers
+    // long-form text. The "Unnamed" default exists only so the hand-written
+    // constructor below can keep the parameter list its ~100 existing callers
+    // use -- it is safe in production only because every writer
     // (ClassManagementService, ItemAbilityService, WeaponAttackActionSync,
-    // BarbarianClassSeeder) still create Actions without setting this and
-    // get "Unnamed" until later tasks in this plan (BE-1 Tasks 3-5) update
-    // them to set it explicitly.
-    @Column(nullable = false)
+    // BarbarianClassSeeder) sets a real name: validated on request paths,
+    // synced from the item for the weapon attack, literal in the seeder. A
+    // new writer must do the same.
+    @Column(nullable = false, length = 120)
     private String name = "Unnamed";
 
     // Max 1 level deep: a Sub-Action's own parentAction must itself have a

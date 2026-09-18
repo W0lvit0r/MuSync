@@ -32,6 +32,9 @@ class ActionFeatureNameMigrationTest {
         long emptyFeature = jdbc.queryForObject(
                 "INSERT INTO features (class_id, level, description) VALUES (?, 1, '') RETURNING id",
                 Long.class, classId);
+        long nullDescriptionFeature = jdbc.queryForObject(
+                "INSERT INTO features (class_id, level, description) VALUES (?, 1, NULL) RETURNING id",
+                Long.class, classId);
         jdbc.update("INSERT INTO actions (attack, description, feature_id) VALUES (false, 'Reckless Attack. You throw aside all defence.', ?)",
                 shortFeature);
 
@@ -41,6 +44,7 @@ class ActionFeatureNameMigrationTest {
         assertThat(featureName(jdbc, sentenceFeature)).isEqualTo("Second Wind");
         assertThat(featureName(jdbc, longFeature)).isEqualTo("x".repeat(60));
         assertThat(featureName(jdbc, emptyFeature)).isEqualTo("Unnamed");
+        assertThat(featureName(jdbc, nullDescriptionFeature)).isEqualTo("Unnamed");
         assertThat(jdbc.queryForObject("SELECT name FROM actions WHERE feature_id = ?", String.class, shortFeature))
                 .isEqualTo("Reckless Attack");
     }

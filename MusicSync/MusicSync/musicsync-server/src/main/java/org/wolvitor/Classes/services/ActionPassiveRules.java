@@ -64,6 +64,9 @@ public class ActionPassiveRules {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
+        if (request.getName().trim().length() > 120) {
+            return badRequest("name must be at most 120 characters");
+        }
         boolean isAttack = Boolean.TRUE.equals(request.getAttack());
         if (isAttack) {
             if (request.getMainAbility() == null) {

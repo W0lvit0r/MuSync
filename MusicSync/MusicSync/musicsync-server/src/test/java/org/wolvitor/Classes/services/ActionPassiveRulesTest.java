@@ -162,6 +162,29 @@ class ActionPassiveRulesTest {
     }
 
     @Test
+    void aNameOverTheColumnLimitIsRejected() {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "You fly into a rage.",
+                null, null, null, null, null, null);
+        request.setName("x".repeat(121));
+
+        ResponseEntity<?> response = rules.validateActionRequest(request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "name must be at most 120 characters"));
+    }
+
+    @Test
+    void theLengthCheckAppliesToTheTrimmedName() {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, "You fly into a rage.",
+                null, null, null, null, null, null);
+        request.setName("  " + "x".repeat(120) + "  ");
+
+        ResponseEntity<?> response = rules.validateActionRequest(request);
+
+        assertThat(response).isNull();
+    }
+
+    @Test
     void applyingAnEditTrimsAndStoresTheName() {
         Action action = new Action(1L, null, ActionType.ACTION, false, "Old", null, null, null, null, null,
                 new ArrayList<>());

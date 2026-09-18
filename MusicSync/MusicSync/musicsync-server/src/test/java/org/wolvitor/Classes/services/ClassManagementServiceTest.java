@@ -318,6 +318,7 @@ class ClassManagementServiceTest {
         ClassDTO body = (ClassDTO) response.getBody();
         assertThat(body.getFeatures()).hasSize(1);
         assertThat(body.getFeatures().get(0).getDescription()).isEqualTo("Rage");
+        assertThat(body.getFeatures().get(0).getName()).isEqualTo("Rage");
         ArgumentCaptor<Feature> captor = ArgumentCaptor.forClass(Feature.class);
         verify(featureRepository).save(captor.capture());
         assertThat(captor.getValue().getCharacterClass()).isSameAs(clazz);
@@ -378,6 +379,30 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(Map.of("message", "name is required"));
+    }
+
+    @Test
+    void addingAFeatureWithABlankNameIsRejected() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setName("   ");
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "name is required"));
+    }
+
+    @Test
+    void addingAFeatureWithANameOverTheColumnLimitIsRejected() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setName("x".repeat(121));
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "name must be at most 120 characters"));
     }
 
     @Test

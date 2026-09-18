@@ -114,6 +114,22 @@ a moment. As soon as the new instance's Flyway has migrated the database, the
 old instance's catalog and inventory reads fail until it is stopped. Expect a
 few errors in its log.
 
+A script that adds a `SET NOT NULL` column (e.g. `V14`, `actions.name` and
+`features.name`) has the same one-way problem in miniature: once it has run,
+rolling back to code from before that column existed breaks every
+action/feature create on the old jar (it never sends a value for the new
+NOT NULL column), and Flyway Community has no scripted undo. If you need the
+schema to tolerate the old code again, drop the constraint by hand before
+rolling back:
+
+```sql
+ALTER TABLE actions ALTER COLUMN name DROP NOT NULL;
+ALTER TABLE features ALTER COLUMN name DROP NOT NULL;
+```
+
+This only removes the constraint — it doesn't touch `V14`'s own script or
+its checksum (never edit a committed script; see "Adding a schema change").
+
 ## Backups
 
 ```bash
