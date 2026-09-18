@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCharacterSheetData } from "@/hooks/useCharacterSheetData";
+import { SkillPanel } from "@/types/CharacterSheetTypes";
 import CharacterImportPanel from "./CharacterImportPanel";
 import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
 import DefensesMovement from "./DefensesMovement";
 import SkillPanels from "./SkillPanels";
-import CharacterActionsPanel from "./CharacterActionsPanel";
+import BattleView from "./BattleView/BattleView";
 
 export default function CharacterSheetView() {
   const { campaignId, isOwner } = useParams<{
@@ -20,6 +22,10 @@ export default function CharacterSheetView() {
     importError,
     importCharacter,
   } = useCharacterSheetData(Number(campaignId));
+  // SkillPanels owns which of Combat/Exploration/Social is selected and
+  // reports it here, rather than that state being hoisted out of it -- the
+  // Battle-View only appears under Combat (the default panel).
+  const [selectedSkillPanel, setSelectedSkillPanel] = useState<SkillPanel>("COMBAT");
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -56,11 +62,14 @@ export default function CharacterSheetView() {
         <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto px-8 py-8">
           <AbilitiesSavingThrows character={character} />
           <DefensesMovement character={character} />
-          <SkillPanels character={character} />
-          <CharacterActionsPanel
-            campaignId={Number(campaignId)}
-            characterId={character.id}
-          />
+          <SkillPanels character={character} onPanelChange={setSelectedSkillPanel} />
+          {selectedSkillPanel === "COMBAT" && (
+            <BattleView
+              campaignId={Number(campaignId)}
+              characterId={character.id}
+              classes={character.classes}
+            />
+          )}
         </div>
       )}
     </div>

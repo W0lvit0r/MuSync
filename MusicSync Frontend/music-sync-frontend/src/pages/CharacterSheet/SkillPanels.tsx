@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CharacterDTO, CharacterSkillDTO, ProficencyLevel, SkillPanel } from "@/types/CharacterSheetTypes";
 import { Hexagon } from "./Hexagon";
 import { formatOptionalModifier } from "./modifiedValueUtils";
@@ -40,11 +40,21 @@ function SkillRow({ skill }: { skill: CharacterSkillDTO }) {
 
 interface SkillPanelsProps {
   character: CharacterDTO;
+  // Reports the selected panel upward. Additive: SkillPanels still owns
+  // selectedPanel itself, so existing callers (and their tests) that don't
+  // pass this see no change in behaviour. CharacterSheetView uses it to
+  // show the Battle-View only under Combat, rather than this state being
+  // hoisted out of SkillPanels.
+  onPanelChange?: (panel: SkillPanel) => void;
 }
 
-export default function SkillPanels({ character }: SkillPanelsProps) {
+export default function SkillPanels({ character, onPanelChange }: SkillPanelsProps) {
   const [selectedPanel, setSelectedPanel] = useState<SkillPanel>("COMBAT");
   const skills = filterSkillsByPanel(character.skills, selectedPanel);
+
+  useEffect(() => {
+    onPanelChange?.(selectedPanel);
+  }, [selectedPanel, onPanelChange]);
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">

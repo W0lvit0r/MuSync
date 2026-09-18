@@ -7,8 +7,11 @@ import * as useCharacterSheetDataModule from "@/hooks/useCharacterSheetData";
 import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 
 vi.mock("@/hooks/useCharacterSheetData");
-vi.mock("./CharacterActionsPanel", () => ({
-  default: () => <div>Actions panel</div>,
+// BattleView calls useCharacterActions itself (auth, campaign/inventory
+// calls) -- none of that is this file's concern, so it's stubbed out and
+// exercised by BattleView's own tests instead.
+vi.mock("./BattleView/BattleView", () => ({
+  default: () => <div>Battle view</div>,
 }));
 
 function renderAt(path: string) {
@@ -90,6 +93,22 @@ describe("CharacterSheetView", () => {
     expect(screen.getByRole("button", { name: "Combat" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exploration" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Social" })).toBeInTheDocument();
+  });
+
+  it("shows the Battle-View under the default Combat panel", () => {
+    mockHook({ character: buildCharacterDTO() });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByText("Battle view")).toBeInTheDocument();
+  });
+
+  it("hides the Battle-View outside the Combat panel", () => {
+    mockHook({ character: buildCharacterDTO() });
+    renderAt("/charactersheet/7/1");
+    fireEvent.click(screen.getByRole("button", { name: "Social" }));
+    expect(screen.queryByText("Battle view")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Combat" }));
+    expect(screen.getByText("Battle view")).toBeInTheDocument();
   });
 
   it("navigates back to the homepage", () => {

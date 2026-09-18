@@ -1,0 +1,252 @@
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { makeAction, makeEntry, makeWeaponItem } from "@/test/itemFixtures";
+import { ActionDTO } from "@/types/ClassesTypes";
+import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
+import ActionSegment from "./ActionSegment";
+import { buildActionTree, BattleViewSegment } from "./battleViewUtils";
+
+function itemRow(overrides: Partial<ActionDTO> = {}, rowOverrides: Partial<CharacterActionDTO> = {}): CharacterActionDTO {
+  return {
+    sourceType: "ITEM",
+    inventoryEntryId: 31,
+    catalogItemId: 414,
+    itemName: "Ember Longsword",
+    featureId: null,
+    featureName: null,
+    featureMaxUses: null,
+    featureRegainAt: null,
+    classEntryId: null,
+    className: null,
+    action: makeAction({ actionType: "ACTION", ...overrides }),
+    ...rowOverrides,
+  };
+}
+
+function featureRow(overrides: Partial<ActionDTO> = {}, rowOverrides: Partial<CharacterActionDTO> = {}): CharacterActionDTO {
+  return {
+    sourceType: "FEATURE",
+    inventoryEntryId: null,
+    catalogItemId: null,
+    itemName: null,
+    featureId: 5,
+    featureName: "Rage",
+    featureMaxUses: 2,
+    featureRegainAt: "LONG_REST",
+    classEntryId: 9,
+    className: "Barbarian",
+    action: makeAction({ actionType: "ACTION", ...overrides }),
+    ...rowOverrides,
+  };
+}
+
+function emptySegment(overrides: Partial<BattleViewSegment> = {}): BattleViewSegment {
+  return {
+    actionType: "ACTION",
+    attacks: [],
+    abilities: [],
+    items: [],
+    ...overrides,
+  };
+}
+
+const entriesById = new Map<number, InventoryItemDTO>([
+  [31, makeEntry({ id: 31, catalogItem: makeWeaponItem() })],
+]);
+
+describe("ActionSegment", () => {
+  it("renders its header and Spells button even when entirely empty", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={false}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Action")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Spells" })).toBeInTheDocument();
+  });
+
+  it("starts expanded when defaultExpanded is true", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Abilities")).toBeInTheDocument();
+  });
+
+  it("starts collapsed when defaultExpanded is false", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment({ actionType: "BONUS_ACTION" })}
+        defaultExpanded={false}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.queryByText("Items")).not.toBeInTheDocument();
+  });
+
+  it("toggles expansion when the header is clicked, and stays clickable only there", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={false}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.queryByText("Abilities")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Action"));
+    expect(screen.getByText("Abilities")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Action"));
+    expect(screen.queryByText("Abilities")).not.toBeInTheDocument();
+  });
+
+  it("the Spells button renders and does nothing -- clicking it does not toggle the segment", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={false}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Spells" }));
+    expect(screen.queryByText("Abilities")).not.toBeInTheDocument();
+  });
+
+  it("renders an Attacks subsection for the Action segment", () => {
+    const attack = itemRow({ id: 900, weaponAttack: true });
+    render(
+      <ActionSegment
+        segment={emptySegment({ attacks: [attack] })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.getByText("Attacks")).toBeInTheDocument();
+    expect(screen.getByTestId("attack-row")).toBeInTheDocument();
+  });
+
+  it("Free Action has Abilities and Items but no Attacks, even if a row were somehow present", () => {
+    const attack = itemRow({ id: 900, weaponAttack: true });
+    render(
+      <ActionSegment
+        segment={emptySegment({ actionType: "FREE_ACTION", attacks: [attack] })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("attack-row")).not.toBeInTheDocument();
+    expect(screen.getByText("Abilities")).toBeInTheDocument();
+    expect(screen.getByText("Items")).toBeInTheDocument();
+  });
+
+  it("shows the no-class-abilities hint when Abilities is empty and showAbilitiesHint is true", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={true}
+      />,
+    );
+    expect(screen.getByTestId("abilities-hint")).toBeInTheDocument();
+  });
+
+  it("does not show the hint when Abilities actually has rows", () => {
+    const ability = featureRow({ id: 10 });
+    render(
+      <ActionSegment
+        segment={emptySegment({ abilities: buildActionTree([ability]) })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={true}
+      />,
+    );
+    expect(screen.queryByTestId("abilities-hint")).not.toBeInTheDocument();
+  });
+
+  it("does not show the hint when showAbilitiesHint is false, even with no abilities", () => {
+    render(
+      <ActionSegment
+        segment={emptySegment()}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    expect(screen.queryByTestId("abilities-hint")).not.toBeInTheDocument();
+  });
+
+  // The bug this task closes: a Feature yields one row per action it
+  // grants, and featureMaxUses repeats identically on every one of them.
+  // Rage here has two uses but grants three actions (three separate
+  // top-level rows, none nested under another -- exactly the shape that
+  // tripled the counter before this fix). It must still draw as one
+  // two-hexagon counter, not three.
+  it("draws a Feature's use-counter once per Feature, not once per action it grants", () => {
+    const rageActions = [
+      featureRow({ id: 10, actionType: "ACTION" }),
+      featureRow({ id: 11, actionType: "ACTION" }),
+      featureRow({ id: 12, actionType: "ACTION" }),
+    ];
+    render(
+      <ActionSegment
+        segment={emptySegment({ abilities: buildActionTree(rageActions) })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+
+    // Three ability rows for the three actions Rage grants...
+    expect(screen.getAllByTestId("ability-row")).toHaveLength(3);
+    // ...but the two-use pool is drawn once, as two hexagons, not six.
+    expect(screen.getAllByTestId("use-hexagon")).toHaveLength(2);
+  });
+
+  it("keeps two different Features' counters separate", () => {
+    const rows = [
+      featureRow({ id: 10 }, { featureId: 5, featureName: "Rage", featureMaxUses: 2 }),
+      featureRow({ id: 11 }, { featureId: 5, featureName: "Rage", featureMaxUses: 2 }),
+      featureRow({ id: 20 }, { featureId: 6, featureName: "Second Wind", featureMaxUses: 1 }),
+    ];
+    render(
+      <ActionSegment
+        segment={emptySegment({ abilities: buildActionTree(rows) })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    // Rage's 2 + Second Wind's 1 = 3 hexagons total, across two counters.
+    expect(screen.getAllByTestId("use-hexagon")).toHaveLength(3);
+  });
+
+  it("renders Items rows independently of the Abilities counter logic", () => {
+    const item = itemRow({ id: 950, weaponAttack: false }, { inventoryEntryId: 40 });
+    render(
+      <ActionSegment
+        segment={emptySegment({ items: buildActionTree([item]) })}
+        defaultExpanded={true}
+        entriesById={entriesById}
+        showAbilitiesHint={false}
+      />,
+    );
+    // Abilities is empty (and the hint is off), so the only row in the tree
+    // belongs to Items.
+    expect(screen.getByTestId("ability-row")).toBeInTheDocument();
+  });
+});

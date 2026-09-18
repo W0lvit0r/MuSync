@@ -6,7 +6,18 @@ import UseHexagons from "./UseHexagons";
 
 interface AbilityRowProps {
   node: BattleActionNode;
+  // Decides whether THIS row draws its use-counter. Defaults to
+  // always-true, which is correct for a row rendered on its own -- but a
+  // Feature can grant several actions off one shared use-pool, and
+  // featureMaxUses repeats identically on every row it grants. Pooling is
+  // a whole-subsection concern: the caller (ActionSegment) computes which
+  // row is the designated one per Feature via selectFeatureUseCounterRows
+  // and passes that decision in here, rather than this row deciding for
+  // itself off its own featureMaxUses.
+  showUseCounter?: (row: CharacterActionDTO) => boolean;
 }
+
+const alwaysShowUseCounter = () => true;
 
 // A placeholder for the real icon this epic doesn't draw yet -- fixed size,
 // no artwork. Simple entries get one; an expandable entry (with sub-entries)
@@ -24,7 +35,13 @@ function IconPlaceholder() {
 // A single sub-entry, rendered as an ordinary (non-expandable) row. Reached
 // only through an expanded parent -- sub-entries don't nest further, since
 // buildActionTree only nests one level.
-function SubEntryRow({ row }: { row: CharacterActionDTO }) {
+function SubEntryRow({
+  row,
+  showUseCounter,
+}: {
+  row: CharacterActionDTO;
+  showUseCounter: (row: CharacterActionDTO) => boolean;
+}) {
   return (
     <div
       data-testid="ability-row"
@@ -32,7 +49,7 @@ function SubEntryRow({ row }: { row: CharacterActionDTO }) {
     >
       <IconPlaceholder />
       <span className="flex-1 truncate text-sm">{row.action.name}</span>
-      <UseHexagons featureMaxUses={row.featureMaxUses} />
+      <UseHexagons featureMaxUses={showUseCounter(row) ? row.featureMaxUses : null} />
     </div>
   );
 }
@@ -45,13 +62,13 @@ function SubEntryRow({ row }: { row: CharacterActionDTO }) {
 // a reader tells a multi-option entry from a simple one. Opening it reveals
 // its sub-entries as ordinary rows. Nothing here is clickable except the
 // chevron; no use is ever spent.
-export default function AbilityRow({ node }: AbilityRowProps) {
+export default function AbilityRow({ node, showUseCounter = alwaysShowUseCounter }: AbilityRowProps) {
   const [expanded, setExpanded] = useState(false);
   const { row, children } = node;
   const hasChildren = children.length > 0;
 
   if (!hasChildren) {
-    return <SubEntryRow row={row} />;
+    return <SubEntryRow row={row} showUseCounter={showUseCounter} />;
   }
 
   return (
@@ -61,7 +78,7 @@ export default function AbilityRow({ node }: AbilityRowProps) {
         className="flex cursor-pointer items-center gap-3 px-3 py-2 text-[#EDEDED] hover:bg-[#141414]"
       >
         <span className="flex-1 truncate text-sm">{row.action.name}</span>
-        <UseHexagons featureMaxUses={row.featureMaxUses} />
+        <UseHexagons featureMaxUses={showUseCounter(row) ? row.featureMaxUses : null} />
         {expanded ? (
           <ChevronDown className="size-4 shrink-0 text-gray-400" data-testid="ability-chevron" />
         ) : (
@@ -74,6 +91,7 @@ export default function AbilityRow({ node }: AbilityRowProps) {
             <SubEntryRow
               key={`${child.sourceType}-${child.inventoryEntryId ?? child.featureId}-${child.action.id}`}
               row={child}
+              showUseCounter={showUseCounter}
             />
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { ACTION_TYPES, ActionType, RegainAt } from "@/types/ClassesTypes";
-import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
+import { CharacterActionDTO, InventoryItemDTO, WeaponStatsDTO } from "@/types/InventoryTypes";
 
 // --- Shapes the components consume -----------------------------------------
 
@@ -164,6 +164,58 @@ export function groupFeatureRowsByFeatureId(
     }
   }
   return groups;
+}
+
+// --- Which row shows a Feature's use-counter ---------------------------------
+
+// A Feature yields one CharacterActionDTO row per action it grants, and
+// featureMaxUses repeats identically on every one of them -- rendering a
+// hexagon counter off row.featureMaxUses per row would draw a two-use
+// Feature's counters two, three, however-many-actions-it-grants times over.
+// Pooling is a whole-subsection concern, not a single-row one: walk every
+// row in the subsection's tree (top-level and nested), group by featureId
+// with groupFeatureRowsByFeatureId, and designate only the first row of
+// each group -- in traversal order -- as the one that draws the counter.
+export function selectFeatureUseCounterRows(
+  nodes: BattleActionNode[],
+): Set<CharacterActionDTO> {
+  const flatRows: CharacterActionDTO[] = [];
+  for (const node of nodes) {
+    flatRows.push(node.row, ...node.children);
+  }
+
+  const groups = groupFeatureRowsByFeatureId(flatRows);
+  const shown = new Set<CharacterActionDTO>();
+  for (const group of groups.values()) {
+    shown.add(group.rows[0]);
+  }
+  return shown;
+}
+
+// --- Resolving an attack row's weapon -----------------------------------------
+
+// The weapon behind an attack row lives on its inventory entry, not on the
+// action itself. inventoryEntryId is nullable on the wire (BE-4), so this
+// must not assume it resolves to anything.
+export function resolveWeaponForAttackRow(
+  row: CharacterActionDTO,
+  entriesById: Map<number, InventoryItemDTO>,
+): WeaponStatsDTO | null {
+  if (row.inventoryEntryId === null) return null;
+  return entriesById.get(row.inventoryEntryId)?.catalogItem.weapon ?? null;
+}
+
+// --- The "no class abilities yet" hint -----------------------------------------
+
+// True when the character has class entries at all, but none of them
+// resolved to a linked campaign class (classDefinitionId set) -- campaign
+// classes are homebrew, so most characters land here. The Abilities
+// subsection uses this to show one explanatory line instead of a bare
+// blank when it has nothing to show.
+export function hasClassesWithoutCampaignLink(
+  classes: { classDefinitionId: number | null }[],
+): boolean {
+  return classes.length > 0 && classes.every((c) => c.classDefinitionId === null);
 }
 
 // --- Putting it together -----------------------------------------------------
