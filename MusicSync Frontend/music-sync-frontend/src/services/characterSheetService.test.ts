@@ -5,6 +5,7 @@ import {
   getCharacters,
   importCharacter,
   getSkillDefinitions,
+  getProficiencyLabels,
   getErrorMessage,
 } from "./characterSheetService";
 
@@ -72,5 +73,21 @@ describe("characterSheetService", () => {
     const result = await getSkillDefinitions();
     expect(mockedApi.get).toHaveBeenCalledWith("/skill-definitions");
     expect(result).toBe(skills);
+  });
+
+  // MUSYNC-250/251: also global reference data -- the labels are identical
+  // for every character, so no campaignId/userId, same shape as
+  // getSkillDefinitions above.
+  it("getProficiencyLabels fetches the label maps with no userId param", async () => {
+    const labels = {
+      armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+      weaponProficiencies: { CROSSBOW_LIGHT: "Crossbow, Light" },
+      toolProficiencies: { ALCHEMISTS_SUPPLIES: "Alchemist's Supplies" },
+      languages: { THIEVES_CANT: "Thieves' Cant" },
+    };
+    mockedApi.get.mockResolvedValue({ data: labels });
+    const result = await getProficiencyLabels();
+    expect(mockedApi.get).toHaveBeenCalledWith("/proficiencies/labels");
+    expect(result).toBe(labels);
   });
 });

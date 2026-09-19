@@ -153,6 +153,20 @@ export type Language =
   | "DRUIDIC"
   | "THIEVES_CANT";
 
+// MUSYNC-250: the enum constant -> PHB display name maps served by
+// GET /proficiencies/labels. Global reference data, identical for every
+// character. Deliberately typed as an open Record rather than
+// Record<WeaponProficiency, string>: the backend enums grow ahead of these
+// unions (ToolProficiency gained HERBALISM_KIT after the first release),
+// and a constant this client has never heard of must still be renderable
+// -- see proficiencyLabel's fallback in specialProficienciesUtils.
+export interface ProficiencyLabelsDTO {
+  armorProficiencies: Record<string, string>;
+  weaponProficiencies: Record<string, string>;
+  toolProficiencies: Record<string, string>;
+  languages: Record<string, string>;
+}
+
 export interface SpellClassDTO {
   id: number;
   name: string;

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { api } from "@/services/authService";
-import { CharacterDTO } from "@/types/CharacterSheetTypes";
+import { CharacterDTO, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import { SkillDefinitionDTO } from "@/types/ClassesTypes";
 
 export async function getCharacters(
@@ -46,5 +46,13 @@ export function getErrorMessage(err: unknown, fallback: string): string {
 // Global reference data (character-sheet-api.md §3) -- no campaignId/userId.
 export async function getSkillDefinitions(): Promise<SkillDefinitionDTO[]> {
   const response = await api.get<SkillDefinitionDTO[]>("/skill-definitions");
+  return response.data;
+}
+
+// Also global reference data (MUSYNC-250). A character's proficiencies come
+// back as bare enum constants on CharacterDTO; these are the readable names
+// to render them with.
+export async function getProficiencyLabels(): Promise<ProficiencyLabelsDTO> {
+  const response = await api.get<ProficiencyLabelsDTO>("/proficiencies/labels");
   return response.data;
 }

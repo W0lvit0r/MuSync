@@ -3,6 +3,7 @@ import { CharacterDTO, CharacterSkillDTO, ProficencyLevel, SkillPanel } from "@/
 import { Hexagon } from "./Hexagon";
 import { formatOptionalModifier } from "./modifiedValueUtils";
 import { filterSkillsByPanel, proficiencyFillColor, proficiencyFillFraction } from "./skillPanelsUtils";
+import SpecialProficienciesModal from "./SpecialProficienciesModal";
 
 const PANELS: { panel: SkillPanel; label: string }[] = [
   { panel: "COMBAT", label: "Combat" },
@@ -50,6 +51,9 @@ interface SkillPanelsProps {
 
 export default function SkillPanels({ character, onPanelChange }: SkillPanelsProps) {
   const [selectedPanel, setSelectedPanel] = useState<SkillPanel>("COMBAT");
+  // Mounted only while open, so the label request (MUSYNC-250) is never
+  // made for a player who doesn't open the window.
+  const [showProficiencies, setShowProficiencies] = useState(false);
   const skills = filterSkillsByPanel(character.skills, selectedPanel);
 
   useEffect(() => {
@@ -80,6 +84,20 @@ export default function SkillPanels({ character, onPanelChange }: SkillPanelsPro
           <SkillRow key={skill.id} skill={skill} />
         ))}
       </div>
+
+      <button
+        onClick={() => setShowProficiencies(true)}
+        className="border border-[#2A2A2A] bg-[#151515] py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+      >
+        Special Proficiencies
+      </button>
+
+      {showProficiencies && (
+        <SpecialProficienciesModal
+          character={character}
+          onClose={() => setShowProficiencies(false)}
+        />
+      )}
     </div>
   );
 }
