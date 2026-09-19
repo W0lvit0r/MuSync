@@ -8,8 +8,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.CharacterSheet.services.CharacterConditionService;
+import org.wolvitor.CharacterSheet.services.ConditionDefinitionService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
+import org.wolvitor.dtos.CharacterSheet.ConditionDefinitionDTO;
+import org.wolvitor.enums.Conditions;
 
 import java.util.List;
 import java.util.Map;
@@ -33,7 +36,22 @@ class CharacterConditionControllerTest {
     private CharacterConditionService characterConditionService;
 
     @MockitoBean
+    private ConditionDefinitionService conditionDefinitionService;
+
+    @MockitoBean
     private JwtInterceptor jwtInterceptor;
+
+    @Test
+    void theDefinitionsRouteReturnsTheConditionVocabulary() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ConditionDefinitionDTO definition = new ConditionDefinitionDTO(Conditions.BLINDED, "Blinded", "...");
+        when(conditionDefinitionService.getDefinitions()).thenReturn(List.of(definition));
+
+        mockMvc.perform(get("/api/conditions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].condition").value("BLINDED"))
+                .andExpect(jsonPath("$[0].label").value("Blinded"));
+    }
 
     @Test
     void theReadRoutePassesCampaignUserAndCharacterThrough() throws Exception {

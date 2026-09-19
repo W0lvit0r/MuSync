@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.CharacterSheet.services.CharacterConditionService;
+import org.wolvitor.CharacterSheet.services.ConditionDefinitionService;
+import org.wolvitor.dtos.CharacterSheet.ConditionDefinitionDTO;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("api")
@@ -17,6 +21,12 @@ import org.wolvitor.CharacterSheet.services.CharacterConditionService;
 public class CharacterConditionController {
 
     private final CharacterConditionService characterConditionService;
+    private final ConditionDefinitionService conditionDefinitionService;
+
+    @GetMapping("/conditions")
+    public ResponseEntity<List<ConditionDefinitionDTO>> getConditionDefinitions() {
+        return ResponseEntity.ok(conditionDefinitionService.getDefinitions());
+    }
 
     @GetMapping("/{campaignId}/characters/{characterId}/conditions")
     public ResponseEntity<?> listCharacterConditions(
