@@ -424,6 +424,11 @@ Per-condition rather than a whole-set `PUT`: the player and the DM can
 both toggle concurrently, and a whole-set write would make every save a
 last-writer-wins clobber of the other party's change.
 
+`{condition}` is matched with `Conditions.valueOf(...)`, so it's
+case-sensitive uppercase (`PRONE`, not `prone` or `Prone`) — a
+non-matching value, including a differently-cased one, gets the
+"Unknown `{condition}`" `400` below, not a case-insensitive match.
+
 | Case | Response |
 |---|---|
 | Unknown `{condition}` | `400 {"message": "..."}` |
@@ -439,6 +444,15 @@ regardless. Note the asymmetry: `DELETE` of a condition that's both
 manually applied *and* Feature-granted is still rejected with `409` —
 there's no "remove only my manual copy," and no need for one, since the
 condition is applied either way.
+
+**`PUT` of an already Feature-granted condition is also a no-op**, not an
+error: when the row is already `applied: true` / `source: "FEATURE"` (and
+the character isn't immune, so neither 409 above fires), the write is
+skipped and the response is `200` with the unchanged projection — nothing
+is added to `character.conditions`. Without this, the write would create a
+manual row underneath the Feature-granted one that `DELETE` could never
+remove (it hits the Feature-granted `409` above), stranding a condition
+nobody applied if the Feature is later taken away.
 
 ### 4c. Condition descriptions (reference data)
 

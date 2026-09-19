@@ -124,6 +124,19 @@ public class CharacterConditionService {
         if (applied && row.isImmune()) {
             return conflict("this character is immune to " + condition.name());
         }
+        // PUT of a condition already granted by a Feature: the row already
+        // reports applied/FEATURE, so writing a manual copy on top would be a
+        // ghost row nobody can ever remove through the API -- DELETE of a
+        // Feature-granted condition is rejected below (and by this same
+        // 409 on a later call), so the manual row would outlive the caller's
+        // ability to undo it, and would still be there if the DM later
+        // deletes the Feature. The spec's PUT/DELETE asymmetry (design doc,
+        // "Route 2") only ever addressed DELETE; this is the PUT half of
+        // that gap. A no-op is the idempotent-consistent answer here: the
+        // condition is already applied, so there's nothing to change.
+        if (applied && row.getSource() == ConditionSource.FEATURE) {
+            return ResponseEntity.ok(rows);
+        }
         if (!applied && row.getSource() == ConditionSource.FEATURE) {
             return conflict(condition.name() + " is granted by " + row.getSourceFeatureName()
                     + " and can't be removed by hand");

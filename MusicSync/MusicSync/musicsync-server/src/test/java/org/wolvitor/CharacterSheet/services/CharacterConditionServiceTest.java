@@ -499,4 +499,26 @@ class CharacterConditionServiceTest {
                 .isEqualTo(HttpStatus.CONFLICT);
         assertThat(character.getConditions()).isEmpty();
     }
+
+    // A PUT of a condition already granted by a Feature must not write a
+    // manual row: the row already reports applied/FEATURE, and a manual copy
+    // underneath it would be a ghost the caller could never remove (DELETE of
+    // a Feature-granted condition is rejected) -- see IMPORTANT 3 of the
+    // MUSYNC-257 final review. This is the no-op resolution: 200, unchanged
+    // projection, nothing added to character.conditions.
+    @Test
+    void applyingAnAlreadyFeatureGrantedConditionIsANoOpThatWritesNoManualRow() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(40L, "Rage", 1, passive(50L, "Reckless",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        ResponseEntity<?> response = service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "FRIGHTENED", true);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<CharacterConditionDTO> rows = body(response);
+        assertThat(row(rows, Conditions.FRIGHTENED).isApplied()).isTrue();
+        assertThat(row(rows, Conditions.FRIGHTENED).getSource()).isEqualTo(ConditionSource.FEATURE);
+        assertThat(character.getConditions()).isEmpty();
+    }
 }

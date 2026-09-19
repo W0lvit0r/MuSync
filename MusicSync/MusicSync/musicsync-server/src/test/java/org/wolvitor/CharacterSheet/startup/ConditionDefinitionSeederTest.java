@@ -32,8 +32,13 @@ class ConditionDefinitionSeederTest {
         ArgumentCaptor<List<ConditionDefinition>> captor = ArgumentCaptor.forClass(List.class);
         verify(repository).saveAll(captor.capture());
         List<ConditionDefinition> seeded = captor.getValue();
-        assertThat(seeded).hasSize(Conditions.values().length);
-        assertThat(seeded).extracting(ConditionDefinition::getCondition).contains(Conditions.EXHAUSTION);
+        // containsExactlyInAnyOrder, not hasSize + contains(EXHAUSTION): a
+        // hasSize check alone passes on a list that duplicates one constant
+        // and omits another, as long as the count matches (MUSYNC-257 final
+        // review, MINOR 1). This actually guards that every constant is
+        // present exactly once.
+        assertThat(seeded).extracting(ConditionDefinition::getCondition)
+                .containsExactlyInAnyOrder(Conditions.values());
         assertThat(seeded).allSatisfy(definition -> {
             assertThat(definition.getLabel()).isNotBlank();
             assertThat(definition.getDescription()).isNotBlank();

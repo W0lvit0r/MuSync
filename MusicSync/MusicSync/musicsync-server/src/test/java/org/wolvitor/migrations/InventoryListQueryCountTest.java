@@ -43,6 +43,7 @@ import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ConditionEffectMode;
+import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
@@ -133,23 +134,45 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         Fixture twoClasses = seed("two-classes", 5);
         addSecondClassEntry(twoClasses);
 
-        long single = statementsFor(() -> conditionsOf(oneClass));
-        long multi = statementsFor(() -> conditionsOf(twoClasses));
+        long single = statementsFor(() -> conditionsOf(oneClass, false));
+        long multi = statementsFor(() -> conditionsOf(twoClasses, true));
 
         assertThat(single).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(multi).isEqualTo(single);
     }
 
-    private int conditionsOf(Fixture fixture) {
+    // Asserts real content, not just a row count, mirroring what every other
+    // measured call in this file already does (see actionsOf below, which
+    // checks sourceType == FEATURE and a non-null parentActionId). A bare
+    // hasSize would hold even if the passive query returned nothing, the
+    // fetch join dropped the features, or the groupingBy(featureId) key
+    // missed -- it can't fail no matter what the traversal does. Only the
+    // two-class fixture carries a real ConditionEffect (addSecondClassEntry's
+    // GRAPPLED/IMMUNE on the Rogue's "Slippery" feature), so only that
+    // fixture's caller asks for the content check (MUSYNC-257 final review,
+    // IMPORTANT 1).
+    private int conditionsOf(Fixture fixture, boolean expectGrappledImmuneFromFeature) {
         List<CharacterConditionDTO> rows = body(conditionService.listCharacterConditions(
                 fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
         assertThat(rows).hasSize(Conditions.values().length - 1);
+        if (expectGrappledImmuneFromFeature) {
+            CharacterConditionDTO grappled = rows.stream()
+                    .filter(row -> row.getCondition() == Conditions.GRAPPLED)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(grappled.isImmune()).isTrue();
+            assertThat(grappled.getImmuneSource()).isEqualTo(ConditionImmunitySource.FEATURE);
+        }
         return rows.size();
     }
 
-    // A second linked class on the same character, mirroring the one seed()
-    // builds at :226-231 -- its own CharacterClass, its own Feature carrying a
-    // Passive with a ConditionEffect, and its own level.
+    // A second linked class on the same character -- its own CharacterClass,
+    // level and Feature, this one carrying a Passive with a ConditionEffect.
+    // This does NOT mirror the class seed() builds below: seed()'s Features
+    // carry actions only, with an empty passives list, so the real comparison
+    // this test makes is "1 class / 0 passives" (oneClass) against "2 classes
+    // / 1 passive" (twoClasses) -- still enough to catch the regression this
+    // test guards against (MUSYNC-257 final review, MINOR 2).
     private void addSecondClassEntry(Fixture fixture) {
         Character character = entityManager.getEntityManager()
                 .find(Character.class, fixture.characterId());
