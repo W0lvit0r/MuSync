@@ -46,6 +46,13 @@ export default function ConsentSheetPlayerView({
         <div className="flex flex-1 items-center justify-center">
           <p className="text-red-500">{error}</p>
         </div>
+      ) : entries.length === 0 ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-sm text-gray-500">
+            No topics yet — your DM hasn&apos;t set up this campaign&apos;s
+            consent sheet.
+          </p>
+        </div>
       ) : (
         <>
           <div className="flex-1">
