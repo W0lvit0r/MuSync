@@ -214,6 +214,28 @@ built against the old string shape for these four fields, it needs to
 switch to consuming an array of these constants instead — nothing else on
 the response changed.
 
+**Turning a constant into something a player can read (MUSYNC-250).** The
+character payload carries the constant only (`HEAVY_ARMOR`,
+`CROSSBOW_LIGHT`), never a display string. `GET /api/proficiencies/labels`
+serves the enum → PHB display-name mapping for all four enums at once:
+
+```json
+{
+  "armorProficiencies": { "HEAVY_ARMOR": "Heavy Armor", "...": "..." },
+  "weaponProficiencies": { "CROSSBOW_LIGHT": "Crossbow, Light", "...": "..." },
+  "toolProficiencies": { "ALCHEMISTS_SUPPLIES": "Alchemist's Supplies", "...": "..." },
+  "languages": { "THIEVES_CANT": "Thieves' Cant", "...": "..." }
+}
+```
+
+Static reference data — not campaign- or character-scoped, nothing
+persisted, safe to fetch once and cache for the session. Every constant of
+each enum is always present, derived from `values()` at call time, so a
+constant added to an enum appears here without a code change. Don't
+reconstruct these names on the client by prettifying the constant: three
+weapon names contain an internal comma and many tool names an apostrophe,
+neither of which survives a naive `HEAVY_ARMOR` → `Heavy Armor` transform.
+
 Two known parsing caveats worth knowing about:
 
 1. **A real proficiency can silently disappear.** The four enums are a
