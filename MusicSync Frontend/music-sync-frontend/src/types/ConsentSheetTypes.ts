@@ -15,11 +15,31 @@ export const CONSENT_COLOR_SEVERITY: Record<ConsentColor, number> = {
 };
 
 export interface ConsentSheetEntryDTO {
+  // Carries a ConsentItem id since MUSYNC-243 — the campaign's own topic,
+  // not a global one. The field kept its name so already-installed clients
+  // keep working; do not rename it.
   topicId: number;
   topicName: string;
-  description: string;
+  // Null for topics the DM added without one.
+  description: string | null;
   // null = nothing selected yet for this topic.
   color: ConsentColor | null;
+}
+
+// The DM's editable blueprint for one campaign. Unlike ConsentSheetEntryDTO
+// this carries no color - it is the question, not anyone's answer.
+export interface ConsentItemDTO {
+  id: number;
+  name: string;
+  description: string | null;
+  ordering: number;
+}
+
+// Create and rename share one body. Description is optional: a DM adding a
+// topic in a hurry supplies a name alone.
+export interface ConsentItemRequestDTO {
+  name: string;
+  description?: string | null;
 }
 
 export interface ConsentSelectionDTO {

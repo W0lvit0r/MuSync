@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useConsentSummaryData } from "@/hooks/useConsentSummaryData";
+import ConsentItemEditor from "./ConsentItemEditor";
 import {
   CONSENT_COLOR_SEVERITY,
   ConsentColor,
@@ -21,7 +22,7 @@ export default function ConsentSheetDMView({
   isOwner,
 }: ConsentSheetDMViewProps) {
   const navigate = useNavigate();
-  const { summary, loading, error } = useConsentSummaryData(campaignId);
+  const { summary, loading, error, refresh } = useConsentSummaryData(campaignId);
 
   const sorted = [...summary].sort((a, b) => {
     const bySeverity =
@@ -46,6 +47,12 @@ export default function ConsentSheetDMView({
         >
           Back
         </button>
+      </div>
+
+      <ConsentItemEditor campaignId={campaignId} onItemsChanged={refresh} />
+
+      <div className="px-8 pt-6">
+        <h2 className="text-sm tracking-wide text-[#EDEDED]">Answers</h2>
       </div>
 
       {loading ? (
