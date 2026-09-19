@@ -7,9 +7,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.ConditionEffect;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.common.entitites.Campaign;
@@ -18,12 +23,14 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
+import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.ConditionSource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.DefenseTypes;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -71,6 +78,55 @@ class CharacterConditionServiceTest {
         return character;
     }
 
+    private static ConditionEffect conditionEffect(Conditions condition, ConditionEffectMode mode) {
+        ConditionEffect effect = new ConditionEffect();
+        effect.setCondition(condition);
+        effect.setMode(mode);
+        return effect;
+    }
+
+    private static Passive passive(long id, String name, ConditionEffect... effects) {
+        Passive passive = new Passive();
+        passive.setId(id);
+        passive.setName(name);
+        passive.setConditionEffects(new ArrayList<>(List.of(effects)));
+        return passive;
+    }
+
+    private static Feature feature(long id, String name, int level, Passive... passives) {
+        Feature feature = new Feature();
+        feature.setId(id);
+        feature.setName(name);
+        feature.setLevel(level);
+        feature.setPassives(new ArrayList<>(List.of(passives)));
+        return feature;
+    }
+
+    private static Class classEntry(long id, String className, Integer level, Feature... features) {
+        CharacterClass campaignClass = new CharacterClass();
+        campaignClass.setId(id * 10);
+        campaignClass.setCampaignId(CAMPAIGN_ID);
+        campaignClass.setName(className);
+        campaignClass.setFeatures(new ArrayList<>(List.of(features)));
+        Class entry = new Class();
+        entry.setId(id);
+        entry.setName(className);
+        entry.setCampaignClass(campaignClass);
+        entry.setLevel(level);
+        return entry;
+    }
+
+    private void givenLinkedClasses(Class... entries) {
+        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(entries));
+    }
+
+    // Only usable from Task 2 onward: before the traversal exists, stubbing a
+    // method the code never calls trips MockitoExtension's STRICT_STUBS.
+    private void givenNoLinkedClasses() {
+        givenLinkedClasses();
+    }
+
     @SuppressWarnings("unchecked")
     private static List<CharacterConditionDTO> body(ResponseEntity<?> response) {
         return (List<CharacterConditionDTO>) response.getBody();
@@ -83,6 +139,7 @@ class CharacterConditionServiceTest {
     @Test
     void everyConditionExceptExhaustionGetsARow() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
 
         List<CharacterConditionDTO> rows = body(
                 service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -96,6 +153,7 @@ class CharacterConditionServiceTest {
     @Test
     void aStoredConditionIsAppliedWithManualSource() {
         Character character = givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         character.setConditions(Set.of(Conditions.PRONE));
 
         List<CharacterConditionDTO> rows = body(
@@ -110,6 +168,7 @@ class CharacterConditionServiceTest {
     @Test
     void storedExhaustionIsNotShownAndIsNotDeleted() {
         Character character = givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         character.setConditions(Set.of(Conditions.EXHAUSTION));
 
         List<CharacterConditionDTO> rows = body(
@@ -123,6 +182,7 @@ class CharacterConditionServiceTest {
     @Test
     void anImmunityDefenseMarksTheRowImmuneFromDefense() {
         Character character = givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         character.getDefenses().add(new DefenseEntry(DefenseTypes.IMMUNITY, Defendables.FRIGHTENED));
         character.getDefenses().add(new DefenseEntry(DefenseTypes.RESISTANCE, Defendables.CHARMED));
 
@@ -139,6 +199,7 @@ class CharacterConditionServiceTest {
     @Test
     void anImmuneConditionThatIsAlsoAppliedStaysApplied() {
         Character character = givenCampaignAndCharacter();
+        givenNoLinkedClasses();
         character.setConditions(Set.of(Conditions.FRIGHTENED));
         character.getDefenses().add(new DefenseEntry(DefenseTypes.IMMUNITY, Defendables.FRIGHTENED));
 
@@ -152,6 +213,7 @@ class CharacterConditionServiceTest {
     @Test
     void theDmCanRead() {
         givenCampaignAndCharacter();
+        givenNoLinkedClasses();
 
         assertThat(service().listCharacterConditions(CAMPAIGN_ID, DM_ID, CHARACTER_ID).getStatusCode())
                 .isEqualTo(HttpStatus.OK);
@@ -164,5 +226,141 @@ class CharacterConditionServiceTest {
         ResponseEntity<?> response = service().listCharacterConditions(CAMPAIGN_ID, OTHER_PLAYER_ID, CHARACTER_ID);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aFeatureGrantedConditionIsAppliedWithItsSource() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(40L, "Rage", 1, passive(50L, "Reckless",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterConditionDTO frightened = row(rows, Conditions.FRIGHTENED);
+        assertThat(frightened.isApplied()).isTrue();
+        assertThat(frightened.getSource()).isEqualTo(ConditionSource.FEATURE);
+        assertThat(frightened.getSourceFeatureId()).isEqualTo(40L);
+        assertThat(frightened.getSourceFeatureName()).isEqualTo("Rage");
+        assertThat(frightened.getSourceClassName()).isEqualTo("Barbarian");
+    }
+
+    @Test
+    void featureBeatsManualWhenBothApply() {
+        Character character = givenCampaignAndCharacter();
+        character.setConditions(Set.of(Conditions.FRIGHTENED));
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(40L, "Rage", 1, passive(50L, "Reckless",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).getSource()).isEqualTo(ConditionSource.FEATURE);
+    }
+
+    @Test
+    void aFeatureAboveTheEntryLevelGrantsNothing() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 2,
+                feature(41L, "Late Bloomer", 9, passive(51L, "Terrify",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).isApplied()).isFalse();
+    }
+
+    @Test
+    void aNullLevelEntryGrantsNothing() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", null,
+                feature(40L, "Rage", 1, passive(50L, "Reckless",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).isApplied()).isFalse();
+    }
+
+    @Test
+    void aMulticlassedCharacterIsFilteredPerEntry() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(
+                classEntry(1L, "Barbarian", 5,
+                        feature(40L, "Rage", 5, passive(50L, "Reckless",
+                                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))),
+                classEntry(2L, "Rogue", 2,
+                        feature(42L, "Vanish", 5, passive(52L, "Fade",
+                                conditionEffect(Conditions.INVISIBLE, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).isApplied()).isTrue();
+        assertThat(row(rows, Conditions.INVISIBLE).isApplied()).isFalse();
+    }
+
+    @Test
+    void theLowestLevelThenIdFeatureWinsTheSource() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 9,
+                feature(45L, "Later Feature", 5, passive(55L, "B",
+                        conditionEffect(Conditions.PRONE, ConditionEffectMode.APPLY))),
+                feature(44L, "Earlier Feature", 1, passive(54L, "A",
+                        conditionEffect(Conditions.PRONE, ConditionEffectMode.APPLY)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.PRONE).getSourceFeatureName()).isEqualTo("Earlier Feature");
+    }
+
+    @Test
+    void aPassiveImmuneEffectMarksTheRowImmuneFromFeature() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(46L, "Mindless Rage", 3, passive(56L, "Unshakeable",
+                        conditionEffect(Conditions.CHARMED, ConditionEffectMode.IMMUNE)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.CHARMED).isImmune()).isTrue();
+        assertThat(row(rows, Conditions.CHARMED).getImmuneSource())
+                .isEqualTo(ConditionImmunitySource.FEATURE);
+        assertThat(row(rows, Conditions.CHARMED).isApplied()).isFalse();
+    }
+
+    @Test
+    void defenseBeatsFeatureForImmunitySource() {
+        Character character = givenCampaignAndCharacter();
+        character.getDefenses().add(new DefenseEntry(DefenseTypes.IMMUNITY, Defendables.CHARMED));
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(46L, "Mindless Rage", 3, passive(56L, "Unshakeable",
+                        conditionEffect(Conditions.CHARMED, ConditionEffectMode.IMMUNE)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.CHARMED).getImmuneSource())
+                .isEqualTo(ConditionImmunitySource.DEFENSE);
+    }
+
+    @Test
+    void advantageAgainstIsIgnored() {
+        givenCampaignAndCharacter();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(47L, "Danger Sense", 2, passive(57L, "Wary",
+                        conditionEffect(Conditions.POISONED, ConditionEffectMode.ADVANTAGE_AGAINST)))));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.POISONED).isApplied()).isFalse();
+        assertThat(row(rows, Conditions.POISONED).isImmune()).isFalse();
     }
 }

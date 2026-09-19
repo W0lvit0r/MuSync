@@ -4,20 +4,29 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.Classes.entities.ConditionEffect;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
+import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.ConditionSource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DefenseTypes;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 // The conditions a character has, and why (MUSYNC-257). A character-scoped
 // projection of data that lives in three places: character_conditions (what
@@ -39,6 +48,20 @@ public class CharacterConditionService {
     // Filtering it here keeps restoring it to a one-line change.
     static final Set<Conditions> HIDDEN = EnumSet.of(Conditions.EXHAUSTION);
 
+    // Same ordering CharacterActionService.FEATURE_ORDER uses, so the Feature
+    // reported as a condition's source is the same one that would be reported
+    // as its Action's source.
+    private static final Comparator<FeatureGrant> GRANT_ORDER = Comparator
+            .comparingInt((FeatureGrant grant) -> grant.feature().getLevel())
+            .thenComparing(grant -> grant.feature().getId(),
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+
+    // A Feature that grants or confers immunity to a condition, paired with the
+    // class entry it came through -- the entry is what knows the campaign class
+    // name to report.
+    private record FeatureGrant(Class classEntry, Feature feature) {
+    }
+
     private final CharacterInventoryService characterInventoryService;
     private final CharacterRepository characterRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
@@ -58,22 +81,80 @@ public class CharacterConditionService {
     }
 
     List<CharacterConditionDTO> project(Character character) {
+        List<Class> linkedEntries = characterClassEntryRepository
+                .findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(character.getId());
+        Map<Conditions, FeatureGrant> granted = grantsByCondition(linkedEntries, ConditionEffectMode.APPLY);
+        Map<Conditions, FeatureGrant> immunities = grantsByCondition(linkedEntries, ConditionEffectMode.IMMUNE);
         return Arrays.stream(Conditions.values())
                 .filter(condition -> !HIDDEN.contains(condition))
-                .map(condition -> rowFor(character, condition))
+                .map(condition -> rowFor(character, condition, granted.get(condition), immunities.get(condition)))
                 .toList();
     }
 
-    private CharacterConditionDTO rowFor(Character character, Conditions condition) {
+    // One pass over the character's linked classes per mode, keeping the
+    // lowest (level, featureId) grant for each condition.
+    private static Map<Conditions, FeatureGrant> grantsByCondition(List<Class> linkedEntries,
+                                                                   ConditionEffectMode mode) {
+        Map<Conditions, FeatureGrant> byCondition = new LinkedHashMap<>();
+        linkedEntries.stream()
+                .flatMap(CharacterConditionService::featuresOf)
+                .sorted(GRANT_ORDER)
+                .forEach(grant -> grant.feature().getPassives().stream()
+                        .flatMap(passive -> conditionEffectsOf(passive).stream())
+                        .filter(effect -> effect.getMode() == mode && effect.getCondition() != null)
+                        .forEach(effect -> byCondition.putIfAbsent(effect.getCondition(), grant)));
+        return byCondition;
+    }
+
+    // A class entry's own level gates its own Features -- a multiclassed
+    // character is filtered per entry, never by another entry's level. A null
+    // level yields nothing: the importer leaves it null when the PDF's level
+    // text won't parse, and guessing 1 would silently grant conditions the
+    // character may not have.
+    private static Stream<FeatureGrant> featuresOf(Class classEntry) {
+        if (classEntry.getLevel() == null || classEntry.getCampaignClass() == null) {
+            return Stream.empty();
+        }
+        List<Feature> features = classEntry.getCampaignClass().getFeatures();
+        if (features == null) {
+            return Stream.empty();
+        }
+        return features.stream()
+                .filter(feature -> feature.getLevel() <= classEntry.getLevel())
+                .map(feature -> new FeatureGrant(classEntry, feature));
+    }
+
+    private static List<ConditionEffect> conditionEffectsOf(Passive passive) {
+        return passive.getConditionEffects() == null ? List.of() : passive.getConditionEffects();
+    }
+
+    private CharacterConditionDTO rowFor(Character character, Conditions condition,
+                                         FeatureGrant granted, FeatureGrant immunity) {
         CharacterConditionDTO row = new CharacterConditionDTO();
         row.setCondition(condition);
-        if (character.getConditions().contains(condition)) {
+
+        // FEATURE beats MANUAL: the player must not be offered an unapply
+        // control that the write route would then reject with 409.
+        if (granted != null) {
+            row.setApplied(true);
+            row.setSource(ConditionSource.FEATURE);
+            row.setSourceFeatureId(granted.feature().getId());
+            row.setSourceFeatureName(granted.feature().getName());
+            row.setSourceClassName(granted.classEntry().getCampaignClass().getName());
+        } else if (character.getConditions().contains(condition)) {
             row.setApplied(true);
             row.setSource(ConditionSource.MANUAL);
         }
+
+        // DEFENSE beats FEATURE. Immunity never clears `applied` -- a character
+        // can be immune and still have the condition recorded, and hiding that
+        // would make a stuck condition undiagnosable.
         if (hasImmunityDefense(character, condition)) {
             row.setImmune(true);
             row.setImmuneSource(ConditionImmunitySource.DEFENSE);
+        } else if (immunity != null) {
+            row.setImmune(true);
+            row.setImmuneSource(ConditionImmunitySource.FEATURE);
         }
         return row;
     }
