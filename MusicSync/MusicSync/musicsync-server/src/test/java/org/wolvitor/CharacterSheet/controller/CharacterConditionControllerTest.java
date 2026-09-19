@@ -1,37 +1,57 @@
 package org.wolvitor.CharacterSheet.controller;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.CharacterSheet.services.CharacterConditionService;
+import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
 
 import java.util.List;
+import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)
+@WebMvcTest(CharacterConditionController.class)
 class CharacterConditionControllerTest {
 
-    @Mock
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
     private CharacterConditionService characterConditionService;
 
-    @InjectMocks
-    private CharacterConditionController controller;
+    @MockitoBean
+    private JwtInterceptor jwtInterceptor;
 
     @Test
-    void theReadRoutePassesCampaignUserAndCharacterThrough() {
-        ResponseEntity<?> expected = ResponseEntity.ok(List.of(new CharacterConditionDTO()));
-        when(characterConditionService.listCharacterConditions(1L, 5L, 7L)).thenAnswer(i -> expected);
+    void theReadRoutePassesCampaignUserAndCharacterThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CharacterConditionDTO condition = new CharacterConditionDTO();
+        doReturn(ResponseEntity.ok(List.of(condition)))
+                .when(characterConditionService).listCharacterConditions(1L, 5L, 7L);
 
-        ResponseEntity<?> response = controller.listCharacterConditions(1L, 7L, 5L);
+        mockMvc.perform(get("/api/1/characters/7/conditions").param("userId", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").exists());
+    }
 
-        assertThat(response).isSameAs(expected);
-        verify(characterConditionService).listCharacterConditions(1L, 5L, 7L);
+    @Test
+    void serviceErrorsPassThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "nope")))
+                .when(characterConditionService).listCharacterConditions(1L, 6L, 7L);
+
+        mockMvc.perform(get("/api/1/characters/7/conditions").param("userId", "6"))
+                .andExpect(status().isForbidden());
     }
 }
