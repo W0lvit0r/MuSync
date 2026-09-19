@@ -1,6 +1,12 @@
 import axios from "axios";
 import { api } from "@/services/authService";
-import { CharacterDTO, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import {
+  CharacterDTO,
+  ProficiencyLabelsDTO,
+  CharacterConditionDTO,
+  ConditionDefinitionDTO,
+  Conditions,
+} from "@/types/CharacterSheetTypes";
 import { SkillDefinitionDTO } from "@/types/ClassesTypes";
 
 export async function getCharacters(
@@ -54,5 +60,60 @@ export async function getSkillDefinitions(): Promise<SkillDefinitionDTO[]> {
 // to render them with.
 export async function getProficiencyLabels(): Promise<ProficiencyLabelsDTO> {
   const response = await api.get<ProficiencyLabelsDTO>("/proficiencies/labels");
+  return response.data;
+}
+
+// MUSYNC-257. The character-scoped conditions projection: every condition
+// with whether it's applied, why, and whether the character is immune. The
+// classes API stays DM-only -- this per-character view is the only thing the
+// frontend reads of the class tree.
+export async function getCharacterConditions(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+): Promise<CharacterConditionDTO[]> {
+  const response = await api.get<CharacterConditionDTO[]>(
+    `/${campaignId}/characters/${characterId}/conditions`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// Both writes are idempotent and both answer with the FULL projection, not
+// just the changed row -- which is what lets the modal re-render from one
+// authoritative response instead of patching local state.
+export async function applyCondition(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  condition: Conditions,
+): Promise<CharacterConditionDTO[]> {
+  // The `null` body is load-bearing: axios's put(url, data, config) would
+  // otherwise take this config object AS the body and send no params.
+  const response = await api.put<CharacterConditionDTO[]>(
+    `/${campaignId}/characters/${characterId}/conditions/${condition}`,
+    null,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function unapplyCondition(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  condition: Conditions,
+): Promise<CharacterConditionDTO[]> {
+  const response = await api.delete<CharacterConditionDTO[]>(
+    `/${campaignId}/characters/${characterId}/conditions/${condition}`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// Global reference data -- no campaignId/userId, same shape as
+// getSkillDefinitions and getProficiencyLabels.
+export async function getConditionDefinitions(): Promise<ConditionDefinitionDTO[]> {
+  const response = await api.get<ConditionDefinitionDTO[]>("/conditions");
   return response.data;
 }

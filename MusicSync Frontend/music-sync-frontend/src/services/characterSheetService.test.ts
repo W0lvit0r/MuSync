@@ -7,12 +7,18 @@ import {
   getSkillDefinitions,
   getProficiencyLabels,
   getErrorMessage,
+  getCharacterConditions,
+  applyCondition,
+  unapplyCondition,
+  getConditionDefinitions,
 } from "./characterSheetService";
 
 vi.mock("@/services/authService", () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
   },
 }));
 
@@ -89,5 +95,49 @@ describe("characterSheetService", () => {
     const result = await getProficiencyLabels();
     expect(mockedApi.get).toHaveBeenCalledWith("/proficiencies/labels");
     expect(result).toBe(labels);
+  });
+
+  it("getCharacterConditions fetches the character-scoped projection", async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+
+    const result = await getCharacterConditions(7, 1, 5);
+
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/characters/1/conditions", {
+      params: { userId: 5 },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it("applyCondition PUTs the uppercase constant and returns the full projection", async () => {
+    const rows = [{ condition: "PRONE", applied: true, source: "MANUAL" }];
+    mockedApi.put.mockResolvedValue({ data: rows });
+
+    const result = await applyCondition(7, 1, 5, "PRONE");
+
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/characters/1/conditions/PRONE",
+      null,
+      { params: { userId: 5 } },
+    );
+    expect(result).toEqual(rows);
+  });
+
+  it("unapplyCondition DELETEs the condition and returns the full projection", async () => {
+    mockedApi.delete.mockResolvedValue({ data: [] });
+
+    const result = await unapplyCondition(7, 1, 5, "PRONE");
+
+    expect(mockedApi.delete).toHaveBeenCalledWith("/7/characters/1/conditions/PRONE", {
+      params: { userId: 5 },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it("getConditionDefinitions fetches global reference data with no campaign or user", async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+
+    await getConditionDefinitions();
+
+    expect(mockedApi.get).toHaveBeenCalledWith("/conditions");
   });
 });

@@ -52,6 +52,35 @@ export type Conditions =
   | "RESTRAINED"
   | "STUNNED"
   | "UNCONSCIOUS";
+
+// MUSYNC-257. Why a condition is applied, and where an immunity comes from.
+// Both mirror backend enums; both are null exactly when their flag is false.
+export type ConditionSource = "MANUAL" | "FEATURE";
+export type ConditionImmunitySource = "DEFENSE" | "FEATURE";
+
+// One row per condition in the Conditions window (character-sheet-api.md
+// §4a). The backend sends every condition, applied or not, EXCEPT
+// EXHAUSTION -- so this array is the authoritative list of what the window
+// shows, and the frontend never needs its own copy of the vocabulary.
+export interface CharacterConditionDTO {
+  condition: Conditions;
+  applied: boolean;
+  source: ConditionSource | null;
+  sourceFeatureId: number | null;
+  sourceFeatureName: string | null;
+  sourceClassName: string | null;
+  immune: boolean;
+  immuneSource: ConditionImmunitySource | null;
+}
+
+// Global reference data (character-sheet-api.md §4c). Unlike the projection
+// above, this one DOES include EXHAUSTION -- it describes the vocabulary.
+export interface ConditionDefinitionDTO {
+  condition: Conditions;
+  label: string;
+  description: string;
+}
+
 export type Defendables = DamageTypes | Conditions;
 export type DefenseTypes = "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
 
