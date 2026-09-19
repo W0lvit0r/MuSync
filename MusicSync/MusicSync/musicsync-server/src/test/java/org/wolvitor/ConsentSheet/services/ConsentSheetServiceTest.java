@@ -7,10 +7,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.ConsentSheet.entities.ConsentItem;
 import org.wolvitor.ConsentSheet.entities.ConsentSelection;
 import org.wolvitor.ConsentSheet.entities.Topic;
+import org.wolvitor.ConsentSheet.repos.ConsentItemRepository;
 import org.wolvitor.ConsentSheet.repos.ConsentSelectionRepository;
-import org.wolvitor.ConsentSheet.repos.TopicRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -33,13 +34,16 @@ import static org.mockito.Mockito.*;
 class ConsentSheetServiceTest {
 
     @Mock
-    private TopicRepository topicRepository;
-
-    @Mock
     private ConsentSelectionRepository consentSelectionRepository;
 
     @Mock
     private CampaignRepository campaignRepository;
+
+    @Mock
+    private ConsentItemRepository consentItemRepository;
+
+    @Mock
+    private ConsentItemService consentItemService;
 
     private ConsentSheetService consentSheetService;
 
@@ -48,6 +52,12 @@ class ConsentSheetServiceTest {
         return new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 
+    private ConsentItem item(long id, String name, int ordering) {
+        return new ConsentItem(id, 1L, name, "desc for " + name, ordering, null);
+    }
+
+    // Only needed by the legacy-row test: a selection still pointing at a
+    // global Topic because its campaign has not been provisioned yet.
     private Topic topic(long id, String name, int ordering) {
         return new Topic(id, name, "desc for " + name, ordering, true);
     }
@@ -56,7 +66,8 @@ class ConsentSheetServiceTest {
     // service by hand rather than via @InjectMocks - keeps the field order
     // irrelevant to the test.
     private ConsentSheetService service() {
-        return new ConsentSheetService(topicRepository, consentSelectionRepository, campaignRepository);
+        return new ConsentSheetService(consentSelectionRepository, campaignRepository,
+                consentItemRepository, consentItemService);
     }
 
     // --- getSheet ---
@@ -72,10 +83,22 @@ class ConsentSheetServiceTest {
     }
 
     @Test
-    void getSheetReturnsAllActiveTopicsWithNullColorWhenNothingSaved() {
+    void getSheetProvisionsTheCampaignBeforeReadingIt() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L)).thenReturn(List.of());
+        when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L)).thenReturn(List.of());
+        consentSheetService = service();
+
+        consentSheetService.getSheet(1L, 5L);
+
+        verify(consentItemService).ensureProvisioned(1L);
+    }
+
+    @Test
+    void getSheetReturnsOneEntryPerCampaignItemInOrderWithNullColorWhenNothingSaved() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L))
+                .thenReturn(List.of(item(10L, "Blood", 1), item(11L, "Clowns", 2)));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L)).thenReturn(List.of());
         consentSheetService = service();
 
@@ -84,19 +107,21 @@ class ConsentSheetServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         @SuppressWarnings("unchecked")
         List<ConsentSheetEntryDTO> body = (List<ConsentSheetEntryDTO>) response.getBody();
-        assertThat(body).hasSize(1);
-        assertThat(body.get(0).getTopicId()).isEqualTo(1L);
+        assertThat(body).extracting(ConsentSheetEntryDTO::getTopicId, ConsentSheetEntryDTO::getTopicName)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(10L, "Blood"),
+                        org.assertj.core.groups.Tuple.tuple(11L, "Clowns"));
         assertThat(body.get(0).getColor()).isNull();
     }
 
     @Test
     void getSheetMergesInExistingSelections() {
+        ConsentItem blood = item(10L, "Blood", 1);
+        ConsentItem clowns = item(11L, "Clowns", 2);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        Topic spiders = topic(2L, "Spiders", 2);
-        when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood, spiders));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L)).thenReturn(List.of(blood, clowns));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L))
-                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, spiders, null, ConsentColor.RED, Instant.now())));
+                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, null, clowns, ConsentColor.RED, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSheet(1L, 5L);
@@ -105,6 +130,22 @@ class ConsentSheetServiceTest {
         List<ConsentSheetEntryDTO> body = (List<ConsentSheetEntryDTO>) response.getBody();
         assertThat(body.get(0).getColor()).isNull();
         assertThat(body.get(1).getColor()).isEqualTo(ConsentColor.RED);
+    }
+
+    @Test
+    void getSheetIgnoresLegacySelectionsThatHaveNotBeenRePointedYet() {
+        ConsentItem blood = item(10L, "Blood", 1);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L)).thenReturn(List.of(blood));
+        when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L))
+                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, topic(1L, "Legacy", 1), null, ConsentColor.RED, Instant.now())));
+        consentSheetService = service();
+
+        ResponseEntity<?> response = consentSheetService.getSheet(1L, 5L);
+
+        @SuppressWarnings("unchecked")
+        List<ConsentSheetEntryDTO> body = (List<ConsentSheetEntryDTO>) response.getBody();
+        assertThat(body.get(0).getColor()).isNull();
     }
 
     // --- upsertSheet ---
@@ -154,31 +195,32 @@ class ConsentSheetServiceTest {
     }
 
     @Test
-    void upsertSheetUnknownTopicIs404() {
+    void upsertSheetRejectsAnItemFromAnotherCampaignWith404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(topicRepository.findById(1L)).thenReturn(Optional.empty());
+        when(consentItemRepository.findByIdAndCampaignId(999L, 1L)).thenReturn(Optional.empty());
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.upsertSheet(1L, 5L,
-                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(1L, ConsentColor.RED))));
+                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(999L, ConsentColor.RED))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(consentSelectionRepository, never()).save(any());
     }
 
     @Test
     void upsertSheetCreatesNewSelectionAndReturnsRefreshedSheet() {
+        ConsentItem blood = item(10L, "Blood", 1);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        when(topicRepository.findById(1L)).thenReturn(Optional.of(blood));
-        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndTopicId(1L, 5L, 1L)).thenReturn(Optional.empty());
+        when(consentItemRepository.findByIdAndCampaignId(10L, 1L)).thenReturn(Optional.of(blood));
+        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndItemId(1L, 5L, 10L)).thenReturn(Optional.empty());
         // getSheet() is called internally afterwards to build the response
-        when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L)).thenReturn(List.of(blood));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L))
-                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, blood, null, ConsentColor.YELLOW, Instant.now())));
+                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, null, blood, ConsentColor.YELLOW, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.upsertSheet(1L, 5L,
-                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(1L, ConsentColor.YELLOW))));
+                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(10L, ConsentColor.YELLOW))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         ArgumentCaptor<ConsentSelection> savedCaptor = ArgumentCaptor.forClass(ConsentSelection.class);
@@ -187,7 +229,8 @@ class ConsentSheetServiceTest {
         assertThat(saved.getCampaignId()).isEqualTo(1L);
         assertThat(saved.getPlayerUserId()).isEqualTo(5L);
         assertThat(saved.getColor()).isEqualTo(ConsentColor.YELLOW);
-        assertThat(saved.getTopic()).isSameAs(blood);
+        assertThat(saved.getItem()).isSameAs(blood);
+        assertThat(saved.getTopic()).isNull();
         @SuppressWarnings("unchecked")
         List<ConsentSheetEntryDTO> body = (List<ConsentSheetEntryDTO>) response.getBody();
         assertThat(body.get(0).getColor()).isEqualTo(ConsentColor.YELLOW);
@@ -195,33 +238,33 @@ class ConsentSheetServiceTest {
 
     @Test
     void upsertSheetConcurrentRaceOnUniqueConstraintReturnsConflict() {
+        ConsentItem blood = item(10L, "Blood", 1);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        when(topicRepository.findById(1L)).thenReturn(Optional.of(blood));
-        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndTopicId(1L, 5L, 1L)).thenReturn(Optional.empty());
+        when(consentItemRepository.findByIdAndCampaignId(10L, 1L)).thenReturn(Optional.of(blood));
+        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndItemId(1L, 5L, 10L)).thenReturn(Optional.empty());
         when(consentSelectionRepository.save(any(ConsentSelection.class)))
                 .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate"));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.upsertSheet(1L, 5L,
-                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(1L, ConsentColor.YELLOW))));
+                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(10L, ConsentColor.YELLOW))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
     @Test
     void upsertSheetUpdatesExistingSelectionInPlace() {
+        ConsentItem blood = item(10L, "Blood", 1);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        when(topicRepository.findById(1L)).thenReturn(Optional.of(blood));
-        ConsentSelection existing = new ConsentSelection(10L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.parse("2026-01-01T00:00:00Z"));
-        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndTopicId(1L, 5L, 1L)).thenReturn(Optional.of(existing));
-        when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood));
+        when(consentItemRepository.findByIdAndCampaignId(10L, 1L)).thenReturn(Optional.of(blood));
+        ConsentSelection existing = new ConsentSelection(10L, 1L, 5L, null, blood, ConsentColor.GREEN, Instant.parse("2026-01-01T00:00:00Z"));
+        when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndItemId(1L, 5L, 10L)).thenReturn(Optional.of(existing));
+        when(consentItemRepository.findByCampaignIdOrderByOrderingAsc(1L)).thenReturn(List.of(blood));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L)).thenReturn(List.of(existing));
         consentSheetService = service();
 
         consentSheetService.upsertSheet(1L, 5L,
-                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(1L, ConsentColor.RED))));
+                new UpsertConsentSheetRequestDTO(List.of(new ConsentSelectionRequestDTO(10L, ConsentColor.RED))));
 
         ArgumentCaptor<ConsentSelection> savedCaptor = ArgumentCaptor.forClass(ConsentSelection.class);
         verify(consentSelectionRepository).save(savedCaptor.capture());
@@ -252,12 +295,12 @@ class ConsentSheetServiceTest {
     }
 
     @Test
-    void getSummaryOmitsAllGreenTopics() {
+    void getSummaryOmitsAllGreenItems() {
+        ConsentItem blood = item(10L, "Blood", 1);
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
         when(consentSelectionRepository.findByCampaignId(1L)).thenReturn(List.of(
-                new ConsentSelection(1L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(2L, 1L, 6L, blood, null, ConsentColor.GREEN, Instant.now())));
+                new ConsentSelection(1L, 1L, 5L, null, blood, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(2L, 1L, 6L, null, blood, ConsentColor.GREEN, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSummary(1L, 99L);
@@ -267,19 +310,32 @@ class ConsentSheetServiceTest {
     }
 
     @Test
-    void getSummaryComputesWorstColorAndCountsForFlaggedTopics() {
+    void getSummaryIgnoresLegacySelectionsThatHaveNotBeenRePointedYet() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        Topic blood = topic(1L, "Blood", 1);
-        Topic sexism = topic(2L, "Sexism", 2);
         when(consentSelectionRepository.findByCampaignId(1L)).thenReturn(List.of(
-                new ConsentSelection(1L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(2L, 1L, 6L, blood, null, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(3L, 1L, 7L, blood, null, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(4L, 1L, 8L, blood, null, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(5L, 1L, 5L, sexism, null, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(6L, 1L, 6L, sexism, null, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(7L, 1L, 7L, sexism, null, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(8L, 1L, 8L, sexism, null, ConsentColor.RED, Instant.now())));
+                new ConsentSelection(1L, 1L, 5L, topic(1L, "Legacy", 1), null, ConsentColor.RED, Instant.now())));
+        consentSheetService = service();
+
+        ResponseEntity<?> response = consentSheetService.getSummary(1L, 99L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<?>) response.getBody()).isEmpty();
+    }
+
+    @Test
+    void getSummaryComputesWorstColorAndCountsForFlaggedItems() {
+        ConsentItem blood = item(10L, "Blood", 1);
+        ConsentItem sexism = item(11L, "Sexism", 2);
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(consentSelectionRepository.findByCampaignId(1L)).thenReturn(List.of(
+                new ConsentSelection(1L, 1L, 5L, null, blood, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(2L, 1L, 6L, null, blood, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(3L, 1L, 7L, null, blood, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(4L, 1L, 8L, null, blood, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(5L, 1L, 5L, null, sexism, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(6L, 1L, 6L, null, sexism, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(7L, 1L, 7L, null, sexism, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(8L, 1L, 8L, null, sexism, ConsentColor.RED, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSummary(1L, 99L);
@@ -287,12 +343,12 @@ class ConsentSheetServiceTest {
         @SuppressWarnings("unchecked")
         List<ConsentTopicSummaryDTO> body = (List<ConsentTopicSummaryDTO>) response.getBody();
         assertThat(body).hasSize(2);
-        ConsentTopicSummaryDTO bloodSummary = body.stream().filter(d -> d.getTopicId().equals(1L)).findFirst().orElseThrow();
+        ConsentTopicSummaryDTO bloodSummary = body.stream().filter(d -> d.getTopicId().equals(10L)).findFirst().orElseThrow();
         assertThat(bloodSummary.getWorst()).isEqualTo(ConsentColor.YELLOW);
         assertThat(bloodSummary.getCounts().getGreen()).isEqualTo(3);
         assertThat(bloodSummary.getCounts().getYellow()).isEqualTo(1);
         assertThat(bloodSummary.getCounts().getRed()).isEqualTo(0);
-        ConsentTopicSummaryDTO sexismSummary = body.stream().filter(d -> d.getTopicId().equals(2L)).findFirst().orElseThrow();
+        ConsentTopicSummaryDTO sexismSummary = body.stream().filter(d -> d.getTopicId().equals(11L)).findFirst().orElseThrow();
         assertThat(sexismSummary.getWorst()).isEqualTo(ConsentColor.RED);
         assertThat(sexismSummary.getCounts().getRed()).isEqualTo(1);
     }
