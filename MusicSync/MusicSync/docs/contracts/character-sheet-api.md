@@ -165,9 +165,14 @@ six fields in this project's history:
 }
 ```
 
-`conditions`, `strain`, `tenacity`, `deathSaveSuccesses`,
-`deathSaveFailures` are always present with their default values (never
-imported this epic — see the design doc's scope section). `classes[].
+`strain`, `tenacity`, `deathSaveSuccesses`, `deathSaveFailures` are always
+present with their default values (never imported this epic — see the
+design doc's scope section). `strain` and `tenacity` are still read-only
+here — making them writable is MUSYNC-258, not this epic. `conditions` is
+**no longer never-written**: MUSYNC-257 added the write routes in section
+4 below, so a character's `conditions` array can now hold values a player
+or DM applied by hand, in addition to whatever it held at import (nothing
+imports it either). `classes[].
 classDefinitionId`/`hitDie` are `null` when the PDF's class name didn't
 match any seeded `ClassDefinition` (e.g. a homebrew class) — those two
 genuinely require a definition. `classes[].className` falls back to the
@@ -289,6 +294,185 @@ every campaign and every player), so there is nothing to scope by
 campaign or authorize by DM/membership against. The route is still
 behind the standard `Authorization: Bearer <jwt>` header like every
 `/api/**` route — any authenticated caller can list it.
+
+## 4. Character conditions (MUSYNC-257)
+
+See `docs/superpowers/specs/2026-09-19-character-sheet-conditions-backend-design.md`
+for the full design. This is the character sheet's first write route —
+before this, `CharacterController` exposed only the list and import routes
+above.
+
+### 4a. Read a character's conditions
+
+```
+GET /api/{campaignId}/characters/{characterId}/conditions?userId={callerId}
+```
+
+A character-scoped projection, exactly like the Battle-View's `/actions`
+route (BE-4, MUSYNC-231) — same owner-or-DM permission gate, same
+"classes API stays DM-only, this per-character view is the only thing the
+frontend reads" rule. `403 {"message": "only the character's owner or the
+campaign's DM can view this character's conditions"}` for anyone else.
+
+`200 OK` with one row per `Conditions` constant **except `EXHAUSTION`**
+(see below) — the whole vocabulary, not just the applied ones, so the
+frontend can bucket without holding its own list of what exists:
+
+```json
+[
+  {
+    "condition": "FRIGHTENED",
+    "applied": true,
+    "source": "FEATURE",
+    "sourceFeatureId": 42,
+    "sourceFeatureName": "Rage",
+    "sourceClassName": "Barbarian",
+    "immune": false,
+    "immuneSource": null
+  },
+  {
+    "condition": "CHARMED",
+    "applied": false,
+    "source": null,
+    "sourceFeatureId": null,
+    "sourceFeatureName": null,
+    "sourceClassName": null,
+    "immune": true,
+    "immuneSource": "DEFENSE"
+  },
+  {
+    "condition": "PRONE",
+    "applied": true,
+    "source": "MANUAL",
+    "sourceFeatureId": null,
+    "sourceFeatureName": null,
+    "sourceClassName": null,
+    "immune": false,
+    "immuneSource": null
+  }
+]
+```
+
+`CharacterConditionDTO`. `source` is `"MANUAL"` or `"FEATURE"`, null
+exactly when `applied` is false. `immuneSource` is `"DEFENSE"` or
+`"FEATURE"`, null exactly when `immune` is false. `sourceClassName` is the
+**campaign class's** name, not the character's parsed class name — same
+choice BE-4 made for `CharacterActionDTO.className`.
+
+Derivation rules, all lifted from `CharacterActionService` rather than
+reinvented:
+
+- A condition is `applied` if it's in `character.conditions` (`MANUAL`) or
+  granted by a linked class's Feature's Passive (`FEATURE`, via a
+  `ConditionEffect` with `mode: APPLY`). When both are true, `FEATURE`
+  wins — the player must not get an unapply control the write route would
+  then reject.
+- A class entry's own `level` gates its own Features
+  (`feature.level <= entry.level`); a multiclassed character is filtered
+  per entry, never by another entry's level. A null `entry.level` grants
+  nothing (the importer leaves it null when the PDF's level text won't
+  parse — guessing 1 would silently grant conditions the character may
+  not have). An entry with no linked campaign class contributes nothing.
+- When more than one Feature grants the same condition, the lowest
+  `(level, featureId)` is reported as the source.
+- `immune` is true if `character.defenses` has an `IMMUNITY` `DefenseEntry`
+  for this condition, or a linked Feature's Passive has a `ConditionEffect`
+  with `mode: IMMUNE` for it (same level filter as above). When both apply,
+  `immuneSource` is `"DEFENSE"` — the character's own sheet data, the more
+  stable of the two.
+- Immunity never clears `applied` — a character can be immune and still
+  have the condition recorded; hiding that would make a stuck condition
+  undiagnosable.
+
+**`EXHAUSTION` is absent from this response.** It stays in the
+`Conditions` enum (it's also a `Defendables` value written by
+`BattleDefensesImporter`, and it backs the DM's condition-effect dropdown)
+and it's still present in `GET /api/conditions` below — only this
+character-scoped projection filters it out, because Strain/Tenacity's
+relationship to it isn't settled yet. An `EXHAUSTION` already sitting in
+`character_conditions` (only possible from hand-inserted data) is simply
+not shown, not deleted.
+
+**Query cost.** The read is bounded regardless of how many classes a
+character has linked — see `InventoryListQueryCountTest.
+theConditionsProjectionTakesTheSameNumberOfStatementsForOneAndTwoClasses`.
+`CharacterClassEntryRepository.findLinkedEntriesWithConditionEffects`
+fetch-joins entries → campaign class → features in one query;
+`findPassivesWithConditionEffectsByFeatureIds` loads passives +
+condition effects for those features in a second, keyed by feature id so
+it costs the same one round trip whether or not any feature actually has
+a passive. They're two queries, not one, because fetch-joining
+`Feature.passives` and `Passive.conditionEffects` (or `CharacterClass.
+features` and `Feature.passives`) together in a single JPQL query throws
+`MultipleBagFetchException` — both are un-ordered `List` collections, and
+switching either to `Set` was rejected because it would change
+`CharacterActionService`'s ordering guarantees (BE-4).
+
+### 4b. Apply and unapply a condition
+
+```
+PUT    /api/{campaignId}/characters/{characterId}/conditions/{condition}?userId={callerId}
+DELETE /api/{campaignId}/characters/{characterId}/conditions/{condition}?userId={callerId}
+```
+
+Same owner-or-DM permission. Both idempotent — applying an applied
+condition or unapplying an unapplied one is `200`, not an error. Both
+return the **full projection** from 4a, not just the changed row, so the
+frontend re-renders from one authoritative response.
+
+Per-condition rather than a whole-set `PUT`: the player and the DM can
+both toggle concurrently, and a whole-set write would make every save a
+last-writer-wins clobber of the other party's change.
+
+| Case | Response |
+|---|---|
+| Unknown `{condition}` | `400 {"message": "..."}` |
+| `EXHAUSTION` | `400 {"message": "EXHAUSTION is not trackable yet"}` — filtered from the read, so a write would create a row nothing displays |
+| Caller is neither owner nor DM | `403` |
+| Campaign or character not found | `404`, campaign checked first |
+| `PUT` of a condition the character is immune to | `409 {"message": "..."}` |
+| `DELETE` of a Feature-granted condition | `409 {"message": "..."}` |
+
+The frontend disables the controls for the last two cases, but that's a
+UI convenience, not the authorization boundary — both are enforced here
+regardless. Note the asymmetry: `DELETE` of a condition that's both
+manually applied *and* Feature-granted is still rejected with `409` —
+there's no "remove only my manual copy," and no need for one, since the
+condition is applied either way.
+
+### 4c. Condition descriptions (reference data)
+
+```
+GET /api/conditions
+```
+
+Global reference data — no `campaignId`, no `userId` — the same shape as
+`GET /api/skill-definitions` and `GET /api/proficiencies/labels`. `200 OK`
+with every `Conditions` value, **including `EXHAUSTION`** (this endpoint
+describes the vocabulary; filtering it is the character projection's job,
+not the dictionary's):
+
+```json
+[{ "condition": "BLINDED", "label": "Blinded", "description": "..." }]
+```
+
+`ConditionDefinitionDTO`, served from a `condition_definitions` table
+seeded at `ApplicationReadyEvent` by `ConditionDefinitionSeeder`
+(`CharacterSheet/startup`), idempotent by "only insert when the table is
+empty" — same pattern as `SkillDefinitionSeeder`/`ClassDefinitionSeeder`.
+
+**Licensing note.** The fifteen descriptions are original prose written
+for this project, summarizing each condition's mechanical effect in our
+own words — no Player's Handbook or SRD text is reproduced or quoted
+anywhere in the seeder, so no CC-BY attribution is required or shipped.
+(An earlier draft of this design called for SRD 5.1 wording plus a
+CC-BY-4.0 attribution notice; that was superseded during implementation
+in favor of original summaries, precisely to avoid owing an attribution
+the app doesn't carry.) If this project later chooses to switch to
+licensed SRD wording, that's a data-only change to
+`ConditionDefinitionSeeder.defaults()` — but it must add a CC-BY-4.0
+attribution notice somewhere the user can see it (e.g. an About/Credits
+screen) in the same change, not as a follow-up.
 
 ## Open items for the FE worker to flag back if wrong
 

@@ -31,10 +31,12 @@ import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.DefenseTypes;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -100,6 +102,13 @@ class CharacterConditionServiceTest {
         feature.setName(name);
         feature.setLevel(level);
         feature.setPassives(new ArrayList<>(List.of(passives)));
+        // The service now groups the second query's result by
+        // Passive.getFeature().getId() (see passivesByFeatureId), so the
+        // fixture must set the back-reference the same way a row fetched from
+        // the DB would carry it.
+        for (Passive passive : passives) {
+            passive.setFeature(feature);
+        }
         return feature;
     }
 
@@ -118,8 +127,26 @@ class CharacterConditionServiceTest {
     }
 
     private void givenLinkedClasses(Class... entries) {
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findLinkedEntriesWithConditionEffects(CHARACTER_ID))
                 .thenReturn(List.of(entries));
+        // The service fetches passives+conditionEffects in a second query,
+        // keyed by feature id (see CharacterConditionService.passivesByFeatureId).
+        // Mirrors that same traversal here rather than stubbing it away, so a
+        // test with no features never stubs a call the service can't make
+        // (STRICT_STUBS would flag it as unnecessary).
+        List<Feature> allFeatures = Arrays.stream(entries)
+                .filter(entry -> entry.getCampaignClass() != null && entry.getCampaignClass().getFeatures() != null)
+                .flatMap(entry -> entry.getCampaignClass().getFeatures().stream())
+                .toList();
+        if (allFeatures.isEmpty()) {
+            return;
+        }
+        List<Long> featureIds = allFeatures.stream().map(Feature::getId).toList();
+        List<Passive> passives = allFeatures.stream()
+                .flatMap(feature -> feature.getPassives() == null ? Stream.empty() : feature.getPassives().stream())
+                .toList();
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(featureIds))
+                .thenReturn(passives);
     }
 
     // Only usable from Task 2 onward: before the traversal exists, stubbing a

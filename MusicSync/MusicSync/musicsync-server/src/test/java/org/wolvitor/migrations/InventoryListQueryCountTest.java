@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.services.CharacterConditionService;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
@@ -33,6 +34,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
 import org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.dtos.Inventory.InventoryItemDTO;
@@ -65,7 +67,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // every entry's full item: stats, bases, properties, damages, actions with
 // their damages, passives with their effects. Their statement count must not
 // grow with the number of entries.
-@Import({CharacterInventoryService.class, CharacterActionService.class, WeaponAttackActionSync.class})
+@Import({CharacterInventoryService.class, CharacterActionService.class, WeaponAttackActionSync.class,
+        CharacterConditionService.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class InventoryListQueryCountTest extends PostgresMigrationTestBase {
 
@@ -77,6 +80,8 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
     private CharacterInventoryService inventoryService;
     @Autowired
     private CharacterActionService actionService;
+    @Autowired
+    private CharacterConditionService conditionService;
     @Autowired
     private WeaponAttackActionSync weaponAttackActionSync;
     @Autowired
@@ -117,6 +122,71 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         assertThat(partyLarge).isEqualTo(partySmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(addLarge).isEqualTo(addSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // A multiclassed character must cost the same as a single-classed one: a
+    // naive implementation lazy-loads campaignClass.features once per entry,
+    // which passes with one class and degrades with two.
+    @Test
+    void theConditionsProjectionTakesTheSameNumberOfStatementsForOneAndTwoClasses() {
+        Fixture oneClass = seed("one-class", 5);
+        Fixture twoClasses = seed("two-classes", 5);
+        addSecondClassEntry(twoClasses);
+
+        long single = statementsFor(() -> conditionsOf(oneClass));
+        long multi = statementsFor(() -> conditionsOf(twoClasses));
+
+        assertThat(single).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(multi).isEqualTo(single);
+    }
+
+    private int conditionsOf(Fixture fixture) {
+        List<CharacterConditionDTO> rows = body(conditionService.listCharacterConditions(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        assertThat(rows).hasSize(Conditions.values().length - 1);
+        return rows.size();
+    }
+
+    // A second linked class on the same character, mirroring the one seed()
+    // builds at :226-231 -- its own CharacterClass, its own Feature carrying a
+    // Passive with a ConditionEffect, and its own level.
+    private void addSecondClassEntry(Fixture fixture) {
+        Character character = entityManager.getEntityManager()
+                .find(Character.class, fixture.characterId());
+
+        CharacterClass secondClass = new CharacterClass();
+        secondClass.setCampaignId(fixture.campaignId());
+        secondClass.setName("Rogue");
+        secondClass.setFeatures(new ArrayList<>());
+        entityManager.persist(secondClass);
+
+        Feature feature = new Feature();
+        feature.setCharacterClass(secondClass);
+        feature.setName("Slippery");
+        feature.setLevel(1);
+        feature.setDescription("Hard to pin down");
+        feature.setActions(new ArrayList<>());
+        feature.setPassives(new ArrayList<>());
+        entityManager.persist(feature);
+
+        Passive passive = new Passive(null, feature, "Evasive", "Hard to grab",
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        entityManager.persist(passive);
+
+        ConditionEffect effect = new ConditionEffect();
+        effect.setPassive(passive);
+        effect.setCondition(Conditions.GRAPPLED);
+        effect.setMode(ConditionEffectMode.IMMUNE);
+        entityManager.persist(effect);
+
+        Class classEntry = new Class();
+        classEntry.setCharacter(character);
+        classEntry.setName(secondClass.getName());
+        classEntry.setCampaignClass(secondClass);
+        classEntry.setLevel(3);
+        entityManager.persist(classEntry);
+
+        entityManager.flush();
     }
 
     // --- the measured calls; each one really maps what it loaded ---

@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 // The conditions a character has, and why (MUSYNC-257). A character-scoped
@@ -143,24 +144,57 @@ public class CharacterConditionService {
 
     List<CharacterConditionDTO> project(Character character) {
         List<Class> linkedEntries = characterClassEntryRepository
-                .findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(character.getId());
-        Map<Conditions, FeatureGrant> granted = grantsByCondition(linkedEntries, ConditionEffectMode.APPLY);
-        Map<Conditions, FeatureGrant> immunities = grantsByCondition(linkedEntries, ConditionEffectMode.IMMUNE);
+                .findLinkedEntriesWithConditionEffects(character.getId());
+        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries);
+        Map<Conditions, FeatureGrant> granted =
+                grantsByCondition(linkedEntries, passivesByFeatureId, ConditionEffectMode.APPLY);
+        Map<Conditions, FeatureGrant> immunities =
+                grantsByCondition(linkedEntries, passivesByFeatureId, ConditionEffectMode.IMMUNE);
         return Arrays.stream(Conditions.values())
                 .filter(condition -> !HIDDEN.contains(condition))
                 .map(condition -> rowFor(character, condition, granted.get(condition), immunities.get(condition)))
                 .toList();
     }
 
+    // A second query, deliberately not folded into
+    // findLinkedEntriesWithConditionEffects's fetch join: Feature.passives and
+    // Passive.conditionEffects are both un-ordered List collections, and
+    // fetch-joining two of them in one query throws MultipleBagFetchException.
+    // Keyed by feature id (always present when a class entry has any
+    // features) rather than by passive id, so this runs exactly once
+    // regardless of whether any of those features actually has a passive --
+    // keying by passive id would make a feature with no passives cheaper than
+    // one with passives instead of costing the same. See
+    // InventoryListQueryCountTest.
+    private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries) {
+        List<Long> featureIds = linkedEntries.stream()
+                .flatMap(CharacterConditionService::allFeaturesOf)
+                .map(Feature::getId)
+                .toList();
+        if (featureIds.isEmpty()) {
+            return Map.of();
+        }
+        return characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(featureIds).stream()
+                .collect(Collectors.groupingBy(passive -> passive.getFeature().getId()));
+    }
+
+    private static Stream<Feature> allFeaturesOf(Class classEntry) {
+        if (classEntry.getCampaignClass() == null || classEntry.getCampaignClass().getFeatures() == null) {
+            return Stream.empty();
+        }
+        return classEntry.getCampaignClass().getFeatures().stream();
+    }
+
     // One pass over the character's linked classes per mode, keeping the
     // lowest (level, featureId) grant for each condition.
     private static Map<Conditions, FeatureGrant> grantsByCondition(List<Class> linkedEntries,
+                                                                   Map<Long, List<Passive>> passivesByFeatureId,
                                                                    ConditionEffectMode mode) {
         Map<Conditions, FeatureGrant> byCondition = new LinkedHashMap<>();
         linkedEntries.stream()
                 .flatMap(CharacterConditionService::featuresOf)
                 .sorted(GRANT_ORDER)
-                .forEach(grant -> grant.feature().getPassives().stream()
+                .forEach(grant -> passivesByFeatureId.getOrDefault(grant.feature().getId(), List.of()).stream()
                         .flatMap(passive -> conditionEffectsOf(passive).stream())
                         .filter(effect -> effect.getMode() == mode && effect.getCondition() != null)
                         .forEach(effect -> byCondition.putIfAbsent(effect.getCondition(), grant)));
