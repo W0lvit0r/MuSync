@@ -16,7 +16,10 @@ import java.time.Instant;
 @NoArgsConstructor
 @Table(
         name = "consent_selections",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"campaign_id", "player_user_id", "topic_id"})
+        uniqueConstraints = {
+                @UniqueConstraint(columnNames = {"campaign_id", "player_user_id", "topic_id"}),
+                @UniqueConstraint(columnNames = {"campaign_id", "player_user_id", "consent_item_id"})
+        }
 )
 public class ConsentSelection {
 
@@ -30,9 +33,16 @@ public class ConsentSelection {
     @Column(name = "player_user_id")
     private Long playerUserId;
 
+    // Legacy. Set only on rows written before this campaign was provisioned
+    // onto ConsentItems; null on everything written since. MUSYNC-248 removes
+    // it once every campaign has been provisioned.
     @ManyToOne
     @JoinColumn(name = "topic_id")
     private Topic topic;
+
+    @ManyToOne
+    @JoinColumn(name = "consent_item_id")
+    private ConsentItem item;
 
     @Enumerated(EnumType.STRING)
     private ConsentColor color;

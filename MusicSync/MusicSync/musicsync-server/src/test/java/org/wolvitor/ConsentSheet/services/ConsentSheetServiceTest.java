@@ -96,7 +96,7 @@ class ConsentSheetServiceTest {
         Topic spiders = topic(2L, "Spiders", 2);
         when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood, spiders));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L))
-                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, spiders, ConsentColor.RED, Instant.now())));
+                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, spiders, null, ConsentColor.RED, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSheet(1L, 5L);
@@ -174,7 +174,7 @@ class ConsentSheetServiceTest {
         // getSheet() is called internally afterwards to build the response
         when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L))
-                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, blood, ConsentColor.YELLOW, Instant.now())));
+                .thenReturn(List.of(new ConsentSelection(10L, 1L, 5L, blood, null, ConsentColor.YELLOW, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.upsertSheet(1L, 5L,
@@ -214,7 +214,7 @@ class ConsentSheetServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         Topic blood = topic(1L, "Blood", 1);
         when(topicRepository.findById(1L)).thenReturn(Optional.of(blood));
-        ConsentSelection existing = new ConsentSelection(10L, 1L, 5L, blood, ConsentColor.GREEN, Instant.parse("2026-01-01T00:00:00Z"));
+        ConsentSelection existing = new ConsentSelection(10L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.parse("2026-01-01T00:00:00Z"));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndTopicId(1L, 5L, 1L)).thenReturn(Optional.of(existing));
         when(topicRepository.findByActiveTrueOrderByOrderingAsc()).thenReturn(List.of(blood));
         when(consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L)).thenReturn(List.of(existing));
@@ -256,8 +256,8 @@ class ConsentSheetServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         Topic blood = topic(1L, "Blood", 1);
         when(consentSelectionRepository.findByCampaignId(1L)).thenReturn(List.of(
-                new ConsentSelection(1L, 1L, 5L, blood, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(2L, 1L, 6L, blood, ConsentColor.GREEN, Instant.now())));
+                new ConsentSelection(1L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(2L, 1L, 6L, blood, null, ConsentColor.GREEN, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSummary(1L, 99L);
@@ -272,14 +272,14 @@ class ConsentSheetServiceTest {
         Topic blood = topic(1L, "Blood", 1);
         Topic sexism = topic(2L, "Sexism", 2);
         when(consentSelectionRepository.findByCampaignId(1L)).thenReturn(List.of(
-                new ConsentSelection(1L, 1L, 5L, blood, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(2L, 1L, 6L, blood, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(3L, 1L, 7L, blood, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(4L, 1L, 8L, blood, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(5L, 1L, 5L, sexism, ConsentColor.GREEN, Instant.now()),
-                new ConsentSelection(6L, 1L, 6L, sexism, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(7L, 1L, 7L, sexism, ConsentColor.YELLOW, Instant.now()),
-                new ConsentSelection(8L, 1L, 8L, sexism, ConsentColor.RED, Instant.now())));
+                new ConsentSelection(1L, 1L, 5L, blood, null, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(2L, 1L, 6L, blood, null, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(3L, 1L, 7L, blood, null, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(4L, 1L, 8L, blood, null, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(5L, 1L, 5L, sexism, null, ConsentColor.GREEN, Instant.now()),
+                new ConsentSelection(6L, 1L, 6L, sexism, null, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(7L, 1L, 7L, sexism, null, ConsentColor.YELLOW, Instant.now()),
+                new ConsentSelection(8L, 1L, 8L, sexism, null, ConsentColor.RED, Instant.now())));
         consentSheetService = service();
 
         ResponseEntity<?> response = consentSheetService.getSummary(1L, 99L);

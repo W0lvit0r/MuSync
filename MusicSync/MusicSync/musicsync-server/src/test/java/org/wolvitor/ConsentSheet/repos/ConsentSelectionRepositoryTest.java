@@ -30,10 +30,10 @@ class ConsentSelectionRepositoryTest {
     void findsSelectionsForACampaignAndPlayer() {
         Topic blood = topic("Blood");
         Topic spiders = topic("Spiders");
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, ConsentColor.YELLOW, Instant.now()));
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, spiders, ConsentColor.RED, Instant.now()));
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 6L, blood, ConsentColor.GREEN, Instant.now()));
-        consentSelectionRepository.save(new ConsentSelection(null, 2L, 5L, blood, ConsentColor.RED, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, null, ConsentColor.YELLOW, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, spiders, null, ConsentColor.RED, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 6L, blood, null, ConsentColor.GREEN, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 2L, 5L, blood, null, ConsentColor.RED, Instant.now()));
 
         List<ConsentSelection> found = consentSelectionRepository.findByCampaignIdAndPlayerUserId(1L, 5L);
 
@@ -43,7 +43,7 @@ class ConsentSelectionRepositoryTest {
     @Test
     void findsExistingSelectionByCampaignPlayerAndTopic() {
         Topic blood = topic("Blood");
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, ConsentColor.YELLOW, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, null, ConsentColor.YELLOW, Instant.now()));
 
         Optional<ConsentSelection> found =
                 consentSelectionRepository.findByCampaignIdAndPlayerUserIdAndTopicId(1L, 5L, blood.getId());
@@ -57,9 +57,9 @@ class ConsentSelectionRepositoryTest {
     @Test
     void findsAllSelectionsForACampaignAcrossPlayers() {
         Topic blood = topic("Blood");
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, ConsentColor.YELLOW, Instant.now()));
-        consentSelectionRepository.save(new ConsentSelection(null, 1L, 6L, blood, ConsentColor.RED, Instant.now()));
-        consentSelectionRepository.save(new ConsentSelection(null, 2L, 5L, blood, ConsentColor.RED, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 5L, blood, null, ConsentColor.YELLOW, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 1L, 6L, blood, null, ConsentColor.RED, Instant.now()));
+        consentSelectionRepository.save(new ConsentSelection(null, 2L, 5L, blood, null, ConsentColor.RED, Instant.now()));
 
         List<ConsentSelection> found = consentSelectionRepository.findByCampaignId(1L);
 
