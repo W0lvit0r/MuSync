@@ -4,6 +4,17 @@ import SkillPanels from "./SkillPanels";
 import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 import { CharacterSkillDTO } from "@/types/CharacterSheetTypes";
 
+// The Special Proficiencies window (MUSYNC-251) loads its display names
+// lazily, so nothing is requested until a test actually opens it.
+vi.mock("@/services/characterSheetService", () => ({
+  getProficiencyLabels: vi.fn().mockResolvedValue({
+    armorProficiencies: { LIGHT_ARMOR: "Light Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: {},
+    languages: {},
+  }),
+}));
+
 function skill(overrides: Partial<CharacterSkillDTO> = {}): CharacterSkillDTO {
   return {
     id: 1,
@@ -181,5 +192,28 @@ describe("SkillPanels", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Social" }));
     expect(onPanelChange).toHaveBeenCalledWith("SOCIAL");
+  });
+
+  // MUSYNC-251: the entry point to the Special Proficiencies window lives
+  // here, next to the other "what is my character trained in" data.
+  it("opens the Special Proficiencies window from its button", async () => {
+    render(<SkillPanels character={buildCharacterDTO({ skills: [] })} />);
+    // The button carries that text too, so the window's own headings are
+    // what tells us whether it is open.
+    expect(screen.queryByText("Weapon Proficiencies")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /special proficiencies/i }));
+
+    expect(await screen.findByText("Weapon Proficiencies")).toBeInTheDocument();
+  });
+
+  it("closes the Special Proficiencies window again", async () => {
+    render(<SkillPanels character={buildCharacterDTO({ skills: [] })} />);
+    fireEvent.click(screen.getByRole("button", { name: /special proficiencies/i }));
+    await screen.findByText("Weapon Proficiencies");
+
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+
+    expect(screen.queryByText("Weapon Proficiencies")).not.toBeInTheDocument();
   });
 });
