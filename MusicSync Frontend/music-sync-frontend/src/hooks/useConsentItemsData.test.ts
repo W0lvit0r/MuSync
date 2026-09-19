@@ -152,9 +152,77 @@ describe("useConsentItemsData", () => {
       7,
       9,
       10,
-      { name: "Gore" },
+      { name: "Gore", description: "desc" },
     );
     expect(result.current.items.map((i) => i.name)).toEqual(["Gore", "Clowns"]);
+  });
+
+  // The rename endpoint is a full PATCH of name+description: an omitted
+  // description clears it. This story gives the DM no way to edit a
+  // description, so a rename must echo the current one back or the seeded
+  // explanatory text players read would be silently destroyed.
+  it("preserves the existing description when renaming", async () => {
+    vi.mocked(consentSheetService.getConsentItems).mockResolvedValue([
+      item({
+        id: 10,
+        name: "Violence & Gore",
+        description: "Graphic depictions of violence or bodily harm.",
+      }),
+    ]);
+    vi.mocked(consentSheetService.renameConsentItem).mockResolvedValue(
+      item({
+        id: 10,
+        name: "Gore",
+        description: "Graphic depictions of violence or bodily harm.",
+      }),
+    );
+    const { result } = renderHook(() => useConsentItemsData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.renameItem(10, "Gore");
+    });
+
+    expect(consentSheetService.renameConsentItem).toHaveBeenCalledWith(7, 9, 10, {
+      name: "Gore",
+      description: "Graphic depictions of violence or bodily harm.",
+    });
+  });
+
+  it("sends a null description for an item that never had one", async () => {
+    vi.mocked(consentSheetService.getConsentItems).mockResolvedValue([
+      item({ id: 10, name: "Clowns", description: null }),
+    ]);
+    vi.mocked(consentSheetService.renameConsentItem).mockResolvedValue(
+      item({ id: 10, name: "Mimes", description: null }),
+    );
+    const { result } = renderHook(() => useConsentItemsData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.renameItem(10, "Mimes");
+    });
+
+    expect(consentSheetService.renameConsentItem).toHaveBeenCalledWith(7, 9, 10, {
+      name: "Mimes",
+      description: null,
+    });
+  });
+
+  it("does not call the server when renaming an item that is not in the list", async () => {
+    vi.mocked(consentSheetService.getConsentItems).mockResolvedValue([
+      item({ id: 10, name: "Blood" }),
+    ]);
+    const { result } = renderHook(() => useConsentItemsData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let outcome: boolean | undefined;
+    await act(async () => {
+      outcome = await result.current.renameItem(999, "Gore");
+    });
+
+    expect(outcome).toBe(false);
+    expect(consentSheetService.renameConsentItem).not.toHaveBeenCalled();
   });
 
   it("drops the deleted item from the list", async () => {

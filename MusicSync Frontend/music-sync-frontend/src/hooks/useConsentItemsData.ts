@@ -104,10 +104,20 @@ export function useConsentItemsData(
         setActionError("A topic needs a name.");
         return false;
       }
+      // The endpoint is a full PATCH of name+description: an omitted
+      // description clears it. Nothing in this story lets the DM edit a
+      // description, so echo the current one back - otherwise renaming a
+      // seeded topic would silently destroy the text players read.
+      const existing = items.find((current) => current.id === itemId);
+      if (!existing) {
+        setActionError("That topic is no longer in this campaign.");
+        return false;
+      }
       setActionError(null);
       try {
         const updated = await renameConsentItem(campaignId, userId, itemId, {
           name: trimmed,
+          description: existing.description,
         });
         setItems((prev) =>
           prev.map((current) => (current.id === itemId ? updated : current)),
@@ -119,7 +129,7 @@ export function useConsentItemsData(
         return false;
       }
     },
-    [campaignId, userId],
+    [campaignId, userId, items],
   );
 
   const removeItem = useCallback(
