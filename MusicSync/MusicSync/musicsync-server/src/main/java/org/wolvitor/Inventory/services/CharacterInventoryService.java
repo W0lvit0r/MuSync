@@ -44,12 +44,12 @@ public class CharacterInventoryService {
     private final CharacterRepository characterRepository;
     private final UserRepository userRepository;
 
-    record CharacterAccess(Campaign campaign, Character character) {
-        boolean isOwner(Long userId) {
+    public record CharacterAccess(Campaign campaign, Character character) {
+        public boolean isOwner(Long userId) {
             return userId.equals(character.getOwnerId());
         }
 
-        boolean isDm(Long userId) {
+        public boolean isDm(Long userId) {
             return CampaignAuthUtils.isDungeonMaster(campaign, userId);
         }
     }
@@ -262,7 +262,7 @@ public class CharacterInventoryService {
 
     // The campaign and the character, or the ResponseEntity to send
     // (404 unknown campaign, 404 unknown character or one of another campaign).
-    Object findCharacter(Long campaignId, Long characterId) {
+    public Object findCharacter(Long campaignId, Long characterId) {
         return findCharacter(campaignId, characterId, characterRepository::findById);
     }
 
@@ -344,7 +344,7 @@ public class CharacterInventoryService {
         return ResponseEntity.badRequest().body(Map.of("message", message));
     }
 
-    static ResponseEntity<?> forbidden(String message) {
+    public static ResponseEntity<?> forbidden(String message) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", message));
     }
 }
