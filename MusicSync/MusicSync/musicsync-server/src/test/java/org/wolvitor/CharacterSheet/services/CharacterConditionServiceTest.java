@@ -31,6 +31,7 @@ import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.DefenseTypes;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -362,5 +363,113 @@ class CharacterConditionServiceTest {
 
         assertThat(row(rows, Conditions.POISONED).isApplied()).isFalse();
         assertThat(row(rows, Conditions.POISONED).isImmune()).isFalse();
+    }
+
+    private Character givenCampaignAndCharacterForUpdate() {
+        User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
+        when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
+                new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
+        Character character = new Character();
+        character.setId(CHARACTER_ID);
+        character.setCampaignId(CAMPAIGN_ID);
+        character.setOwnerId(OWNER_ID);
+        when(characterRepository.findByIdForUpdate(CHARACTER_ID)).thenReturn(Optional.of(character));
+        return character;
+    }
+
+    @Test
+    void applyingStoresTheConditionAndReturnsTheFullProjection() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        givenNoLinkedClasses();
+
+        List<CharacterConditionDTO> rows = body(
+                service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "PRONE", true));
+
+        assertThat(character.getConditions()).containsExactly(Conditions.PRONE);
+        assertThat(rows).hasSize(Conditions.values().length - 1);
+        assertThat(row(rows, Conditions.PRONE).isApplied()).isTrue();
+    }
+
+    @Test
+    void applyingTwiceIsIdempotent() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        givenNoLinkedClasses();
+        CharacterConditionService service = service();
+
+        service.setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "PRONE", true);
+        ResponseEntity<?> second = service.setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "PRONE", true);
+
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(character.getConditions()).containsExactly(Conditions.PRONE);
+    }
+
+    @Test
+    void unapplyingRemovesTheConditionAndIsIdempotent() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        character.setConditions(new HashSet<>(Set.of(Conditions.PRONE)));
+        givenNoLinkedClasses();
+        CharacterConditionService service = service();
+
+        service.setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "PRONE", false);
+        ResponseEntity<?> second = service.setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "PRONE", false);
+
+        assertThat(character.getConditions()).isEmpty();
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void theDmCanWrite() {
+        givenCampaignAndCharacterForUpdate();
+        givenNoLinkedClasses();
+
+        assertThat(service().setCondition(CAMPAIGN_ID, DM_ID, CHARACTER_ID, "PRONE", true).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void aThirdPartyCannotWrite() {
+        givenCampaignAndCharacterForUpdate();
+
+        assertThat(service().setCondition(CAMPAIGN_ID, OTHER_PLAYER_ID, CHARACTER_ID, "PRONE", true).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void anUnknownConditionIsRejected() {
+        givenCampaignAndCharacterForUpdate();
+
+        assertThat(service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "NOT_A_CONDITION", true).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void exhaustionIsRejected() {
+        givenCampaignAndCharacterForUpdate();
+
+        assertThat(service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "EXHAUSTION", true).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void applyingAnImmuneConditionIsAConflict() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        character.getDefenses().add(new DefenseEntry(DefenseTypes.IMMUNITY, Defendables.FRIGHTENED));
+        givenNoLinkedClasses();
+
+        assertThat(service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "FRIGHTENED", true).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(character.getConditions()).isEmpty();
+    }
+
+    @Test
+    void unapplyingAFeatureGrantedConditionIsAConflict() {
+        Character character = givenCampaignAndCharacterForUpdate();
+        givenLinkedClasses(classEntry(1L, "Barbarian", 5,
+                feature(40L, "Rage", 1, passive(50L, "Reckless",
+                        conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)))));
+
+        assertThat(service().setCondition(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, "FRIGHTENED", false).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(character.getConditions()).isEmpty();
     }
 }

@@ -275,7 +275,7 @@ public class CharacterInventoryService {
     // its next queries see what the request before it committed. The Party
     // Inventory's stacks belong to the whole campaign and are not covered by
     // this lock (move-to-party vs. TeamUp brewing); that race is accepted.
-    Object findCharacterForUpdate(Long campaignId, Long characterId) {
+    public Object findCharacterForUpdate(Long campaignId, Long characterId) {
         return findCharacter(campaignId, characterId, characterRepository::findByIdForUpdate);
     }
 
@@ -340,7 +340,7 @@ public class CharacterInventoryService {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "insufficient quantity held"));
     }
 
-    static ResponseEntity<?> badRequest(String message) {
+    public static ResponseEntity<?> badRequest(String message) {
         return ResponseEntity.badRequest().body(Map.of("message", message));
     }
 

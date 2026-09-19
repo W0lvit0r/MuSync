@@ -17,7 +17,9 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,5 +55,27 @@ class CharacterConditionControllerTest {
 
         mockMvc.perform(get("/api/1/characters/7/conditions").param("userId", "6"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void thePutRouteAppliesTheCondition() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(List.of(new CharacterConditionDTO())))
+                .when(characterConditionService).setCondition(1L, 5L, 7L, "PRONE", true);
+
+        mockMvc.perform(put("/api/1/characters/7/conditions/PRONE").param("userId", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").exists());
+    }
+
+    @Test
+    void theDeleteRouteUnappliesTheCondition() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(List.of(new CharacterConditionDTO())))
+                .when(characterConditionService).setCondition(1L, 5L, 7L, "PRONE", false);
+
+        mockMvc.perform(delete("/api/1/characters/7/conditions/PRONE").param("userId", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").exists());
     }
 }

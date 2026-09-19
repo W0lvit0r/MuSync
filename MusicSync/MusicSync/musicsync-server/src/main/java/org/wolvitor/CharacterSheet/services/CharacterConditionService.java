@@ -1,8 +1,10 @@
 package org.wolvitor.CharacterSheet.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
@@ -78,6 +80,65 @@ public class CharacterConditionService {
                     "only the character's owner or the campaign's DM can view this character's conditions");
         }
         return ResponseEntity.ok(project(access.character()));
+    }
+
+    // Per-condition rather than a whole-set PUT: the player and the DM can both
+    // toggle, and a set-based write would make every save a last-writer-wins
+    // clobber of the other's change. The character row is locked for the rest
+    // of the transaction by findCharacterForUpdate.
+    @Transactional
+    public ResponseEntity<?> setCondition(Long campaignId, Long userId, Long characterId,
+                                          String conditionName, boolean applied) {
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        CharacterInventoryService.CharacterAccess access =
+                (CharacterInventoryService.CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return CharacterInventoryService.forbidden(
+                    "only the character's owner or the campaign's DM can change this character's conditions");
+        }
+        Conditions condition;
+        try {
+            condition = Conditions.valueOf(conditionName);
+        } catch (IllegalArgumentException notAConstant) {
+            return CharacterInventoryService.badRequest(conditionName + " is not a known condition");
+        }
+        // Filtered from the projection, so accepting the write would create a
+        // row nothing displays.
+        if (HIDDEN.contains(condition)) {
+            return CharacterInventoryService.badRequest(condition.name() + " is not trackable yet");
+        }
+
+        Character character = access.character();
+        List<CharacterConditionDTO> rows = project(character);
+        CharacterConditionDTO row = rows.stream()
+                .filter(candidate -> candidate.getCondition() == condition)
+                .findFirst()
+                .orElseThrow();
+
+        // The frontend disables these controls, but a disabled control is a UI
+        // convenience, not an authorization boundary.
+        if (applied && row.isImmune()) {
+            return conflict("this character is immune to " + condition.name());
+        }
+        if (!applied && row.getSource() == ConditionSource.FEATURE) {
+            return conflict(condition.name() + " is granted by " + row.getSourceFeatureName()
+                    + " and can't be removed by hand");
+        }
+
+        boolean changed = applied
+                ? character.getConditions().add(condition)
+                : character.getConditions().remove(condition);
+        if (changed) {
+            characterRepository.save(character);
+        }
+        return ResponseEntity.ok(project(character));
+    }
+
+    private static ResponseEntity<?> conflict(String message) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 
     List<CharacterConditionDTO> project(Character character) {
