@@ -4,11 +4,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter
 @Setter
@@ -35,4 +39,7 @@ public class SpellRequestDTO {
     private DurationUnit durationUnit;
     private String description;
     private String higherLevelDescription;
+    private boolean attackRoll;
+    private Ability saveAbility;
+    private List<SpellDamageDTO> damages = new ArrayList<>();
 }

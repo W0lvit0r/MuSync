@@ -63,10 +63,28 @@ class SpellManagementServiceTest {
     }
 
     private SpellRequestDTO fireballRequest() {
-        return new SpellRequestDTO("Fireball", 3, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
-                RangeType.RANGED, 150, AreaOfEffectShape.SPHERE, 20, null, true, true, true,
-                "A tiny ball of bat guano and sulfur.", false, false, 0, DurationUnit.INSTANTANEOUS,
-                "A bright streak...", "");
+        SpellRequestDTO request = new SpellRequestDTO();
+        request.setName("Fireball");
+        request.setLevel(3);
+        request.setSchool(SpellSchool.EVOCATION);
+        request.setCastingTime(CastingTime.ACTION);
+        request.setCastingTimeAmount(1);
+        request.setRangeType(RangeType.RANGED);
+        request.setRangeFeet(150);
+        request.setAreaOfEffectShape(AreaOfEffectShape.SPHERE);
+        request.setAreaOfEffectSize(20);
+        request.setAreaOfEffectSize2(null);
+        request.setVerbalComponent(true);
+        request.setSomaticComponent(true);
+        request.setMaterialComponent(true);
+        request.setMaterialDescription("A tiny ball of bat guano and sulfur.");
+        request.setConcentration(false);
+        request.setRitual(false);
+        request.setDuration(0);
+        request.setDurationUnit(DurationUnit.INSTANTANEOUS);
+        request.setDescription("A bright streak...");
+        request.setHigherLevelDescription("");
+        return request;
     }
 
     private Spell savedFireball(Long campaignId) {

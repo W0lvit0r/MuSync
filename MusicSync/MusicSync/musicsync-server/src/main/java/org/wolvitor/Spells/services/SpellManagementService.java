@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
@@ -18,9 +19,11 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.PageDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.dtos.Spells.SpellDamageDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.dtos.Spells.SpellSummaryDTO;
 import org.wolvitor.enums.SpellSchool;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -64,7 +67,7 @@ public class SpellManagementService {
         Page<Spell> result = spellRepository.findAll(
                 SpellSpecifications.search(campaignId, name, level, school),
                 PageRequest.of(page, size, SPELL_ORDER));
-        List<SpellDTO> content = result.getContent().stream().map(this::toDto).toList();
+        List<SpellDTO> content = result.getContent().stream().map(SpellManagementService::toDto).toList();
         return ResponseEntity.ok(new PageDTO<>(content, result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages()));
     }
@@ -207,16 +210,77 @@ public class SpellManagementService {
         spell.setDurationUnit(request.getDurationUnit());
         spell.setDescription(request.getDescription());
         spell.setHigherLevelDescription(request.getHigherLevelDescription());
+        spell.setAttackRoll(request.isAttackRoll());
+        spell.setSaveAbility(request.getSaveAbility());
+        applyDamages(spell, request.getDamages());
     }
 
-    SpellDTO toDto(Spell entity) {
-        return new SpellDTO(entity.getId(), entity.getCampaignId(), entity.getName(), entity.getLevel(),
-                entity.getSchool(), entity.getCastingTime(), entity.getCastingTimeAmount(),
-                entity.getRangeType(), entity.getRangeFeet(), entity.getAreaOfEffectShape(),
-                entity.getAreaOfEffectSize(), entity.getAreaOfEffectSize2(), entity.isVerbalComponent(),
-                entity.isSomaticComponent(), entity.isMaterialComponent(), entity.getMaterialDescription(),
-                entity.isConcentration(), entity.isRitual(), entity.getDuration(), entity.getDurationUnit(),
-                entity.getDescription(), entity.getHigherLevelDescription());
+    // Because damages is orphanRemoval = true, the existing collection is
+    // cleared in place rather than replaced -- assigning a fresh List to a
+    // Hibernate-managed collection throws at runtime.
+    private void applyDamages(Spell spell, List<SpellDamageDTO> requested) {
+        spell.getDamages().clear();
+        if (requested == null) {
+            return;
+        }
+        for (SpellDamageDTO row : requested) {
+            Damage damage = new Damage();
+            damage.setSpell(spell);
+            damage.setDie(row.getDie());
+            damage.setAmount(row.getAmount());
+            damage.setBaseDamage(row.getBaseDamage());
+            damage.setDamageType(row.getDamageType());
+            damage.setValueSource(row.getValueSource() == null ? ValueSource.FLAT : row.getValueSource());
+            damage.setAbilityRef(row.getAbilityRef());
+            damage.setCastQuantity(row.getCastQuantity() == null ? 1 : row.getCastQuantity());
+            if (!damage.hasExactlyOneOwner()) {
+                throw new IllegalStateException("A spell damage row must have exactly one owner");
+            }
+            spell.getDamages().add(damage);
+        }
+    }
+
+    public static SpellDTO toDto(Spell spell) {
+        SpellDTO dto = new SpellDTO();
+        dto.setId(spell.getId());
+        dto.setCampaignId(spell.getCampaignId());
+        dto.setName(spell.getName());
+        dto.setLevel(spell.getLevel());
+        dto.setSchool(spell.getSchool());
+        dto.setCastingTime(spell.getCastingTime());
+        dto.setCastingTimeAmount(spell.getCastingTimeAmount());
+        dto.setRangeType(spell.getRangeType());
+        dto.setRangeFeet(spell.getRangeFeet());
+        dto.setAreaOfEffectShape(spell.getAreaOfEffectShape());
+        dto.setAreaOfEffectSize(spell.getAreaOfEffectSize());
+        dto.setAreaOfEffectSize2(spell.getAreaOfEffectSize2());
+        dto.setVerbalComponent(spell.isVerbalComponent());
+        dto.setSomaticComponent(spell.isSomaticComponent());
+        dto.setMaterialComponent(spell.isMaterialComponent());
+        dto.setMaterialDescription(spell.getMaterialDescription());
+        dto.setConcentration(spell.isConcentration());
+        dto.setRitual(spell.isRitual());
+        dto.setDuration(spell.getDuration());
+        dto.setDurationUnit(spell.getDurationUnit());
+        dto.setDescription(spell.getDescription());
+        dto.setHigherLevelDescription(spell.getHigherLevelDescription());
+        dto.setAttackRoll(spell.isAttackRoll());
+        dto.setSaveAbility(spell.getSaveAbility());
+        dto.setClassification(spell.getClassification());
+        dto.setDamages(spell.getDamages().stream().map(SpellManagementService::toDamageDto).toList());
+        return dto;
+    }
+
+    private static SpellDamageDTO toDamageDto(Damage damage) {
+        return new SpellDamageDTO(
+                damage.getId(),
+                damage.getDie(),
+                damage.getAmount(),
+                damage.getBaseDamage(),
+                damage.getDamageType(),
+                damage.getValueSource(),
+                damage.getAbilityRef(),
+                damage.getCastQuantity());
     }
 
     private ResponseEntity<?> badRequest(String message) {

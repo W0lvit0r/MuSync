@@ -46,10 +46,30 @@ class SpellControllerTest {
     private org.wolvitor.Spells.importer.Open5eSpellImportService open5eSpellImportService;
 
     private SpellDTO fireballDto() {
-        return new SpellDTO(5L, 1L, "Fireball", 3, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
-                RangeType.RANGED, 150, AreaOfEffectShape.SPHERE, 20, null, true, true, true,
-                "A tiny ball of bat guano and sulfur.", false, false, 0, DurationUnit.INSTANTANEOUS,
-                "A bright streak...", "");
+        SpellDTO dto = new SpellDTO();
+        dto.setId(5L);
+        dto.setCampaignId(1L);
+        dto.setName("Fireball");
+        dto.setLevel(3);
+        dto.setSchool(SpellSchool.EVOCATION);
+        dto.setCastingTime(CastingTime.ACTION);
+        dto.setCastingTimeAmount(1);
+        dto.setRangeType(RangeType.RANGED);
+        dto.setRangeFeet(150);
+        dto.setAreaOfEffectShape(AreaOfEffectShape.SPHERE);
+        dto.setAreaOfEffectSize(20);
+        dto.setAreaOfEffectSize2(null);
+        dto.setVerbalComponent(true);
+        dto.setSomaticComponent(true);
+        dto.setMaterialComponent(true);
+        dto.setMaterialDescription("A tiny ball of bat guano and sulfur.");
+        dto.setConcentration(false);
+        dto.setRitual(false);
+        dto.setDuration(0);
+        dto.setDurationUnit(DurationUnit.INSTANTANEOUS);
+        dto.setDescription("A bright streak...");
+        dto.setHigherLevelDescription("");
+        return dto;
     }
 
     @Test
