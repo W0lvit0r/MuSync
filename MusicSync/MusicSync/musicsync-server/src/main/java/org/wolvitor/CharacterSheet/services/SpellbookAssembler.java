@@ -240,6 +240,18 @@ public class SpellbookAssembler {
                 .filter(row -> row.getCharacterClass() != null)
                 .map(row -> new PreparedKey(row.getCharacterClass().getId(), row.getSpell().getId()))
                 .collect(Collectors.toSet());
+        // A prepared row with NO class link -- what V25's back-fill leaves
+        // for a multiclass character -- flags its spell under EVERY class
+        // that can reach it, because there is nothing left to say which one
+        // it belongs to. Showing it unchecked would be worse than showing
+        // it under one class too many: the widened unique constraint on
+        // (character, spell, class) lets the player "prepare" it a second
+        // time, and they would then be spending two rows of their own
+        // budget on one spell without being told.
+        Set<Long> preparedWithNoClass = preparedRows.stream()
+                .filter(row -> row.getCharacterClass() == null)
+                .map(row -> row.getSpell().getId())
+                .collect(Collectors.toSet());
 
         List<SpellbookEntryDTO> entries = new ArrayList<>();
         for (Class entry : casterEntries) {
@@ -249,7 +261,9 @@ public class SpellbookAssembler {
                     continue;
                 }
                 entries.add(entry(spell, entry,
-                        prepared.contains(new PreparedKey(entry.getId(), spellId)), characterLevel));
+                        prepared.contains(new PreparedKey(entry.getId(), spellId))
+                                || preparedWithNoClass.contains(spellId),
+                        characterLevel));
             }
         }
         entries.sort(ENTRY_ORDER);
@@ -303,9 +317,16 @@ public class SpellbookAssembler {
         // means, and this is where that choice is made. A levelled spell
         // sits at its own level here: casting it higher is the sheet's
         // per-cast question, not the spellbook's.
-        int castLevel = spell.getLevel() == 0 ? characterLevel : spell.getLevel();
+        boolean cantrip = spell.getLevel() == 0;
+        int castLevel = cantrip ? characterLevel : spell.getLevel();
         entry.setCastLevel(castLevel);
-        entry.setResolved(spellUpcastResolver.resolveAt(spell, castLevel));
+        // Cantrips only. At its own level a levelled spell has no
+        // applicable upcast row, so `resolved` would merely restate
+        // spell.damages -- a second copy of the same numbers, repeated once
+        // per class the spell is reachable through. A cantrip is the case a
+        // client genuinely cannot compute, because upcastRows never reaches
+        // the wire.
+        entry.setResolved(cantrip ? spellUpcastResolver.resolveAt(spell, castLevel) : null);
         return entry;
     }
 

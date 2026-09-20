@@ -255,6 +255,34 @@ class SpellbookAssemblerTest {
                 .satisfies(entry -> assertThat(entry.isPrepared()).isFalse());
     }
 
+    // A prepared row whose class link is null -- what the back-fill leaves
+    // for a multiclass character -- must still show its spell as prepared.
+    // Left unflagged, the player sees it unchecked, prepares it again, and
+    // the widened unique constraint happily gives them a SECOND row for one
+    // spell, quietly spending two of their prepared slots on it.
+    @Test
+    void anAvailableEntryIsFlaggedWhenThePreparedRowHasNoClassLink() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        Spell shield = spell(101L, "Shield", 1);
+        givenGlobalListSpells(
+                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
+        givenSpells(fireball, shield);
+        givenPrepared(preparedSpell(1L, character, fireball, null));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(100L))
+                .singleElement()
+                .satisfies(entry -> assertThat(entry.isPrepared()).isTrue());
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(101L))
+                .singleElement()
+                .satisfies(entry -> assertThat(entry.isPrepared()).isFalse());
+    }
+
     // --- prepared --------------------------------------------------------
 
     @Test
@@ -432,10 +460,11 @@ class SpellbookAssemblerTest {
         });
     }
 
-    // A levelled spell resolves at its own level: no upcast row applies
-    // until the sheet asks for a higher slot.
+    // A levelled spell carries no resolved block at all: at its own level
+    // no upcast row applies, so it would only restate the spell's own
+    // damages, once per class the spell is reachable through.
     @Test
-    void aLevelledSpellResolvesAtItsOwnLevel() {
+    void aLevelledSpellSitsAtItsOwnLevelWithNoResolvedBlock() {
         Character character = character();
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
@@ -448,11 +477,10 @@ class SpellbookAssemblerTest {
 
         assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
             assertThat(entry.getCastLevel()).isEqualTo(3);
-            // The level-4 row must not apply to a spell sitting at its own
-            // level, and the spell's own damages travel with it.
-            assertThat(entry.getResolved().getDieAmount()).isEqualTo(8);
-            assertThat(entry.getResolved().getDieType()).isEqualTo(DamageDie.D6);
+            assertThat(entry.getResolved()).isNull();
+            // The spell's own dice travel with it as they always did.
             assertThat(entry.getSpell().getDamages()).hasSize(1);
+            assertThat(entry.getSpell().getDamages().get(0).getAmount()).isEqualTo(8);
         });
     }
 

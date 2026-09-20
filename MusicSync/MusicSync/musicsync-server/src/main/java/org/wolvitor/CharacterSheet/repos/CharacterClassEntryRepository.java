@@ -56,6 +56,13 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // would skip the round trip entirely when there are none, making a
     // feature-less-of-passives class entry cheaper than one with passives
     // instead of the same cost.
+    @Query("""
+            select distinct passive from Passive passive
+              left join fetch passive.conditionEffects
+            where passive.feature.id in :featureIds
+            """)
+    List<Passive> findPassivesWithConditionEffectsByFeatureIds(@Param("featureIds") List<Long> featureIds);
+
     // The spellbook read (SpellbookAssembler): every class entry a
     // character has, with the three things the spellbook needs off each of
     // them -- the spell_classes row (ability, imported DC/ToHit), the
@@ -77,11 +84,4 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
             order by entry.id asc
             """)
     List<Class> findEntriesWithSpellcasting(@Param("characterId") Long characterId);
-
-    @Query("""
-            select distinct passive from Passive passive
-              left join fetch passive.conditionEffects
-            where passive.feature.id in :featureIds
-            """)
-    List<Passive> findPassivesWithConditionEffectsByFeatureIds(@Param("featureIds") List<Long> featureIds);
 }

@@ -35,10 +35,13 @@ public class SpellbookEntryDTO {
     // cantrip (cantrip dice scale with character level, not class level).
     private int castLevel;
 
-    // The spell's values in effect at `castLevel`, after its upcast rows
-    // have been folded in. SpellDTO carries only the base dice and no
-    // upcast rows at all, so for a cantrip this is the only place the sheet
-    // can read the right number of dice.
+    // CANTRIPS ONLY -- null for every levelled spell.
+    //
+    // A cantrip's values at `castLevel`, after its upcast rows have been
+    // folded in. SpellDTO carries only the base dice and no upcast rows at
+    // all, so this is the only place the sheet can read a cantrip's real
+    // number of dice. A levelled spell at its own level has no applicable
+    // row, so this would only restate spell.damages and is left null.
     //
     // Four of its fields can never be null (dieAmount, duration,
     // concentration, targetCount) and two of those are ambiguous against a

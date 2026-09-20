@@ -106,15 +106,43 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         assertThat(multi).isEqualTo(single);
     }
 
+    // ClassDefinitions are GLOBAL: two campaigns' DMs both build a list for
+    // the same "Wizard", and one character must not see the other
+    // campaign's spells. Behavioural, against the real schema, because the
+    // only thing standing between these two lists is the campaignId filter
+    // in the JPQL -- a filter no argument-capturing test can prove is
+    // applied, and one that a semantic weakening (`or list.campaignId is
+    // null`) would leave passing everywhere else.
+    @Test
+    void aSpellListInAnotherCampaignIsNotThisCharactersSpellList() {
+        ClassDefinition shared = new ClassDefinition();
+        shared.setName("Shared Wizard");
+        shared.setCasterProgression(CasterProgression.FULL);
+        entityManager.persist(shared);
+        ClassSpellBudget budget = new ClassSpellBudget();
+        budget.setClassDefinition(shared);
+        budget.setClassLevel(5);
+        budget.setCantripsKnown(3);
+        entityManager.persist(budget);
+
+        Fixture mine = seed("mine", 1, 5, shared);
+        seed("theirs", 1, 5, shared);
+
+        SpellbookDTO book = spellbook(mine);
+
+        assertThat(book.getAvailable()).hasSize(5);
+        assertThat(book.getAvailable())
+                .extracting(entry -> entry.getSpell().getName())
+                .allSatisfy(name -> assertThat(name).contains("mine"))
+                .noneMatch(name -> name.contains("theirs"));
+    }
+
     // The measured call really maps what it loaded: the assertions below
     // walk every association the read is supposed to have fetched, so a
     // regression that stopped loading one of them fails here rather than
     // silently lowering the count.
     private int spellbookOf(Fixture fixture) {
-        ResponseEntity<?> response = spellbookService.getSpellbook(
-                fixture.campaignId(), fixture.characterId(), fixture.ownerId());
-        SpellbookDTO book = (SpellbookDTO) response.getBody();
-        assertThat(book).isNotNull();
+        SpellbookDTO book = spellbook(fixture);
         assertThat(book.isCaster()).isTrue();
         assertThat(book.getClasses()).hasSize(fixture.classes());
         assertThat(book.getClasses()).allSatisfy(entry -> {
@@ -124,16 +152,34 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         // One entry per (class, spell), so two classes with a list each see
         // their own list only.
         assertThat(book.getAvailable()).hasSize(fixture.classes() * fixture.spellsPerList());
-        assertThat(book.getAvailable()).allSatisfy(entry -> {
-            assertThat(entry.getSpell().getDamages()).hasSize(1);
-            assertThat(entry.getResolved().getDieType()).isNotNull();
-        });
+        assertThat(book.getAvailable()).allSatisfy(entry ->
+                assertThat(entry.getSpell().getDamages()).hasSize(1));
+        // The cantrip on each list is the one entry that carries a resolved
+        // block, and reading it is what proves the upcast rows were loaded.
+        assertThat(book.getAvailable())
+                .filteredOn(entry -> entry.getSpell().getLevel() == 0)
+                .hasSize(fixture.classes())
+                .allSatisfy(entry -> {
+                    assertThat(entry.getResolved().getDieType()).isNotNull();
+                    assertThat(entry.getCastLevel()).isNotZero();
+                });
+        assertThat(book.getAvailable())
+                .filteredOn(entry -> entry.getSpell().getLevel() > 0)
+                .allSatisfy(entry -> assertThat(entry.getResolved()).isNull());
         // The levelled spell's upcast row at level 4 must not apply at its
         // own level 3 -- which also proves the rows were loaded.
         assertThat(book.getPrepared()).hasSize(2);
         assertThat(book.getClasses().get(0).getPreparedCantrips()).isEqualTo(1);
         assertThat(book.getClasses().get(0).getPreparedSpells()).isEqualTo(1);
         return book.getAvailable().size();
+    }
+
+    private SpellbookDTO spellbook(Fixture fixture) {
+        ResponseEntity<?> response = spellbookService.getSpellbook(
+                fixture.campaignId(), fixture.characterId(), fixture.ownerId());
+        SpellbookDTO book = (SpellbookDTO) response.getBody();
+        assertThat(book).isNotNull();
+        return book;
     }
 
     private long statementsFor(Supplier<Integer> call) {
@@ -150,6 +196,15 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // --- fixture ---------------------------------------------------------
 
     private Fixture seed(String name, int classCount, int spellsPerList) {
+        return seed(name, classCount, spellsPerList, null);
+    }
+
+    // `sharedDefinition`, when given, is used for the first class instead of
+    // a fresh one -- that is what lets two campaigns hang their lists off
+    // ONE global ClassDefinition. Its budget row belongs to whoever created
+    // it (the same definition at the same level is the same row), so it is
+    // not created again here.
+    private Fixture seed(String name, int classCount, int spellsPerList, ClassDefinition sharedDefinition) {
         User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@spellbook.invalid",
                 null, null, true, null));
         Campaign campaign = entityManager.persist(new Campaign("Spellbook " + name, "code-sb-" + name,
@@ -169,16 +224,21 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         for (int i = 0; i < classCount; i++) {
             String className = (i == 0 ? "Wizard " : "Cleric ") + name;
             int level = i == 0 ? 5 : 3;
-            ClassDefinition definition = new ClassDefinition();
-            definition.setName(className);
-            definition.setCasterProgression(CasterProgression.FULL);
-            entityManager.persist(definition);
+            ClassDefinition definition;
+            if (i == 0 && sharedDefinition != null) {
+                definition = sharedDefinition;
+            } else {
+                definition = new ClassDefinition();
+                definition.setName(className);
+                definition.setCasterProgression(CasterProgression.FULL);
+                entityManager.persist(definition);
 
-            ClassSpellBudget budget = new ClassSpellBudget();
-            budget.setClassDefinition(definition);
-            budget.setClassLevel(level);
-            budget.setCantripsKnown(3);
-            entityManager.persist(budget);
+                ClassSpellBudget budget = new ClassSpellBudget();
+                budget.setClassDefinition(definition);
+                budget.setClassLevel(level);
+                budget.setCantripsKnown(3);
+                entityManager.persist(budget);
+            }
 
             Class entry = new Class();
             entry.setCharacter(character);
@@ -194,9 +254,13 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             spellcasting.setSpellcastingAbility(i == 0 ? Ability.INT : Ability.WIS);
             entityManager.persist(spellcasting);
 
+            // The first spell on every list is a CANTRIP, so the available
+            // side really reads Spell.upcastRows (only a cantrip carries a
+            // resolved block) and a regression to one upcast query per
+            // spell still shows up in the count.
             List<Spell> spells = new ArrayList<>();
             for (int s = 0; s < spellsPerList; s++) {
-                spells.add(spell(campaign.getId(), className + " spell " + s, 1 + (s % 3)));
+                spells.add(spell(campaign.getId(), className + " spell " + s, s == 0 ? 0 : 1 + (s % 3)));
             }
             entityManager.persist(new SpellList(null, campaign.getId(), className + " list",
                     List.of(definition), List.of(), spells));
