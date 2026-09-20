@@ -86,11 +86,30 @@ class ClassSpellBudgetSeederTest {
     }
 
     // The spot checks above only sample a handful of the 180 seeded rows.
-    // This test independently re-transcribes all eleven PHB/TCoE tables
-    // (verified against the rules during Task 3, not copied from the
-    // seeder's own constants) and compares every level 1..20 cell for
-    // every seeded class, so a single wrong cell anywhere -- not just at
-    // the levels the spot checks happen to touch -- fails the build.
+    // This test compares every level 1..20 cell for every seeded class
+    // against literal expected values, typed independently of the
+    // seeder's own constants (no reference to ClassSpellBudgetSeeder's
+    // arrays), so a single wrong cell anywhere -- not just at the levels
+    // the spot checks happen to touch -- fails the build.
+    //
+    // What this DOES prove: the seeder and this test agree, cell for
+    // cell. Since the two are written and edited independently, a future
+    // keystroke slip in either file (a mistyped digit, a level shifted by
+    // one) fails this test -- see the seeder's git history for a
+    // deliberate mutation (one cell corrupted, confirmed this test
+    // catches it, then reverted).
+    //
+    // What this does NOT prove: that either file matches the actual PHB
+    // /TCoE tables. Both this test's literals and the seeder's constants
+    // were transcribed in the same pass, from the same source, during
+    // Task 3's authoring -- a shared transcription error made once and
+    // copied into both files would pass here undetected. The verification
+    // against the published tables happened once, by hand, during
+    // authoring (and again independently by the Task 3 code reviewer,
+    // who re-derived the Bard/Ranger/Artificer progressions from the
+    // rules and found the numbers correct) -- it is not re-performed by
+    // running this test. Treat a green run as "no drift between seeder
+    // and test," not as "verified against the rulebook."
     @Test
     @SuppressWarnings("unchecked")
     void everySeededCellMatchesTheVerifiedPhbAndTcoeTables() {
