@@ -133,7 +133,12 @@ describe("useCharacterConditions", () => {
   });
 
   it("ignores a second write while one is in flight", async () => {
-    vi.mocked(characterSheetService.applyCondition).mockReturnValue(new Promise(() => {}));
+    let resolveWrite: (rows: CharacterConditionDTO[]) => void = () => {};
+    vi.mocked(characterSheetService.applyCondition).mockReturnValue(
+      new Promise((resolve) => {
+        resolveWrite = resolve;
+      }),
+    );
     const { result } = renderHook(() => useCharacterConditions(7, 1, 5));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -144,5 +149,15 @@ describe("useCharacterConditions", () => {
 
     await waitFor(() => expect(result.current.pendingCondition).toBe("PRONE"));
     expect(characterSheetService.applyCondition).toHaveBeenCalledTimes(1);
+
+    // Let the first write settle. If the second call had been queued rather
+    // than dropped, it would replay now and applyCondition would be called
+    // a second time, with "BLINDED".
+    await act(async () => {
+      resolveWrite([row("PRONE", { applied: true, source: "MANUAL" })]);
+    });
+
+    expect(characterSheetService.applyCondition).toHaveBeenCalledTimes(1);
+    expect(characterSheetService.applyCondition).toHaveBeenCalledWith(7, 1, 5, "PRONE");
   });
 });

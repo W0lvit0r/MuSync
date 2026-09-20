@@ -31,13 +31,21 @@ export function useCharacterConditions(
   // `clearError` is false when this is the recovery refetch after a failed
   // write: the refetch succeeding must not erase the message explaining what
   // just got rejected.
+  //
+  // `isCancelled` guards the mount-effect call below so a late resolution
+  // after unmount doesn't set state on a torn-down hook, matching the
+  // `cancelled` pattern in the sibling useCharacterSheetData.ts. It's not
+  // supplied by the write's catch path, which isn't subject to unmount
+  // cancellation the same way and always defaults to "not cancelled".
   const load = useCallback(
-    async (clearError = true) => {
+    async (clearError = true, isCancelled: () => boolean = () => false) => {
       try {
         const loaded = await getCharacterConditions(campaignId, characterId, userId);
+        if (isCancelled()) return;
         setRows(loaded);
         if (clearError) setError(null);
       } catch (err) {
+        if (isCancelled()) return;
         console.error("Failed to load conditions:", err);
         setError(getErrorMessage(err, "Failed to load conditions."));
       }
@@ -50,7 +58,7 @@ export function useCharacterConditions(
 
     async function init() {
       setLoading(true);
-      await load();
+      await load(true, () => cancelled);
       if (!cancelled) setLoading(false);
     }
 
