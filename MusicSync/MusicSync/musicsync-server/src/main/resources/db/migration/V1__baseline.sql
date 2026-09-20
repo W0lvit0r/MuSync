@@ -687,7 +687,7 @@ CREATE TABLE public.damages (
     damage_type character varying(255),
     die character varying(255),
     action_id bigint,
-    CONSTRAINT damages_damage_type_check CHECK (((damage_type)::text = ANY ((ARRAY['ACID'::character varying, 'BLUDGEONING'::character varying, 'COLD'::character varying, 'FIRE'::character varying, 'FORCE'::character varying, 'LIGHTNING'::character varying, 'NECROTIC'::character varying, 'PIERCING'::character varying, 'POISON'::character varying, 'PSYCHIC'::character varying, 'RADIANT'::character varying, 'SLASHING'::character varying, 'THUNDER'::character varying, 'HEALING'::character varying])::text[]))),
+    CONSTRAINT damages_damage_type_check CHECK (((damage_type)::text = ANY ((ARRAY['ACID'::character varying, 'BLUDGEONING'::character varying, 'COLD'::character varying, 'FIRE'::character varying, 'FORCE'::character varying, 'LIGHTNING'::character varying, 'NECROTIC'::character varying, 'PIERCING'::character varying, 'POISON'::character varying, 'PSYCHIC'::character varying, 'RADIANT'::character varying, 'SLASHING'::character varying, 'THUNDER'::character varying])::text[]))),
     CONSTRAINT damages_die_check CHECK (((die)::text = ANY ((ARRAY['NONE'::character varying, 'D4'::character varying, 'D6'::character varying, 'D8'::character varying, 'D10'::character varying, 'D12'::character varying, 'D20'::character varying])::text[])))
 );
 

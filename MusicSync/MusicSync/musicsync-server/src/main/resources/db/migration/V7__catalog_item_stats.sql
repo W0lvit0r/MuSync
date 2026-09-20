@@ -48,5 +48,5 @@ CREATE TABLE item_weapon_damages (
     CONSTRAINT item_weapon_damages_die_check CHECK (die IN ('NONE', 'D4', 'D6', 'D8', 'D10', 'D12', 'D20')),
     CONSTRAINT item_weapon_damages_damage_type_check CHECK (damage_type IN (
         'ACID', 'BLUDGEONING', 'COLD', 'FIRE', 'FORCE', 'LIGHTNING', 'NECROTIC',
-        'PIERCING', 'POISON', 'PSYCHIC', 'RADIANT', 'SLASHING', 'THUNDER', 'HEALING'))
+        'PIERCING', 'POISON', 'PSYCHIC', 'RADIANT', 'SLASHING', 'THUNDER'))
 );
