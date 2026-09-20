@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.entities;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -7,22 +8,30 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.AllArgsConstructor;
+import jakarta.persistence.Transient;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
+import org.wolvitor.enums.SpellClassification;
 import org.wolvitor.enums.SpellSchool;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Table(name = "spells")
 public class Spell {
 
@@ -87,4 +96,63 @@ public class Spell {
 
     @Column(columnDefinition = "TEXT")
     private String higherLevelDescription;
+
+    // Named "attackRoll", not "isAttackRoll" -- Lombok's is-prefix getter
+    // special-casing is a known Jackson footgun in this codebase (see
+    // Action.attack). Lombok generates isAttackRoll()/setAttackRoll(boolean).
+    private boolean attackRoll;
+
+    // The ability the TARGET saves with. Independent of attackRoll: four
+    // SRD spells set both. Null means the spell calls for no save.
+    @Enumerated(EnumType.STRING)
+    private Ability saveAbility;
+
+    // SUBSELECT, not JOIN: a spell list read pulls hundreds of spells at
+    // once, and per-spell damage queries are exactly the N+1 the
+    // conditions epic already had to fix. Matches Action.damages.
+    @OneToMany(mappedBy = "spell", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Damage> damages = new ArrayList<>();
+
+    // Hand-written rather than @AllArgsConstructor: the previous all-args
+    // constructor's shape is relied on by existing callers and tests
+    // (CharacterSpellRepositoryTest, CharacterSpellServiceTest), and
+    // widening it would break every one of them. New fields (attackRoll,
+    // saveAbility, damages) are set with setters instead.
+    public Spell(Long id, Long campaignId, String name, int level, SpellSchool school, CastingTime castingTime,
+                 int castingTimeAmount, RangeType rangeType, Integer rangeFeet, AreaOfEffectShape areaOfEffectShape,
+                 Integer areaOfEffectSize, Integer areaOfEffectSize2, boolean verbalComponent,
+                 boolean somaticComponent, boolean materialComponent, String materialDescription,
+                 boolean concentration, boolean ritual, int duration, DurationUnit durationUnit, String description,
+                 String higherLevelDescription) {
+        this.id = id;
+        this.campaignId = campaignId;
+        this.name = name;
+        this.level = level;
+        this.school = school;
+        this.castingTime = castingTime;
+        this.castingTimeAmount = castingTimeAmount;
+        this.rangeType = rangeType;
+        this.rangeFeet = rangeFeet;
+        this.areaOfEffectShape = areaOfEffectShape;
+        this.areaOfEffectSize = areaOfEffectSize;
+        this.areaOfEffectSize2 = areaOfEffectSize2;
+        this.verbalComponent = verbalComponent;
+        this.somaticComponent = somaticComponent;
+        this.materialComponent = materialComponent;
+        this.materialDescription = materialDescription;
+        this.concentration = concentration;
+        this.ritual = ritual;
+        this.duration = duration;
+        this.durationUnit = durationUnit;
+        this.description = description;
+        this.higherLevelDescription = higherLevelDescription;
+    }
+
+    // Derived on every read, never a column: storing it would let the
+    // stored value drift from the two fields it is computed from.
+    @Transient
+    public SpellClassification getClassification() {
+        return SpellClassification.of(attackRoll, saveAbility);
+    }
 }
