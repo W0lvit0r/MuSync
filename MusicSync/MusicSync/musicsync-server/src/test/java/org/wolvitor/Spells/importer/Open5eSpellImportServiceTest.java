@@ -107,6 +107,13 @@ class Open5eSpellImportServiceTest {
         fireball.setDamageTypes(List.of("fire"));
         Spell existing = new Spell();
         existing.setName("Fireball");
+        // A DM's prior hand-edit, deliberately different from the incoming
+        // payload's own description/level -- proves the enrich path leaves
+        // non-mechanics fields alone rather than merely not asserting on
+        // them. name is excluded: it's what the lookup matches on and could
+        // "survive" for the wrong reason.
+        existing.setDescription("DM's hand-edited description");
+        existing.setLevel(5);
 
         when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
         when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
@@ -117,11 +124,14 @@ class Open5eSpellImportServiceTest {
         assertThat(response.getBody()).isEqualTo(
                 Map.of("imported", 0, "enriched", 1, "skipped", 0, "failed", 0, "total", 1));
         verify(spellRepository).save(same(existing));
-        // Non-mechanics fields (name, description, level, ...) are
-        // deliberately never touched by the enrich path.
         assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
         assertThat(existing.getDamages()).hasSize(1);
         assertThat(existing.getDamages().get(0).getDamageType()).isEqualTo(DamageTypes.FIRE);
+        // Non-mechanics fields are deliberately never touched by the enrich
+        // path -- asserted here, not just claimed, so a future edit to
+        // toMechanics that starts writing them gets caught by the suite.
+        assertThat(existing.getDescription()).isEqualTo("DM's hand-edited description");
+        assertThat(existing.getLevel()).isEqualTo(5);
     }
 
     @Test
