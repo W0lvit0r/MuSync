@@ -3,6 +3,7 @@ package org.wolvitor.Spells.importer;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DurationUnit;
 
 import java.util.List;
 
@@ -65,6 +66,51 @@ class Open5eUpcastImportTest {
         // unchanged rather than zeroing the spell's damage.
         assertThat(spell.getUpcastRows().get(0).getDieAmount()).isNull();
         assertThat(spell.getUpcastRows().get(0).getDieType()).isNull();
+        assertThat(spell.getUpcastRows().get(0).getAreaSize()).isNull();
+        assertThat(spell.getUpcastRows().get(0).getConcentration()).isNull();
+    }
+
+    // A threshold case like SpellUpcastRow's own canonical example ("1
+    // minute at 1, 1 hour from 3, 1 day from 5") upcasts by duration alone,
+    // with no damage, target count or area change at that level.
+    @Test
+    void mapsDurationOnlyOptions() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO third = option("slot_level_3");
+        third.setDuration("1 hour");
+        spell.setCastingOptions(List.of(option("default"), third));
+
+        Spell result = Open5eSpellImportService.toUpcastRows(spell, new Spell());
+
+        // The row must survive changesNothing rather than being dropped --
+        // duration is the only field this option sets.
+        assertThat(result.getUpcastRows()).hasSize(1);
+        assertThat(result.getUpcastRows().get(0).getLevel()).isEqualTo(3);
+        assertThat(result.getUpcastRows().get(0).getDuration()).isEqualTo(1);
+        assertThat(result.getUpcastRows().get(0).getDurationUnit()).isEqualTo(DurationUnit.HOUR);
+        assertThat(result.getUpcastRows().get(0).getDieAmount()).isNull();
+        assertThat(result.getUpcastRows().get(0).getDieType()).isNull();
+        assertThat(result.getUpcastRows().get(0).getTargetCount()).isNull();
+        assertThat(result.getUpcastRows().get(0).getAreaSize()).isNull();
+        assertThat(result.getUpcastRows().get(0).getConcentration()).isNull();
+    }
+
+    // A blank duration ("" is Open5e's convention for "this option doesn't
+    // set this field", same as damage_roll) must not be fed to the parser --
+    // its own fallback for unparseable text is "0 instantaneous", which
+    // would turn "not specified" into a guessed, wrong value.
+    @Test
+    void aBlankDurationOnACastingOptionStaysNull() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO option = option("slot_level_2");
+        option.setDuration("");
+        option.setTargetCount(1);
+        spell.setCastingOptions(List.of(option));
+
+        Spell result = Open5eSpellImportService.toUpcastRows(spell, new Spell());
+
+        assertThat(result.getUpcastRows().get(0).getDuration()).isNull();
+        assertThat(result.getUpcastRows().get(0).getDurationUnit()).isNull();
     }
 
     // Open5e emits "" for a casting option that changes nothing -- Acid

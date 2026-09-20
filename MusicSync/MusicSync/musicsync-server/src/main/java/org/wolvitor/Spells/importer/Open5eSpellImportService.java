@@ -221,6 +221,18 @@ public class Open5eSpellImportService {
             row.setTargetCount(option.getTargetCount());
             row.setAreaSize(option.getShapeSize());
             row.setConcentration(option.getConcentration());
+            // A blank duration means this option doesn't change duration --
+            // left null rather than fed to the parser, whose own fallback
+            // for unrecognized text is "0 instantaneous"; feeding it a blank
+            // string would turn "not specified" into that guessed value.
+            // Reused rather than hand-rolled so a casting option's duration
+            // parses identically to the base spell's own duration field.
+            if (option.getDuration() != null && !option.getDuration().isBlank()) {
+                Open5eSpellRangeDurationParser.ParsedDuration duration =
+                        Open5eSpellRangeDurationParser.parseDuration(option.getDuration());
+                row.setDuration(duration.amount());
+                row.setDurationUnit(duration.unit());
+            }
 
             // Open5e emits options that change nothing (Acid Splash's
             // player_level_2..4 all carry an empty damage_roll). An
