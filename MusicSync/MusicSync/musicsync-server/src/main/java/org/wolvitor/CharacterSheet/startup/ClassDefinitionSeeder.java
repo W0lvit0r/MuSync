@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
@@ -29,6 +30,15 @@ public class ClassDefinitionSeeder {
 
     private final ClassDefinitionRepository classDefinitionRepository;
 
+    // @Order pins this ahead of ClassSpellBudgetSeeder, which looks up rows
+    // here by class name: on a from-empty database within a single boot,
+    // @EventListener dispatch order across beans is otherwise undocumented,
+    // and ClassSpellBudgetSeeder finding nothing here would seed 0 rows
+    // and never retry (its own idempotence guard only checks its own
+    // table). Every already-deployed environment already holds these 13
+    // rows (V23's backfill comment), so this only matters for a genuinely
+    // fresh boot.
+    @Order(0)
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
         if (classDefinitionRepository.count() > 0) {
