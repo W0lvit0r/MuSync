@@ -116,6 +116,19 @@ public class Spell {
     @OrderBy("id")
     private List<Damage> damages = new ArrayList<>();
 
+    // The base number of targets, which an upcast row's targetCount
+    // modifies. Defaults to 1. Note that Open5e's own target_count is
+    // unreliable as a source -- it reports 1 for Magic Missile, which
+    // fires three darts -- so imported values are flagged for the
+    // verification pass rather than trusted.
+    @Column(nullable = false)
+    private Integer targetCount = 1;
+
+    @OneToMany(mappedBy = "spell", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("level ASC")
+    private List<SpellUpcastRow> upcastRows = new ArrayList<>();
+
     // Hand-written rather than @AllArgsConstructor: the previous all-args
     // constructor's shape is relied on by existing callers and tests
     // (CharacterSpellRepositoryTest, CharacterSpellServiceTest), and

@@ -1,0 +1,90 @@
+package org.wolvitor.migrations;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import javax.sql.DataSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// V26: introduces spell_upcast_rows (one row per level's worth of changes
+// to a spell -- every column but spell_id/level is nullable, since a null
+// column means "unchanged") and adds spells.target_count, the base target
+// count an upcast row's own targetCount modifies. target_count is NOT NULL
+// with a SQL DEFAULT of 1, so every pre-existing spell row (roughly 319 SRD
+// spells from the Open5e import, present in every deployed environment)
+// keeps reading as "targets one creature" rather than becoming null.
+@Testcontainers(disabledWithoutDocker = true)
+class SpellUpcastRowsMigrationTest {
+
+    @Test
+    void bothSchemaChangesExistAfterMigrating() {
+        DataSource db = PostgresTestContainer.newDatabase("spell_upcast_rows_schema");
+        MigrationTestSupport.flyway(db).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(db);
+
+        Long spellId = insertSpell(jdbc);
+
+        jdbc.update("""
+                INSERT INTO spell_upcast_rows (spell_id, level, die_amount, die_type)
+                VALUES (?, 3, 8, 'D6')
+                """, spellId);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT die_amount FROM spell_upcast_rows WHERE spell_id = ?", Integer.class, spellId))
+                .isEqualTo(8);
+        assertThat(jdbc.queryForObject(
+                "SELECT target_count FROM spells WHERE id = ?", Integer.class, spellId))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void preExistingSpellRowsBackfillTargetCountToOne() {
+        DataSource db = PostgresTestContainer.newDatabase("spell_upcast_rows_backfill");
+        MigrationTestSupport.flyway(db).target("25").load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(db);
+
+        // A pre-existing row, inserted before target_count exists -- exactly
+        // the shape every deployed environment's SRD spells are in the
+        // moment before V26 runs there.
+        Long spellId = insertSpell(jdbc);
+
+        MigrationTestSupport.flyway(db).load().migrate();
+
+        assertThat(jdbc.queryForObject(
+                "SELECT target_count FROM spells WHERE id = ?", Integer.class, spellId))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void uniqueConstraintOnSpellAndLevelRejectsADuplicate() {
+        DataSource db = PostgresTestContainer.newDatabase("spell_upcast_rows_unique");
+        MigrationTestSupport.flyway(db).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(db);
+
+        Long spellId = insertSpell(jdbc);
+
+        jdbc.update("INSERT INTO spell_upcast_rows (spell_id, level) VALUES (?, 5)", spellId);
+
+        assertThatThrownBy(() ->
+                jdbc.update("INSERT INTO spell_upcast_rows (spell_id, level) VALUES (?, 5)", spellId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        // A different level for the same spell is fine.
+        jdbc.update("INSERT INTO spell_upcast_rows (spell_id, level) VALUES (?, 6)", spellId);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM spell_upcast_rows WHERE spell_id = ?", Integer.class, spellId))
+                .isEqualTo(2);
+    }
+
+    private Long insertSpell(JdbcTemplate jdbc) {
+        return jdbc.queryForObject("""
+                INSERT INTO spells (casting_time_amount, concentration, duration, material_component,
+                    ritual, somatic_component, verbal_component, level)
+                VALUES (1, false, 0, false, false, false, false, 3) RETURNING id
+                """, Long.class);
+    }
+}
