@@ -61,6 +61,20 @@ class SpellRepositoryTest {
     }
 
     @Test
+    void findByCampaignIdIsNullAndNameIgnoreCaseNeverReturnsCampaignHomebrew() {
+        spellRepository.save(globalSpell("Fireball"));
+        spellRepository.save(homebrewSpell(1L, "Homebrew Only"));
+
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("fireball"))
+                .isPresent()
+                .get().extracting(Spell::getCampaignId).isNull();
+        // Scoped to campaignId IS NULL, exactly like the exists... check
+        // above -- campaign homebrew must never be found (or touched) by
+        // the global-spell importer.
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("homebrew only")).isEmpty();
+    }
+
+    @Test
     void findByCampaignIdIsNullOrCampaignIdReturnsGlobalAndCampaignSpellsSorted() {
         spellRepository.save(spell(null, "fireball", 3, SpellSchool.EVOCATION));
         spellRepository.save(spell(1L, "Burning Hands", 1, SpellSchool.EVOCATION));

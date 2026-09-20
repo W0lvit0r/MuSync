@@ -30,6 +30,7 @@ public class Open5eSpellImportService {
         List<Open5eSpellDTO> fetched = open5eSpellClient.fetchAllSrdSpells();
 
         int imported = 0;
+        int enriched = 0;
         int skipped = 0;
         int failed = 0;
         for (Open5eSpellDTO raw : fetched) {
@@ -37,8 +38,22 @@ public class Open5eSpellImportService {
             // the import is idempotent, so the operator can fix the outlier
             // (or ignore it) and re-run without duplicating anything.
             try {
-                if (spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase(raw.getName())) {
-                    skipped++;
+                Optional<Spell> existingGlobal =
+                        spellRepository.findByCampaignIdIsNullAndNameIgnoreCase(raw.getName());
+                if (existingGlobal.isPresent()) {
+                    Spell existing = existingGlobal.get();
+                    if (isPristineMechanics(existing)) {
+                        // Backfill mechanics only -- every other field (name,
+                        // description, level, school, ...) is left exactly as
+                        // it is, and toMechanics never touches them either.
+                        spellRepository.save(toMechanics(raw, existing));
+                        enriched++;
+                    } else {
+                        // Already has mechanics, either from a previous
+                        // import or from hand curation -- leave it alone so
+                        // a re-import never clobbers curated data.
+                        skipped++;
+                    }
                     continue;
                 }
                 spellRepository.save(toSpell(raw));
@@ -49,10 +64,18 @@ public class Open5eSpellImportService {
             }
         }
 
-        log.info("Open5e SRD spell import finished: {} imported, {} skipped, {} failed, {} fetched",
-                imported, skipped, failed, fetched.size());
-        return ResponseEntity.ok(Map.of("imported", imported, "skipped", skipped, "failed", failed,
-                "total", fetched.size()));
+        log.info("Open5e SRD spell import finished: {} imported, {} enriched, {} skipped, {} failed, {} fetched",
+                imported, enriched, skipped, failed, fetched.size());
+        return ResponseEntity.ok(Map.of("imported", imported, "enriched", enriched, "skipped", skipped,
+                "failed", failed, "total", fetched.size()));
+    }
+
+    // A spell counts as pristine only if none of its mechanics fields have
+    // ever been populated -- by a previous import or by hand curation. Any
+    // one of them being set means some import or curation pass already ran,
+    // so the backfill must not touch it.
+    private static boolean isPristineMechanics(Spell spell) {
+        return !spell.isAttackRoll() && spell.getSaveAbility() == null && spell.getDamages().isEmpty();
     }
 
     Spell toSpell(Open5eSpellDTO raw) {

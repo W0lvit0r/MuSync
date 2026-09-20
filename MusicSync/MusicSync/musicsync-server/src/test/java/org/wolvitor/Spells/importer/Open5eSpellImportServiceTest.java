@@ -5,16 +5,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,12 +67,13 @@ class Open5eSpellImportServiceTest {
     @Test
     void importsNewSpellsMappingAllFields() {
         when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball()));
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(false);
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.empty());
         when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ResponseEntity<?> response = service().importSrdSpells();
 
-        assertThat(response.getBody()).isEqualTo(Map.of("imported", 1, "skipped", 0, "failed", 0, "total", 1));
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 1, "enriched", 0, "skipped", 0, "failed", 0, "total", 1));
         verify(spellRepository).save(argThat(spell ->
                 spell.getCampaignId() == null
                         && spell.getName().equals("Fireball")
@@ -91,14 +97,125 @@ class Open5eSpellImportServiceTest {
     }
 
     @Test
-    void skipsSpellsThatAlreadyExist() {
-        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball()));
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(true);
+    void enrichesExistingPristineGlobalSpellWithMechanicsInsteadOfSkippingIt() {
+        // The spell already exists (every deployed DB already holds all 319
+        // SRD spells) but was inserted before the mechanics columns existed,
+        // so attackRoll/saveAbility/damages are all still at their defaults.
+        Open5eSpellDTO fireball = fireball();
+        fireball.setSavingThrowAbility("dexterity");
+        fireball.setDamageRoll("8d6");
+        fireball.setDamageTypes(List.of("fire"));
+        Spell existing = new Spell();
+        existing.setName("Fireball");
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
+        when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ResponseEntity<?> response = service().importSrdSpells();
 
-        assertThat(response.getBody()).isEqualTo(Map.of("imported", 0, "skipped", 1, "failed", 0, "total", 1));
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 0, "enriched", 1, "skipped", 0, "failed", 0, "total", 1));
+        verify(spellRepository).save(same(existing));
+        // Non-mechanics fields (name, description, level, ...) are
+        // deliberately never touched by the enrich path.
+        assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
+        assertThat(existing.getDamages()).hasSize(1);
+        assertThat(existing.getDamages().get(0).getDamageType()).isEqualTo(DamageTypes.FIRE);
+    }
+
+    @Test
+    void leavesExistingSpellWithDamagesAlreadySetCompletelyUntouched() {
+        // Exactly the shape a partial hand-curation pass would leave behind:
+        // damages filled in, attackRoll/saveAbility still at their defaults.
+        // An unconditional update would silently clobber this curation on
+        // the next import -- the pristine check must refuse to touch it.
+        Damage curatedDamage = new Damage();
+        curatedDamage.setDie(DamageDie.D8);
+        curatedDamage.setAmount(8);
+        curatedDamage.setDamageType(DamageTypes.FIRE);
+        Spell existing = new Spell();
+        existing.setName("Fireball");
+        curatedDamage.setSpell(existing);
+        existing.getDamages().add(curatedDamage);
+
+        Open5eSpellDTO fireball = fireball();
+        fireball.setSavingThrowAbility("dexterity");
+        fireball.setDamageRoll("999d6");
+        fireball.setDamageTypes(List.of("cold"));
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 0, "enriched", 0, "skipped", 1, "failed", 0, "total", 1));
         verify(spellRepository, never()).save(any());
+        assertThat(existing.isAttackRoll()).isFalse();
+        assertThat(existing.getSaveAbility()).isNull();
+        assertThat(existing.getDamages()).hasSize(1);
+        assertThat(existing.getDamages().get(0)).isSameAs(curatedDamage);
+        assertThat(existing.getDamages().get(0).getDie()).isEqualTo(DamageDie.D8);
+        assertThat(existing.getDamages().get(0).getAmount()).isEqualTo(8);
+        assertThat(existing.getDamages().get(0).getDamageType()).isEqualTo(DamageTypes.FIRE);
+    }
+
+    @Test
+    void leavesExistingSpellWithAttackRollAlreadySetCompletelyUntouched() {
+        Spell existing = new Spell();
+        existing.setName("Fireball");
+        existing.setAttackRoll(true);
+
+        Open5eSpellDTO fireball = fireball();
+        fireball.setSavingThrowAbility("dexterity");
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 0, "enriched", 0, "skipped", 1, "failed", 0, "total", 1));
+        verify(spellRepository, never()).save(any());
+        assertThat(existing.isAttackRoll()).isTrue();
+        assertThat(existing.getSaveAbility()).isNull();
+        assertThat(existing.getDamages()).isEmpty();
+    }
+
+    @Test
+    void countersAddUpToTheNumberFetched() {
+        Open5eSpellDTO newSpell = fireball();
+        newSpell.setName("New Spell");
+
+        Open5eSpellDTO enrichable = fireball();
+        enrichable.setName("Enrichable Spell");
+        Spell pristineExisting = new Spell();
+        pristineExisting.setName("Enrichable Spell");
+
+        Open5eSpellDTO alreadyCurated = fireball();
+        alreadyCurated.setName("Curated Spell");
+        Spell curatedExisting = new Spell();
+        curatedExisting.setName("Curated Spell");
+        curatedExisting.setAttackRoll(true);
+
+        Open5eSpellDTO malformed = fireball();
+        malformed.setName("Malformed Spell");
+        malformed.setSchool(null);
+
+        when(open5eSpellClient.fetchAllSrdSpells())
+                .thenReturn(List.of(newSpell, enrichable, alreadyCurated, malformed));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("New Spell")).thenReturn(Optional.empty());
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Enrichable Spell"))
+                .thenReturn(Optional.of(pristineExisting));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Curated Spell"))
+                .thenReturn(Optional.of(curatedExisting));
+        when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 1, "enriched", 1, "skipped", 1, "failed", 1, "total", 4));
     }
 
     @Test
@@ -111,13 +228,14 @@ class Open5eSpellImportServiceTest {
         schoolless.setSchool(null);
 
         when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(schoolless, fireball()));
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Malformed Spell")).thenReturn(false);
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(false);
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Malformed Spell")).thenReturn(Optional.empty());
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.empty());
         when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ResponseEntity<?> response = service().importSrdSpells();
 
-        assertThat(response.getBody()).isEqualTo(Map.of("imported", 1, "skipped", 0, "failed", 1, "total", 2));
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 1, "enriched", 0, "skipped", 0, "failed", 1, "total", 2));
         verify(spellRepository, times(1)).save(argThat(spell -> spell.getName().equals("Fireball")));
     }
 
@@ -148,7 +266,7 @@ class Open5eSpellImportServiceTest {
         alterSelf.setShapeSize(null);
 
         when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(alterSelf));
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Alter Self")).thenReturn(false);
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Alter Self")).thenReturn(Optional.empty());
         when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service().importSrdSpells();
@@ -170,7 +288,7 @@ class Open5eSpellImportServiceTest {
         acidSplash.setMaterial(false);
         acidSplash.setMaterialSpecified("");
         when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(acidSplash));
-        when(spellRepository.existsByCampaignIdIsNullAndNameIgnoreCase("Acid Splash")).thenReturn(false);
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Acid Splash")).thenReturn(Optional.empty());
         when(spellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service().importSrdSpells();
