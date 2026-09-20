@@ -59,6 +59,40 @@ class SpellUpcastRowsMigrationTest {
                 .isEqualTo(1);
     }
 
+    // The whole upcast feature rests on NULL meaning "unchanged" rather than
+    // "zero"/"false". An insert that merely succeeds while omitting a column
+    // proves that column isn't NOT-NULL-without-a-default, but it does NOT
+    // prove the column doesn't have some other DEFAULT (e.g. a stray
+    // `NOT NULL DEFAULT 0`) quietly turning "unchanged" into "zero" at the
+    // SQL layer -- that only shows up by reading the value back. Same shape
+    // as CasterProgressionMigrationTest's read-back-and-assert-null check
+    // for `caster_progression`. Covers one column of each SQL type on this
+    // table: INTEGER (flat_damage), BOOLEAN (concentration), and an
+    // enum-backed VARCHAR (duration_unit).
+    @Test
+    void unsetColumnsReadBackAsNullRatherThanADefaultAcrossColumnTypes() {
+        DataSource db = PostgresTestContainer.newDatabase("spell_upcast_rows_null_readback");
+        MigrationTestSupport.flyway(db).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(db);
+
+        Long spellId = insertSpell(jdbc);
+
+        // Sets only spell_id and level -- every other column is left unset,
+        // exactly the shape a row that changes nothing but the die amount
+        // at this level would have.
+        jdbc.update("INSERT INTO spell_upcast_rows (spell_id, level) VALUES (?, 4)", spellId);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT flat_damage FROM spell_upcast_rows WHERE spell_id = ?", Integer.class, spellId))
+                .isNull();
+        assertThat(jdbc.queryForObject(
+                "SELECT concentration FROM spell_upcast_rows WHERE spell_id = ?", Boolean.class, spellId))
+                .isNull();
+        assertThat(jdbc.queryForObject(
+                "SELECT duration_unit FROM spell_upcast_rows WHERE spell_id = ?", String.class, spellId))
+                .isNull();
+    }
+
     @Test
     void uniqueConstraintOnSpellAndLevelRejectsADuplicate() {
         DataSource db = PostgresTestContainer.newDatabase("spell_upcast_rows_unique");
