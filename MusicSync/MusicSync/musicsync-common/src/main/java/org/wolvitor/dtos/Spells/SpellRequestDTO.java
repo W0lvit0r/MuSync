@@ -11,7 +11,6 @@ import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Getter
@@ -41,5 +40,16 @@ public class SpellRequestDTO {
     private String higherLevelDescription;
     private boolean attackRoll;
     private Ability saveAbility;
-    private List<SpellDamageDTO> damages = new ArrayList<>();
+    // No field initializer, deliberately: buildSpellRequest
+    // (src/pages/DmSpace/Spells/spellForm.ts) predates this field and never
+    // sends a "damages" key. With an initializer, Jackson leaves that
+    // default in place on an absent key -- indistinguishable from an
+    // explicit "damages": [] -- and every edit through that caller wiped a
+    // spell's damage rows. Without one, an absent key deserializes to null
+    // ("leave unchanged") while an explicit [] deserializes to a non-null
+    // empty list ("clear all"). See SpellManagementService.applyDamages,
+    // which relies on exactly this distinction, and
+    // ClassManagementService.updateClass for the same reasoning applied to
+    // casterProgression.
+    private List<SpellDamageDTO> damages;
 }

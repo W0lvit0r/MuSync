@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.services;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
@@ -57,6 +59,12 @@ class SpellManagementServiceTest {
     private CharacterSpellRepository characterSpellRepository;
     @Mock
     private SpellEffectRepository spellEffectRepository;
+
+    // Spring Boot's own ObjectMapper is what actually deserializes an
+    // incoming request body; a hand-built ObjectMapper here would let a bug
+    // in field-initializer-vs-absent-key handling hide behind test setup
+    // that doesn't match production wiring.
+    private final ObjectMapper objectMapper = Jackson2ObjectMapperBuilder.json().build();
 
     private SpellManagementService service() {
         return new SpellManagementService(spellRepository, campaignRepository,
@@ -394,5 +402,79 @@ class SpellManagementServiceTest {
         Damage replacement = existing.getDamages().get(0);
         assertThat(replacement.getDamageType()).isEqualTo(DamageTypes.FIRE);
         assertThat(replacement.getSpell()).isSameAs(existing);
+    }
+
+    // This is the payload buildSpellRequest (src/pages/DmSpace/Spells/spellForm.ts)
+    // actually sends: every field it knows about, listed explicitly, with no
+    // "damages" key at all -- that field predates it. Deserializing through
+    // the real ObjectMapper (not a hand-built request object) is what makes
+    // this test catch the bug a directly-constructed DTO would hide: a
+    // field initializer on SpellRequestDTO.damages makes an absent key and
+    // an explicit "damages": [] indistinguishable once Jackson is done,
+    // unless the DTO stops relying on that initializer.
+    @Test
+    void updateSpellWithFrontendShapedPayloadOmittingDamagesLeavesExistingDamageRowsUnchanged() throws Exception {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        Damage keeper = new Damage();
+        keeper.setSpell(existing);
+        keeper.setDie(DamageDie.D6);
+        keeper.setAmount(8);
+        keeper.setDamageType(DamageTypes.FIRE);
+        existing.getDamages().add(keeper);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+
+        String frontendShapedPayload = "{"
+                + "\"name\":\"Fireball\","
+                + "\"level\":3,"
+                + "\"school\":\"EVOCATION\","
+                + "\"castingTime\":\"ACTION\","
+                + "\"castingTimeAmount\":1,"
+                + "\"rangeType\":\"RANGED\","
+                + "\"rangeFeet\":150,"
+                + "\"areaOfEffectShape\":\"SPHERE\","
+                + "\"areaOfEffectSize\":20,"
+                + "\"areaOfEffectSize2\":null,"
+                + "\"verbalComponent\":true,"
+                + "\"somaticComponent\":true,"
+                + "\"materialComponent\":true,"
+                + "\"materialDescription\":\"A tiny ball of bat guano and sulfur.\","
+                + "\"concentration\":false,"
+                + "\"ritual\":false,"
+                + "\"duration\":0,"
+                + "\"durationUnit\":\"INSTANTANEOUS\","
+                + "\"description\":\"A bright streak...\","
+                + "\"higherLevelDescription\":\"\","
+                + "\"attackRoll\":false,"
+                + "\"saveAbility\":null"
+                + "}";
+        SpellRequestDTO request = objectMapper.readValue(frontendShapedPayload, SpellRequestDTO.class);
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getDamages()).containsExactly(keeper);
+    }
+
+    @Test
+    void updateSpellWithExplicitEmptyDamagesListClearsExistingDamageRows() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        Damage stale = new Damage();
+        stale.setSpell(existing);
+        stale.setDie(DamageDie.D4);
+        stale.setDamageType(DamageTypes.COLD);
+        existing.getDamages().add(stale);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        SpellRequestDTO request = fireballRequest();
+        // Explicitly empty, as opposed to omitted -- this must still clear.
+        request.setDamages(List.of());
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getDamages()).isEmpty();
     }
 }

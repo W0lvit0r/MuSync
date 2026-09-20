@@ -215,14 +215,22 @@ public class SpellManagementService {
         applyDamages(spell, request.getDamages());
     }
 
-    // Because damages is orphanRemoval = true, the existing collection is
-    // cleared in place rather than replaced -- assigning a fresh List to a
-    // Hibernate-managed collection throws at runtime.
+    // null vs. empty is load-bearing here: null means "the caller didn't
+    // send a damages key at all," which SpellRequestDTO.damages (no field
+    // initializer, see there) is what makes representable, and must leave
+    // the spell's existing damage rows untouched -- buildSpellRequest
+    // (src/pages/DmSpace/Spells/spellForm.ts) predates this field and never
+    // sends it, so every plain rename/edit takes this path. An explicit
+    // empty list still means "the DM removed every damage row," and must
+    // clear. Only once a request actually carries a list do we touch the
+    // collection -- and because damages is orphanRemoval = true, that
+    // collection is cleared in place rather than replaced, since assigning
+    // a fresh List to a Hibernate-managed collection throws at runtime.
     private void applyDamages(Spell spell, List<SpellDamageDTO> requested) {
-        spell.getDamages().clear();
         if (requested == null) {
             return;
         }
+        spell.getDamages().clear();
         for (SpellDamageDTO row : requested) {
             Damage damage = new Damage();
             damage.setSpell(spell);
