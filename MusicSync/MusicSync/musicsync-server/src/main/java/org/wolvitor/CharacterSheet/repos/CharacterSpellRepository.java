@@ -22,18 +22,27 @@ public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, 
     Optional<CharacterSpell> findByCharacter_IdAndSpell_IdAndCharacterClass_Id(
             Long characterId, Long spellId, Long characterClassId);
 
-    // The spellbook read (SpellbookAssembler): a character's prepared rows
-    // with their spell and their class entry already attached, so mapping
-    // them costs no further query. Spell.damages and Spell.upcastRows then
-    // come back on their @Fetch(FetchMode.SUBSELECT), one query for all of
-    // these spells rather than one per spell.
+    // The spellbook read (SpellbookAssembler): EVERY one of a character's
+    // rows -- prepared or not -- with their spell and their class entry
+    // already attached, so mapping them costs no further query. Spell.
+    // damages and Spell.upcastRows then come back on their
+    // @Fetch(FetchMode.SUBSELECT), one query for all of these spells rather
+    // than one per spell.
+    //
+    // Was `findPreparedWithSpells`, filtered to prepared = true here. That
+    // hid the unprepared rows the available side's unlisted bucket needs: a
+    // spell that reached the sheet off-list and was later unprepared (PATCH
+    // sets prepared=false but never deletes the row) has to stay reachable,
+    // not disappear because this query only ever returned prepared rows.
+    // Filtering by `prepared` is now the caller's job -- SpellbookAssembler
+    // does it in memory once, rather than the database doing it here and
+    // hiding half the rows from every caller for good.
     @Query("""
-            select preparedRow from CharacterSpell preparedRow
-              join fetch preparedRow.spell
-              left join fetch preparedRow.characterClass
-            where preparedRow.character.id = :characterId
-              and preparedRow.prepared = true
-            order by preparedRow.id asc
+            select row from CharacterSpell row
+              join fetch row.spell
+              left join fetch row.characterClass
+            where row.character.id = :characterId
+            order by row.id asc
             """)
-    List<CharacterSpell> findPreparedWithSpells(@Param("characterId") Long characterId);
+    List<CharacterSpell> findByCharacterIdWithSpells(@Param("characterId") Long characterId);
 }

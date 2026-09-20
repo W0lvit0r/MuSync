@@ -30,6 +30,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CastingTime;
@@ -130,7 +131,10 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 
         SpellbookDTO book = spellbook(mine);
 
-        assertThat(book.getAvailable()).hasSize(5);
+        // 5 list-backed spells, plus the fixture's own two prepared rows
+        // (Cantrip/Levelled "mine"), which sit on no list at all and so
+        // surface as the unlisted bucket's two entries -- see spellbookOf.
+        assertThat(book.getAvailable()).hasSize(7);
         assertThat(book.getAvailable())
                 .extracting(entry -> entry.getSpell().getName())
                 .allSatisfy(name -> assertThat(name).contains("mine"))
@@ -150,15 +154,25 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             assertThat(entry.getBudget().getMaxCantrips()).isNotNull();
         });
         // One entry per (class, spell), so two classes with a list each see
-        // their own list only.
-        assertThat(book.getAvailable()).hasSize(fixture.classes() * fixture.spellsPerList());
+        // their own list only -- plus the fixture's own two prepared rows
+        // (a cantrip and a levelled spell, both on entries.get(0) and on NO
+        // list at all), which surface once each as the unlisted bucket,
+        // constant regardless of classCount or spellsPerList since they are
+        // seeded once per fixture.
+        assertThat(book.getAvailable()).hasSize(fixture.classes() * fixture.spellsPerList() + 2);
         assertThat(book.getAvailable()).allSatisfy(entry ->
                 assertThat(entry.getSpell().getDamages()).hasSize(1));
-        // The cantrip on each list is the one entry that carries a resolved
-        // block, and reading it is what proves the upcast rows were loaded.
+        assertThat(book.getAvailable()).filteredOn(SpellbookEntryDTO::isUnlisted)
+                .hasSize(2)
+                .allSatisfy(entry -> assertThat(entry.isPrepared()).isTrue())
+                .extracting(entry -> entry.getSpell().getName())
+                .allSatisfy(name -> assertThat(name).containsAnyOf("Cantrip ", "Levelled "));
+        // The cantrip on each list, plus the fixture's own unlisted
+        // cantrip, is the one entry that carries a resolved block, and
+        // reading it is what proves the upcast rows were loaded.
         assertThat(book.getAvailable())
                 .filteredOn(entry -> entry.getSpell().getLevel() == 0)
-                .hasSize(fixture.classes())
+                .hasSize(fixture.classes() + 1)
                 .allSatisfy(entry -> {
                     assertThat(entry.getResolved().getDieType()).isNotNull();
                     assertThat(entry.getCastLevel()).isNotZero();
