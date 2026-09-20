@@ -8,7 +8,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -18,10 +17,15 @@ import org.wolvitor.Spells.entities.Spell;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Table(
         name = "character_spells",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"character_id", "spell_id"})
+        // Widened from (character_id, spell_id): a Cleric/Wizard may
+        // legitimately prepare the same spell through both classes, as
+        // two rows with two DCs counting against two budgets. The
+        // frontend warns before creating the second row; the backend
+        // permits it.
+        uniqueConstraints = @UniqueConstraint(
+                columnNames = {"character_id", "spell_id", "character_class_id"})
 )
 public class CharacterSpell {
 
@@ -43,4 +47,25 @@ public class CharacterSpell {
     private boolean prepared;
 
     private boolean known;
+
+    // Which of the character's class entries this spell was prepared
+    // through. Nullable: rows that predate this column keep a null, and a
+    // null renders with no DC or ToHit rather than a guessed one.
+    @ManyToOne
+    @JoinColumn(name = "character_class_id")
+    private Class characterClass;
+
+    // Hand-written rather than @AllArgsConstructor: the previous all-args
+    // constructor's 5-arg shape is relied on by existing callers and tests
+    // (CharacterSpellService, CharacterSpellRepositoryTest,
+    // CharacterSpellServiceTest) -- widening it would break every one of
+    // them. characterClass is set with a setter instead. Same pattern as
+    // CharacterClass.java/Spell.java.
+    public CharacterSpell(Long id, Character character, Spell spell, boolean prepared, boolean known) {
+        this.id = id;
+        this.character = character;
+        this.spell = spell;
+        this.prepared = prepared;
+        this.known = known;
+    }
 }

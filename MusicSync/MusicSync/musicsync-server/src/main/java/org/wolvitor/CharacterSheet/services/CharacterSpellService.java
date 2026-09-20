@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -94,6 +95,53 @@ public class CharacterSpellService {
         return ResponseEntity.ok(toDto(saved));
     }
 
+    // Idempotent upsert behind PUT .../spells/{spellId}: creates the row
+    // (known=true, prepared=true) when this character has never prepared
+    // this spell through this class, or just flips prepared=true when it
+    // has -- so the frontend never has to know which case it's in. A
+    // second class entry for the same spell is a second row, not a
+    // conflict: see CharacterSpell's widened unique constraint.
+    public ResponseEntity<?> prepareCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId,
+                                                    Long classId) {
+        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
+        if (characterOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Character character = characterOptional.get();
+        if (!character.getOwnerId().equals(userId)) {
+            return forbidden("only the character's owner can manage its spells");
+        }
+
+        Optional<Class> classEntry = character.getClasses().stream()
+                .filter(entry -> entry.getId().equals(classId))
+                .findFirst();
+        if (classEntry.isEmpty()) {
+            return badRequest("classId must be one of this character's class entries");
+        }
+
+        Optional<Spell> spellOptional = spellRepository.findById(spellId)
+                .filter(spell -> spell.getCampaignId() == null || campaignId.equals(spell.getCampaignId()));
+        if (spellOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Optional<CharacterSpell> existingOptional = characterSpellRepository
+                .findByCharacter_IdAndSpell_IdAndCharacterClass_Id(characterId, spellId, classId);
+        CharacterSpell toSave;
+        HttpStatus status;
+        if (existingOptional.isPresent()) {
+            toSave = existingOptional.get();
+            toSave.setPrepared(true);
+            status = HttpStatus.OK;
+        } else {
+            toSave = new CharacterSpell(null, character, spellOptional.get(), true, true);
+            toSave.setCharacterClass(classEntry.get());
+            status = HttpStatus.CREATED;
+        }
+        CharacterSpell saved = characterSpellRepository.save(toSave);
+        return ResponseEntity.status(status).body(toDto(saved));
+    }
+
     public ResponseEntity<?> removeCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId) {
         Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
         if (characterOptional.isEmpty()) {
@@ -117,8 +165,13 @@ public class CharacterSpellService {
     }
 
     CharacterSpellDTO toDto(CharacterSpell entity) {
-        return new CharacterSpellDTO(entity.getId(), entity.getSpell().getId(), entity.getSpell().getName(),
-                entity.isKnown(), entity.isPrepared());
+        CharacterSpellDTO dto = new CharacterSpellDTO(entity.getId(), entity.getSpell().getId(),
+                entity.getSpell().getName(), entity.isKnown(), entity.isPrepared());
+        if (entity.getCharacterClass() != null) {
+            dto.setClassId(entity.getCharacterClass().getId());
+            dto.setClassName(entity.getCharacterClass().getName());
+        }
+        return dto;
     }
 
     private ResponseEntity<?> badRequest(String message) {
