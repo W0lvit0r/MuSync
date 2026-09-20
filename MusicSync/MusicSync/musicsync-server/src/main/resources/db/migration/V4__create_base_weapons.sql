@@ -25,7 +25,7 @@ CREATE TABLE base_weapons (
     CONSTRAINT base_weapons_damage_die_check CHECK (damage_die IN ('NONE', 'D4', 'D6', 'D8', 'D10', 'D12', 'D20')),
     CONSTRAINT base_weapons_damage_type_check CHECK (damage_type IN (
         'ACID', 'BLUDGEONING', 'COLD', 'FIRE', 'FORCE', 'LIGHTNING', 'NECROTIC',
-        'PIERCING', 'POISON', 'PSYCHIC', 'RADIANT', 'SLASHING', 'THUNDER')),
+        'PIERCING', 'POISON', 'PSYCHIC', 'RADIANT', 'SLASHING', 'THUNDER', 'HEALING')),
     CONSTRAINT base_weapons_versatile_die_check CHECK (versatile_die IN ('NONE', 'D4', 'D6', 'D8', 'D10', 'D12', 'D20'))
 );
 
