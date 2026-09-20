@@ -76,6 +76,15 @@ class SpellManagementServiceTest {
         return new Campaign(1L, "Test Campaign", "code", Collections.singletonList(owner), owner, Collections.emptyList(), null);
     }
 
+    // Deliberately leaves damages, attackRoll and saveAbility unset: that is
+    // the actual shape buildSpellRequest (src/pages/DmSpace/Spells/spellForm.ts)
+    // sends today (verified field list: name, level, school, castingTime,
+    // castingTimeAmount, rangeType, rangeFeet, areaOfEffectShape,
+    // areaOfEffectSize, areaOfEffectSize2, verbalComponent, somaticComponent,
+    // materialComponent, materialDescription, concentration, ritual,
+    // duration, durationUnit, description, higherLevelDescription -- 20
+    // keys, no more). Tests that need damages/attackRoll/saveAbility present
+    // opt in explicitly via the setters afterwards.
     private SpellRequestDTO fireballRequest() {
         SpellRequestDTO request = new SpellRequestDTO();
         request.setName("Fireball");
@@ -365,7 +374,7 @@ class SpellManagementServiceTest {
         when(spellRepository.save(any())).thenReturn(savedFireball(1L));
         SpellRequestDTO request = fireballRequest();
         request.setAttackRoll(true);
-        request.setSaveAbility(Ability.DEX);
+        request.setSaveAbility(Optional.of(Ability.DEX));
 
         service().createSpell(1L, 99L, request);
 
@@ -405,15 +414,19 @@ class SpellManagementServiceTest {
     }
 
     // This is the payload buildSpellRequest (src/pages/DmSpace/Spells/spellForm.ts)
-    // actually sends: every field it knows about, listed explicitly, with no
-    // "damages" key at all -- that field predates it. Deserializing through
-    // the real ObjectMapper (not a hand-built request object) is what makes
-    // this test catch the bug a directly-constructed DTO would hide: a
-    // field initializer on SpellRequestDTO.damages makes an absent key and
-    // an explicit "damages": [] indistinguishable once Jackson is done,
-    // unless the DTO stops relying on that initializer.
+    // actually sends: exactly its 20 known fields, listed explicitly, and
+    // nothing else -- no "damages" key (that field predates it), no
+    // "attackRoll" key, no "saveAbility" key (neither is wired up on the
+    // frontend yet). Deserializing through the real ObjectMapper (not a
+    // hand-built request object) is what makes this test catch the class of
+    // bug a directly-constructed DTO would hide: a field initializer, or an
+    // unboxed/unwrapped type, makes an absent key indistinguishable from an
+    // explicit "empty"/"false"/"null" once Jackson is done, unless the DTO
+    // stops relying on it. Getting this fixture's key list exactly right
+    // matters: an extra injected key here would hide exactly the gap this
+    // test exists to catch.
     @Test
-    void updateSpellWithFrontendShapedPayloadOmittingDamagesLeavesExistingDamageRowsUnchanged() throws Exception {
+    void updateSpellWithFrontendShapedPayloadOmittingDamagesAttackRollAndSaveAbilityLeavesThemUnchanged() throws Exception {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         Spell existing = savedFireball(1L);
         Damage keeper = new Damage();
@@ -422,9 +435,13 @@ class SpellManagementServiceTest {
         keeper.setAmount(8);
         keeper.setDamageType(DamageTypes.FIRE);
         existing.getDamages().add(keeper);
+        existing.setAttackRoll(true);
+        existing.setSaveAbility(Ability.DEX);
         when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
         when(spellRepository.save(existing)).thenReturn(existing);
 
+        // Exactly buildSpellRequest's 20 keys. No damages, attackRoll or
+        // saveAbility key at all.
         String frontendShapedPayload = "{"
                 + "\"name\":\"Fireball\","
                 + "\"level\":3,"
@@ -445,9 +462,7 @@ class SpellManagementServiceTest {
                 + "\"duration\":0,"
                 + "\"durationUnit\":\"INSTANTANEOUS\","
                 + "\"description\":\"A bright streak...\","
-                + "\"higherLevelDescription\":\"\","
-                + "\"attackRoll\":false,"
-                + "\"saveAbility\":null"
+                + "\"higherLevelDescription\":\"\""
                 + "}";
         SpellRequestDTO request = objectMapper.readValue(frontendShapedPayload, SpellRequestDTO.class);
 
@@ -455,6 +470,8 @@ class SpellManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.getDamages()).containsExactly(keeper);
+        assertThat(existing.isAttackRoll()).isTrue();
+        assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
     }
 
     @Test
@@ -476,5 +493,61 @@ class SpellManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.getDamages()).isEmpty();
+    }
+
+    @Test
+    void updateSpellWithNullAttackRollAndSaveAbilityInRequestLeavesExistingValuesUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        existing.setAttackRoll(true);
+        existing.setSaveAbility(Ability.DEX);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        // fireballRequest() leaves attackRoll/saveAbility unset, matching
+        // buildSpellRequest's real shape.
+        SpellRequestDTO request = fireballRequest();
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.isAttackRoll()).isTrue();
+        assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
+    }
+
+    // A DM must still be able to turn an attack spell into a non-attack
+    // spell -- explicit false is a real, intentional value, not just the
+    // unboxed default, and must still be applied.
+    @Test
+    void updateSpellWithExplicitFalseAttackRollTurnsOffAttackRoll() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        existing.setAttackRoll(true);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        SpellRequestDTO request = fireballRequest();
+        request.setAttackRoll(false);
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.isAttackRoll()).isFalse();
+    }
+
+    // Explicit null is the "this spell now requires no saving throw" value,
+    // distinct from "the caller didn't send this field" -- must still clear.
+    @Test
+    void updateSpellWithExplicitlyClearedSaveAbilityRemovesTheSavingThrow() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        existing.setSaveAbility(Ability.DEX);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        SpellRequestDTO request = fireballRequest();
+        request.setSaveAbility(Optional.empty());
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getSaveAbility()).isNull();
     }
 }

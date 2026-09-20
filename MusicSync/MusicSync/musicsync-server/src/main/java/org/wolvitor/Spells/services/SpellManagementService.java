@@ -210,9 +210,24 @@ public class SpellManagementService {
         spell.setDurationUnit(request.getDurationUnit());
         spell.setDescription(request.getDescription());
         spell.setHigherLevelDescription(request.getHigherLevelDescription());
-        spell.setAttackRoll(request.isAttackRoll());
-        spell.setSaveAbility(request.getSaveAbility());
+        // Partial-update semantics, same reasoning as damages below:
+        // buildSpellRequest doesn't send either field yet, so "absent" must
+        // mean "leave unchanged," not "reset to the Java default." See the
+        // field comments on SpellRequestDTO.attackRoll/saveAbility.
+        spell.setAttackRoll(sentOr(request.getAttackRoll(), spell.isAttackRoll()));
+        spell.setSaveAbility(sentOrCleared(request.getSaveAbility(), spell.getSaveAbility()));
         applyDamages(spell, request.getDamages());
+    }
+
+    // sent == null: the field was absent, keep what's already there.
+    private static <T> T sentOr(T sent, T current) {
+        return sent != null ? sent : current;
+    }
+
+    // sent == null: the field was absent, keep what's already there.
+    // sent.isEmpty(): it was explicitly sent as null, clear it.
+    private static <T> T sentOrCleared(Optional<T> sent, T current) {
+        return sent != null ? sent.orElse(null) : current;
     }
 
     // null vs. empty is load-bearing here: null means "the caller didn't

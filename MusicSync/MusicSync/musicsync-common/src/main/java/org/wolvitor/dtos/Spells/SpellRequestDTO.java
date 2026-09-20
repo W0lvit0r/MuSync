@@ -1,5 +1,6 @@
 package org.wolvitor.dtos.Spells;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,11 +13,15 @@ import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
 import java.util.List;
+import java.util.Optional;
 
+// NON_NULL keeps the absent/null distinction on the way out too (tests,
+// clients), same as CatalogItemRequestDTO/ArmorStatsRequestDTO.
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class SpellRequestDTO {
     private String name;
     private int level;
@@ -38,8 +43,29 @@ public class SpellRequestDTO {
     private DurationUnit durationUnit;
     private String description;
     private String higherLevelDescription;
-    private boolean attackRoll;
-    private Ability saveAbility;
+    // Boolean (boxed), not boolean: buildSpellRequest
+    // (src/pages/DmSpace/Spells/spellForm.ts) doesn't send this field at
+    // all yet, and a plain primitive can't tell "absent" apart from
+    // "explicitly false" -- both would deserialize to false, and that false
+    // would silently overwrite a true stored on the spell on every edit
+    // through that caller. Boxed and uninitialized, an absent key
+    // deserializes to null ("leave unchanged"); an explicit true or false
+    // still sets it. There's no meaningful "clear" state for a boolean flag
+    // distinct from "set it to false", so no Optional<Boolean> wrapper is
+    // needed here -- same shape as CatalogItemRequestDTO.attunable and
+    // ArmorStatsRequestDTO.stealthDisadvantage. See
+    // SpellManagementService.applyRequest.
+    private Boolean attackRoll;
+    // Optional<Ability>, not Ability: unlike attackRoll, null IS a
+    // meaningful, distinct target state here -- "this spell requires no
+    // saving throw" -- not just "unset". buildSpellRequest doesn't send
+    // this field either, so the same absent-vs-explicit-null distinction
+    // damages and attackRoll need applies here too: an absent key must
+    // leave the spell's saveAbility untouched, while an explicit
+    // "saveAbility": null must clear it. Same shape as
+    // ArmorStatsRequestDTO.ability ("ability null = NONE"). See
+    // SpellManagementService.applyRequest.
+    private Optional<Ability> saveAbility;
     // No field initializer, deliberately: buildSpellRequest
     // (src/pages/DmSpace/Spells/spellForm.ts) predates this field and never
     // sends a "damages" key. With an initializer, Jackson leaves that
