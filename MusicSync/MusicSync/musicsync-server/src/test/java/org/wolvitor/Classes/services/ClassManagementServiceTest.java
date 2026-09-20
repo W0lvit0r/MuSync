@@ -320,12 +320,15 @@ class ClassManagementServiceTest {
         assertThat(((ClassDTO) response.getBody()).getCasterProgression()).isEqualTo(CasterProgression.FULL);
     }
 
-    // PUT is a full-replace, whole-object save: a request that omits
-    // casterProgression carries null in the DTO field just like any other
-    // unset field, and that null is written straight through. There is no
-    // partial-update ("leave unchanged") mode on this route.
+    // Regression test: null casterProgression means "leave unchanged," not
+    // "clear it." This is the exact shape the frontend's existing rename
+    // flow sends (ClassList.tsx -> useClassesData.renameClass ->
+    // classesService.renameClass PUTs only {name}), so if this ever
+    // regresses to full-replace semantics, every rename of a class that
+    // already had a progression set would silently wipe it and drop every
+    // spell slot for characters of that class.
     @Test
-    void updateClassOmittingCasterProgressionClearsAPreviouslySetValue() {
+    void updateClassOmittingCasterProgressionLeavesAPreviouslySetValueUnchanged() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         existing.setCasterProgression(CasterProgression.FULL);
@@ -338,7 +341,31 @@ class ClassManagementServiceTest {
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Barbarian", null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(existing.getCasterProgression()).isNull();
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.FULL);
+        assertThat(((ClassDTO) response.getBody()).getCasterProgression()).isEqualTo(CasterProgression.FULL);
+    }
+
+    // Pins the regression directly against the real frontend payload shape:
+    // a rename-only request (name changed, casterProgression absent/null --
+    // exactly what classesService.renameClass sends today) must change the
+    // name and leave the progression untouched, not wipe it.
+    @Test
+    void updateClassWithOnlyNameSetChangesNameAndLeavesCasterProgressionUntouched() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        existing.setCasterProgression(CasterProgression.HALF);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getName()).isEqualTo("Berserker");
+        assertThat(body.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+        assertThat(existing.getName()).isEqualTo("Berserker");
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
     }
 
     // --- toDto casterProgression passthrough ---

@@ -160,13 +160,21 @@ public class ClassManagementService {
         // edge, not an oversight.
         CharacterClass entity = classOptional.get();
         entity.setName(request.getName());
-        // Full-replace PUT semantics: a request that omits casterProgression
-        // carries null here just like any other unset field, and that null
-        // is written straight through -- there is no partial-update
-        // ("leave unchanged") mode on this route. A DM clearing the dropdown
-        // back to "unset" and a DM who never touched it both look the same
-        // on the wire, and both should leave the entity null.
-        entity.setCasterProgression(request.getCasterProgression());
+        // Partial-update semantics for this one field, not full-replace:
+        // null means "leave unchanged," not "clear it." This route has a
+        // pre-existing caller -- the frontend's rename flow (ClassList.tsx
+        // -> useClassesData.renameClass -> classesService.renameClass) --
+        // that sends a PUT body containing only {name}. If null here meant
+        // "clear it," every rename through that path would silently wipe
+        // casterProgression and drop every spell slot for characters of
+        // that class, with no error and no visible signal to the DM. There
+        // is deliberately no way to set the field back to null through this
+        // API: null means "nobody has decided yet," a state a class enters
+        // once at creation and never needs to return to -- NONE is the
+        // explicit, honest value for "this class does not cast."
+        if (request.getCasterProgression() != null) {
+            entity.setCasterProgression(request.getCasterProgression());
+        }
         CharacterClass saved = characterClassRepository.save(entity);
         return ResponseEntity.ok(toDto(saved));
     }
