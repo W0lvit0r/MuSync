@@ -108,6 +108,10 @@ public class SpellManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
+        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        if (upcastRowsError != null) {
+            return badRequest(upcastRowsError);
+        }
         if (spellRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "a spell named '" + request.getName() + "' already exists in this campaign"));
@@ -127,6 +131,10 @@ public class SpellManagementService {
         }
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
+        }
+        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        if (upcastRowsError != null) {
+            return badRequest(upcastRowsError);
         }
 
         Optional<Spell> spellOptional = findHomebrewInCampaign(campaignId, spellId);
@@ -273,6 +281,34 @@ public class SpellManagementService {
         }
     }
 
+    // Runs BEFORE createSpell/updateSpell touch the spell at all, so a
+    // rejected request never leaves it half-updated (see
+    // upcastRowsError's callers). Two client-input errors are checked here
+    // rather than left to blow up later: a null level would NPE unboxing
+    // into SpellUpcastRow.level (a primitive int, unlike the boxed
+    // SpellUpcastRowDTO.level), and a duplicate level would violate the
+    // spell_upcast_rows (spell_id, level) unique constraint. Both used to
+    // surface as an uncaught exception -- a 500 -- because this codebase's
+    // only @RestControllerAdvice (NoteImageExceptionHandler) is scoped to
+    // MaxUploadSizeExceededException and isn't a general handler. Returns
+    // the message rather than throwing so callers can badRequest(...) it,
+    // the same shape as the "name is required" checks above.
+    private String upcastRowsError(List<SpellUpcastRowDTO> requested) {
+        if (requested == null) {
+            return null;
+        }
+        Set<Integer> seenLevels = new HashSet<>();
+        for (SpellUpcastRowDTO row : requested) {
+            if (row.getLevel() == null) {
+                return "every upcast row must have a level";
+            }
+            if (!seenLevels.add(row.getLevel())) {
+                return "duplicate upcast row for level " + row.getLevel();
+            }
+        }
+        return null;
+    }
+
     // Same null-vs-empty shape as applyDamages, for the same reason:
     // buildSpellRequest never sends an "upcastRows" key, so
     // SpellRequestDTO.upcastRows (no field initializer, see there) must
@@ -281,16 +317,17 @@ public class SpellManagementService {
     // wipe every stored row on every edit through that caller, which is
     // exactly the bug this shape exists to avoid. An explicit empty list
     // still means "the DM removed every upcast row," and does clear.
+    //
+    // Trusts its input completely, same as applyDamages: createSpell and
+    // updateSpell both call upcastRowsError(...) and bail out with a 400
+    // before either of them reaches this method, so by the time we're here
+    // every row already has a non-null, unique level.
     private void applyUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
         if (requested == null) {
             return;
         }
         spell.getUpcastRows().clear();
-        Set<Integer> seenLevels = new HashSet<>();
         for (SpellUpcastRowDTO row : requested) {
-            if (!seenLevels.add(row.getLevel())) {
-                throw new IllegalArgumentException("Duplicate upcast row for level " + row.getLevel());
-            }
             SpellUpcastRow entity = new SpellUpcastRow();
             entity.setSpell(spell);
             entity.setLevel(row.getLevel());
@@ -359,19 +396,26 @@ public class SpellManagementService {
                 damage.getCastQuantity());
     }
 
+    // Built with the no-args constructor plus named setters, not the
+    // all-args positional one: six of these eleven fields are same-typed
+    // boxed Integers, four of them positionally consecutive, so a
+    // transposed pair in a positional call would compile silently and no
+    // test would catch it. Named setters are immune to that by
+    // construction, matching applyUpcastRows' shape on the write side.
     private static SpellUpcastRowDTO toUpcastRowDto(SpellUpcastRow row) {
-        return new SpellUpcastRowDTO(
-                row.getId(),
-                row.getLevel(),
-                row.getDieAmount(),
-                row.getDieType(),
-                row.getFlatDamage(),
-                row.getQuantityOfCasts(),
-                row.getTargetCount(),
-                row.getDuration(),
-                row.getDurationUnit(),
-                row.getAreaSize(),
-                row.getConcentration());
+        SpellUpcastRowDTO dto = new SpellUpcastRowDTO();
+        dto.setId(row.getId());
+        dto.setLevel(row.getLevel());
+        dto.setDieAmount(row.getDieAmount());
+        dto.setDieType(row.getDieType());
+        dto.setFlatDamage(row.getFlatDamage());
+        dto.setQuantityOfCasts(row.getQuantityOfCasts());
+        dto.setTargetCount(row.getTargetCount());
+        dto.setDuration(row.getDuration());
+        dto.setDurationUnit(row.getDurationUnit());
+        dto.setAreaSize(row.getAreaSize());
+        dto.setConcentration(row.getConcentration());
+        return dto;
     }
 
     private ResponseEntity<?> badRequest(String message) {

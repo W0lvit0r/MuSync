@@ -19,6 +19,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -29,6 +30,7 @@ import org.wolvitor.dtos.Spells.SpellDTO;
 import org.wolvitor.dtos.Spells.SpellDamageDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.dtos.Spells.SpellSummaryDTO;
+import org.wolvitor.dtos.Spells.SpellUpcastRowDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
@@ -549,5 +551,89 @@ class SpellManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.getSaveAbility()).isNull();
+    }
+
+    private SpellUpcastRowDTO upcastRow(Integer level) {
+        SpellUpcastRowDTO row = new SpellUpcastRowDTO();
+        row.setLevel(level);
+        row.setDieAmount(9);
+        return row;
+    }
+
+    // Two rows at the same level would violate the spell_upcast_rows
+    // (spell_id, level) unique constraint if they ever reached save() --
+    // rejected before that, as a 400, not left to blow up as a 500.
+    @Test
+    void createSpellWithDuplicateUpcastRowLevelsIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(4), upcastRow(4)));
+
+        ResponseEntity<?> response = service().createSpell(1L, 99L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).save(any());
+    }
+
+    // SpellUpcastRow.level is a primitive int, unlike the boxed
+    // SpellUpcastRowDTO.level -- a null here would NPE unboxing inside
+    // applyUpcastRows if it ever got that far. Rejected before that instead.
+    @Test
+    void createSpellWithNullUpcastRowLevelIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(null)));
+
+        ResponseEntity<?> response = service().createSpell(1L, 99L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).save(any());
+    }
+
+    // The assertion that matters here is on existing.getUpcastRows(), not
+    // just the status code: a validation-then-clear ordering bug would still
+    // return 400 while having already wiped the spell's stored rows.
+    // upcastRowsError runs before findHomebrewInCampaign even looks the spell
+    // up (see updateSpell), so spellRepository.findById is deliberately left
+    // unstubbed here -- reaching it at all would itself be a bug this test
+    // wants to catch. `existing` is asserted on directly, not re-fetched.
+    @Test
+    void updateSpellWithDuplicateUpcastRowLevelsIsBadRequestAndLeavesStoredRowsUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        SpellUpcastRow keeper = new SpellUpcastRow();
+        keeper.setSpell(existing);
+        keeper.setLevel(4);
+        keeper.setDieAmount(9);
+        existing.getUpcastRows().add(keeper);
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(6), upcastRow(6)));
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(existing.getUpcastRows()).containsExactly(keeper);
+        verify(spellRepository, never()).findById(any());
+        verify(spellRepository, never()).save(any());
+    }
+
+    @Test
+    void updateSpellWithNullUpcastRowLevelIsBadRequestAndLeavesStoredRowsUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        SpellUpcastRow keeper = new SpellUpcastRow();
+        keeper.setSpell(existing);
+        keeper.setLevel(4);
+        keeper.setDieAmount(9);
+        existing.getUpcastRows().add(keeper);
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(null)));
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(existing.getUpcastRows()).containsExactly(keeper);
+        verify(spellRepository, never()).findById(any());
+        verify(spellRepository, never()).save(any());
     }
 }
