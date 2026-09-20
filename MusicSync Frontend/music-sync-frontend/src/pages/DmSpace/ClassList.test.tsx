@@ -4,7 +4,14 @@ import ClassList from "./ClassList";
 import { ClassDTO } from "@/types/ClassesTypes";
 
 function cls(overrides: Partial<ClassDTO>): ClassDTO {
-  return { id: 1, campaignId: 7, name: "Barbarian", features: [], ...overrides };
+  return {
+    id: 1,
+    campaignId: 7,
+    name: "Barbarian",
+    casterProgression: null,
+    features: [],
+    ...overrides,
+  };
 }
 
 function baseProps() {

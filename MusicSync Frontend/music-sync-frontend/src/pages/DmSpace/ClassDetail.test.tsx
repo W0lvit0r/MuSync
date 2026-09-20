@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ClassDetail from "./ClassDetail";
 import { ClassDTO } from "@/types/ClassesTypes";
 
@@ -8,6 +8,7 @@ function baseClass(): ClassDTO {
     id: 1,
     campaignId: 7,
     name: "Barbarian",
+    casterProgression: null,
     features: [
       {
         id: 10,
@@ -71,6 +72,7 @@ function baseProps() {
     onCreateEffect: vi.fn().mockResolvedValue(undefined),
     onUpdateEffect: vi.fn().mockResolvedValue(undefined),
     onDeleteEffect: vi.fn().mockResolvedValue(undefined),
+    onUpdateClass: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -282,6 +284,67 @@ describe("ClassDetail", () => {
       expect(confirm).toHaveBeenCalledWith(
         'Delete "Rage" and every Action, Passive and Effect under it?',
       );
+    });
+  });
+
+  describe("caster progression", () => {
+    it("defaults a class with no progression to non-caster", () => {
+      render(<ClassDetail {...baseProps()} />);
+      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("NONE");
+    });
+
+    it("shows the caster progression of the class", () => {
+      const props = baseProps();
+      props.cls = { ...props.cls, casterProgression: "HALF" };
+      render(<ClassDetail {...props} />);
+      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("HALF");
+    });
+
+    it("labels each progression option with its SRD exemplars", () => {
+      render(<ClassDetail {...baseProps()} />);
+      const options = within(screen.getByLabelText(/caster progression/i)).getAllByRole(
+        "option",
+      );
+      expect(options.map((o) => o.textContent)).toEqual([
+        "Non-caster",
+        "Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)",
+        "Half caster (Paladin, Ranger)",
+        "Half caster, rounded up (Artificer)",
+        "Third caster (Eldritch Knight, Arcane Trickster)",
+        "Pact Magic (Warlock)",
+      ]);
+    });
+
+    it("saves a changed caster progression along with the class's current name", () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      fireEvent.change(screen.getByLabelText(/caster progression/i), {
+        target: { value: "FULL" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      expect(props.onUpdateClass).toHaveBeenCalledWith(1, {
+        name: "Barbarian",
+        casterProgression: "FULL",
+      });
+    });
+
+    it("omits caster progression from the payload when the dropdown is untouched, preserving a null value", () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      expect(props.onUpdateClass).toHaveBeenCalledWith(1, { name: "Barbarian" });
+    });
+
+    it("surfaces the error message inline when onUpdateClass rejects", async () => {
+      const props = baseProps();
+      props.onUpdateClass = vi
+        .fn()
+        .mockRejectedValue(new Error("Failed to save caster progression."));
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      expect(
+        await screen.findByText("Failed to save caster progression."),
+      ).toBeInTheDocument();
     });
   });
 });

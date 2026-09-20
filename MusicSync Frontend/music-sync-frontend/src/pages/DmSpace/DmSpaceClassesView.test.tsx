@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "dm", jwt: "token" });
   vi.mocked(classesService.getClasses).mockResolvedValue([
-    { id: 1, campaignId: 7, name: "Barbarian", features: [] },
+    { id: 1, campaignId: 7, name: "Barbarian", casterProgression: null, features: [] },
   ]);
 });
 

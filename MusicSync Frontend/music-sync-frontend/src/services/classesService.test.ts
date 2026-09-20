@@ -79,6 +79,16 @@ describe("classesService", () => {
     );
   });
 
+  it("renameClass forwards casterProgression when the caller sets it", async () => {
+    mockedApi.put.mockResolvedValue({ data: {} });
+    await renameClass(7, 5, 1, { name: "Berserker", casterProgression: "HALF" });
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/1",
+      { name: "Berserker", casterProgression: "HALF" },
+      { params: { userId: 5 } },
+    );
+  });
+
   it("deleteClass deletes the class's URL", async () => {
     mockedApi.delete.mockResolvedValue({ data: undefined });
     await deleteClass(7, 5, 1);

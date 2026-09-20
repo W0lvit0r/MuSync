@@ -18,6 +18,7 @@ export default function DmSpaceClassesView() {
     selectClass,
     createClass,
     renameClass,
+    updateClass,
     deleteClass,
     createFeature,
     updateFeature,
@@ -79,6 +80,7 @@ export default function DmSpaceClassesView() {
             {selectedClass ? (
               <ClassDetail
                 cls={selectedClass}
+                onUpdateClass={updateClass}
                 onCreateFeature={createFeature}
                 onUpdateFeature={updateFeature}
                 onDeleteFeature={deleteFeature}

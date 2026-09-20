@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "dm", jwt: "token" });
   getSpellLists.mockResolvedValue([list()]);
   vi.mocked(classesService.getClasses).mockResolvedValue([
-    { id: 12, campaignId: 7, name: "Runeblade", features: [] },
+    { id: 12, campaignId: 7, name: "Runeblade", casterProgression: null, features: [] },
   ]);
 });
 

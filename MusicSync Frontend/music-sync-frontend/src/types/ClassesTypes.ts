@@ -69,10 +69,30 @@ export interface FeatureDTO {
   passives: PassiveDTO[];
 }
 
+// A homebrew class has no SRD definition to derive spell slots from, so the
+// DM sets its caster progression directly. null means no DM has ever set it
+// -- distinct from NONE, which means a DM decided the class does not cast.
+// The backend preserves that distinction; see UpdateClassRequestDTO.
+export type CasterProgression = "NONE" | "FULL" | "HALF" | "HALF_UP" | "THIRD" | "PACT";
+
+export const CASTER_PROGRESSIONS: CasterProgression[] = [
+  "NONE", "FULL", "HALF", "HALF_UP", "THIRD", "PACT",
+];
+
+export const CASTER_PROGRESSION_LABELS: Record<CasterProgression, string> = {
+  NONE: "Non-caster",
+  FULL: "Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)",
+  HALF: "Half caster (Paladin, Ranger)",
+  HALF_UP: "Half caster, rounded up (Artificer)",
+  THIRD: "Third caster (Eldritch Knight, Arcane Trickster)",
+  PACT: "Pact Magic (Warlock)",
+};
+
 export interface ClassDTO {
   id: number;
   campaignId: number;
   name: string;
+  casterProgression: CasterProgression | null;
   features: FeatureDTO[];
 }
 
@@ -80,8 +100,15 @@ export interface CreateClassRequestDTO {
   name: string;
 }
 
-export interface RenameClassRequestDTO {
+// PUT /{campaignId}/classes/{classId}. name is required (the backend
+// rejects null/blank with 400). casterProgression is a partial update:
+// omitting it (or sending null) leaves the stored value unchanged rather
+// than clearing it -- the rename flow relies on that by sending only
+// { name }. Was RenameClassRequestDTO before the backend widened the PUT
+// contract to also carry casterProgression.
+export interface UpdateClassRequestDTO {
   name: string;
+  casterProgression?: CasterProgression | null;
 }
 
 export interface FeatureRequestDTO {

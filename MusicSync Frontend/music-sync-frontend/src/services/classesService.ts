@@ -8,7 +8,7 @@ import {
   EffectType,
   FeatureRequestDTO,
   PassiveRequestDTO,
-  RenameClassRequestDTO,
+  UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
 
 export async function getClasses(
@@ -48,7 +48,7 @@ export async function renameClass(
   campaignId: number,
   dmId: number,
   classId: number,
-  dto: RenameClassRequestDTO,
+  dto: UpdateClassRequestDTO,
 ): Promise<ClassDTO> {
   const response = await api.put<ClassDTO>(
     `/${campaignId}/classes/${classId}`,

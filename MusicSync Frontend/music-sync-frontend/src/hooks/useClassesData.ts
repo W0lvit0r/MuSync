@@ -29,6 +29,7 @@ import {
   PassiveRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
+  UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
 import { loadAuthData } from "@/utils/storage";
 
@@ -41,6 +42,7 @@ export interface UseClassesDataResult {
   selectClass: (classId: number | null) => void;
   createClass: (name: string) => Promise<void>;
   renameClass: (classId: number, name: string) => Promise<void>;
+  updateClass: (classId: number, dto: UpdateClassRequestDTO) => Promise<void>;
   deleteClass: (classId: number) => Promise<void>;
   createFeature: (classId: number, dto: FeatureRequestDTO) => Promise<void>;
   updateFeature: (
@@ -204,6 +206,21 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
         replaceClass(updated);
       } catch (err) {
         throw new Error(getErrorMessage(err, "Failed to rename class."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  // Reuses the same PUT the rename flow uses -- the backend's contract is a
+  // partial update keyed on whatever fields the caller includes.
+  const updateClassFn = useCallback(
+    async (classId: number, dto: UpdateClassRequestDTO) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await renameClassRequest(campaignId, dmUserId, classId, dto);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save caster progression."));
       }
     },
     [campaignId, dmUserId],
@@ -410,6 +427,7 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     selectClass,
     createClass: createClassFn,
     renameClass: renameClassFn,
+    updateClass: updateClassFn,
     deleteClass: deleteClassFn,
     createFeature: createFeatureFn,
     updateFeature: updateFeatureFn,
