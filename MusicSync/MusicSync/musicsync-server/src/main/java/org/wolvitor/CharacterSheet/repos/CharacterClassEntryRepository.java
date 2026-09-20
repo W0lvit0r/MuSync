@@ -62,4 +62,26 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
             where passive.feature.id in :featureIds
             """)
     List<Passive> findPassivesWithConditionEffectsByFeatureIds(@Param("featureIds") List<Long> featureIds);
+
+    // The spellbook read (SpellbookAssembler): every class entry a
+    // character has, with the three things the spellbook needs off each of
+    // them -- the spell_classes row (ability, imported DC/ToHit), the
+    // global class definition (caster progression, budget rows) and the
+    // campaign class (caster progression, spell lists).
+    //
+    // Unfiltered, unlike findByCharacter_IdAndCampaignClassIsNotNull...:
+    // an entry with NO campaign class is the common case for a global
+    // class, and it is also what SpellSlotCalculator needs to see to tell a
+    // single-class caster from a multiclassed one. Only one bag is fetched
+    // (spellcasting); the other two are to-ones, so no
+    // MultipleBagFetchException.
+    @Query("""
+            select distinct entry from Class entry
+              left join fetch entry.spellcasting
+              left join fetch entry.classDefinition
+              left join fetch entry.campaignClass
+            where entry.character.id = :characterId
+            order by entry.id asc
+            """)
+    List<Class> findEntriesWithSpellcasting(@Param("characterId") Long characterId);
 }
