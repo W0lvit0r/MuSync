@@ -1,0 +1,124 @@
+package org.wolvitor.Spells.importer;
+
+import org.junit.jupiter.api.Test;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.enums.DamageDie;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class Open5eUpcastImportTest {
+
+    private static Open5eCastingOptionDTO option(String type) {
+        Open5eCastingOptionDTO option = new Open5eCastingOptionDTO();
+        option.setType(type);
+        return option;
+    }
+
+    // Fireball's real payload: 9d6 at slot 4 through 14d6 at slot 9.
+    @Test
+    void mapsSlotLevelOptionsToUpcastRows() {
+        Open5eSpellDTO fireball = new Open5eSpellDTO();
+        Open5eCastingOptionDTO fourth = option("slot_level_4");
+        fourth.setDamageRoll("9d6");
+        Open5eCastingOptionDTO fifth = option("slot_level_5");
+        fifth.setDamageRoll("10d6");
+        fireball.setCastingOptions(List.of(option("default"), fourth, fifth));
+
+        Spell spell = Open5eSpellImportService.toUpcastRows(fireball, new Spell());
+
+        assertThat(spell.getUpcastRows()).hasSize(2);
+        assertThat(spell.getUpcastRows().get(0).getLevel()).isEqualTo(4);
+        assertThat(spell.getUpcastRows().get(0).getDieAmount()).isEqualTo(9);
+        assertThat(spell.getUpcastRows().get(0).getDieType()).isEqualTo(DamageDie.D6);
+        assertThat(spell.getUpcastRows().get(1).getLevel()).isEqualTo(5);
+    }
+
+    // Acid Splash's real payload: cantrip scaling keyed by character level.
+    @Test
+    void mapsPlayerLevelOptionsToUpcastRows() {
+        Open5eSpellDTO acidSplash = new Open5eSpellDTO();
+        Open5eCastingOptionDTO fifth = option("player_level_5");
+        fifth.setDamageRoll("2d6");
+        acidSplash.setCastingOptions(List.of(option("default"), fifth));
+
+        Spell spell = Open5eSpellImportService.toUpcastRows(acidSplash, new Spell());
+
+        assertThat(spell.getUpcastRows()).hasSize(1);
+        assertThat(spell.getUpcastRows().get(0).getLevel()).isEqualTo(5);
+        assertThat(spell.getUpcastRows().get(0).getDieAmount()).isEqualTo(2);
+    }
+
+    // Magic Missile upcasts by target count, not damage.
+    @Test
+    void mapsTargetCountOnlyOptions() {
+        Open5eSpellDTO magicMissile = new Open5eSpellDTO();
+        Open5eCastingOptionDTO second = option("slot_level_2");
+        second.setTargetCount(2);
+        magicMissile.setCastingOptions(List.of(option("default"), second));
+
+        Spell spell = Open5eSpellImportService.toUpcastRows(magicMissile, new Spell());
+
+        assertThat(spell.getUpcastRows().get(0).getTargetCount()).isEqualTo(2);
+        // Untouched columns must stay null so the resolver treats them as
+        // unchanged rather than zeroing the spell's damage.
+        assertThat(spell.getUpcastRows().get(0).getDieAmount()).isNull();
+        assertThat(spell.getUpcastRows().get(0).getDieType()).isNull();
+    }
+
+    // Open5e emits "" for a casting option that changes nothing -- Acid
+    // Splash's player_level_2 through _4 are all empty. An empty row would
+    // be indistinguishable from a real change to the resolver.
+    @Test
+    void optionsThatChangeNothingAreSkipped() {
+        Open5eSpellDTO acidSplash = new Open5eSpellDTO();
+        Open5eCastingOptionDTO empty = option("player_level_2");
+        empty.setDamageRoll("");
+        acidSplash.setCastingOptions(List.of(option("default"), empty));
+
+        assertThat(Open5eSpellImportService.toUpcastRows(acidSplash, new Spell()).getUpcastRows()).isEmpty();
+    }
+
+    @Test
+    void theDefaultAndRitualOptionsAreNotUpcastRows() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO ritual = option("ritual");
+        ritual.setDamageRoll("1d6");
+        spell.setCastingOptions(List.of(option("default"), ritual));
+
+        assertThat(Open5eSpellImportService.toUpcastRows(spell, new Spell()).getUpcastRows()).isEmpty();
+    }
+
+    @Test
+    void aSpellWithNoCastingOptionsGetsNoRows() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        spell.setCastingOptions(null);
+
+        assertThat(Open5eSpellImportService.toUpcastRows(spell, new Spell()).getUpcastRows()).isEmpty();
+    }
+
+    @Test
+    void reimportingReplacesUpcastRowsRatherThanAppending() {
+        Open5eSpellDTO fireball = new Open5eSpellDTO();
+        Open5eCastingOptionDTO fourth = option("slot_level_4");
+        fourth.setDamageRoll("9d6");
+        fireball.setCastingOptions(List.of(fourth));
+        Spell existing = new Spell();
+
+        Open5eSpellImportService.toUpcastRows(fireball, existing);
+        Open5eSpellImportService.toUpcastRows(fireball, existing);
+
+        assertThat(existing.getUpcastRows()).hasSize(1);
+    }
+
+    @Test
+    void anUnrecognisedOptionTypeIsSkipped() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO odd = option("slot_level_banana");
+        odd.setDamageRoll("1d6");
+        spell.setCastingOptions(List.of(odd));
+
+        assertThat(Open5eSpellImportService.toUpcastRows(spell, new Spell()).getUpcastRows()).isEmpty();
+    }
+}
