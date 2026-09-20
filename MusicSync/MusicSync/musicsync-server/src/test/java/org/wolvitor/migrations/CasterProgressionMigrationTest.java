@@ -84,12 +84,16 @@ class CasterProgressionMigrationTest {
     }
 
     @Test
-    void theBackfillNeverOverwritesAProgressionAlreadySetToSomethingElse() {
-        // The backfill's UPDATEs all guard with "AND caster_progression IS
-        // NULL". Proves that guard actually protects an already-set value:
-        // runs V23's ADD COLUMN alone, sets Wizard to a value the backfill
-        // would disagree with, then replays the exact guarded UPDATE shape
-        // V23 uses for Wizard and confirms it is a no-op.
+    void theNullGuardedUpdateIdiomNeverOverwritesAProgressionAlreadySetToSomethingElse() {
+        // Not an integration test of V23 -- that migration creates the
+        // column and backfills it in one script, so there's no point in the
+        // real migration where a value could already be set when the
+        // backfill runs. This is a unit test of the "AND caster_progression
+        // IS NULL" guard idiom itself: it replays V23's exact guarded
+        // UPDATE shape by hand against a column added by a separate ALTER
+        // TABLE, to prove the guard is load-bearing (an UPDATE without it
+        // would clobber the hand-set value below). Treat it as documentation
+        // of why the guard is there, not as coverage of V23 running twice.
         DataSource db = PostgresTestContainer.newDatabase("caster_progression_guard");
         MigrationTestSupport.flyway(db).target("22").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
