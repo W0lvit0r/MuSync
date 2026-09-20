@@ -243,7 +243,7 @@ class SpellbookAssemblerTest {
                 new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
                 new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
         givenSpells(fireball, shield);
-        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -271,7 +271,7 @@ class SpellbookAssemblerTest {
                 new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
                 new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
         givenSpells(fireball, shield);
-        givenPrepared(preparedSpell(1L, character, fireball, null));
+        givenCharacterSpells(preparedSpell(1L, character, fireball, null));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -313,7 +313,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
         Spell grantedSpell = spell(200L, "Otherworldly Whisper", 2);
-        givenPrepared(preparedSpell(1L, character, grantedSpell, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, grantedSpell, wizard));
         // No spell list carries this spell at all.
 
         SpellbookDTO book = assembler().assemble(character);
@@ -341,7 +341,7 @@ class SpellbookAssemblerTest {
         Spell fireball = spell(100L, "Fireball", 3);
         givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
-        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -349,6 +349,32 @@ class SpellbookAssemblerTest {
             assertThat(entry.getSpell().getId()).isEqualTo(100L);
             assertThat(entry.isUnlisted()).isFalse();
             assertThat(entry.isPrepared()).isTrue();
+        });
+    }
+
+    // The whole point of this task: a spell that reached the sheet off-list
+    // and was later UNPREPARED (prepared=false, row not deleted -- see
+    // CharacterSpellController) must still surface in the unlisted bucket.
+    // Sourcing the bucket from prepared rows only would make this row
+    // invisible everywhere: not in `prepared` (correctly, it isn't
+    // prepared) and not in `available` either (the bug), leaving it
+    // permanently unreachable even though the row still exists.
+    @Test
+    void anUnpreparedOffListSpellStillAppearsInTheUnlistedBucket() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell forgottenGrant = spell(300L, "Forgotten Grant", 2);
+        givenCharacterSpells(unpreparedSpell(1L, character, forgottenGrant, wizard));
+        // No spell list carries this spell at all.
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getPrepared()).isEmpty();
+        assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
+            assertThat(entry.getSpell().getName()).isEqualTo("Forgotten Grant");
+            assertThat(entry.isUnlisted()).isTrue();
+            assertThat(entry.isPrepared()).isFalse();
         });
     }
 
@@ -361,7 +387,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
         givenClasses(cleric, wizard);
         Spell bless = spell(100L, "Bless", 1);
-        givenPrepared(preparedSpell(1L, character, bless, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, bless, wizard));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -390,7 +416,7 @@ class SpellbookAssemblerTest {
         Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
         Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
         givenClasses(cleric, wizard);
-        givenPrepared(
+        givenCharacterSpells(
                 preparedSpell(1L, character, spell(100L, "Bless", 1), cleric),
                 preparedSpell(2L, character, spell(101L, "Command", 1), cleric),
                 preparedSpell(3L, character, spell(102L, "Shield", 1), wizard));
@@ -402,6 +428,43 @@ class SpellbookAssemblerTest {
         assertThat(book.getPrepared()).hasSize(3);
     }
 
+    // Now that the repository read behind this assembler returns EVERY row
+    // (prepared or not) rather than only prepared ones, `prepared` must
+    // still list only the prepared rows -- a leaked unprepared row here
+    // would show the player a spell as prepared when it is not.
+    @Test
+    void anUnpreparedRowIsNeverListedInPrepared() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        givenCharacterSpells(
+                preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
+                unpreparedSpell(2L, character, spell(101L, "Shield", 1), wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getPrepared()).singleElement()
+                .satisfies(entry -> assertThat(entry.getSpell().getName()).isEqualTo("Fireball"));
+    }
+
+    // The most dangerous regression this widened read could cause: an
+    // inflated prepared count silently tells the player they have fewer
+    // slots remaining than they actually do. One prepared and one
+    // unprepared row on the SAME class must count as one, not two.
+    @Test
+    void countPreparedIgnoresUnpreparedRowsOnTheSameClass() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        givenCharacterSpells(
+                preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
+                unpreparedSpell(2L, character, spell(101L, "Shield", 1), wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
+    }
+
     // Cantrips count against their own budget, so they are counted apart
     // from levelled spells -- and, again, per class.
     @Test
@@ -410,7 +473,7 @@ class SpellbookAssemblerTest {
         Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
         Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
         givenClasses(cleric, wizard);
-        givenPrepared(
+        givenCharacterSpells(
                 preparedSpell(1L, character, spell(100L, "Sacred Flame", 0), cleric),
                 preparedSpell(2L, character, spell(101L, "Guidance", 0), cleric),
                 preparedSpell(3L, character, spell(102L, "Fire Bolt", 0), wizard),
@@ -430,7 +493,7 @@ class SpellbookAssemblerTest {
     void aPreparedRowWithNoClassLinkIsStillListed() {
         Character character = character();
         givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
-        givenPrepared(preparedSpell(1L, character, spell(100L, "Bless", 1), null));
+        givenCharacterSpells(preparedSpell(1L, character, spell(100L, "Bless", 1), null));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -516,7 +579,7 @@ class SpellbookAssemblerTest {
         Spell fireBolt = spell(100L, "Fire Bolt", 0);
         fireBolt.getUpcastRows().add(upcastRow(fireBolt, 5, 2));
         fireBolt.getUpcastRows().add(upcastRow(fireBolt, 11, 3));
-        givenPrepared(preparedSpell(1L, character, fireBolt, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, fireBolt, wizard));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -540,7 +603,7 @@ class SpellbookAssemblerTest {
         Spell fireball = spell(100L, "Fireball", 3);
         withBaseDamage(fireball, 8, DamageDie.D6);
         fireball.getUpcastRows().add(upcastRow(fireball, 4, 9));
-        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+        givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
         SpellbookDTO book = assembler().assemble(character);
 
@@ -640,6 +703,17 @@ class SpellbookAssemblerTest {
         return prepared;
     }
 
+    // A row that exists but is NOT currently prepared -- what PATCH
+    // .../spells/{id} with prepared=false leaves behind; it never deletes
+    // the row (see CharacterSpellController). This is the row the unlisted
+    // bucket exists to keep reachable: off-list and unprepared, it must not
+    // vanish from both `prepared` (correctly) and `available` (the bug).
+    private static CharacterSpell unpreparedSpell(long id, Character character, Spell spell, Class classEntry) {
+        CharacterSpell row = new CharacterSpell(id, character, spell, false, true);
+        row.setCharacterClass(classEntry);
+        return row;
+    }
+
     private static ClassSpellBudget budgetRow(Long classDefinitionId, int level, Integer cantrips, Integer spells) {
         ClassDefinition definition = new ClassDefinition();
         definition.setId(classDefinitionId);
@@ -664,8 +738,14 @@ class SpellbookAssemblerTest {
         when(classEntryRepository.findEntriesWithSpellcasting(CHARACTER_ID)).thenReturn(List.of(entries));
     }
 
-    private void givenPrepared(CharacterSpell... rows) {
-        when(characterSpellRepository.findPreparedWithSpells(CHARACTER_ID)).thenReturn(List.of(rows));
+    // Stubs the repository's fetch-joined read of EVERY one of the
+    // character's rows -- prepared or not. SpellbookAssembler is the one
+    // that filters to prepared=true where that is what's wanted; this
+    // fixture hands back exactly what a real query would, so a test using
+    // only preparedSpell(...) rows still exercises the same filtering path
+    // as one that mixes in unpreparedSpell(...) rows.
+    private void givenCharacterSpells(CharacterSpell... rows) {
+        when(characterSpellRepository.findByCharacterIdWithSpells(CHARACTER_ID)).thenReturn(List.of(rows));
     }
 
     private void givenGlobalListSpells(ClassSpellRow... rows) {
