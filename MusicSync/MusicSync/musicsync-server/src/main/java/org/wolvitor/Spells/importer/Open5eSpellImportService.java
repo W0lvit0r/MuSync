@@ -4,15 +4,19 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
+import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -87,7 +91,71 @@ public class Open5eSpellImportService {
         spell.setDurationUnit(duration.unit());
         spell.setDescription(raw.getDesc());
         spell.setHigherLevelDescription(blankToNull(raw.getHigherLevel()));
-        return spell;
+        return toMechanics(raw, spell);
+    }
+
+    // Package-private and static so the mapping is testable without
+    // standing up the HTTP client. Mutates and returns `target` so a
+    // re-import updates the existing row in place.
+    static Spell toMechanics(Open5eSpellDTO source, Spell target) {
+        target.setAttackRoll(source.isAttackRoll());
+        target.setSaveAbility(toAbility(source.getSavingThrowAbility()));
+
+        // Cleared, not appended to: orphanRemoval deletes the old rows,
+        // and a re-import must not accumulate duplicates.
+        target.getDamages().clear();
+
+        Optional<Open5eDamageRollParser.ParsedDamageRoll> parsed =
+                Open5eDamageRollParser.parse(source.getDamageRoll());
+        if (parsed.isEmpty() || source.getDamageTypes() == null) {
+            return target;
+        }
+
+        // One row per damage type: Forbiddance and Glyph of Warding each
+        // list several for a single roll, and Damage models one type per
+        // row.
+        for (String rawType : source.getDamageTypes()) {
+            DamageTypes damageType = toDamageType(rawType);
+            if (damageType == null) {
+                continue;
+            }
+            Damage damage = new Damage();
+            damage.setSpell(target);
+            damage.setAmount(parsed.get().amount());
+            damage.setDie(parsed.get().die());
+            damage.setBaseDamage(parsed.get().flatDamage());
+            damage.setDamageType(damageType);
+            target.getDamages().add(damage);
+        }
+        return target;
+    }
+
+    private static Ability toAbility(String open5eAbility) {
+        if (open5eAbility == null || open5eAbility.isBlank()) {
+            return null;
+        }
+        return switch (open5eAbility.trim().toLowerCase()) {
+            case "strength" -> Ability.STR;
+            case "dexterity" -> Ability.DEX;
+            case "constitution" -> Ability.CON;
+            case "intelligence" -> Ability.INT;
+            case "wisdom" -> Ability.WIS;
+            case "charisma" -> Ability.CHA;
+            default -> null;
+        };
+    }
+
+    private static DamageTypes toDamageType(String open5eType) {
+        if (open5eType == null || open5eType.isBlank()) {
+            return null;
+        }
+        try {
+            return DamageTypes.valueOf(open5eType.trim().toUpperCase());
+        } catch (IllegalArgumentException unknownType) {
+            // Skipped rather than fatal: one unrecognised type must not
+            // abort an import of 319 spells.
+            return null;
+        }
     }
 
     private static String blankToNull(String value) {

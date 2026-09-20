@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,4 +36,12 @@ public class Open5eSpellDTO {
     private String shapeType;
     @JsonProperty("shape_size")
     private Integer shapeSize;
+    @JsonProperty("attack_roll")
+    private boolean attackRoll;
+    @JsonProperty("saving_throw_ability")
+    private String savingThrowAbility;
+    @JsonProperty("damage_roll")
+    private String damageRoll;
+    @JsonProperty("damage_types")
+    private List<String> damageTypes;
 }
