@@ -48,8 +48,9 @@ public class BarbarianClassSeeder {
             return;
         }
 
-        CharacterClass barbarian = characterClassRepository.save(
-                new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>(), CasterProgression.NONE));
+        CharacterClass newBarbarian = new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>());
+        newBarbarian.setCasterProgression(CasterProgression.NONE);
+        CharacterClass barbarian = characterClassRepository.save(newBarbarian);
 
         Feature rageFeature = new Feature(null, barbarian, 1,
                 "Rage",

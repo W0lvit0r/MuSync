@@ -1,7 +1,6 @@
 package org.wolvitor.Classes.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -18,7 +17,6 @@ import java.util.List;
 @Entity
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "classes")
 public class CharacterClass implements Serializable {
@@ -40,4 +38,16 @@ public class CharacterClass implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private CasterProgression casterProgression;
+
+    // Hand-written rather than @AllArgsConstructor: the previous all-args
+    // constructor's 4-arg shape is relied on by existing callers and tests
+    // -- including a live controller path in ClassManagementService, not
+    // just a seeder -- and widening it would break every one of them. New
+    // fields are set with setters. Same pattern as Damage.java.
+    public CharacterClass(Long id, Long campaignId, String name, List<Feature> features) {
+        this.id = id;
+        this.campaignId = campaignId;
+        this.name = name;
+        this.features = features;
+    }
 }

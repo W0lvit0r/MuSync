@@ -81,7 +81,7 @@ class ClassManagementServiceIntegrationTest {
         Campaign campaign = campaignRepository.save(new Campaign(
                 "Test Campaign", "code-1", Collections.singletonList(dm), dm, Collections.emptyList(), settings));
 
-        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Cleric", new ArrayList<>(), null));
+        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Cleric", new ArrayList<>()));
         Feature feature = featureRepository.save(new Feature(null, clazz, 2, "Channel Divinity", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>()));
         Action container = actionRepository.save(new Action(null, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>()));
         Action child = actionRepository.save(new Action(null, feature, ActionType.ACTION, false, "Turn Undead", container, null, null, null, null, new ArrayList<>()));

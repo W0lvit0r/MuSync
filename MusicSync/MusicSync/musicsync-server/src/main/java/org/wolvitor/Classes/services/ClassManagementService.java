@@ -112,7 +112,7 @@ public class ClassManagementService {
                     .body(Map.of("message", "a class named '" + request.getName() + "' already exists in this campaign"));
         }
 
-        CharacterClass entity = new CharacterClass(null, campaignId, request.getName(), new ArrayList<>(), null);
+        CharacterClass entity = new CharacterClass(null, campaignId, request.getName(), new ArrayList<>());
         CharacterClass saved = characterClassRepository.save(entity);
 
         // Repair links for characters imported before this class existed:

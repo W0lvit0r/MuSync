@@ -127,7 +127,7 @@ class ClassManagementServiceTest {
     void listClassesByDmReturnsOnlyThatCampaignsClasses() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findByCampaignId(1L))
-                .thenReturn(List.of(new CharacterClass(1L, 1L, "Barbarian", new ArrayList<>(), null)));
+                .thenReturn(List.of(new CharacterClass(1L, 1L, "Barbarian", new ArrayList<>())));
 
         ResponseEntity<?> response = service().listClasses(1L, 99L);
 
@@ -144,7 +144,7 @@ class ClassManagementServiceTest {
     void getClassWrongCampaignIs404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L))
-                .thenReturn(Optional.of(new CharacterClass(5L, 2L, "Wizard", new ArrayList<>(), null)));
+                .thenReturn(Optional.of(new CharacterClass(5L, 2L, "Wizard", new ArrayList<>())));
 
         ResponseEntity<?> response = service().getClass(1L, 99L, 5L);
 
@@ -287,7 +287,7 @@ class ClassManagementServiceTest {
     @Test
     void renameClassUpdatesName() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(), null);
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
         when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -313,7 +313,7 @@ class ClassManagementServiceTest {
     @Test
     void deleteClassRemovesItAndCascadesToFeaturesViaOrphanRemoval() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(), null);
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
 
         ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
@@ -325,7 +325,7 @@ class ClassManagementServiceTest {
     @Test
     void deleteClassReferencedBySpellListIsConflict() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>(), null);
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
         when(spellListRepository.existsByHomebrewClasses_Id(5L)).thenReturn(true);
 
@@ -373,7 +373,7 @@ class ClassManagementServiceTest {
     @Test
     void addFeatureSavesItUnderTheClassAndReturnsRefreshedClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> {
             Feature f = inv.getArgument(0);
@@ -412,7 +412,7 @@ class ClassManagementServiceTest {
     @Test
     void editFeatureNotFoundIs404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
@@ -426,7 +426,7 @@ class ClassManagementServiceTest {
     void editFeatureUpdatesFieldsAndReturnsRefreshedClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         Feature existing = new Feature(20L, null, 1, "Rage", 2, RegainAt.LONG_REST, new ArrayList<>(), new ArrayList<>());
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)));
         existing.setCharacterClass(clazz);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -495,7 +495,7 @@ class ClassManagementServiceTest {
     @Test
     void removeFeatureNotInClassIs404() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
 
         ResponseEntity<?> response = service().removeFeature(1L, 99L, 5L, 20L);
@@ -507,7 +507,7 @@ class ClassManagementServiceTest {
     void removeFeatureDeletesItFromTheClassCollectionAndReturnsRefreshedClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         Feature existing = new Feature(20L, null, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)));
         existing.setCharacterClass(clazz);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -520,7 +520,7 @@ class ClassManagementServiceTest {
     }
 
     private CharacterClass classWithFeature(Feature feature) {
-        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(feature)), null);
+        CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(feature)));
         feature.setCharacterClass(clazz);
         return clazz;
     }

@@ -17,8 +17,8 @@ class CharacterClassRepositoryTest {
 
     @Test
     void findsClassesForOneCampaignOnly() {
-        characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new java.util.ArrayList<>(), null));
-        characterClassRepository.save(new CharacterClass(null, 2L, "Wizard", new java.util.ArrayList<>(), null));
+        characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new java.util.ArrayList<>()));
+        characterClassRepository.save(new CharacterClass(null, 2L, "Wizard", new java.util.ArrayList<>()));
 
         List<CharacterClass> found = characterClassRepository.findByCampaignId(1L);
 
@@ -28,7 +28,7 @@ class CharacterClassRepositoryTest {
 
     @Test
     void existsByCampaignIdAndNameIgnoreCaseIsCaseInsensitive() {
-        characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new java.util.ArrayList<>(), null));
+        characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new java.util.ArrayList<>()));
 
         assertThat(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "barbarian")).isTrue();
         assertThat(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Wizard")).isFalse();
