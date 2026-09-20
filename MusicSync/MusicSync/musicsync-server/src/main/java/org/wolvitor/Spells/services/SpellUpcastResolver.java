@@ -5,6 +5,7 @@ import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.dtos.Spells.ResolvedUpcastDTO;
+import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.Comparator;
@@ -18,6 +19,10 @@ import java.util.Comparator;
 // cantrip sits at level 0 with rows keyed 5/11/17, and clamping would
 // break it. What this class does care about is that rows are applied in
 // ascending order and that a null column is left alone.
+//
+// Two rows at the same level are unspecified. The unique constraint on
+// (spell_id, level) makes that unreachable for persisted data; for a
+// Spell built in memory the sort is stable, so insertion order decides.
 @Service
 public class SpellUpcastResolver {
 
@@ -29,11 +34,13 @@ public class SpellUpcastResolver {
         // honours only when it loads the collection from the database. A
         // Spell built in memory -- the Open5e importer, every test fixture
         // -- arrives in insertion order. Carry-forward is what makes the
-        // order load-bearing: the last row to set a column wins.
+        // order load-bearing: the last row to set a column wins. Hence
+        // forEachOrdered, not forEach -- forEach makes no encounter-order
+        // guarantee even on a sequential stream.
         spell.getUpcastRows().stream()
                 .filter(row -> row.getLevel() <= level)
                 .sorted(Comparator.comparingInt(SpellUpcastRow::getLevel))
-                .forEach(row -> apply(row, resolved));
+                .forEachOrdered(row -> apply(row, resolved));
 
         return resolved;
     }
@@ -56,25 +63,51 @@ public class SpellUpcastResolver {
         return base;
     }
 
-    // The spell's own dice expression is the first damage row carrying a
-    // literal value. ABILITY_MODIFIER and PROFICIENCY_BONUS rows are bonus
-    // damages resolved per character at read time, not the base
-    // expression, and nothing orders them after it: the homebrew API
-    // stores SpellRequestDTO.damages in the order the client sent them
-    // (SpellManagementService.applyDamages). Taking damages.get(0) blindly
-    // would read a leading bonus row as "0 dice of DamageDie.NONE".
+    // The spell's own dice expression. Nothing orders it first in the
+    // collection: the homebrew API stores SpellRequestDTO.damages in the
+    // order the client sent them (SpellManagementService.applyDamages),
+    // unvalidated, so damages.get(0) may be a bonus row -- which would
+    // resolve the spell to "0 dice of DamageDie.NONE" and discard its real
+    // dice. Two kinds of row have to be stepped over, not one:
     //
-    // Returns null when the spell has no dice of its own, so the damage
-    // columns stay null rather than picking up a bonus row's placeholder.
+    //   - ABILITY_MODIFIER / PROFICIENCY_BONUS rows, resolved per
+    //     character at read time rather than carrying a literal value.
+    //   - FLAT rows with no die. DamageDie.NONE means "flat damage only",
+    //     so a "+2 fire" bonus is naturally FLAT/NONE/amount 0 -- literal,
+    //     but still not the spell's dice.
+    //
+    // Hence: the first literal row that actually rolls something, falling
+    // back to the first literal row so a genuinely flat-damage-only spell
+    // (the importer parses a bare "20" into exactly that shape) still
+    // resolves. Null when the spell has no damage of its own at all, so
+    // the damage columns stay null rather than adopting a bonus row's
+    // placeholder zero.
     private static Damage baseDamageOf(Spell spell) {
-        return spell.getDamages().stream()
-                .filter(SpellUpcastResolver::hasLiteralValue)
-                .findFirst()
-                .orElse(null);
+        Damage flatOnly = null;
+        for (Damage damage : spell.getDamages()) {
+            if (!hasLiteralValue(damage)) {
+                continue;
+            }
+            if (rollsADie(damage)) {
+                return damage;
+            }
+            if (flatOnly == null) {
+                flatOnly = damage;
+            }
+        }
+        return flatOnly;
+    }
+
+    private static boolean rollsADie(Damage damage) {
+        return damage.getDie() != null && damage.getDie() != DamageDie.NONE;
     }
 
     // valueSource is nullable=false with a FLAT default, so a null here
-    // only ever means a freshly built entity that never set it.
+    // only ever means a freshly built entity that never set it. Kept
+    // deliberately tolerant -- but note this is exactly what made the
+    // plan's own bonus-row test vacuous: a fixture that means to build a
+    // bonus row and forgets setValueSource stays FLAT and is treated as
+    // the spell's own damage. Fixtures for bonus rows must set it.
     private static boolean hasLiteralValue(Damage damage) {
         return damage.getValueSource() == null || damage.getValueSource() == ValueSource.FLAT;
     }

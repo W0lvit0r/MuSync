@@ -358,4 +358,54 @@ class SpellUpcastResolverTest {
         assertThat(resolved.getDieAmount()).isNull();
         assertThat(resolved.getDieType()).isNull();
     }
+
+    // The same trap as the leading-bonus case, through the other door. A
+    // flat "+2 fire" bonus is LITERAL damage -- valueSource stays FLAT --
+    // but DamageDie.NONE means it rolls nothing, so it is still not the
+    // spell's dice. Screening only on valueSource would resolve this
+    // spell to 0 dice of NONE and discard the real 2d8.
+    @Test
+    void aLeadingFlatBonusRowIsNotMistakenForTheBaseDice() {
+        Spell spell = new Spell();
+        spell.setLevel(1);
+        Damage flatBonus = new Damage();
+        flatBonus.setSpell(spell);
+        flatBonus.setAmount(0);
+        flatBonus.setDie(DamageDie.NONE);
+        flatBonus.setBaseDamage(2);
+        flatBonus.setDamageType(DamageTypes.FIRE);
+        Damage dice = new Damage();
+        dice.setSpell(spell);
+        dice.setAmount(2);
+        dice.setDie(DamageDie.D8);
+        dice.setDamageType(DamageTypes.RADIANT);
+        spell.getDamages().add(flatBonus);
+        spell.getDamages().add(dice);
+
+        ResolvedUpcastDTO resolved = resolver.resolveAt(spell, 1);
+
+        assertThat(resolved.getDieAmount()).isEqualTo(2);
+        assertThat(resolved.getDieType()).isEqualTo(DamageDie.D8);
+    }
+
+    // The fallback the rule above must not break: a spell whose damage is
+    // genuinely flat-only has no die to prefer, and still resolves. This
+    // is the shape Open5eDamageRollParser produces for a bare "20".
+    @Test
+    void aFlatDamageOnlySpellStillResolvesItsFlatDamage() {
+        Spell spell = new Spell();
+        spell.setLevel(1);
+        Damage flat = new Damage();
+        flat.setSpell(spell);
+        flat.setAmount(0);
+        flat.setDie(DamageDie.NONE);
+        flat.setBaseDamage(20);
+        flat.setDamageType(DamageTypes.NECROTIC);
+        spell.getDamages().add(flat);
+
+        ResolvedUpcastDTO resolved = resolver.resolveAt(spell, 1);
+
+        assertThat(resolved.getFlatDamage()).isEqualTo(20);
+        assertThat(resolved.getDieType()).isEqualTo(DamageDie.NONE);
+    }
 }
