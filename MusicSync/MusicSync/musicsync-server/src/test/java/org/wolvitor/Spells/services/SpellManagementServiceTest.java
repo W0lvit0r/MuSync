@@ -590,13 +590,15 @@ class SpellManagementServiceTest {
         verify(spellRepository, never()).save(any());
     }
 
-    // The assertion that matters here is on existing.getUpcastRows(), not
-    // just the status code: a validation-then-clear ordering bug would still
-    // return 400 while having already wiped the spell's stored rows.
     // upcastRowsError runs before findHomebrewInCampaign even looks the spell
-    // up (see updateSpell), so spellRepository.findById is deliberately left
-    // unstubbed here -- reaching it at all would itself be a bug this test
-    // wants to catch. `existing` is asserted on directly, not re-fetched.
+    // up (see updateSpell), so on correct code this stub is never consulted
+    // -- verify(never()).findById(any()) below is what actually proves the
+    // short-circuit, and is load-bearing. The stub is lenient() rather than
+    // omitted so that the getUpcastRows() assertion isn't inert: if the
+    // ordering ever regressed to fetch-then-validate (exactly the shape this
+    // task's review flagged as easy to ship), updateSpell would receive this
+    // real, mutable `existing` and the assertion would catch the collection
+    // being cleared before the request was rejected.
     @Test
     void updateSpellWithDuplicateUpcastRowLevelsIsBadRequestAndLeavesStoredRowsUnchanged() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
@@ -606,6 +608,7 @@ class SpellManagementServiceTest {
         keeper.setLevel(4);
         keeper.setDieAmount(9);
         existing.getUpcastRows().add(keeper);
+        lenient().when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
         SpellRequestDTO request = fireballRequest();
         request.setUpcastRows(List.of(upcastRow(6), upcastRow(6)));
 
@@ -617,6 +620,7 @@ class SpellManagementServiceTest {
         verify(spellRepository, never()).save(any());
     }
 
+    // Same reasoning as the duplicate-level sibling above.
     @Test
     void updateSpellWithNullUpcastRowLevelIsBadRequestAndLeavesStoredRowsUnchanged() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
@@ -626,6 +630,7 @@ class SpellManagementServiceTest {
         keeper.setLevel(4);
         keeper.setDieAmount(9);
         existing.getUpcastRows().add(keeper);
+        lenient().when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
         SpellRequestDTO request = fireballRequest();
         request.setUpcastRows(List.of(upcastRow(null)));
 
