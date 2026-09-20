@@ -11,6 +11,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.repos.SpellSpecifications;
@@ -22,12 +23,16 @@ import org.wolvitor.dtos.Spells.SpellDTO;
 import org.wolvitor.dtos.Spells.SpellDamageDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.dtos.Spells.SpellSummaryDTO;
+import org.wolvitor.dtos.Spells.SpellUpcastRowDTO;
 import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.enums.ValueSource;
 
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -103,6 +108,10 @@ public class SpellManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
+        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        if (upcastRowsError != null) {
+            return badRequest(upcastRowsError);
+        }
         if (spellRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "a spell named '" + request.getName() + "' already exists in this campaign"));
@@ -122,6 +131,10 @@ public class SpellManagementService {
         }
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
+        }
+        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        if (upcastRowsError != null) {
+            return badRequest(upcastRowsError);
         }
 
         Optional<Spell> spellOptional = findHomebrewInCampaign(campaignId, spellId);
@@ -216,7 +229,12 @@ public class SpellManagementService {
         // field comments on SpellRequestDTO.attackRoll/saveAbility.
         spell.setAttackRoll(sentOr(request.getAttackRoll(), spell.isAttackRoll()));
         spell.setSaveAbility(sentOrCleared(request.getSaveAbility(), spell.getSaveAbility()));
+        // Same absent-vs-explicit shape as attackRoll: buildSpellRequest
+        // doesn't send this field either, and there's no distinct "clear"
+        // state for it, so sentOr (not sentOrCleared) is the right helper.
+        spell.setTargetCount(sentOr(request.getTargetCount(), spell.getTargetCount()));
         applyDamages(spell, request.getDamages());
+        applyUpcastRows(spell, request.getUpcastRows());
     }
 
     // sent == null: the field was absent, keep what's already there.
@@ -263,6 +281,69 @@ public class SpellManagementService {
         }
     }
 
+    // Runs BEFORE createSpell/updateSpell touch the spell at all, so a
+    // rejected request never leaves it half-updated (see
+    // upcastRowsError's callers). Two client-input errors are checked here
+    // rather than left to blow up later: a null level would NPE unboxing
+    // into SpellUpcastRow.level (a primitive int, unlike the boxed
+    // SpellUpcastRowDTO.level), and a duplicate level would violate the
+    // spell_upcast_rows (spell_id, level) unique constraint. Both used to
+    // surface as an uncaught exception -- a 500 -- because this codebase's
+    // only @RestControllerAdvice (NoteImageExceptionHandler) is scoped to
+    // MaxUploadSizeExceededException and isn't a general handler. Returns
+    // the message rather than throwing so callers can badRequest(...) it,
+    // the same shape as the "name is required" checks above.
+    private String upcastRowsError(List<SpellUpcastRowDTO> requested) {
+        if (requested == null) {
+            return null;
+        }
+        Set<Integer> seenLevels = new HashSet<>();
+        for (SpellUpcastRowDTO row : requested) {
+            if (row.getLevel() == null) {
+                return "every upcast row must have a level";
+            }
+            if (!seenLevels.add(row.getLevel())) {
+                return "duplicate upcast row for level " + row.getLevel();
+            }
+        }
+        return null;
+    }
+
+    // Same null-vs-empty shape as applyDamages, for the same reason:
+    // buildSpellRequest never sends an "upcastRows" key, so
+    // SpellRequestDTO.upcastRows (no field initializer, see there) must
+    // stay null on that path and leave the spell's rows untouched. The
+    // null check runs BEFORE the clear() -- reversing that order would
+    // wipe every stored row on every edit through that caller, which is
+    // exactly the bug this shape exists to avoid. An explicit empty list
+    // still means "the DM removed every upcast row," and does clear.
+    //
+    // Trusts its input completely, same as applyDamages: createSpell and
+    // updateSpell both call upcastRowsError(...) and bail out with a 400
+    // before either of them reaches this method, so by the time we're here
+    // every row already has a non-null, unique level.
+    private void applyUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
+        if (requested == null) {
+            return;
+        }
+        spell.getUpcastRows().clear();
+        for (SpellUpcastRowDTO row : requested) {
+            SpellUpcastRow entity = new SpellUpcastRow();
+            entity.setSpell(spell);
+            entity.setLevel(row.getLevel());
+            entity.setDieAmount(row.getDieAmount());
+            entity.setDieType(row.getDieType());
+            entity.setFlatDamage(row.getFlatDamage());
+            entity.setQuantityOfCasts(row.getQuantityOfCasts());
+            entity.setTargetCount(row.getTargetCount());
+            entity.setDuration(row.getDuration());
+            entity.setDurationUnit(row.getDurationUnit());
+            entity.setAreaSize(row.getAreaSize());
+            entity.setConcentration(row.getConcentration());
+            spell.getUpcastRows().add(entity);
+        }
+    }
+
     public static SpellDTO toDto(Spell spell) {
         SpellDTO dto = new SpellDTO();
         dto.setId(spell.getId());
@@ -291,6 +372,15 @@ public class SpellManagementService {
         dto.setSaveAbility(spell.getSaveAbility());
         dto.setClassification(spell.getClassification());
         dto.setDamages(spell.getDamages().stream().map(SpellManagementService::toDamageDto).toList());
+        dto.setTargetCount(spell.getTargetCount());
+        dto.setUpcastRows(spell.getUpcastRows().stream()
+                // Sorted here as well as by @OrderBy: a spell built in
+                // memory (tests, the importer) has not been through a
+                // database read, so its collection order is whatever the
+                // caller appended.
+                .sorted(Comparator.comparingInt(SpellUpcastRow::getLevel))
+                .map(SpellManagementService::toUpcastRowDto)
+                .toList());
         return dto;
     }
 
@@ -304,6 +394,28 @@ public class SpellManagementService {
                 damage.getValueSource(),
                 damage.getAbilityRef(),
                 damage.getCastQuantity());
+    }
+
+    // Built with the no-args constructor plus named setters, not the
+    // all-args positional one: six of these eleven fields are same-typed
+    // boxed Integers, four of them positionally consecutive, so a
+    // transposed pair in a positional call would compile silently and no
+    // test would catch it. Named setters are immune to that by
+    // construction, matching applyUpcastRows' shape on the write side.
+    private static SpellUpcastRowDTO toUpcastRowDto(SpellUpcastRow row) {
+        SpellUpcastRowDTO dto = new SpellUpcastRowDTO();
+        dto.setId(row.getId());
+        dto.setLevel(row.getLevel());
+        dto.setDieAmount(row.getDieAmount());
+        dto.setDieType(row.getDieType());
+        dto.setFlatDamage(row.getFlatDamage());
+        dto.setQuantityOfCasts(row.getQuantityOfCasts());
+        dto.setTargetCount(row.getTargetCount());
+        dto.setDuration(row.getDuration());
+        dto.setDurationUnit(row.getDurationUnit());
+        dto.setAreaSize(row.getAreaSize());
+        dto.setConcentration(row.getConcentration());
+        return dto;
     }
 
     private ResponseEntity<?> badRequest(String message) {

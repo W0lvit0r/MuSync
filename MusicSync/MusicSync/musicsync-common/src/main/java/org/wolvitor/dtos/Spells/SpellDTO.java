@@ -47,4 +47,6 @@ public class SpellDTO {
     // Derived server-side so the client never re-implements the rule.
     private SpellClassification classification;
     private List<SpellDamageDTO> damages = new ArrayList<>();
+    private Integer targetCount;
+    private List<SpellUpcastRowDTO> upcastRows = new ArrayList<>();
 }
