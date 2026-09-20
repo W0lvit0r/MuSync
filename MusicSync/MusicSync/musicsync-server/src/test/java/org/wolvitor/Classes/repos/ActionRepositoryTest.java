@@ -26,7 +26,7 @@ class ActionRepositoryTest {
 
     @Test
     void existsByParentActionIdReflectsWhetherAnActionHasChildren() {
-        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, 1L, "Cleric", new ArrayList<>()));
+        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, 1L, "Cleric", new ArrayList<>(), null));
         Feature feature = featureRepository.save(new Feature(null, clazz, 2, "Channel Divinity", 1, org.wolvitor.enums.RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>()));
         Action parent = actionRepository.save(new Action(null, feature, ActionType.ACTION, false, "Channel Divinity", null, null, null, null, null, new ArrayList<>()));
 

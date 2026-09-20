@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.Die;
 
 import java.util.ArrayList;
@@ -34,4 +35,7 @@ public class ClassDefinition {
 
     @Enumerated(EnumType.STRING)
     private Die hitDie;
+
+    @Enumerated(EnumType.STRING)
+    private CasterProgression casterProgression;
 }

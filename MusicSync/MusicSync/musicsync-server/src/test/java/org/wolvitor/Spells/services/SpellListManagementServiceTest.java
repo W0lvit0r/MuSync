@@ -22,6 +22,7 @@ import org.wolvitor.dtos.Spells.SpellListDTO;
 import org.wolvitor.dtos.Spells.SpellListRequestDTO;
 import org.wolvitor.dtos.Spells.SpellListSpellsRequestDTO;
 import org.wolvitor.enums.AreaOfEffectShape;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
@@ -113,7 +114,7 @@ class SpellListManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
         when(classDefinitionRepository.findAllById(List.of())).thenReturn(List.of());
-        CharacterClass otherCampaignClass = new CharacterClass(7L, 2L, "Runeblade", new ArrayList<>());
+        CharacterClass otherCampaignClass = new CharacterClass(7L, 2L, "Runeblade", new ArrayList<>(), CasterProgression.NONE);
         when(characterClassRepository.findAllById(List.of(7L))).thenReturn(List.of(otherCampaignClass));
 
         ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
@@ -126,9 +127,9 @@ class SpellListManagementServiceTest {
     void setClassesSavesValidAssociations() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
-        ClassDefinition wizard = new ClassDefinition(3L, "Wizard", new ArrayList<>(), null);
+        ClassDefinition wizard = new ClassDefinition(3L, "Wizard", new ArrayList<>(), null, CasterProgression.FULL);
         when(classDefinitionRepository.findAllById(List.of(3L))).thenReturn(List.of(wizard));
-        CharacterClass runeblade = new CharacterClass(7L, 1L, "Runeblade", new ArrayList<>());
+        CharacterClass runeblade = new CharacterClass(7L, 1L, "Runeblade", new ArrayList<>(), CasterProgression.NONE);
         when(characterClassRepository.findAllById(List.of(7L))).thenReturn(List.of(runeblade));
         when(spellListRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 

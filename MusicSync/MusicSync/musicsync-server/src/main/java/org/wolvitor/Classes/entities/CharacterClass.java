@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.CasterProgression;
 
 import java.io.Serializable;
 import java.util.List;
@@ -36,4 +37,7 @@ public class CharacterClass implements Serializable {
     @OneToMany(mappedBy = "characterClass", cascade = CascadeType.ALL, orphanRemoval = true)
     @Fetch(FetchMode.SUBSELECT)
     private List<Feature> features;
+
+    @Enumerated(EnumType.STRING)
+    private CasterProgression casterProgression;
 }

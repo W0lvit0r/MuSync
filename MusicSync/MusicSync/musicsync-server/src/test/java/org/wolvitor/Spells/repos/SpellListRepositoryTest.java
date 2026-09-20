@@ -12,6 +12,7 @@ import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellList;
 import org.wolvitor.enums.AreaOfEffectShape;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
@@ -41,9 +42,9 @@ class SpellListRepositoryTest {
     @Test
     void savesAndReloadsClassAndSpellAssociations() {
         ClassDefinition wizard = classDefinitionRepository.save(
-                new ClassDefinition(null, "Wizard", new ArrayList<>(), null));
+                new ClassDefinition(null, "Wizard", new ArrayList<>(), null, CasterProgression.FULL));
         CharacterClass homebrewCaster = characterClassRepository.save(
-                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
+                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>(), CasterProgression.NONE));
         Spell fireball = spellRepository.save(new Spell(null, null, "Fireball", 3,
                 SpellSchool.EVOCATION, CastingTime.ACTION, 1, RangeType.RANGED, 150,
                 AreaOfEffectShape.SPHERE, 20, null, true, true, true,
@@ -114,9 +115,9 @@ class SpellListRepositoryTest {
     @Test
     void replacingHomebrewClassesCollectionReplacesJoinTableRows() {
         CharacterClass runeblade = characterClassRepository.save(
-                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
+                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>(), CasterProgression.NONE));
         CharacterClass stormcaller = characterClassRepository.save(
-                new CharacterClass(null, 1L, "Stormcaller", new ArrayList<>()));
+                new CharacterClass(null, 1L, "Stormcaller", new ArrayList<>(), CasterProgression.NONE));
 
         SpellList list = spellListRepository.save(new SpellList(null, 1L, "Homebrew List",
                 new ArrayList<>(), new ArrayList<>(List.of(runeblade)), new ArrayList<>()));

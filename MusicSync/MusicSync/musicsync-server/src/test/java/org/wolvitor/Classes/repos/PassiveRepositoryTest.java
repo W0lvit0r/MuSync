@@ -48,7 +48,7 @@ class PassiveRepositoryTest {
     private EntityManager entityManager;
 
     private Feature feature() {
-        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new ArrayList<>()));
+        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new ArrayList<>(), null));
         return featureRepository.save(new Feature(null, clazz, 1, "Unarmored Defense", null, null, new ArrayList<>(), new ArrayList<>()));
     }
 

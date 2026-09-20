@@ -28,6 +28,7 @@ import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
@@ -142,7 +143,7 @@ class CharacterDtoAssemblerTest {
         character.getSkills().add(skill);
 
         // --- Classes: one with a ClassDefinition, one homebrew (null) ---
-        ClassDefinition classDefinition = new ClassDefinition(301L, "Rogue", List.of(Ability.DEX), Die.D8);
+        ClassDefinition classDefinition = new ClassDefinition(301L, "Rogue", List.of(Ability.DEX), Die.D8, CasterProgression.NONE);
         Class rogueClass = new Class();
         rogueClass.setId(401L);
         rogueClass.setCharacter(character);

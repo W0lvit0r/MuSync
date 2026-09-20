@@ -101,7 +101,7 @@ class CharacterClassEntryRepositoryTest {
     @Test
     void excludesAnEntryThatAlreadyHasACampaignClassLinked() {
         CharacterClass campaignClass = characterClassRepository.save(
-                new CharacterClass(null, 1L, "Barbarian", new ArrayList<>()));
+                new CharacterClass(null, 1L, "Barbarian", new ArrayList<>(), null));
 
         Character character = characterInCampaign(1L);
         Class linkedEntry = new Class();

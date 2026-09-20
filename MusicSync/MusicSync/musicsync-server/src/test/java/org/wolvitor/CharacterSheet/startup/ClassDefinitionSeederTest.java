@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.Die;
 
 import java.util.List;
@@ -44,6 +45,21 @@ class ClassDefinitionSeederTest {
         ClassDefinition fighter = saved.stream().filter(c -> c.getName().equals("Fighter")).findFirst().orElseThrow();
         assertThat(fighter.getMainAbilities()).containsExactly(Ability.STR, Ability.DEX);
         assertThat(fighter.getHitDie()).isEqualTo(Die.D10);
+
+        // Sample the caster progressions: a non-caster, a full caster, a
+        // half caster that rounds down, and the two progressions that only
+        // exist to distinguish one class each (Artificer rounds up, Warlock
+        // is a separate pool).
+        assertThat(barbarian.getCasterProgression()).isEqualTo(CasterProgression.NONE);
+        assertThat(fighter.getCasterProgression()).isEqualTo(CasterProgression.NONE);
+        ClassDefinition wizard = saved.stream().filter(c -> c.getName().equals("Wizard")).findFirst().orElseThrow();
+        assertThat(wizard.getCasterProgression()).isEqualTo(CasterProgression.FULL);
+        ClassDefinition paladin = saved.stream().filter(c -> c.getName().equals("Paladin")).findFirst().orElseThrow();
+        assertThat(paladin.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+        ClassDefinition artificer = saved.stream().filter(c -> c.getName().equals("Artificer")).findFirst().orElseThrow();
+        assertThat(artificer.getCasterProgression()).isEqualTo(CasterProgression.HALF_UP);
+        ClassDefinition warlock = saved.stream().filter(c -> c.getName().equals("Warlock")).findFirst().orElseThrow();
+        assertThat(warlock.getCasterProgression()).isEqualTo(CasterProgression.PACT);
     }
 
     @Test

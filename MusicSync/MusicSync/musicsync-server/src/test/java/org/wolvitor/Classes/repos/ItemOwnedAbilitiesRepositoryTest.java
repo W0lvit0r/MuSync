@@ -86,7 +86,7 @@ class ItemOwnedAbilitiesRepositoryTest {
 
     @Test
     void deletingTheItemDeletesItsActionsAndPassivesButNotFeatureOwnedOnes() {
-        CharacterClass barbarian = new CharacterClass(null, 1L, "Barbarian", new ArrayList<>());
+        CharacterClass barbarian = new CharacterClass(null, 1L, "Barbarian", new ArrayList<>(), null);
         Feature rage = new Feature(null, barbarian, 1, "Rage", null, null, new ArrayList<>(), new ArrayList<>());
         barbarian.getFeatures().add(rage);
         Action rageAction = new Action(null, rage, ActionType.BONUS_ACTION, false, "Rage", null, null, null, null,

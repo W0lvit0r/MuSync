@@ -15,6 +15,7 @@ import org.wolvitor.Classes.repos.PassiveRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
@@ -48,7 +49,7 @@ public class BarbarianClassSeeder {
         }
 
         CharacterClass barbarian = characterClassRepository.save(
-                new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>()));
+                new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>(), CasterProgression.NONE));
 
         Feature rageFeature = new Feature(null, barbarian, 1,
                 "Rage",
