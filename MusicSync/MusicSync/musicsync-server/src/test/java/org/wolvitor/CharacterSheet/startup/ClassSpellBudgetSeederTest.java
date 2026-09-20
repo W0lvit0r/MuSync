@@ -10,8 +10,10 @@ import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,6 +83,100 @@ class ClassSpellBudgetSeederTest {
         assertThat(rangerOne.getSpellsKnown()).isEqualTo(0);
         ClassSpellBudget rangerTwo = row(saved, "Ranger", 2);
         assertThat(rangerTwo.getSpellsKnown()).isEqualTo(2);
+    }
+
+    // The spot checks above only sample a handful of the 180 seeded rows.
+    // This test independently re-transcribes all eleven PHB/TCoE tables
+    // (verified against the rules during Task 3, not copied from the
+    // seeder's own constants) and compares every level 1..20 cell for
+    // every seeded class, so a single wrong cell anywhere -- not just at
+    // the levels the spot checks happen to touch -- fails the build.
+    @Test
+    @SuppressWarnings("unchecked")
+    void everySeededCellMatchesTheVerifiedPhbAndTcoeTables() {
+        when(classSpellBudgetRepository.count()).thenReturn(0L);
+        when(classDefinitionRepository.findByNameIgnoreCase(anyString()))
+                .thenAnswer(invocation -> {
+                    String name = invocation.getArgument(0);
+                    ClassDefinition definition = new ClassDefinition();
+                    definition.setName(name);
+                    return Optional.of(definition);
+                });
+
+        new ClassSpellBudgetSeeder(classSpellBudgetRepository, classDefinitionRepository).onStartup();
+
+        ArgumentCaptor<List<ClassSpellBudget>> captor = ArgumentCaptor.forClass(List.class);
+        verify(classSpellBudgetRepository).saveAll(captor.capture());
+        List<ClassSpellBudget> saved = captor.getValue();
+
+        assertThat(cantrips(saved, "Bard")).containsExactly(
+                2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
+        assertThat(spells(saved, "Bard")).containsExactly(
+                4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22);
+
+        assertThat(cantrips(saved, "Cleric")).containsExactly(
+                3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5);
+        assertThat(spells(saved, "Cleric")).containsOnlyNulls();
+
+        assertThat(cantrips(saved, "Druid")).containsExactly(
+                2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
+        assertThat(spells(saved, "Druid")).containsOnlyNulls();
+
+        assertThat(cantrips(saved, "Wizard")).containsExactly(
+                3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5);
+        assertThat(spells(saved, "Wizard")).containsOnlyNulls();
+
+        assertThat(cantrips(saved, "Sorcerer")).containsExactly(
+                4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6);
+        assertThat(spells(saved, "Sorcerer")).containsExactly(
+                2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15);
+
+        assertThat(cantrips(saved, "Warlock")).containsExactly(
+                2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
+        assertThat(spells(saved, "Warlock")).containsExactly(
+                2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15);
+
+        // TCoE Artificer: cantripsKnown steps at level 10 (to 3) and level
+        // 14 (to 4) -- an irregular pair of thresholds compared to the
+        // full casters' single step at level 10.
+        assertThat(cantrips(saved, "Artificer")).containsExactly(
+                2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4);
+        assertThat(spells(saved, "Artificer")).containsOnlyNulls();
+
+        // Paladin: genuinely 0 cantrips at every level (a real zero, not
+        // unknown), and no spellsKnown row (formula-computed).
+        assertThat(cantrips(saved, "Paladin")).containsExactly(
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(spells(saved, "Paladin")).containsOnlyNulls();
+
+        // Ranger: also 0 cantrips throughout, but DOES have a spellsKnown
+        // row -- starting at a genuine 0 at level 1, the easiest cell in
+        // this whole epic to get wrong by one row.
+        assertThat(cantrips(saved, "Ranger")).containsExactly(
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        assertThat(spells(saved, "Ranger")).containsExactly(
+                0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11);
+
+        // Barbarian, Fighter, Monk, Rogue get no rows at all.
+        assertThat(saved.stream().map(r -> r.getClassDefinition().getName()).distinct())
+                .containsExactlyInAnyOrder(
+                        "Bard", "Cleric", "Druid", "Wizard", "Sorcerer", "Warlock", "Artificer", "Paladin", "Ranger");
+    }
+
+    private static List<Integer> cantrips(List<ClassSpellBudget> saved, String className) {
+        return saved.stream()
+                .filter(r -> r.getClassDefinition().getName().equals(className))
+                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
+                .map(ClassSpellBudget::getCantripsKnown)
+                .collect(Collectors.toList());
+    }
+
+    private static List<Integer> spells(List<ClassSpellBudget> saved, String className) {
+        return saved.stream()
+                .filter(r -> r.getClassDefinition().getName().equals(className))
+                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
+                .map(ClassSpellBudget::getSpellsKnown)
+                .collect(Collectors.toList());
     }
 
     @Test
