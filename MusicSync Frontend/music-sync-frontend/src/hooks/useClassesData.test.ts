@@ -129,6 +129,31 @@ describe("useClassesData", () => {
     expect(result.current.classes[0].name).toBe("Berserker");
   });
 
+  it("updateClass forwards the payload verbatim through renameClass and replaces the class from the response", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1, name: "Barbarian" })]);
+    vi.mocked(classesService.renameClass)
+      .mockResolvedValueOnce(cls({ id: 1, name: "Barbarian", casterProgression: "HALF" }))
+      .mockResolvedValueOnce(cls({ id: 1, name: "Barbarian", casterProgression: null }));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () =>
+      result.current.updateClass(1, { name: "Barbarian", casterProgression: "HALF" }),
+    );
+    expect(classesService.renameClass).toHaveBeenNthCalledWith(
+      1, 7, 5, 1, { name: "Barbarian", casterProgression: "HALF" },
+    );
+    expect(result.current.classes[0].casterProgression).toBe("HALF");
+
+    // A payload that omits casterProgression -- e.g. an untouched dropdown --
+    // must reach the service with the key genuinely absent, not coerced.
+    await act(async () => result.current.updateClass(1, { name: "Barbarian" }));
+    expect(classesService.renameClass).toHaveBeenNthCalledWith(
+      2, 7, 5, 1, { name: "Barbarian" },
+    );
+    expect(result.current.classes[0].casterProgression).toBeNull();
+  });
+
   it("deleteClass removes the class and clears selection if it was selected", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
     vi.mocked(classesService.deleteClass).mockResolvedValue(undefined);

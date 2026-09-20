@@ -189,32 +189,34 @@ export default function ClassDetail({
         </button>
       </div>
 
-      <div className="mb-4 flex items-center gap-3">
-        <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
-          Caster progression
-          <select
-            value={progression ?? "NONE"}
-            onChange={(e) => {
-              setProgression(e.target.value as CasterProgression);
-              setProgressionTouched(true);
-            }}
-            className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+      <div className="mb-4">
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+            Caster progression
+            <select
+              value={progression ?? "NONE"}
+              onChange={(e) => {
+                setProgression(e.target.value as CasterProgression);
+                setProgressionTouched(true);
+              }}
+              className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            >
+              {CASTER_PROGRESSIONS.map((p) => (
+                <option key={p} value={p}>
+                  {CASTER_PROGRESSION_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={handleSaveProgression}
+            disabled={savingProgression}
+            className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {CASTER_PROGRESSIONS.map((p) => (
-              <option key={p} value={p}>
-                {CASTER_PROGRESSION_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          onClick={handleSaveProgression}
-          disabled={savingProgression}
-          className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {savingProgression ? "Saving..." : "Save Progression"}
-        </button>
-        {progressionError && <p className="text-xs text-red-500">{progressionError}</p>}
+            {savingProgression ? "Saving..." : "Save Progression"}
+          </button>
+        </div>
+        {progressionError && <p className="mt-2 text-xs text-red-500">{progressionError}</p>}
       </div>
 
       {actionError && <p className="mb-4 text-xs text-red-500">{actionError}</p>}
