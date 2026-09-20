@@ -1,0 +1,343 @@
+package org.wolvitor.CharacterSheet.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
+import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.ClassSpellRow;
+import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.services.SpellManagementService;
+import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
+import org.wolvitor.enums.CasterProgression;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+// Assembles the whole Spells tab of a character sheet from the nine
+// derivations that precede it: slots, per-class budgets, per-class
+// spellcasting values, the campaign's spell lists and the character's own
+// prepared rows.
+//
+// Two rules this class exists to keep in ONE place:
+//
+//   1. `caster` is false only when every class entry resolves to NONE. The
+//      frontend hides the Spells buttons on that flag alone.
+//   2. Budgets, DCs and prepared counts are PER CLASS ENTRY and are never
+//      summed across the character. A Cleric 3 / Wizard 3 with two prepared
+//      cleric spells and one prepared wizard spell reports 2 and 1, not 3
+//      and 3.
+//
+// Statement count is constant: it does not grow with the number of spells,
+// nor with the number of class entries. See SpellbookQueryCountTest, which
+// fails if either of those regresses.
+@Service
+@RequiredArgsConstructor
+public class SpellbookAssembler {
+
+    private final CharacterClassEntryRepository classEntryRepository;
+    private final CharacterSpellRepository characterSpellRepository;
+    private final SpellListRepository spellListRepository;
+    private final SpellRepository spellRepository;
+    private final ClassSpellBudgetRepository classSpellBudgetRepository;
+    private final CasterProgressionResolver progressionResolver;
+    private final SpellSlotCalculator spellSlotCalculator;
+    private final SpellBudgetCalculator spellBudgetCalculator;
+    private final SpellcastingCalculator spellcastingCalculator;
+    private final SpellUpcastResolver spellUpcastResolver;
+
+    // Class entry first, then the spell's own order -- the same ordering
+    // the spell routes use (level, then name, then id). Applied to both
+    // lists so the frontend can group by class without sorting again.
+    private static final Comparator<SpellbookEntryDTO> ENTRY_ORDER = Comparator
+            .comparing(SpellbookEntryDTO::getClassId, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparingInt(entry -> entry.getSpell().getLevel())
+            .thenComparing(entry -> entry.getSpell().getName(),
+                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+            .thenComparing(entry -> entry.getSpell().getId(), Comparator.nullsLast(Comparator.naturalOrder()));
+
+    // A spell prepared through one class entry. The pair, never the spell
+    // alone: the same spell prepared through the Cleric is not prepared
+    // through the Wizard.
+    private record PreparedKey(Long classId, Long spellId) {
+    }
+
+    public SpellbookDTO assemble(Character character) {
+        List<Class> classEntries = classEntryRepository.findEntriesWithSpellcasting(character.getId());
+        List<Class> casterEntries = classEntries.stream()
+                .filter(entry -> progressionResolver.resolve(entry) != CasterProgression.NONE)
+                .toList();
+        List<CharacterSpell> preparedRows = characterSpellRepository.findPreparedWithSpells(character.getId());
+
+        int characterLevel = characterLevel(classEntries);
+        SpellbookDTO book = new SpellbookDTO();
+        book.setSlots(spellSlotCalculator.calculate(classEntries));
+        // The one place the rule lives. Note it is independent of whether
+        // any spell list matched: a caster whose DM has not built a list
+        // yet is still a caster, with an empty `available`.
+        book.setCaster(!casterEntries.isEmpty());
+        book.setClasses(classDtos(character, casterEntries, preparedRows));
+        book.setPrepared(preparedEntries(preparedRows, characterLevel));
+        book.setAvailable(availableEntries(character, casterEntries, preparedRows, characterLevel));
+        return book;
+    }
+
+    // --- classes ---------------------------------------------------------
+
+    private List<SpellbookClassDTO> classDtos(Character character, List<Class> casterEntries,
+                                              List<CharacterSpell> preparedRows) {
+        Map<BudgetKey, ClassSpellBudget> budgets = budgetRows(casterEntries);
+        List<SpellbookClassDTO> dtos = new ArrayList<>();
+        for (Class entry : casterEntries) {
+            SpellClass spellClass = spellClassOf(entry);
+            SpellbookClassDTO dto = new SpellbookClassDTO();
+            dto.setClassId(entry.getId());
+            dto.setClassName(nameOf(entry));
+            dto.setSpellcastingAbility(spellClass == null ? null : spellClass.getSpellcastingAbility());
+            dto.setSpellcasting(spellcastingCalculator.calculate(character, spellClass));
+            // Map.of().get(null) throws, so an entry with no class
+            // definition or no readable level never reaches the map -- its
+            // budget is simply unknown.
+            BudgetKey budgetKey = budgetKeyOf(entry);
+            dto.setBudget(spellBudgetCalculator.calculate(character, entry,
+                    budgetKey == null ? null : budgets.get(budgetKey)));
+            dto.setPreparedCantrips(countPrepared(preparedRows, entry, true));
+            dto.setPreparedSpells(countPrepared(preparedRows, entry, false));
+            dtos.add(dto);
+        }
+        return dtos;
+    }
+
+    // Cantrips (level 0) are counted apart from levelled spells because
+    // they are budgeted apart, and both are counted through THIS class
+    // entry only.
+    private static int countPrepared(List<CharacterSpell> preparedRows, Class entry, boolean cantrips) {
+        return (int) preparedRows.stream()
+                .filter(row -> row.getCharacterClass() != null
+                        && Objects.equals(row.getCharacterClass().getId(), entry.getId()))
+                .filter(row -> (row.getSpell().getLevel() == 0) == cantrips)
+                .count();
+    }
+
+    private record BudgetKey(Long classDefinitionId, int classLevel) {
+    }
+
+    private static BudgetKey budgetKeyOf(Class entry) {
+        if (entry.getClassDefinition() == null || entry.getLevel() == null) {
+            return null;
+        }
+        return new BudgetKey(entry.getClassDefinition().getId(), entry.getLevel());
+    }
+
+    // One query for every class entry's budget row. The repository returns
+    // the cross product of the definitions and the levels asked for, so the
+    // map is keyed by the PAIR -- keying by definition alone would let a
+    // Cleric 3 / Bard 2 read the cleric's level-2 row as the cleric's
+    // budget.
+    private Map<BudgetKey, ClassSpellBudget> budgetRows(List<Class> casterEntries) {
+        Set<Long> definitionIds = casterEntries.stream()
+                .map(Class::getClassDefinition)
+                .filter(Objects::nonNull)
+                .map(ClassDefinition::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Integer> levels = casterEntries.stream()
+                .map(Class::getLevel)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (definitionIds.isEmpty() || levels.isEmpty()) {
+            return Map.of();
+        }
+        Map<BudgetKey, ClassSpellBudget> byKey = new LinkedHashMap<>();
+        for (ClassSpellBudget row : classSpellBudgetRepository
+                .findByClassDefinition_IdInAndClassLevelIn(definitionIds, levels)) {
+            if (row.getClassDefinition() != null) {
+                byKey.put(new BudgetKey(row.getClassDefinition().getId(), row.getClassLevel()), row);
+            }
+        }
+        return byKey;
+    }
+
+    // --- prepared --------------------------------------------------------
+
+    // Every prepared row is listed, including one whose class link is null
+    // (a row imported before that column existed). Dropping it would make a
+    // spell the player prepared disappear from their own spellbook.
+    private List<SpellbookEntryDTO> preparedEntries(List<CharacterSpell> preparedRows, int characterLevel) {
+        return preparedRows.stream()
+                .map(row -> entry(row.getSpell(), row.getCharacterClass(), true, characterLevel))
+                .sorted(ENTRY_ORDER)
+                .toList();
+    }
+
+    // --- available -------------------------------------------------------
+
+    // The intersection of the campaign's spell lists with this character's
+    // classes, reached both ways a SpellList can name a class.
+    //
+    // De-duplication is BY (class entry, spell): a spell on two of the
+    // character's lists is one entry for that class, and a spell on two
+    // DIFFERENT classes' lists is one entry for each of them -- they are
+    // two different books, with two different DCs and two different
+    // budgets. Two class entries of the same class (a messy import can
+    // produce them) are likewise two books, for the same reason the
+    // prepared counts are per entry.
+    private List<SpellbookEntryDTO> availableEntries(Character character, List<Class> casterEntries,
+                                                     List<CharacterSpell> preparedRows, int characterLevel) {
+        Map<Long, Set<Long>> byDefinition = spellIdsByGlobalClass(character, casterEntries);
+        Map<Long, Set<Long>> byCampaignClass = spellIdsByHomebrewClass(character, casterEntries);
+        if (byDefinition.isEmpty() && byCampaignClass.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, Set<Long>> spellIdsByEntry = new LinkedHashMap<>();
+        for (Class entry : casterEntries) {
+            Set<Long> spellIds = new LinkedHashSet<>();
+            if (entry.getClassDefinition() != null) {
+                spellIds.addAll(byDefinition.getOrDefault(entry.getClassDefinition().getId(), Set.of()));
+            }
+            if (entry.getCampaignClass() != null) {
+                spellIds.addAll(byCampaignClass.getOrDefault(entry.getCampaignClass().getId(), Set.of()));
+            }
+            if (!spellIds.isEmpty()) {
+                spellIdsByEntry.put(entry.getId(), spellIds);
+            }
+        }
+        if (spellIdsByEntry.isEmpty()) {
+            return List.of();
+        }
+
+        // One entity query for every spell on every one of those lists, so
+        // that damages and upcast rows arrive on their SUBSELECT fetch.
+        Set<Long> allSpellIds = spellIdsByEntry.values().stream()
+                .flatMap(Set::stream)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<Long, Spell> spellsById = spellRepository.findAllById(allSpellIds).stream()
+                .collect(Collectors.toMap(Spell::getId, spell -> spell, (first, second) -> first,
+                        LinkedHashMap::new));
+
+        Set<PreparedKey> prepared = preparedRows.stream()
+                .filter(row -> row.getCharacterClass() != null)
+                .map(row -> new PreparedKey(row.getCharacterClass().getId(), row.getSpell().getId()))
+                .collect(Collectors.toSet());
+
+        List<SpellbookEntryDTO> entries = new ArrayList<>();
+        for (Class entry : casterEntries) {
+            for (Long spellId : spellIdsByEntry.getOrDefault(entry.getId(), Set.of())) {
+                Spell spell = spellsById.get(spellId);
+                if (spell == null) {
+                    continue;
+                }
+                entries.add(entry(spell, entry,
+                        prepared.contains(new PreparedKey(entry.getId(), spellId)), characterLevel));
+            }
+        }
+        entries.sort(ENTRY_ORDER);
+        return entries;
+    }
+
+    private Map<Long, Set<Long>> spellIdsByGlobalClass(Character character, List<Class> casterEntries) {
+        Set<Long> definitionIds = casterEntries.stream()
+                .map(Class::getClassDefinition)
+                .filter(Objects::nonNull)
+                .map(ClassDefinition::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (definitionIds.isEmpty()) {
+            return Map.of();
+        }
+        return group(spellListRepository.findSpellIdsByGlobalClassIds(character.getCampaignId(), definitionIds));
+    }
+
+    private Map<Long, Set<Long>> spellIdsByHomebrewClass(Character character, List<Class> casterEntries) {
+        Set<Long> campaignClassIds = casterEntries.stream()
+                .map(Class::getCampaignClass)
+                .filter(Objects::nonNull)
+                .map(CharacterClass::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (campaignClassIds.isEmpty()) {
+            return Map.of();
+        }
+        return group(spellListRepository.findSpellIdsByHomebrewClassIds(character.getCampaignId(), campaignClassIds));
+    }
+
+    private static Map<Long, Set<Long>> group(Collection<ClassSpellRow> rows) {
+        Map<Long, Set<Long>> byClass = new LinkedHashMap<>();
+        for (ClassSpellRow row : rows) {
+            byClass.computeIfAbsent(row.classId(), key -> new LinkedHashSet<>()).add(row.spellId());
+        }
+        return byClass;
+    }
+
+    // --- entries ---------------------------------------------------------
+
+    private SpellbookEntryDTO entry(Spell spell, Class classEntry, boolean prepared, int characterLevel) {
+        SpellbookEntryDTO entry = new SpellbookEntryDTO();
+        entry.setSpell(SpellManagementService.toDto(spell));
+        entry.setClassId(classEntry == null ? null : classEntry.getId());
+        entry.setClassName(classEntry == null ? null : nameOf(classEntry));
+        entry.setPrepared(prepared);
+        // A cantrip's rows are keyed by CHARACTER level, a levelled spell's
+        // by slot level -- SpellUpcastResolver takes whichever the caller
+        // means, and this is where that choice is made. A levelled spell
+        // sits at its own level here: casting it higher is the sheet's
+        // per-cast question, not the spellbook's.
+        int castLevel = spell.getLevel() == 0 ? characterLevel : spell.getLevel();
+        entry.setCastLevel(castLevel);
+        entry.setResolved(spellUpcastResolver.resolveAt(spell, castLevel));
+        return entry;
+    }
+
+    // Cantrip dice scale with the character's TOTAL level, not with the
+    // level of the class the cantrip was learned through -- a Cleric 3 /
+    // Wizard 2 rolls a 5th-level character's cantrips. An entry whose level
+    // the import could not read contributes nothing, the same rule
+    // SpellSlotCalculator applies.
+    private static int characterLevel(List<Class> classEntries) {
+        return classEntries.stream()
+                .map(Class::getLevel)
+                .filter(Objects::nonNull)
+                .filter(level -> level > 0)
+                .mapToInt(Integer::intValue)
+                .sum();
+    }
+
+    private static SpellClass spellClassOf(Class entry) {
+        return entry.getSpellcasting().isEmpty() ? null : entry.getSpellcasting().get(0);
+    }
+
+    // The entry's own imported name first: it is what the player sees on
+    // the sheet, and what CharacterSpellService already reports as a
+    // prepared spell's className. The linked classes are the fallback for
+    // an entry the importer left unnamed.
+    private static String nameOf(Class entry) {
+        if (entry.getName() != null && !entry.getName().isBlank()) {
+            return entry.getName();
+        }
+        if (entry.getClassDefinition() != null) {
+            return entry.getClassDefinition().getName();
+        }
+        return entry.getCampaignClass() == null ? null : entry.getCampaignClass().getName();
+    }
+}

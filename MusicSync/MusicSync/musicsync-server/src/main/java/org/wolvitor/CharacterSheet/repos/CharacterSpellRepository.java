@@ -1,6 +1,8 @@
 package org.wolvitor.CharacterSheet.repos;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 
 import java.util.List;
@@ -19,4 +21,19 @@ public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, 
     // row to update.
     Optional<CharacterSpell> findByCharacter_IdAndSpell_IdAndCharacterClass_Id(
             Long characterId, Long spellId, Long characterClassId);
+
+    // The spellbook read (SpellbookAssembler): a character's prepared rows
+    // with their spell and their class entry already attached, so mapping
+    // them costs no further query. Spell.damages and Spell.upcastRows then
+    // come back on their @Fetch(FetchMode.SUBSELECT), one query for all of
+    // these spells rather than one per spell.
+    @Query("""
+            select preparedRow from CharacterSpell preparedRow
+              join fetch preparedRow.spell
+              left join fetch preparedRow.characterClass
+            where preparedRow.character.id = :characterId
+              and preparedRow.prepared = true
+            order by preparedRow.id asc
+            """)
+    List<CharacterSpell> findPreparedWithSpells(@Param("characterId") Long characterId);
 }

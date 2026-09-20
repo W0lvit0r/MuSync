@@ -1,0 +1,605 @@
+package org.wolvitor.CharacterSheet.services;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
+import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
+import org.wolvitor.Spells.repos.ClassSpellRow;
+import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+// The assembler is exercised against real calculators and mocked
+// repositories: the calculators are the nine tasks this one integrates, and
+// stubbing them would turn every assertion below into a mock echo.
+@ExtendWith(MockitoExtension.class)
+class SpellbookAssemblerTest {
+
+    private static final long CHARACTER_ID = 1L;
+    private static final long CAMPAIGN_ID = 9L;
+
+    @Mock
+    private CharacterClassEntryRepository classEntryRepository;
+    @Mock
+    private CharacterSpellRepository characterSpellRepository;
+    @Mock
+    private SpellListRepository spellListRepository;
+    @Mock
+    private SpellRepository spellRepository;
+    @Mock
+    private ClassSpellBudgetRepository classSpellBudgetRepository;
+
+    private final CasterProgressionResolver progressionResolver = new CasterProgressionResolver();
+
+    private SpellbookAssembler assembler() {
+        return new SpellbookAssembler(
+                classEntryRepository,
+                characterSpellRepository,
+                spellListRepository,
+                spellRepository,
+                classSpellBudgetRepository,
+                progressionResolver,
+                new SpellSlotCalculator(progressionResolver),
+                new SpellBudgetCalculator(),
+                new SpellcastingCalculator(),
+                new SpellUpcastResolver());
+    }
+
+    // --- slots -----------------------------------------------------------
+
+    @Test
+    void aWizardFiveGetsTheFullCasterSlotsAndOneClassEntry() {
+        Character character = character();
+        givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getSlots().getSlotsByLevel()).containsExactly(4, 3, 2, 0, 0, 0, 0, 0, 0);
+        assertThat(book.getSlots().getPactSlots()).isNull();
+        assertThat(book.getClasses()).hasSize(1);
+        assertThat(book.getClasses().get(0).getClassName()).isEqualTo("Wizard");
+        assertThat(book.isCaster()).isTrue();
+    }
+
+    // Pact Magic is a separate pool: the warlock's five levels must not
+    // raise the shared pool, which here is the wizard's two levels alone.
+    @Test
+    void aWarlockFiveWizardTwoKeepsPactMagicOutOfTheSharedPool() {
+        Character character = character();
+        givenClasses(
+                classEntry(10L, "Warlock", CasterProgression.PACT, 5, Ability.CHA),
+                classEntry(11L, "Wizard", CasterProgression.FULL, 2, Ability.INT));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getClasses()).hasSize(2);
+        assertThat(book.getSlots().getPactSlots()).isEqualTo(2);
+        assertThat(book.getSlots().getPactSlotLevel()).isEqualTo(3);
+        assertThat(book.getSlots().getSlotsByLevel()[0]).isEqualTo(3);
+    }
+
+    // --- isCaster --------------------------------------------------------
+
+    @Test
+    void aFighterSixRogueFourIsNotACaster() {
+        Character character = character();
+        givenClasses(
+                classEntry(10L, "Fighter", CasterProgression.NONE, 6, null),
+                classEntry(11L, "Rogue", CasterProgression.NONE, 4, null));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.isCaster()).isFalse();
+        assertThat(book.getClasses()).isEmpty();
+        assertThat(book.getAvailable()).isEmpty();
+        assertThat(book.getSlots().getSlotsByLevel()).containsOnly(0);
+    }
+
+    // A caster whose DM has not built a list yet is a real state, not an
+    // error: the frontend renders a named empty state from exactly this
+    // combination, so the two flags have to be independent.
+    @Test
+    void aCasterWithNoMatchingSpellListStaysACasterWithAnEmptyAvailableList() {
+        Character character = character();
+        givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.isCaster()).isTrue();
+        assertThat(book.getAvailable()).isEmpty();
+        assertThat(book.getClasses()).hasSize(1);
+    }
+
+    // --- available -------------------------------------------------------
+
+    // The same spell reached through two of the character's lists is one
+    // entry for that class, not two.
+    @Test
+    void aSpellOnTwoOfTheCharactersListsAppearsOncePerClass() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        Spell shield = spell(101L, "Shield", 1);
+        // Two lists, both linked to the wizard class definition, both
+        // carrying Fireball.
+        givenGlobalListSpells(
+                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(definitionIdOf(wizard), shield.getId()),
+                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenSpells(fireball, shield);
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).hasSize(2);
+        assertThat(book.getAvailable()).extracting(entry -> entry.getSpell().getName())
+                .containsExactly("Shield", "Fireball");
+        assertThat(book.getAvailable()).allSatisfy(entry -> {
+            assertThat(entry.getClassId()).isEqualTo(10L);
+            assertThat(entry.getClassName()).isEqualTo("Wizard");
+        });
+    }
+
+    // De-duplication is per class, never across the character: a
+    // Cleric/Wizard whose DM put Command on both lists prepares it through
+    // either class, so it is one entry per class entry.
+    @Test
+    void aSpellOnTwoClassesListsAppearsOnceForEachOfThem() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        givenClasses(cleric, wizard);
+        Spell command = spell(100L, "Command", 1);
+        givenGlobalListSpells(
+                new ClassSpellRow(definitionIdOf(cleric), command.getId()),
+                new ClassSpellRow(definitionIdOf(wizard), command.getId()));
+        givenSpells(command);
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).hasSize(2);
+        assertThat(book.getAvailable()).extracting(SpellbookEntryDTO::getClassId)
+                .containsExactly(10L, 11L);
+    }
+
+    // A homebrew class entry reaches its lists through spell_list_homebrew_classes.
+    @Test
+    void aHomebrewClassEntryReadsItsListThroughTheHomebrewLink() {
+        Character character = character();
+        Class runeblade = homebrewClassEntry(10L, "Runeblade", CasterProgression.HALF, 4, Ability.CHA);
+        givenClasses(runeblade);
+        Spell blessing = spell(100L, "Blessing", 1);
+        givenHomebrewListSpells(new ClassSpellRow(campaignClassIdOf(runeblade), blessing.getId()));
+        givenSpells(blessing);
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).hasSize(1);
+        assertThat(book.getAvailable().get(0).getClassName()).isEqualTo("Runeblade");
+        // No seeded budget row for a homebrew class: unknown, never zero.
+        assertThat(book.getClasses().get(0).getBudget().getMaxCantrips()).isNull();
+        assertThat(book.getClasses().get(0).getBudget().getMaxSpells()).isNull();
+    }
+
+    // A spell list in another campaign that happens to reference the same
+    // global class definition is not this character's list.
+    @Test
+    void theListLookupIsScopedToTheCharactersCampaign() {
+        Character character = character();
+        givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
+
+        assembler().assemble(character);
+
+        ArgumentCaptor<Long> campaignId = ArgumentCaptor.forClass(Long.class);
+        verify(spellListRepository).findSpellIdsByGlobalClassIds(campaignId.capture(), anyCollection());
+        assertThat(campaignId.getValue()).isEqualTo(CAMPAIGN_ID);
+    }
+
+    // An available entry the character has already prepared through that
+    // same class is flagged, so the picker can render it as checked without
+    // a second round trip.
+    @Test
+    void anAvailableEntryIsFlaggedWhenItIsAlreadyPreparedThroughThatClass() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        Spell shield = spell(101L, "Shield", 1);
+        givenGlobalListSpells(
+                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
+        givenSpells(fireball, shield);
+        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(100L))
+                .singleElement()
+                .satisfies(entry -> assertThat(entry.isPrepared()).isTrue());
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(101L))
+                .singleElement()
+                .satisfies(entry -> assertThat(entry.isPrepared()).isFalse());
+    }
+
+    // --- prepared --------------------------------------------------------
+
+    @Test
+    void aPreparedSpellCarriesTheClassItWasPreparedThroughAndThatClassesValues() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        givenClasses(cleric, wizard);
+        Spell bless = spell(100L, "Bless", 1);
+        givenPrepared(preparedSpell(1L, character, bless, wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.getClassId()).isEqualTo(11L);
+            assertThat(entry.getClassName()).isEqualTo("Wizard");
+            assertThat(entry.isPrepared()).isTrue();
+            assertThat(entry.getSpell().getName()).isEqualTo("Bless");
+        });
+        // WIS 16 (+3) and INT 18 (+4) with a proficiency bonus of 2: the two
+        // classes must not share one DC.
+        SpellbookClassDTO clericEntry = classNamed(book, "Cleric");
+        SpellbookClassDTO wizardEntry = classNamed(book, "Wizard");
+        assertThat(clericEntry.getSpellcasting().getSaveDC()).isEqualTo(13);
+        assertThat(wizardEntry.getSpellcasting().getSaveDC()).isEqualTo(14);
+        assertThat(clericEntry.getSpellcasting().isCalculated()).isTrue();
+        assertThat(clericEntry.getSpellcastingAbility()).isEqualTo(Ability.WIS);
+        assertThat(wizardEntry.getSpellcastingAbility()).isEqualTo(Ability.INT);
+    }
+
+    // The counter under each class is that class's own, never the
+    // character's total.
+    @Test
+    void preparedCountsAreCountedPerClassEntryNotAcrossTheCharacter() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        givenClasses(cleric, wizard);
+        givenPrepared(
+                preparedSpell(1L, character, spell(100L, "Bless", 1), cleric),
+                preparedSpell(2L, character, spell(101L, "Command", 1), cleric),
+                preparedSpell(3L, character, spell(102L, "Shield", 1), wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(classNamed(book, "Cleric").getPreparedSpells()).isEqualTo(2);
+        assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
+        assertThat(book.getPrepared()).hasSize(3);
+    }
+
+    // Cantrips count against their own budget, so they are counted apart
+    // from levelled spells -- and, again, per class.
+    @Test
+    void cantripsAreCountedApartFromLevelledSpellsAndPerClass() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        givenClasses(cleric, wizard);
+        givenPrepared(
+                preparedSpell(1L, character, spell(100L, "Sacred Flame", 0), cleric),
+                preparedSpell(2L, character, spell(101L, "Guidance", 0), cleric),
+                preparedSpell(3L, character, spell(102L, "Fire Bolt", 0), wizard),
+                preparedSpell(4L, character, spell(103L, "Shield", 1), wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(classNamed(book, "Cleric").getPreparedCantrips()).isEqualTo(2);
+        assertThat(classNamed(book, "Cleric").getPreparedSpells()).isZero();
+        assertThat(classNamed(book, "Wizard").getPreparedCantrips()).isEqualTo(1);
+        assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
+    }
+
+    // A row that predates the class link renders with no class and no DC
+    // rather than being dropped from the character's own spellbook.
+    @Test
+    void aPreparedRowWithNoClassLinkIsStillListed() {
+        Character character = character();
+        givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
+        givenPrepared(preparedSpell(1L, character, spell(100L, "Bless", 1), null));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.getClassId()).isNull();
+            assertThat(entry.getClassName()).isNull();
+        });
+        assertThat(classNamed(book, "Wizard").getPreparedSpells()).isZero();
+    }
+
+    // --- budgets ---------------------------------------------------------
+
+    @Test
+    void eachClassReadsItsOwnSeededBudgetRow() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class bard = classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA);
+        givenClasses(cleric, bard);
+        givenBudgets(
+                budgetRow(definitionIdOf(cleric), 3, 3, null),
+                budgetRow(definitionIdOf(bard), 2, 2, 5));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        // Cleric prepares WIS(+3) + level 3 = 6, and is labelled "Prepared".
+        assertThat(classNamed(book, "Cleric").getBudget().getMaxCantrips()).isEqualTo(3);
+        assertThat(classNamed(book, "Cleric").getBudget().getMaxSpells()).isEqualTo(6);
+        assertThat(classNamed(book, "Cleric").getBudget().isPrepared()).isTrue();
+        // Bard reads spellsKnown straight from the table, and is "Known".
+        assertThat(classNamed(book, "Bard").getBudget().getMaxCantrips()).isEqualTo(2);
+        assertThat(classNamed(book, "Bard").getBudget().getMaxSpells()).isEqualTo(5);
+        assertThat(classNamed(book, "Bard").getBudget().isPrepared()).isFalse();
+    }
+
+    // The budget rows of the whole character are read in one call keyed by
+    // (class definition, level) -- one query per class is exactly the N+1
+    // this read must not have.
+    @Test
+    void budgetRowsAreReadForEveryClassInOneCall() {
+        Character character = character();
+        givenClasses(
+                classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS),
+                classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA));
+
+        assembler().assemble(character);
+
+        verify(classSpellBudgetRepository).findByClassDefinition_IdInAndClassLevelIn(
+                anyCollection(), anyCollection());
+    }
+
+    // A budget row for the right class at the WRONG level must not be read
+    // as that class's budget: the bulk lookup asks for every (definition,
+    // level) the character has, and the database answers the cross product.
+    @Test
+    void aBudgetRowAtAnotherClassesLevelIsNotUsed() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class bard = classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA);
+        givenClasses(cleric, bard);
+        givenBudgets(
+                budgetRow(definitionIdOf(cleric), 3, 3, null),
+                budgetRow(definitionIdOf(cleric), 2, 99, null),   // cleric at the bard's level
+                budgetRow(definitionIdOf(bard), 2, 2, 5),
+                budgetRow(definitionIdOf(bard), 3, 98, 98));      // bard at the cleric's level
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(classNamed(book, "Cleric").getBudget().getMaxCantrips()).isEqualTo(3);
+        assertThat(classNamed(book, "Bard").getBudget().getMaxCantrips()).isEqualTo(2);
+    }
+
+    // --- resolved values -------------------------------------------------
+
+    // A cantrip's dice scale with CHARACTER level, not with the level of the
+    // class it was prepared through -- and SpellDTO carries only the base
+    // dice, so the resolved block is the only place the sheet can read them.
+    @Test
+    void aCantripResolvesAtTheCharactersTotalLevel() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 2, Ability.INT);
+        givenClasses(cleric, wizard);
+        Spell fireBolt = spell(100L, "Fire Bolt", 0);
+        fireBolt.getUpcastRows().add(upcastRow(fireBolt, 5, 2));
+        fireBolt.getUpcastRows().add(upcastRow(fireBolt, 11, 3));
+        givenPrepared(preparedSpell(1L, character, fireBolt, wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        // Cleric 3 + Wizard 2 is character level 5: the level-5 row applies,
+        // the level-11 one does not.
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.getCastLevel()).isEqualTo(5);
+            assertThat(entry.getResolved().getDieAmount()).isEqualTo(2);
+            assertThat(entry.getResolved().getDieType()).isEqualTo(DamageDie.D10);
+        });
+    }
+
+    // A levelled spell resolves at its own level: no upcast row applies
+    // until the sheet asks for a higher slot.
+    @Test
+    void aLevelledSpellResolvesAtItsOwnLevel() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        withBaseDamage(fireball, 8, DamageDie.D6);
+        fireball.getUpcastRows().add(upcastRow(fireball, 4, 9));
+        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.getCastLevel()).isEqualTo(3);
+            // The level-4 row must not apply to a spell sitting at its own
+            // level, and the spell's own damages travel with it.
+            assertThat(entry.getResolved().getDieAmount()).isEqualTo(8);
+            assertThat(entry.getResolved().getDieType()).isEqualTo(DamageDie.D6);
+            assertThat(entry.getSpell().getDamages()).hasSize(1);
+        });
+    }
+
+    // --- fixtures --------------------------------------------------------
+
+    private static Character character() {
+        Character character = new Character();
+        character.setId(CHARACTER_ID);
+        character.setCampaignId(CAMPAIGN_ID);
+        character.setOwnerId(3L);
+        character.setIntelligence(18);   // +4
+        character.setWisdom(16);         // +3
+        character.setCharisma(14);       // +2
+        character.setProficiencyBonus(2);
+        return character;
+    }
+
+    private static Class classEntry(long id, String name, CasterProgression progression, int level, Ability ability) {
+        ClassDefinition definition = new ClassDefinition();
+        definition.setId(100 + id);
+        definition.setName(name);
+        definition.setCasterProgression(progression);
+        Class entry = baseClassEntry(id, name, level, ability);
+        entry.setClassDefinition(definition);
+        return entry;
+    }
+
+    private static Class homebrewClassEntry(long id, String name, CasterProgression progression, int level,
+                                            Ability ability) {
+        org.wolvitor.Classes.entities.CharacterClass campaignClass =
+                new org.wolvitor.Classes.entities.CharacterClass(200 + id, CAMPAIGN_ID, name, new ArrayList<>());
+        campaignClass.setCasterProgression(progression);
+        Class entry = baseClassEntry(id, name, level, ability);
+        entry.setCampaignClass(campaignClass);
+        return entry;
+    }
+
+    private static Class baseClassEntry(long id, String name, int level, Ability ability) {
+        Class entry = new Class();
+        entry.setId(id);
+        entry.setName(name);
+        entry.setLevel(level);
+        if (ability != null) {
+            SpellClass spellcasting = new SpellClass();
+            spellcasting.setSpellcastingAbility(ability);
+            entry.getSpellcasting().add(spellcasting);
+        }
+        return entry;
+    }
+
+    private static Long definitionIdOf(Class entry) {
+        return entry.getClassDefinition().getId();
+    }
+
+    private static Long campaignClassIdOf(Class entry) {
+        return entry.getCampaignClass().getId();
+    }
+
+    private static Spell spell(long id, String name, int level) {
+        Spell spell = new Spell();
+        spell.setId(id);
+        spell.setName(name);
+        spell.setLevel(level);
+        return spell;
+    }
+
+    private static void withBaseDamage(Spell spell, int amount, DamageDie die) {
+        Damage damage = new Damage();
+        damage.setSpell(spell);
+        damage.setAmount(amount);
+        damage.setDie(die);
+        damage.setDamageType(DamageTypes.FIRE);
+        spell.getDamages().add(damage);
+    }
+
+    private static SpellUpcastRow upcastRow(Spell spell, int level, int dieAmount) {
+        SpellUpcastRow row = new SpellUpcastRow();
+        row.setSpell(spell);
+        row.setLevel(level);
+        row.setDieAmount(dieAmount);
+        row.setDieType(DamageDie.D10);
+        return row;
+    }
+
+    private static CharacterSpell preparedSpell(long id, Character character, Spell spell, Class classEntry) {
+        CharacterSpell prepared = new CharacterSpell(id, character, spell, true, true);
+        prepared.setCharacterClass(classEntry);
+        return prepared;
+    }
+
+    private static ClassSpellBudget budgetRow(Long classDefinitionId, int level, Integer cantrips, Integer spells) {
+        ClassDefinition definition = new ClassDefinition();
+        definition.setId(classDefinitionId);
+        ClassSpellBudget row = new ClassSpellBudget();
+        row.setClassDefinition(definition);
+        row.setClassLevel(level);
+        row.setCantripsKnown(cantrips);
+        row.setSpellsKnown(spells);
+        return row;
+    }
+
+    private static SpellbookClassDTO classNamed(SpellbookDTO book, String name) {
+        return book.getClasses().stream()
+                .filter(entry -> name.equals(entry.getClassName()))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    // --- stubbing --------------------------------------------------------
+
+    private void givenClasses(Class... entries) {
+        when(classEntryRepository.findEntriesWithSpellcasting(CHARACTER_ID)).thenReturn(List.of(entries));
+    }
+
+    private void givenPrepared(CharacterSpell... rows) {
+        when(characterSpellRepository.findPreparedWithSpells(CHARACTER_ID)).thenReturn(List.of(rows));
+    }
+
+    private void givenGlobalListSpells(ClassSpellRow... rows) {
+        when(spellListRepository.findSpellIdsByGlobalClassIds(eq(CAMPAIGN_ID), anyCollection()))
+                .thenReturn(List.of(rows));
+    }
+
+    private void givenHomebrewListSpells(ClassSpellRow... rows) {
+        when(spellListRepository.findSpellIdsByHomebrewClassIds(eq(CAMPAIGN_ID), anyCollection()))
+                .thenReturn(List.of(rows));
+    }
+
+    private void givenBudgets(ClassSpellBudget... rows) {
+        when(classSpellBudgetRepository.findByClassDefinition_IdInAndClassLevelIn(anyCollection(), anyCollection()))
+                .thenReturn(List.of(rows));
+    }
+
+    // Answers with exactly the spells that were asked for, so an assembler
+    // that asks for the wrong ids gets nothing back rather than a fixture
+    // that happens to contain what it needed.
+    private void givenSpells(Spell... spells) {
+        Map<Long, Spell> byId = new HashMap<>();
+        for (Spell spell : spells) {
+            byId.put(spell.getId(), spell);
+        }
+        when(spellRepository.findAllById(any())).thenAnswer(invocation -> {
+            Collection<Long> requested = invocation.getArgument(0);
+            List<Spell> found = new ArrayList<>();
+            requested.forEach(id -> found.add(byId.get(id)));
+            found.removeIf(Objects::isNull);
+            return found;
+        });
+    }
+}
