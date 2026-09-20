@@ -183,6 +183,36 @@ class Open5eSpellImportServiceTest {
         assertThat(existing.getDamages()).isEmpty();
     }
 
+    // Of the 319 SRD spells, 118 carry a saving throw and only 61 carry a
+    // damage roll -- "saveAbility set, attackRoll false, no damages" is the
+    // single largest shape a partial import or curation pass would leave
+    // behind, so it gets its own dedicated case alongside the damages-only
+    // and attackRoll-only ones above.
+    @Test
+    void leavesExistingSpellWithSaveAbilityAlreadySetCompletelyUntouched() {
+        Spell existing = new Spell();
+        existing.setName("Fireball");
+        existing.setSaveAbility(Ability.DEX);
+
+        Open5eSpellDTO fireball = fireball();
+        fireball.setSavingThrowAbility("constitution");
+        fireball.setAttackRoll(true);
+        fireball.setDamageRoll("8d6");
+        fireball.setDamageTypes(List.of("fire"));
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 0, "enriched", 0, "skipped", 1, "failed", 0, "total", 1));
+        verify(spellRepository, never()).save(any());
+        assertThat(existing.isAttackRoll()).isFalse();
+        assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
+        assertThat(existing.getDamages()).isEmpty();
+    }
+
     @Test
     void countersAddUpToTheNumberFetched() {
         Open5eSpellDTO newSpell = fireball();
