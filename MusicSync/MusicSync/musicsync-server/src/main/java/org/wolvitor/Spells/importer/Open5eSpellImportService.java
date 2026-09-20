@@ -134,9 +134,20 @@ public class Open5eSpellImportService {
             return target;
         }
 
-        // One row per damage type: Forbiddance and Glyph of Warding each
-        // list several for a single roll, and Damage models one type per
-        // row.
+        // One row per spell, not one per listed type. Forbiddance and Glyph
+        // of Warding are the only two SRD spells with more than one entry in
+        // damage_types, and in both the array means "choose one, at cast
+        // time" -- Glyph of Warding's own text: "5d8 acid, cold, fire,
+        // lightning, or thunder damage ... your choice when you create the
+        // glyph". One row per type would turn that single 5d8 roll into
+        // 25d8. The other options aren't lost: Spell.description is
+        // imported verbatim and states them in the spell's own words.
+        //
+        // "First" means first *recognised* type, not literally index 0: an
+        // unrecognised leading entry (typo, homebrew addition upstream, a
+        // type Open5e added after DamageTypes was last updated) should not
+        // leave an otherwise-good spell with zero damage when a later entry
+        // in the same array is perfectly usable.
         for (String rawType : source.getDamageTypes()) {
             DamageTypes damageType = toDamageType(rawType);
             if (damageType == null) {
@@ -149,6 +160,7 @@ public class Open5eSpellImportService {
             damage.setBaseDamage(parsed.get().flatDamage());
             damage.setDamageType(damageType);
             target.getDamages().add(damage);
+            break;
         }
         return target;
     }

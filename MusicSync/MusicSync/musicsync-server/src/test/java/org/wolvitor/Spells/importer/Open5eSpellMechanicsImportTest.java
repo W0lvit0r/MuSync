@@ -62,23 +62,42 @@ class Open5eSpellMechanicsImportTest {
         assertThat(spell.getClassification()).isEqualTo(SpellClassification.BOTH);
     }
 
-    // Glyph of Warding carries five damage types for one damage roll.
+    // Glyph of Warding lists five damage types for a single 5d8 roll, but the
+    // spell text is explicit that only one applies: "A creature takes 5d8
+    // acid, cold, fire, lightning, or thunder damage on a failed saving
+    // throw (your choice when you create the glyph)". Importing one row per
+    // listed type previously turned this into 25d8 -- five times the real
+    // damage. The array means "choose one", so exactly one row is correct;
+    // do not "fix" this back to one-row-per-type.
     @Test
-    void aMultiTypeSpellBecomesOneDamageRowPerType() {
+    void aMultiTypeSpellBecomesASingleDamageRowUsingTheFirstType() {
         Open5eSpellDTO glyph = source("Glyph of Warding");
         glyph.setDamageRoll("5d8");
         glyph.setDamageTypes(List.of("acid", "cold", "fire", "lightning", "thunder"));
 
         Spell spell = Open5eSpellImportService.toMechanics(glyph, new Spell());
 
-        assertThat(spell.getDamages()).hasSize(5);
-        assertThat(spell.getDamages()).allSatisfy(damage -> {
-            assertThat(damage.getAmount()).isEqualTo(5);
-            assertThat(damage.getDie()).isEqualTo(DamageDie.D8);
-        });
-        assertThat(spell.getDamages().stream().map(d -> d.getDamageType()))
-                .containsExactly(DamageTypes.ACID, DamageTypes.COLD, DamageTypes.FIRE,
-                        DamageTypes.LIGHTNING, DamageTypes.THUNDER);
+        assertThat(spell.getDamages()).hasSize(1);
+        assertThat(spell.getDamages().get(0).getAmount()).isEqualTo(5);
+        assertThat(spell.getDamages().get(0).getDie()).isEqualTo(DamageDie.D8);
+        assertThat(spell.getDamages().get(0).getDamageType()).isEqualTo(DamageTypes.ACID);
+    }
+
+    // If the first listed type isn't one Damage/DamageTypes recognises, the
+    // next recognised type in the array becomes the row -- "first" means
+    // first *usable* entry, not literally index 0, so one unrecognised type
+    // (a homebrew addition upstream, a new SRD type, a typo) doesn't zero
+    // out a spell that has a perfectly good second choice.
+    @Test
+    void aMultiTypeSpellSkipsAnUnrecognisedFirstTypeAndUsesTheNextOne() {
+        Open5eSpellDTO glyph = source("Glyph of Warding");
+        glyph.setDamageRoll("5d8");
+        glyph.setDamageTypes(List.of("chaos", "cold", "fire"));
+
+        Spell spell = Open5eSpellImportService.toMechanics(glyph, new Spell());
+
+        assertThat(spell.getDamages()).hasSize(1);
+        assertThat(spell.getDamages().get(0).getDamageType()).isEqualTo(DamageTypes.COLD);
     }
 
     @Test
