@@ -156,6 +156,37 @@ class SpellSlotCalculatorTest {
         assertThat(calculator.calculate(List.of()).getSlotsByLevel()).containsOnly(0);
     }
 
+    // ---- Artificer -----------------------------------------------------
+    //
+    // HALF_UP's whole reason for existing is that it ignores the multiclass
+    // flag, and that was asserted at exactly one data point (level 1,
+    // single-classed), which is the one case that says nothing about the
+    // flag.
+
+    // Tasha's: "add half your levels (rounded up) in the artificer class"
+    // -- rounded UP in the multiclass sum too, where paladin and ranger
+    // round down. Artificer 3 / Wizard 3 is ceil(3/2) + 3 = caster 5.
+    //
+    // This is the assertion that would break if HALF_UP were ever folded
+    // into HALF's branch: that would compute floor(3/2) + 3 = caster 4 and
+    // produce 4,3,0 instead.
+    @Test
+    void aMulticlassedArtificerStillRoundsUp() {
+        SpellSlotsDTO slots = calculator.calculate(List.of(
+                classEntry(CasterProgression.HALF_UP, 3),
+                classEntry(CasterProgression.FULL, 3)));
+
+        assertThat(slots.getSlotsByLevel()).containsExactly(4, 3, 2, 0, 0, 0, 0, 0, 0);
+    }
+
+    // The single-class path above level 1: Artificer 5 is 4x1st and 2x2nd
+    // on the Tasha's table, i.e. caster ceil(5/2) = 3.
+    @Test
+    void aSingleClassArtificerAboveLevelOneRoundsUp() {
+        assertThat(calculator.calculate(List.of(classEntry(CasterProgression.HALF_UP, 5))).getSlotsByLevel())
+                .containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
+    }
+
     // ---- Third casters -------------------------------------------------
     //
     // THIRD had no coverage in the plan's test list, which left a whole

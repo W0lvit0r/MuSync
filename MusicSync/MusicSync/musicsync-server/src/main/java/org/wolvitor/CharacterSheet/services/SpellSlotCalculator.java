@@ -61,7 +61,15 @@ public class SpellSlotCalculator {
         // An entry whose level the PDF import could not parse is dropped
         // here rather than contributing zero, so that an unreadable row
         // cannot flip a sibling class onto the multiclass rounding and
-        // silently cost it a caster level.
+        // silently cost it a caster level. That is a product decision about
+        // unreadable data, not a rule derived from the PHB: for a real
+        // "Paladin 5 / Ranger ?" the honest answer is unknowable, and
+        // ignoring what we cannot read is the more defensible default.
+        //
+        // Warlock levels are SUMMED rather than last-one-wins, deliberately:
+        // a messy import can produce two warlock rows for one character, and
+        // two rows of the same Pact Magic class are that character's warlock
+        // level between them, not a reason for one row to silently vanish.
         List<Class> sharedPoolCasters = new ArrayList<>();
         Integer warlockLevel = null;
 
