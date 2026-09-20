@@ -22,6 +22,7 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
@@ -61,7 +62,7 @@ class CharacterRepositoryTest {
         SkillDefinition stealthDefinition = skillDefinitionRepository.save(
                 new SkillDefinition(null, "Stealth", Ability.DEX, Set.of(CharacterSheetView.COMBAT)));
         ClassDefinition clericDefinition = classDefinitionRepository.save(
-                new ClassDefinition(null, "Cleric", List.of(Ability.WIS), Die.D8));
+                new ClassDefinition(null, "Cleric", List.of(Ability.WIS), Die.D8, CasterProgression.FULL));
 
         Character character = new Character();
         character.setCampaignId(1L);
