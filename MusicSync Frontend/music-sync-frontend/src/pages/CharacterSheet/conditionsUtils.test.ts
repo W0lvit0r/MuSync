@@ -136,4 +136,20 @@ describe("disabledReason", () => {
     });
     expect(disabledReason(both)).toBe("Granted by Rage (Barbarian)");
   });
+
+  it("still names the immunity reason for a manually-applied row the control does NOT disable", () => {
+    // { applied: true, source: MANUAL, immune: true }: canUnapply is true
+    // here (immunity blocks applying, never removing), so this reason is
+    // deliberately NOT paired with a disabled control. ConditionsModal is
+    // responsible for not rendering it in that case -- this test pins the
+    // util's half of that contract so the two don't drift apart silently.
+    const stuck = row("FRIGHTENED", {
+      applied: true,
+      source: "MANUAL",
+      immune: true,
+      immuneSource: "DEFENSE",
+    });
+    expect(canUnapply(stuck)).toBe(true);
+    expect(disabledReason(stuck)).toBe("Immune — from this character's defenses");
+  });
 });

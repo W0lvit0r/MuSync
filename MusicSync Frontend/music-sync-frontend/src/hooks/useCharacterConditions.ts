@@ -34,9 +34,12 @@ export function useCharacterConditions(
   //
   // `isCancelled` guards the mount-effect call below so a late resolution
   // after unmount doesn't set state on a torn-down hook, matching the
-  // `cancelled` pattern in the sibling useCharacterSheetData.ts. It's not
-  // supplied by the write's catch path, which isn't subject to unmount
-  // cancellation the same way and always defaults to "not cancelled".
+  // `cancelled` pattern in the sibling useCharacterSheetData.ts. The write's
+  // catch path (below) calls `load` without it, so that call -- and the
+  // `finally` block's own setState calls -- are unguarded and can run after
+  // unmount. That's tolerated rather than fixed: React treats a set-state on
+  // an unmounted component as a silent no-op, so there is no bug, just no
+  // guard.
   const load = useCallback(
     async (clearError = true, isCancelled: () => boolean = () => false) => {
       try {

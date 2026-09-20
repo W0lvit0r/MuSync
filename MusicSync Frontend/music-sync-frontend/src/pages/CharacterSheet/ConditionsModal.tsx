@@ -49,6 +49,14 @@ function ConditionRow({
 }) {
   const enabled = row.applied ? canUnapply(row) : canApply(row);
   const reason = disabledReason(row);
+  // Only rendered when the control is actually disabled: disabledReason and
+  // canApply/canUnapply disagree for one row shape (applied, MANUAL source,
+  // immune) -- immunity blocks applying, never removing, so the control
+  // stays live even though disabledReason still names the immunity. Gating
+  // the caption on !enabled keeps a live Unapply button from being captioned
+  // "Immune".
+  const showReason = !enabled && !!reason;
+  const reasonId = showReason ? `condition-reason-${row.condition}` : undefined;
 
   return (
     <div
@@ -58,19 +66,26 @@ function ConditionRow({
       <div className="flex items-center justify-between">
         <button
           onClick={onToggleDescription}
-          className="text-sm text-[#EDEDED] transition hover:text-white"
+          disabled={pending}
+          aria-expanded={expanded}
+          className="text-sm text-[#EDEDED] transition hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           {label}
         </button>
         <button
           onClick={onToggleApplied}
           disabled={!enabled || pending}
+          aria-describedby={reasonId}
           className="border border-[#2A2A2A] px-2 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1A1A1A] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {row.applied ? "Unapply" : "Apply"}
         </button>
       </div>
-      {reason && <p className="text-xs text-gray-500">{reason}</p>}
+      {showReason && (
+        <p id={reasonId} className="text-xs text-gray-500">
+          {reason}
+        </p>
+      )}
       {expanded && (
         <p className="text-xs text-gray-400">{description ?? "No description available."}</p>
       )}
@@ -140,6 +155,11 @@ export default function ConditionsModal({
   }, []);
 
   const { applied, unapplied } = bucketConditions(rows, definitions);
+  // The rows request failed and there is nothing to show -- suppress both
+  // sections rather than rendering "None" next to the error banner.
+  // Otherwise "I have none" and "this failed to load" read identically,
+  // which is exactly what Section's own rationale (below) says to avoid.
+  const rowsFailed = Boolean(error) && rows.length === 0;
 
   // A plain helper producing elements, not a component type -- safe to define
   // here, unlike the two components above.
@@ -193,7 +213,7 @@ export default function ConditionsModal({
 
         {loading ? (
           <p className="text-sm text-gray-600">Loading...</p>
-        ) : (
+        ) : rowsFailed ? null : (
           <>
             <Section id="applied" heading="Conditions" empty={applied.length === 0}>
               {applied.map(renderRow)}

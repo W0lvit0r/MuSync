@@ -61,10 +61,17 @@ export function canUnapply(row: CharacterConditionDTO): boolean {
   return row.source !== "FEATURE";
 }
 
-// Always paired with a disabled control -- a disabled control with no reason
-// is what generates support questions. Says "class feature", never "item or
-// class feature": items cannot grant conditions (Effect attaches only to
-// Passive, and Inventory has no Effect linkage at all).
+// Paired with a disabled control in every case except one -- a disabled
+// control with no reason is what generates support questions. Says "class
+// feature", never "item or class feature": items cannot grant conditions
+// (Effect attaches only to Passive, and Inventory has no Effect linkage at
+// all).
+//
+// The one exception: an applied, MANUAL-source row the character has since
+// become immune to. canUnapply is true there (immunity blocks applying,
+// never removing), so this reason describes a control that stays live.
+// Callers that render this string next to a control must gate it on the
+// control actually being disabled -- see ConditionsModal's `showReason`.
 export function disabledReason(row: CharacterConditionDTO): string | null {
   if (row.source === "FEATURE") {
     return `Granted by ${row.sourceFeatureName ?? "a class feature"}${

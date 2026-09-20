@@ -138,6 +138,9 @@ describe("ConditionsModal", () => {
     // Still unapplied while the request is in flight.
     expect(sectionConditions("unapplied")).toContain("BLINDED");
     expect(sectionConditions("applied")).not.toContain("BLINDED");
+    // Both controls on the pending row disable -- not just apply/unapply.
+    expect(within(blinded).getByRole("button", { name: "Apply" })).toBeDisabled();
+    expect(within(blinded).getByRole("button", { name: "Blinded" })).toBeDisabled();
 
     resolveWrite([
       row("PRONE", { applied: true, source: "MANUAL" }),
@@ -167,6 +170,54 @@ describe("ConditionsModal", () => {
 
     expect(within(charmed).getByRole("button", { name: "Apply" })).toBeDisabled();
     expect(within(charmed).getByText("Immune — from this character's defenses")).toBeInTheDocument();
+  });
+
+  it("keeps Unapply live with no immunity caption for a manually applied condition the character is now immune to", async () => {
+    // { applied: true, source: MANUAL, immune: true }: immunity blocks
+    // applying, never removing, so the control must stay live -- and the
+    // caption must NOT claim "Immune" under a control the player can in
+    // fact still use.
+    vi.mocked(characterSheetService.getCharacterConditions).mockResolvedValue([
+      row("FRIGHTENED", {
+        applied: true,
+        source: "MANUAL",
+        immune: true,
+        immuneSource: "DEFENSE",
+      }),
+    ]);
+    renderModal();
+    const frightened = await screen.findByTestId("condition-row-FRIGHTENED");
+
+    expect(within(frightened).getByRole("button", { name: "Unapply" })).toBeEnabled();
+    expect(within(frightened).queryByText(/Immune/)).not.toBeInTheDocument();
+  });
+
+  it("suppresses both sections instead of showing None when conditions fail to load", async () => {
+    vi.mocked(characterSheetService.getCharacterConditions).mockRejectedValue(new Error("boom"));
+    renderModal();
+
+    await screen.findByText(/Failed to load conditions/);
+    expect(screen.queryByText("None")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("conditions-section-applied")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("conditions-section-unapplied")).not.toBeInTheDocument();
+  });
+
+  it("wires aria-expanded on the name button and aria-describedby on a disabled control's reason", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    const charmed = await screen.findByTestId("condition-row-CHARMED");
+    const nameButton = within(charmed).getByRole("button", { name: "Charmed" });
+    const applyButton = within(charmed).getByRole("button", { name: "Apply" });
+
+    expect(nameButton).toHaveAttribute("aria-expanded", "false");
+    const describedBy = applyButton.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)).toHaveTextContent(
+      "Immune — from this character's defenses",
+    );
+
+    await user.click(nameButton);
+    expect(nameButton).toHaveAttribute("aria-expanded", "true");
   });
 
   it("disables unapply for a feature-granted condition and names the feature", async () => {
