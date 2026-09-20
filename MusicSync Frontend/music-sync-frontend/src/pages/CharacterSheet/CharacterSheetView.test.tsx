@@ -44,6 +44,7 @@ function mockHook(
       importing: false,
       importError: null,
       importCharacter: vi.fn(),
+      userId: 5,
       ...overrides,
     },
   );

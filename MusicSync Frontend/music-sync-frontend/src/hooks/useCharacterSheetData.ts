@@ -81,5 +81,8 @@ export function useCharacterSheetData(campaignId: number) {
     importing,
     importError,
     importCharacter,
+    // MUSYNC-257: the Conditions window writes, so it needs the caller's id.
+    // The hook already resolves it from stored auth for importCharacter.
+    userId,
   };
 }

@@ -4,6 +4,7 @@ import { Hexagon } from "./Hexagon";
 import { formatOptionalModifier } from "./modifiedValueUtils";
 import { filterSkillsByPanel, proficiencyFillColor, proficiencyFillFraction } from "./skillPanelsUtils";
 import SpecialProficienciesModal from "./SpecialProficienciesModal";
+import ConditionsModal from "./ConditionsModal";
 
 const PANELS: { panel: SkillPanel; label: string }[] = [
   { panel: "COMBAT", label: "Combat" },
@@ -41,6 +42,8 @@ function SkillRow({ skill }: { skill: CharacterSkillDTO }) {
 
 interface SkillPanelsProps {
   character: CharacterDTO;
+  campaignId: number;
+  userId: number;
   // Reports the selected panel upward. Additive: SkillPanels still owns
   // selectedPanel itself, so existing callers (and their tests) that don't
   // pass this see no change in behaviour. CharacterSheetView uses it to
@@ -49,11 +52,15 @@ interface SkillPanelsProps {
   onPanelChange?: (panel: SkillPanel) => void;
 }
 
-export default function SkillPanels({ character, onPanelChange }: SkillPanelsProps) {
+export default function SkillPanels({ character, campaignId, userId, onPanelChange }: SkillPanelsProps) {
   const [selectedPanel, setSelectedPanel] = useState<SkillPanel>("COMBAT");
   // Mounted only while open, so the label request (MUSYNC-250) is never
   // made for a player who doesn't open the window.
   const [showProficiencies, setShowProficiencies] = useState(false);
+  // Same mounted-only-while-open treatment as the proficiencies window, so
+  // neither the projection nor the descriptions are fetched for a player who
+  // never opens it.
+  const [showConditions, setShowConditions] = useState(false);
   const skills = filterSkillsByPanel(character.skills, selectedPanel);
 
   useEffect(() => {
@@ -96,6 +103,22 @@ export default function SkillPanels({ character, onPanelChange }: SkillPanelsPro
         <SpecialProficienciesModal
           character={character}
           onClose={() => setShowProficiencies(false)}
+        />
+      )}
+
+      <button
+        onClick={() => setShowConditions(true)}
+        className="border border-[#2A2A2A] bg-[#151515] py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+      >
+        Conditions
+      </button>
+
+      {showConditions && (
+        <ConditionsModal
+          campaignId={campaignId}
+          userId={userId}
+          character={character}
+          onClose={() => setShowConditions(false)}
         />
       )}
     </div>

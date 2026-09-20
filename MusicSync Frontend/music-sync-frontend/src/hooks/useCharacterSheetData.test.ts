@@ -83,6 +83,13 @@ describe("useCharacterSheetData", () => {
     expect(result.current.importError).toBeNull();
   });
 
+  it("exposes the authenticated user's id", async () => {
+    const { result } = renderHook(() => useCharacterSheetData(7));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.userId).toBe(5);
+  });
+
   it("importCharacter sets importError on failure and leaves character untouched", async () => {
     vi.mocked(characterSheetService.getCharacters).mockResolvedValue([]);
     vi.mocked(characterSheetService.importCharacter).mockRejectedValue({

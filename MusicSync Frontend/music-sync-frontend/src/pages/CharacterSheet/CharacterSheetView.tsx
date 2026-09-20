@@ -21,6 +21,7 @@ export default function CharacterSheetView() {
     importing,
     importError,
     importCharacter,
+    userId,
   } = useCharacterSheetData(Number(campaignId));
   // SkillPanels owns which of Combat/Exploration/Social is selected and
   // reports it here, rather than that state being hoisted out of it -- the
@@ -62,7 +63,12 @@ export default function CharacterSheetView() {
         <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto px-8 py-8">
           <AbilitiesSavingThrows character={character} />
           <DefensesMovement character={character} />
-          <SkillPanels character={character} onPanelChange={setSelectedSkillPanel} />
+          <SkillPanels
+            character={character}
+            campaignId={Number(campaignId)}
+            userId={userId ?? 0}
+            onPanelChange={setSelectedSkillPanel}
+          />
           {selectedSkillPanel === "COMBAT" && (
             <BattleView
               campaignId={Number(campaignId)}
