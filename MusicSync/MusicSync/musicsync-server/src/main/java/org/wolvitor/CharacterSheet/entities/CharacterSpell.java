@@ -13,6 +13,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.Spells.entities.Spell;
 
+import java.time.Instant;
+
 @Entity
 @Getter
 @Setter
@@ -54,6 +56,15 @@ public class CharacterSpell {
     @ManyToOne
     @JoinColumn(name = "character_class_id")
     private Class characterClass;
+
+    // Who last changed this row and when, or null for a row nobody has
+    // touched since these columns existed. Written only by
+    // CharacterSpellService's write routes (Task 2). Deliberately a bare
+    // user id rather than a @ManyToOne User: deleting a user must not
+    // cascade into deleting a player's prepared spell, and this is a
+    // historical fact rather than a live reference.
+    private Long lastModifiedBy;
+    private Instant lastModifiedAt;
 
     // Hand-written rather than @AllArgsConstructor: the previous all-args
     // constructor's 5-arg shape is relied on by existing callers and tests
