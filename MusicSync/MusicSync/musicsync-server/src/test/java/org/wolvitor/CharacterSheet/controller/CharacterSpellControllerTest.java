@@ -15,6 +15,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -68,6 +69,22 @@ class CharacterSpellControllerTest {
                         .content("{\"prepared\":false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.prepared").value(false));
+    }
+
+    @Test
+    void prepareCharacterSpellReturnsCreatedAndPassesTheDeserializedClassId() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(201).body(new CharacterSpellDTO(10L, 2L, "Fire Bolt", true, true)))
+                .when(characterSpellService).prepareCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), eq(30L));
+
+        mockMvc.perform(put("/api/1/characters/1/spells/2")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"classId\":30}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.spellName").value("Fire Bolt"));
+
+        verify(characterSpellService).prepareCharacterSpell(1L, 1L, 2L, 99L, 30L);
     }
 
     @Test

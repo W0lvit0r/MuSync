@@ -81,7 +81,7 @@ class CharacterSpellPrepareTest {
 
         ResponseEntity<?> response = service().prepareCharacterSpell(1L, 1L, 2L, 99L, 30L);
 
-        assertThat(response.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.CREATED);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         ArgumentCaptor<CharacterSpell> captor = ArgumentCaptor.forClass(CharacterSpell.class);
         verify(characterSpellRepository).save(captor.capture());
         CharacterSpell saved = captor.getValue();
@@ -134,8 +134,8 @@ class CharacterSpellPrepareTest {
         ResponseEntity<?> wizardResponse = service().prepareCharacterSpell(1L, 1L, 2L, 99L, 30L);
         ResponseEntity<?> clericResponse = service().prepareCharacterSpell(1L, 1L, 2L, 99L, 31L);
 
-        assertThat(wizardResponse.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.CREATED);
-        assertThat(clericResponse.getStatusCode()).isIn(HttpStatus.OK, HttpStatus.CREATED);
+        assertThat(wizardResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(clericResponse.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         ArgumentCaptor<CharacterSpell> captor = ArgumentCaptor.forClass(CharacterSpell.class);
         verify(characterSpellRepository, times(2)).save(captor.capture());
         List<CharacterSpell> saved = captor.getAllValues();

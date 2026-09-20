@@ -25,18 +25,26 @@ ALTER TABLE character_spells ADD COLUMN character_class_id BIGINT
 -- null-class row already means "known/prepared, DC unknown" -- exactly the
 -- steady-state shape for a known-caster (Sorcerer, Warlock) who has no
 -- class link to begin with -- so a second such row isn't a new kind of
--- corruption, just a duplicate of an already-ambiguous state. The service
--- layer's only write paths are the PUT upsert (prepareCharacterSpell),
--- which always supplies a classId validated against the character's own
--- class entries and so can never itself produce a null-class row, and the
--- older POST add, which still permits classId-less rows for known-casters
--- by design. Only a pre-existing row this migration's backfill leaves null,
--- or a future direct write outside the service layer, could ever collide.
--- Closing the gap would need either a partial unique index on
--- (character_id, spell_id) WHERE character_class_id IS NULL, or making the
--- column NOT NULL with a sentinel -- both are out of scope for this task
--- and are left as a follow-up if duplicate null-class rows prove to matter
--- in practice.
+-- corruption, just a duplicate of an already-ambiguous state.
+--
+-- The narrower, accurate risk: legacy rows can't supply this collision by
+-- themselves. The constraint they lived under before this migration --
+-- UNIQUE (character_id, spell_id), see V1__baseline.sql:2325-2326 -- already
+-- allowed at most one row per (character, spell) pair, so there is at most
+-- one pre-existing row for the backfill below to leave null per pair; no
+-- two legacy rows could ever have already shared one. Both of the service
+-- layer's write paths guard against creating this going forward, too:
+-- prepareCharacterSpell always supplies a classId validated against the
+-- character's own class entries, and the older POST add path rejects any
+-- second row for the same (character, spell) pair outright, via
+-- existsByCharacter_IdAndSpell_Id, regardless of class. So in practice this
+-- gap is reachable only by a write that bypasses the service layer
+-- entirely -- a manual DB edit, or a future code path added without that
+-- guard -- not by anything the running application does today. Closing it
+-- anyway would need either a partial unique index on (character_id,
+-- spell_id) WHERE character_class_id IS NULL, or making the column NOT
+-- NULL with a sentinel -- both are out of scope for this task and are left
+-- as a follow-up if it proves to matter in practice.
 ALTER TABLE character_spells DROP CONSTRAINT ukeke7ohcbx7hejsve05pkd1shg;
 ALTER TABLE character_spells ADD CONSTRAINT character_spells_character_spell_class_key
     UNIQUE (character_id, spell_id, character_class_id);
