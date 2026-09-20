@@ -78,4 +78,20 @@ public class SpellRequestDTO {
     // ClassManagementService.updateClass for the same reasoning applied to
     // casterProgression.
     private List<SpellDamageDTO> damages;
+    // Boxed, no initializer: buildSpellRequest doesn't send "targetCount"
+    // either, so the same absent-vs-explicit distinction damages needs
+    // applies here -- an absent key must leave the spell's targetCount
+    // untouched. Unlike damages/upcastRows there's no meaningful "clear"
+    // state distinct from "set it back to the default", so this follows
+    // attackRoll's shape (sentOr, not sentOrCleared) rather than damages'.
+    // See SpellManagementService.applyRequest.
+    private Integer targetCount;
+    // No field initializer, deliberately -- see the identical comment on
+    // `damages` in this class. buildSpellRequest
+    // (src/pages/DmSpace/Spells/spellForm.ts) sends exactly 20 keys and
+    // "upcastRows" is not among them. With an initializer, Jackson leaves
+    // the empty list in place on an absent key, indistinguishable from an
+    // explicit "upcastRows": [], and applyUpcastRows would wipe every
+    // stored row on every edit through that caller.
+    private List<SpellUpcastRowDTO> upcastRows;
 }

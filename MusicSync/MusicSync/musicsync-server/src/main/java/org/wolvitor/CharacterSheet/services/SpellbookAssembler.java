@@ -324,8 +324,10 @@ public class SpellbookAssembler {
         // applicable upcast row, so `resolved` would merely restate
         // spell.damages -- a second copy of the same numbers, repeated once
         // per class the spell is reachable through. A cantrip is the case a
-        // client genuinely cannot compute, because upcastRows never reaches
-        // the wire.
+        // client genuinely cannot compute even with upcastRows on the wire:
+        // its rows are keyed by CHARACTER level, which only the spellbook
+        // knows here -- a client holding just the raw row table would have
+        // to be told the character's level separately to resolve it itself.
         entry.setResolved(cantrip ? spellUpcastResolver.resolveAt(spell, castLevel) : null);
         return entry;
     }

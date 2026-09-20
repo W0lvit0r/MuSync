@@ -11,6 +11,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.repos.SpellSpecifications;
@@ -22,12 +23,16 @@ import org.wolvitor.dtos.Spells.SpellDTO;
 import org.wolvitor.dtos.Spells.SpellDamageDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.dtos.Spells.SpellSummaryDTO;
+import org.wolvitor.dtos.Spells.SpellUpcastRowDTO;
 import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.enums.ValueSource;
 
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -216,7 +221,12 @@ public class SpellManagementService {
         // field comments on SpellRequestDTO.attackRoll/saveAbility.
         spell.setAttackRoll(sentOr(request.getAttackRoll(), spell.isAttackRoll()));
         spell.setSaveAbility(sentOrCleared(request.getSaveAbility(), spell.getSaveAbility()));
+        // Same absent-vs-explicit shape as attackRoll: buildSpellRequest
+        // doesn't send this field either, and there's no distinct "clear"
+        // state for it, so sentOr (not sentOrCleared) is the right helper.
+        spell.setTargetCount(sentOr(request.getTargetCount(), spell.getTargetCount()));
         applyDamages(spell, request.getDamages());
+        applyUpcastRows(spell, request.getUpcastRows());
     }
 
     // sent == null: the field was absent, keep what's already there.
@@ -263,6 +273,40 @@ public class SpellManagementService {
         }
     }
 
+    // Same null-vs-empty shape as applyDamages, for the same reason:
+    // buildSpellRequest never sends an "upcastRows" key, so
+    // SpellRequestDTO.upcastRows (no field initializer, see there) must
+    // stay null on that path and leave the spell's rows untouched. The
+    // null check runs BEFORE the clear() -- reversing that order would
+    // wipe every stored row on every edit through that caller, which is
+    // exactly the bug this shape exists to avoid. An explicit empty list
+    // still means "the DM removed every upcast row," and does clear.
+    private void applyUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
+        if (requested == null) {
+            return;
+        }
+        spell.getUpcastRows().clear();
+        Set<Integer> seenLevels = new HashSet<>();
+        for (SpellUpcastRowDTO row : requested) {
+            if (!seenLevels.add(row.getLevel())) {
+                throw new IllegalArgumentException("Duplicate upcast row for level " + row.getLevel());
+            }
+            SpellUpcastRow entity = new SpellUpcastRow();
+            entity.setSpell(spell);
+            entity.setLevel(row.getLevel());
+            entity.setDieAmount(row.getDieAmount());
+            entity.setDieType(row.getDieType());
+            entity.setFlatDamage(row.getFlatDamage());
+            entity.setQuantityOfCasts(row.getQuantityOfCasts());
+            entity.setTargetCount(row.getTargetCount());
+            entity.setDuration(row.getDuration());
+            entity.setDurationUnit(row.getDurationUnit());
+            entity.setAreaSize(row.getAreaSize());
+            entity.setConcentration(row.getConcentration());
+            spell.getUpcastRows().add(entity);
+        }
+    }
+
     public static SpellDTO toDto(Spell spell) {
         SpellDTO dto = new SpellDTO();
         dto.setId(spell.getId());
@@ -291,6 +335,15 @@ public class SpellManagementService {
         dto.setSaveAbility(spell.getSaveAbility());
         dto.setClassification(spell.getClassification());
         dto.setDamages(spell.getDamages().stream().map(SpellManagementService::toDamageDto).toList());
+        dto.setTargetCount(spell.getTargetCount());
+        dto.setUpcastRows(spell.getUpcastRows().stream()
+                // Sorted here as well as by @OrderBy: a spell built in
+                // memory (tests, the importer) has not been through a
+                // database read, so its collection order is whatever the
+                // caller appended.
+                .sorted(Comparator.comparingInt(SpellUpcastRow::getLevel))
+                .map(SpellManagementService::toUpcastRowDto)
+                .toList());
         return dto;
     }
 
@@ -304,6 +357,21 @@ public class SpellManagementService {
                 damage.getValueSource(),
                 damage.getAbilityRef(),
                 damage.getCastQuantity());
+    }
+
+    private static SpellUpcastRowDTO toUpcastRowDto(SpellUpcastRow row) {
+        return new SpellUpcastRowDTO(
+                row.getId(),
+                row.getLevel(),
+                row.getDieAmount(),
+                row.getDieType(),
+                row.getFlatDamage(),
+                row.getQuantityOfCasts(),
+                row.getTargetCount(),
+                row.getDuration(),
+                row.getDurationUnit(),
+                row.getAreaSize(),
+                row.getConcentration());
     }
 
     private ResponseEntity<?> badRequest(String message) {
