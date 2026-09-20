@@ -21,7 +21,7 @@ ALTER TABLE damages ADD COLUMN cast_quantity INTEGER NOT NULL DEFAULT 1;
 
 -- Safety net for the rule the service layer enforces via
 -- Damage.hasExactlyOneOwner(): every damages row belongs to exactly one of
--- action_id / spell_id. Existing rows already satisfy this -- they all
--- have action_id set and spell_id is NULL by default on the new column.
+-- action_id / spell_id. NOT VALID: rows written before this script are not
+-- re-checked, new and updated rows are.
 ALTER TABLE damages ADD CONSTRAINT damages_single_owner
-    CHECK ((action_id IS NOT NULL AND spell_id IS NULL) OR (action_id IS NULL AND spell_id IS NOT NULL));
+    CHECK (num_nonnulls(action_id, spell_id) = 1) NOT VALID;
