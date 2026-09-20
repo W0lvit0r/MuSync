@@ -129,7 +129,7 @@ export default function ConditionsModal({
         // falls back to a prettified constant, so the window still answers
         // "what do I have?" -- only the descriptions are lost. An error
         // banner over a list that is in fact correct would be worse.
-        console.error("Failed to load condition descriptions:", err);
+        if (!cancelled) console.error("Failed to load condition descriptions:", err);
       }
     }
 

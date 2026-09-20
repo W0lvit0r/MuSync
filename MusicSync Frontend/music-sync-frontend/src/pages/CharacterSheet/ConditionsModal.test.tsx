@@ -62,13 +62,17 @@ function sectionConditions(section: "applied" | "unapplied"): string[] {
 
 describe("ConditionsModal", () => {
   it("shows Strain and Tenacity as two read-only rows", async () => {
-    renderModal();
+    // Tenacity is deliberately NOT 10 here: the spec pins Strain's
+    // denominator to character.tenacity (not a literal 10), and with
+    // tenacity: 10 a hardcoded "/10" would be indistinguishable from the
+    // real field and this test would pass against either implementation.
+    renderModal(buildCharacterDTO({ strain: 3, tenacity: 7 }));
 
     const header = await screen.findByTestId("conditions-section-header");
     expect(within(header).getByText(/Strain/)).toBeInTheDocument();
-    expect(within(header).getByText("3/10")).toBeInTheDocument();
+    expect(within(header).getByText("3/7")).toBeInTheDocument();
     expect(within(header).getByText(/Tenacity/)).toBeInTheDocument();
-    expect(within(header).getByText("10/10")).toBeInTheDocument();
+    expect(within(header).getByText("7/7")).toBeInTheDocument();
     // Read-only: not a disabled control, no control at all.
     expect(within(header).queryByRole("button")).not.toBeInTheDocument();
   });
