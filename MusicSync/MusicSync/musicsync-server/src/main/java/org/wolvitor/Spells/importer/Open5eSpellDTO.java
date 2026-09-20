@@ -44,4 +44,6 @@ public class Open5eSpellDTO {
     private String damageRoll;
     @JsonProperty("damage_types")
     private List<String> damageTypes;
+    @JsonProperty("casting_options")
+    private List<Open5eCastingOptionDTO> castingOptions;
 }

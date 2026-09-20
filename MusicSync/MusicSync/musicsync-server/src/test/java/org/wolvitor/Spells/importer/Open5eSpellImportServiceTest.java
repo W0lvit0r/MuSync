@@ -7,6 +7,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
@@ -221,6 +222,48 @@ class Open5eSpellImportServiceTest {
         assertThat(existing.isAttackRoll()).isFalse();
         assertThat(existing.getSaveAbility()).isEqualTo(Ability.DEX);
         assertThat(existing.getDamages()).isEmpty();
+    }
+
+    // Exactly the shape a DM's hand-authored upcast table leaves behind on a
+    // utility spell: no attack roll, no save, no damage rows -- curated
+    // upcast rows only. isPristineMechanics must count upcast rows too, or
+    // this spell is wrongly treated as never curated and toUpcastRows
+    // silently rebuilds (or, if Open5e has no casting_options, wipes) the
+    // DM's table from the incoming payload. Deliberately does NOT also set
+    // damages/attackRoll/saveAbility: the existing damages.isEmpty() clause
+    // would carry a test like that, masking a deleted upcast-rows clause.
+    @Test
+    void leavesExistingSpellWithCuratedUpcastRowsCompletelyUntouched() {
+        SpellUpcastRow curatedRow = new SpellUpcastRow();
+        curatedRow.setLevel(4);
+        curatedRow.setTargetCount(2);
+        Spell existing = new Spell();
+        existing.setName("Fireball");
+        curatedRow.setSpell(existing);
+        existing.getUpcastRows().add(curatedRow);
+
+        // A raw payload that, if the pristine check let it through, would
+        // write a different row (damage instead of target count) at the
+        // same level.
+        Open5eSpellDTO fireball = fireball();
+        Open5eCastingOptionDTO differentOption = new Open5eCastingOptionDTO();
+        differentOption.setType("slot_level_4");
+        differentOption.setDamageRoll("9d6");
+        fireball.setCastingOptions(List.of(differentOption));
+
+        when(open5eSpellClient.fetchAllSrdSpells()).thenReturn(List.of(fireball));
+        when(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fireball")).thenReturn(Optional.of(existing));
+
+        ResponseEntity<?> response = service().importSrdSpells();
+
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("imported", 0, "enriched", 0, "skipped", 1, "failed", 0, "total", 1));
+        verify(spellRepository, never()).save(any());
+        assertThat(existing.getUpcastRows()).hasSize(1);
+        assertThat(existing.getUpcastRows().get(0)).isSameAs(curatedRow);
+        assertThat(existing.getUpcastRows().get(0).getLevel()).isEqualTo(4);
+        assertThat(existing.getUpcastRows().get(0).getTargetCount()).isEqualTo(2);
+        assertThat(existing.getUpcastRows().get(0).getDieAmount()).isNull();
     }
 
     @Test

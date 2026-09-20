@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
@@ -17,6 +18,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -45,8 +48,9 @@ public class Open5eSpellImportService {
                     if (isPristineMechanics(existing)) {
                         // Backfill mechanics only -- every other field (name,
                         // description, level, school, ...) is left exactly as
-                        // it is, and toMechanics never touches them either.
-                        spellRepository.save(toMechanics(raw, existing));
+                        // it is, and neither toMechanics nor toUpcastRows
+                        // ever touches them.
+                        spellRepository.save(toUpcastRows(raw, toMechanics(raw, existing)));
                         enriched++;
                     } else {
                         // Already has mechanics, either from a previous
@@ -73,9 +77,16 @@ public class Open5eSpellImportService {
     // A spell counts as pristine only if none of its mechanics fields have
     // ever been populated -- by a previous import or by hand curation. Any
     // one of them being set means some import or curation pass already ran,
-    // so the backfill must not touch it.
+    // so the backfill must not touch it. Upcast rows count too: a DM can
+    // hand-author an upcast table on a spell with no attack roll, save or
+    // damage rows (a utility spell whose duration/area scales with slot
+    // level), and treating that spell as pristine would let toUpcastRows
+    // rebuild -- or wipe -- the curated table from the Open5e payload.
     private static boolean isPristineMechanics(Spell spell) {
-        return !spell.isAttackRoll() && spell.getSaveAbility() == null && spell.getDamages().isEmpty();
+        return !spell.isAttackRoll()
+                && spell.getSaveAbility() == null
+                && spell.getDamages().isEmpty()
+                && spell.getUpcastRows().isEmpty();
     }
 
     Spell toSpell(Open5eSpellDTO raw) {
@@ -114,7 +125,7 @@ public class Open5eSpellImportService {
         spell.setDurationUnit(duration.unit());
         spell.setDescription(raw.getDesc());
         spell.setHigherLevelDescription(blankToNull(raw.getHigherLevel()));
-        return toMechanics(raw, spell);
+        return toUpcastRows(raw, toMechanics(raw, spell));
     }
 
     // Package-private and static so the mapping is testable without
@@ -163,6 +174,87 @@ public class Open5eSpellImportService {
             break;
         }
         return target;
+    }
+
+    private static final Pattern UPCAST_TYPE = Pattern.compile("^(?:slot_level|player_level)_(\\d+)$");
+
+    // "slot_level_N" and "player_level_N" both become upcast rows keyed by
+    // N -- a slot level for a levelled spell, a character level for a
+    // cantrip. The owning spell's own level says which, so no flag is
+    // needed here. "default" carries no values and "ritual" is a separate
+    // mechanic; both are skipped.
+    //
+    // Package-private and static, like toMechanics, so the mapping is
+    // testable without standing up the HTTP client. Mutates and returns
+    // `target` so a re-import updates the existing rows in place.
+    static Spell toUpcastRows(Open5eSpellDTO source, Spell target) {
+        // Cleared, not appended to: orphanRemoval deletes the old rows, and
+        // a re-import (or a second call within the same import) must not
+        // accumulate duplicates.
+        target.getUpcastRows().clear();
+        if (source.getCastingOptions() == null) {
+            return target;
+        }
+
+        for (Open5eCastingOptionDTO option : source.getCastingOptions()) {
+            if (option.getType() == null) {
+                continue;
+            }
+            Matcher matcher = UPCAST_TYPE.matcher(option.getType());
+            if (!matcher.matches()) {
+                continue;
+            }
+
+            SpellUpcastRow row = new SpellUpcastRow();
+            row.setSpell(target);
+            row.setLevel(Integer.parseInt(matcher.group(1)));
+            // A field Open5e does not mention for this option must land as
+            // null, not 0 and not a copy of the base spell's value -- null
+            // means "unchanged" to the carry-forward resolver, and copying
+            // the base value would look identical today but diverge the
+            // moment the base spell is edited.
+            Open5eDamageRollParser.parse(option.getDamageRoll()).ifPresent(parsed -> {
+                row.setDieAmount(parsed.amount());
+                row.setDieType(parsed.die());
+                row.setFlatDamage(parsed.flatDamage());
+            });
+            row.setTargetCount(option.getTargetCount());
+            row.setAreaSize(option.getShapeSize());
+            row.setConcentration(option.getConcentration());
+            // tryParseDuration, not parseDuration: a blank duration ("this
+            // option doesn't change duration") and an unrecognized one
+            // ("special" -- Astral Projection's own casting options use
+            // this) must both leave the row's columns null, not fall back
+            // to parseDuration's "0 instantaneous", which is a real value
+            // the base spell path needs but an upcast row must not guess.
+            // Mirrors how the damage roll above is consumed.
+            Open5eSpellRangeDurationParser.tryParseDuration(option.getDuration()).ifPresent(parsedDuration -> {
+                row.setDuration(parsedDuration.amount());
+                row.setDurationUnit(parsedDuration.unit());
+            });
+
+            // Open5e emits options that change nothing (Acid Splash's
+            // player_level_2..4 all carry an empty damage_roll). An
+            // all-null row is indistinguishable from a real change to the
+            // resolver, so it is dropped rather than stored.
+            if (changesNothing(row)) {
+                continue;
+            }
+            target.getUpcastRows().add(row);
+        }
+        return target;
+    }
+
+    private static boolean changesNothing(SpellUpcastRow row) {
+        return row.getDieAmount() == null
+                && row.getDieType() == null
+                && row.getFlatDamage() == null
+                && row.getQuantityOfCasts() == null
+                && row.getTargetCount() == null
+                && row.getDuration() == null
+                && row.getDurationUnit() == null
+                && row.getAreaSize() == null
+                && row.getConcentration() == null;
     }
 
     private static Ability toAbility(String open5eAbility) {
