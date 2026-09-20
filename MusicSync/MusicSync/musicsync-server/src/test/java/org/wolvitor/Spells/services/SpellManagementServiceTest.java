@@ -14,6 +14,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellListRepository;
@@ -23,13 +24,18 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.PageDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.dtos.Spells.SpellDamageDTO;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.dtos.Spells.SpellSummaryDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.Collections;
 import java.util.List;
@@ -294,5 +300,99 @@ class SpellManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         verify(spellRepository, never()).delete(any(Spell.class));
+    }
+
+    private SpellDamageDTO damageRow(DamageDie die, int amount, DamageTypes type) {
+        SpellDamageDTO row = new SpellDamageDTO();
+        row.setDie(die);
+        row.setAmount(amount);
+        row.setDamageType(type);
+        return row;
+    }
+
+    @Test
+    void createSpellWritesDamageRowsWithSpellAsOwner() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+        SpellRequestDTO request = fireballRequest();
+        request.setDamages(List.of(damageRow(DamageDie.D6, 8, DamageTypes.FIRE)));
+
+        service().createSpell(1L, 99L, request);
+
+        ArgumentCaptor<Spell> savedSpell = ArgumentCaptor.forClass(Spell.class);
+        verify(spellRepository).save(savedSpell.capture());
+        Spell saved = savedSpell.getValue();
+        assertThat(saved.getDamages()).hasSize(1);
+        Damage damage = saved.getDamages().get(0);
+        assertThat(damage.getSpell()).isSameAs(saved);
+        assertThat(damage.getDamageType()).isEqualTo(DamageTypes.FIRE);
+        assertThat(damage.getDie()).isEqualTo(DamageDie.D6);
+        assertThat(damage.getAmount()).isEqualTo(8);
+    }
+
+    @Test
+    void createSpellDefaultsValueSourceAndCastQuantityWhenDtoLeavesThemNull() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+        SpellDamageDTO row = damageRow(DamageDie.D6, 8, DamageTypes.FIRE);
+        // valueSource and castQuantity deliberately left null.
+        SpellRequestDTO request = fireballRequest();
+        request.setDamages(List.of(row));
+
+        service().createSpell(1L, 99L, request);
+
+        ArgumentCaptor<Spell> savedSpell = ArgumentCaptor.forClass(Spell.class);
+        verify(spellRepository).save(savedSpell.capture());
+        Damage damage = savedSpell.getValue().getDamages().get(0);
+        assertThat(damage.getValueSource()).isEqualTo(ValueSource.FLAT);
+        assertThat(damage.getCastQuantity()).isEqualTo(1);
+    }
+
+    @Test
+    void createSpellRoundTripsAttackRollAndSaveAbility() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+        SpellRequestDTO request = fireballRequest();
+        request.setAttackRoll(true);
+        request.setSaveAbility(Ability.DEX);
+
+        service().createSpell(1L, 99L, request);
+
+        ArgumentCaptor<Spell> savedSpell = ArgumentCaptor.forClass(Spell.class);
+        verify(spellRepository).save(savedSpell.capture());
+        Spell saved = savedSpell.getValue();
+        assertThat(saved.isAttackRoll()).isTrue();
+        assertThat(saved.getSaveAbility()).isEqualTo(Ability.DEX);
+    }
+
+    @Test
+    void updateSpellReplacesDamageRowsRatherThanAppending() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        Damage stale = new Damage();
+        stale.setSpell(existing);
+        stale.setDie(DamageDie.D4);
+        stale.setDamageType(DamageTypes.COLD);
+        existing.getDamages().add(stale);
+        List<Damage> damagesCollection = existing.getDamages();
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        SpellRequestDTO request = fireballRequest();
+        request.setDamages(List.of(damageRow(DamageDie.D6, 8, DamageTypes.FIRE)));
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        // The collection is cleared in place (orphanRemoval requires it), not
+        // reassigned -- same List instance, new contents.
+        assertThat(existing.getDamages()).isSameAs(damagesCollection);
+        assertThat(existing.getDamages()).hasSize(1);
+        assertThat(existing.getDamages()).doesNotContain(stale);
+        Damage replacement = existing.getDamages().get(0);
+        assertThat(replacement.getDamageType()).isEqualTo(DamageTypes.FIRE);
+        assertThat(replacement.getSpell()).isSameAs(existing);
     }
 }
