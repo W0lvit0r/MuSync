@@ -1,6 +1,7 @@
 package org.wolvitor.Classes.controller;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpStatus;
@@ -11,13 +12,19 @@ import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
+import org.wolvitor.enums.CasterProgression;
 
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -90,11 +97,43 @@ class ClassControllerTest {
                 .andExpect(jsonPath("$.name").value("Barbarian"));
     }
 
+    // A campaign class whose DM never touched casterProgression is null on
+    // the wire, not coerced to NONE -- the resolver, not this endpoint,
+    // decides what an absent value means.
     @Test
-    void renameClassPutsAndReturnsUpdated() throws Exception {
+    void getClassReturnsNullCasterProgressionAsJsonNullNotCoercedToNone() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO dto = new ClassDTO(5L, 1L, "Barbarian", List.of());
+        doReturn(ResponseEntity.ok(dto))
+                .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
+
+        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casterProgression").value(nullValue()));
+    }
+
+    @Test
+    void getClassReturnsASetCasterProgression() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO dto = new ClassDTO(5L, 1L, "Barbarian", List.of());
+        dto.setCasterProgression(CasterProgression.FULL);
+        doReturn(ResponseEntity.ok(dto))
+                .when(classManagementService).getClass(eq(1L), eq(99L), eq(5L));
+
+        mockMvc.perform(get("/api/1/classes/5").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casterProgression").value("FULL"));
+    }
+
+    // --- updateClass ---
+    // (formerly renameClass -- the route now also sets casterProgression,
+    // so the method name was updated to describe what it actually does.)
+
+    @Test
+    void updateClassPutsAndReturnsUpdated() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Berserker", List.of())))
-                .when(classManagementService).renameClass(eq(1L), eq(99L), eq(5L), any());
+                .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
 
         mockMvc.perform(put("/api/1/classes/5")
                         .param("userId", "99")
@@ -102,6 +141,46 @@ class ClassControllerTest {
                         .content("{\"name\":\"Berserker\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Berserker"));
+    }
+
+    @Test
+    void updateClassAcceptsCasterProgressionInTheRequestBody() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO returned = new ClassDTO(5L, 1L, "Berserker", List.of());
+        returned.setCasterProgression(CasterProgression.FULL);
+        doReturn(ResponseEntity.ok(returned))
+                .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Berserker\",\"casterProgression\":\"FULL\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.casterProgression").value("FULL"));
+
+        ArgumentCaptor<UpdateClassRequestDTO> captor = ArgumentCaptor.forClass(UpdateClassRequestDTO.class);
+        verify(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), captor.capture());
+        assertThat(captor.getValue().getCasterProgression()).isEqualTo(CasterProgression.FULL);
+    }
+
+    // Jackson rejects a string outside the enum's members while resolving
+    // the @RequestBody, before the controller method (and so the service)
+    // ever runs. That's the same thing that already happens for every other
+    // enum-typed request field in this API (e.g. ActionRequestDTO.actionType)
+    // -- there's no existing precedent for a bespoke {"message": ...} body
+    // for this class of error, so this follows that established behaviour
+    // rather than inventing a new one.
+    @Test
+    void updateClassWithAnInvalidCasterProgressionIsRejectedBeforeReachingTheService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+
+        mockMvc.perform(put("/api/1/classes/5")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Berserker\",\"casterProgression\":\"NOT_A_REAL_PROGRESSION\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(classManagementService);
     }
 
     @Test

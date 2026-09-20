@@ -27,6 +27,7 @@ import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
@@ -128,13 +129,15 @@ public class ClassManagementService {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
-    public ResponseEntity<?> renameClass(Long campaignId, Long userId, Long classId, ClassRequestDTO request) {
+    // Named updateClass, not renameClass: this now also sets
+    // casterProgression, not just name.
+    public ResponseEntity<?> updateClass(Long campaignId, Long userId, Long classId, UpdateClassRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
-            return forbidden("only the campaign's DM can rename classes");
+            return forbidden("only the campaign's DM can update classes");
         }
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
@@ -157,6 +160,21 @@ public class ClassManagementService {
         // edge, not an oversight.
         CharacterClass entity = classOptional.get();
         entity.setName(request.getName());
+        // Partial-update semantics for this one field, not full-replace:
+        // null means "leave unchanged," not "clear it." This route has a
+        // pre-existing caller -- the frontend's rename flow (ClassList.tsx
+        // -> useClassesData.renameClass -> classesService.renameClass) --
+        // that sends a PUT body containing only {name}. If null here meant
+        // "clear it," every rename through that path would silently wipe
+        // casterProgression and drop every spell slot for characters of
+        // that class, with no error and no visible signal to the DM. There
+        // is deliberately no way to set the field back to null through this
+        // API: null means "nobody has decided yet," a state a class enters
+        // once at creation and never needs to return to -- NONE is the
+        // explicit, honest value for "this class does not cast."
+        if (request.getCasterProgression() != null) {
+            entity.setCasterProgression(request.getCasterProgression());
+        }
         CharacterClass saved = characterClassRepository.save(entity);
         return ResponseEntity.ok(toDto(saved));
     }
@@ -686,7 +704,14 @@ public class ClassManagementService {
         List<FeatureDTO> features = entity.getFeatures() == null ? List.of() : entity.getFeatures().stream()
                 .map(this::toDto)
                 .toList();
-        return new ClassDTO(entity.getId(), entity.getCampaignId(), entity.getName(), features);
+        ClassDTO dto = new ClassDTO(entity.getId(), entity.getCampaignId(), entity.getName(), features);
+        // Passed through as-is, including null -- null means the DM never
+        // set it, and CasterProgressionResolver (not this mapping) is what
+        // treats that as NONE. Coercing it here would throw away the
+        // "never set" vs "explicitly NONE" distinction before it ever
+        // reaches a caller.
+        dto.setCasterProgression(entity.getCasterProgression());
+        return dto;
     }
 
     FeatureDTO toDto(Feature entity) {

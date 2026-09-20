@@ -39,9 +39,11 @@ import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
+import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DamageDie;
@@ -272,30 +274,119 @@ class ClassManagementServiceTest {
         assertThat(unlinkedEntry.getCampaignClass()).isNotNull();
     }
 
-    // --- renameClass ---
+    // --- updateClass ---
+    // (formerly renameClass -- the route now also sets casterProgression,
+    // so the method name was updated to describe what it actually does.)
 
     @Test
-    void renameClassMissingIsNotFound() {
+    void updateClassMissingIsNotFound() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.empty());
 
-        ResponseEntity<?> response = service().renameClass(1L, 99L, 5L, new ClassRequestDTO("New Name"));
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("New Name", null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void renameClassUpdatesName() {
+    void updateClassUpdatesName() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
         when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        ResponseEntity<?> response = service().renameClass(1L, 99L, 5L, new ClassRequestDTO("Berserker"));
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(((ClassDTO) response.getBody()).getName()).isEqualTo("Berserker");
+    }
+
+    @Test
+    void updateClassSetsCasterProgression() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        // No existsByCampaignIdAndNameIgnoreCase stub: the name is unchanged
+        // ("Barbarian" -> "Barbarian"), so the duplicate-name check
+        // short-circuits before calling it.
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L,
+                new UpdateClassRequestDTO("Barbarian", CasterProgression.FULL));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.FULL);
+        assertThat(((ClassDTO) response.getBody()).getCasterProgression()).isEqualTo(CasterProgression.FULL);
+    }
+
+    // Regression test: null casterProgression means "leave unchanged," not
+    // "clear it." This is the exact shape the frontend's existing rename
+    // flow sends (ClassList.tsx -> useClassesData.renameClass ->
+    // classesService.renameClass PUTs only {name}), so if this ever
+    // regresses to full-replace semantics, every rename of a class that
+    // already had a progression set would silently wipe it and drop every
+    // spell slot for characters of that class.
+    @Test
+    void updateClassOmittingCasterProgressionLeavesAPreviouslySetValueUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        existing.setCasterProgression(CasterProgression.FULL);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        // No existsByCampaignIdAndNameIgnoreCase stub: the name is unchanged
+        // ("Barbarian" -> "Barbarian"), so the duplicate-name check
+        // short-circuits before calling it.
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Barbarian", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.FULL);
+        assertThat(((ClassDTO) response.getBody()).getCasterProgression()).isEqualTo(CasterProgression.FULL);
+    }
+
+    // Pins the regression directly against the real frontend payload shape:
+    // a rename-only request (name changed, casterProgression absent/null --
+    // exactly what classesService.renameClass sends today) must change the
+    // name and leave the progression untouched, not wipe it.
+    @Test
+    void updateClassWithOnlyNameSetChangesNameAndLeavesCasterProgressionUntouched() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        existing.setCasterProgression(CasterProgression.HALF);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getName()).isEqualTo("Berserker");
+        assertThat(body.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+        assertThat(existing.getName()).isEqualTo("Berserker");
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+    }
+
+    // --- toDto casterProgression passthrough ---
+
+    @Test
+    void toDtoPassesThroughNullCasterProgressionWithoutCoercingToNone() {
+        CharacterClass entity = new CharacterClass(5L, 1L, "Warlock", new ArrayList<>());
+
+        ClassDTO dto = service().toDto(entity);
+
+        assertThat(dto.getCasterProgression()).isNull();
+    }
+
+    @Test
+    void toDtoPassesThroughAnExplicitlySetCasterProgression() {
+        CharacterClass entity = new CharacterClass(5L, 1L, "Warlock", new ArrayList<>());
+        entity.setCasterProgression(CasterProgression.PACT);
+
+        ClassDTO dto = service().toDto(entity);
+
+        assertThat(dto.getCasterProgression()).isEqualTo(CasterProgression.PACT);
     }
 
     // --- deleteClass ---
