@@ -113,6 +113,45 @@ class Open5eUpcastImportTest {
         assertThat(result.getUpcastRows().get(0).getDurationUnit()).isNull();
     }
 
+    // "special" is a real, non-blank value Open5e emits (Astral Projection)
+    // that Open5eSpellRangeDurationParser cannot read. parseDuration's own
+    // fallback for this is "0 instantaneous" -- a real value, not "unknown"
+    // -- so using it here would fabricate a row claiming this level makes
+    // the spell Instantaneous. tryParseDuration must report this as "not
+    // parsed" instead, and with nothing else set on the option, the row
+    // must be dropped by changesNothing rather than stored.
+    @Test
+    void anUnparseableDurationOnACastingOptionIsNotFabricatedAndDropsTheRow() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO option = option("slot_level_4");
+        option.setDuration("special");
+        spell.setCastingOptions(List.of(option));
+
+        Spell result = Open5eSpellImportService.toUpcastRows(spell, new Spell());
+
+        assertThat(result.getUpcastRows()).isEmpty();
+    }
+
+    // Same unparseable duration, but with a target count also set so the
+    // row survives changesNothing -- proving duration/durationUnit land as
+    // null rather than the parser's "0 instantaneous" fallback, not merely
+    // that the all-null case gets dropped.
+    @Test
+    void anUnparseableDurationLeavesBothDurationColumnsNull() {
+        Open5eSpellDTO spell = new Open5eSpellDTO();
+        Open5eCastingOptionDTO option = option("slot_level_4");
+        option.setDuration("special");
+        option.setTargetCount(3);
+        spell.setCastingOptions(List.of(option));
+
+        Spell result = Open5eSpellImportService.toUpcastRows(spell, new Spell());
+
+        assertThat(result.getUpcastRows()).hasSize(1);
+        assertThat(result.getUpcastRows().get(0).getTargetCount()).isEqualTo(3);
+        assertThat(result.getUpcastRows().get(0).getDuration()).isNull();
+        assertThat(result.getUpcastRows().get(0).getDurationUnit()).isNull();
+    }
+
     // Open5e emits "" for a casting option that changes nothing -- Acid
     // Splash's player_level_2 through _4 are all empty. An empty row would
     // be indistinguishable from a real change to the resolver.

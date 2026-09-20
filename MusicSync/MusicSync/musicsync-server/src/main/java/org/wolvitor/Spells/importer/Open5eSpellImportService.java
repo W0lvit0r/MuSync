@@ -221,18 +221,17 @@ public class Open5eSpellImportService {
             row.setTargetCount(option.getTargetCount());
             row.setAreaSize(option.getShapeSize());
             row.setConcentration(option.getConcentration());
-            // A blank duration means this option doesn't change duration --
-            // left null rather than fed to the parser, whose own fallback
-            // for unrecognized text is "0 instantaneous"; feeding it a blank
-            // string would turn "not specified" into that guessed value.
-            // Reused rather than hand-rolled so a casting option's duration
-            // parses identically to the base spell's own duration field.
-            if (option.getDuration() != null && !option.getDuration().isBlank()) {
-                Open5eSpellRangeDurationParser.ParsedDuration duration =
-                        Open5eSpellRangeDurationParser.parseDuration(option.getDuration());
-                row.setDuration(duration.amount());
-                row.setDurationUnit(duration.unit());
-            }
+            // tryParseDuration, not parseDuration: a blank duration ("this
+            // option doesn't change duration") and an unrecognized one
+            // ("special" -- Astral Projection's own casting options use
+            // this) must both leave the row's columns null, not fall back
+            // to parseDuration's "0 instantaneous", which is a real value
+            // the base spell path needs but an upcast row must not guess.
+            // Mirrors how the damage roll above is consumed.
+            Open5eSpellRangeDurationParser.tryParseDuration(option.getDuration()).ifPresent(parsedDuration -> {
+                row.setDuration(parsedDuration.amount());
+                row.setDurationUnit(parsedDuration.unit());
+            });
 
             // Open5e emits options that change nothing (Acid Splash's
             // player_level_2..4 all carry an empty damage_roll). An
