@@ -47,4 +47,15 @@ public class SpellbookEntryDTO {
     // concentration, targetCount) and two of those are ambiguous against a
     // real zero -- read ResolvedUpcastDTO's header before consuming it.
     private ResolvedUpcastDTO resolved;
+
+    // AVAILABLE-SIDE BUCKET MARKER. True only for an entry reached through
+    // the character's own CharacterSpell row with NO reachable SpellList
+    // containing it -- an import, a DM grant, or a list the DM later
+    // deleted. False is the default and means either of two things E4 does
+    // not need to tell apart: a list-backed entry in `available`, or ANY
+    // entry in `prepared`, where the list/row distinction does not apply.
+    // Named "unlisted", not "isUnlisted" -- Lombok's is-prefix getter
+    // special-casing is a known Jackson footgun in this codebase (see
+    // Action.attack). Lombok generates isUnlisted()/setUnlisted(boolean).
+    private boolean unlisted;
 }

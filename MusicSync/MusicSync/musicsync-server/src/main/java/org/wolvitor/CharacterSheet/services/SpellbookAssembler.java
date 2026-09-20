@@ -185,7 +185,10 @@ public class SpellbookAssembler {
     // spell the player prepared disappear from their own spellbook.
     private List<SpellbookEntryDTO> preparedEntries(List<CharacterSpell> preparedRows, int characterLevel) {
         return preparedRows.stream()
-                .map(row -> entry(row.getSpell(), row.getCharacterClass(), true, characterLevel))
+                // The list/row distinction is meaningless here -- every
+                // entry in `prepared` is prepared, full stop -- so it is
+                // always reported list-backed (false, the marker's default).
+                .map(row -> entry(row.getSpell(), row.getCharacterClass(), true, characterLevel, false))
                 .sorted(ENTRY_ORDER)
                 .toList();
     }
@@ -193,7 +196,12 @@ public class SpellbookAssembler {
     // --- available -------------------------------------------------------
 
     // The intersection of the campaign's spell lists with this character's
-    // classes, reached both ways a SpellList can name a class.
+    // classes, reached both ways a SpellList can name a class, PLUS a
+    // second, separately-marked source: spells the character has a row for
+    // that no reachable list contains at all (an import, a DM grant, a
+    // list the DM later deleted). Without the second source such a spell
+    // shows while prepared but can never be re-selected once unprepared --
+    // see preparedEntries and its own comment.
     //
     // De-duplication is BY (class entry, spell): a spell on two of the
     // character's lists is one entry for that class, and a spell on two
@@ -201,14 +209,14 @@ public class SpellbookAssembler {
     // two different books, with two different DCs and two different
     // budgets. Two class entries of the same class (a messy import can
     // produce them) are likewise two books, for the same reason the
-    // prepared counts are per entry.
+    // prepared counts are per entry. The unlisted source uses the SAME key:
+    // appending it to the list-backed entries without checking that key
+    // first would duplicate any spell that is both on a reachable list and
+    // on the character's own row.
     private List<SpellbookEntryDTO> availableEntries(Character character, List<Class> casterEntries,
                                                      List<CharacterSpell> preparedRows, int characterLevel) {
         Map<Long, Set<Long>> byDefinition = spellIdsByGlobalClass(character, casterEntries);
         Map<Long, Set<Long>> byCampaignClass = spellIdsByHomebrewClass(character, casterEntries);
-        if (byDefinition.isEmpty() && byCampaignClass.isEmpty()) {
-            return List.of();
-        }
 
         Map<Long, Set<Long>> spellIdsByEntry = new LinkedHashMap<>();
         for (Class entry : casterEntries) {
@@ -223,18 +231,47 @@ public class SpellbookAssembler {
                 spellIdsByEntry.put(entry.getId(), spellIds);
             }
         }
-        if (spellIdsByEntry.isEmpty()) {
+
+        // Every spell reachable through ANY of the character's classes --
+        // used below to decide whether a class-less row is truly unlisted,
+        // the same way preparedWithNoClass (below) decides whether to flag
+        // it against every class that can reach it instead.
+        Set<Long> reachableThroughAnyClass = spellIdsByEntry.values().stream()
+                .flatMap(Set::stream)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        // The second source: a prepared row whose (class, spell) key is not
+        // among the reachable lists above. A row with no class link is
+        // checked against EVERY class's reachable spells, not against a
+        // "null" key -- it is not unlisted merely for lacking a class,
+        // only when no class of this character's can reach it either, the
+        // same rule preparedWithNoClass applies for flagging it prepared.
+        // Read from preparedRows -- already fetched for the `prepared`
+        // section above, with its Spell and characterClass attached --
+        // rather than a new repository call, so this second source costs
+        // no extra statement.
+        List<CharacterSpell> unlistedRows = preparedRows.stream()
+                .filter(row -> {
+                    Class rowClass = row.getCharacterClass();
+                    Set<Long> reachable = rowClass == null
+                            ? reachableThroughAnyClass
+                            : spellIdsByEntry.getOrDefault(rowClass.getId(), Set.of());
+                    return !reachable.contains(row.getSpell().getId());
+                })
+                .toList();
+
+        if (spellIdsByEntry.isEmpty() && unlistedRows.isEmpty()) {
             return List.of();
         }
 
         // One entity query for every spell on every one of those lists, so
-        // that damages and upcast rows arrive on their SUBSELECT fetch.
-        Set<Long> allSpellIds = spellIdsByEntry.values().stream()
-                .flatMap(Set::stream)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        Map<Long, Spell> spellsById = spellRepository.findAllById(allSpellIds).stream()
-                .collect(Collectors.toMap(Spell::getId, spell -> spell, (first, second) -> first,
-                        LinkedHashMap::new));
+        // that damages and upcast rows arrive on their SUBSELECT fetch. The
+        // unlisted rows need no such query: their Spell is already the
+        // managed entity preparedEntries() loaded and initialised above.
+        Map<Long, Spell> spellsById = reachableThroughAnyClass.isEmpty() ? Map.of()
+                : spellRepository.findAllById(reachableThroughAnyClass).stream()
+                        .collect(Collectors.toMap(Spell::getId, spell -> spell, (first, second) -> first,
+                                LinkedHashMap::new));
 
         Set<PreparedKey> prepared = preparedRows.stream()
                 .filter(row -> row.getCharacterClass() != null)
@@ -263,8 +300,13 @@ public class SpellbookAssembler {
                 entries.add(entry(spell, entry,
                         prepared.contains(new PreparedKey(entry.getId(), spellId))
                                 || preparedWithNoClass.contains(spellId),
-                        characterLevel));
+                        characterLevel, false));
             }
+        }
+        for (CharacterSpell row : unlistedRows) {
+            // Every row in preparedRows is prepared=true by construction of
+            // findPreparedWithSpells, so this source is always prepared.
+            entries.add(entry(row.getSpell(), row.getCharacterClass(), true, characterLevel, true));
         }
         entries.sort(ENTRY_ORDER);
         return entries;
@@ -306,12 +348,14 @@ public class SpellbookAssembler {
 
     // --- entries ---------------------------------------------------------
 
-    private SpellbookEntryDTO entry(Spell spell, Class classEntry, boolean prepared, int characterLevel) {
+    private SpellbookEntryDTO entry(Spell spell, Class classEntry, boolean prepared, int characterLevel,
+                                    boolean unlisted) {
         SpellbookEntryDTO entry = new SpellbookEntryDTO();
         entry.setSpell(SpellManagementService.toDto(spell));
         entry.setClassId(classEntry == null ? null : classEntry.getId());
         entry.setClassName(classEntry == null ? null : nameOf(classEntry));
         entry.setPrepared(prepared);
+        entry.setUnlisted(unlisted);
         // A cantrip's rows are keyed by CHARACTER level, a levelled spell's
         // by slot level -- SpellUpcastResolver takes whichever the caller
         // means, and this is where that choice is made. A levelled spell

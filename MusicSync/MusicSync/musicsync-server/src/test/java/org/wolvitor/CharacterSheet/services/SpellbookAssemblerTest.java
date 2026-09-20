@@ -283,6 +283,75 @@ class SpellbookAssemblerTest {
                 .satisfies(entry -> assertThat(entry.isPrepared()).isFalse());
     }
 
+    // --- available: unlisted bucket --------------------------------------
+
+    // A spell reached only through a reachable spell list is list-backed:
+    // the ordinary case, asserted here so the two cases below have a
+    // baseline to contrast against.
+    @Test
+    void aSpellOnAReachableListIsMarkedListBacked() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenSpells(fireball);
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).singleElement()
+                .satisfies(entry -> assertThat(entry.isUnlisted()).isFalse());
+    }
+
+    // A spell the character has a prepared row for, that no reachable
+    // spell list contains -- an import, a DM grant, a list the DM later
+    // deleted -- must still surface on the available side, in its own
+    // bucket, rather than being reachable only while prepared.
+    @Test
+    void aSpellTheCharacterHasARowForAndNoListContainsAppearsOnceMarkedUnlisted() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell grantedSpell = spell(200L, "Otherworldly Whisper", 2);
+        givenPrepared(preparedSpell(1L, character, grantedSpell, wizard));
+        // No spell list carries this spell at all.
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
+            assertThat(entry.getSpell().getName()).isEqualTo("Otherworldly Whisper");
+            assertThat(entry.getClassId()).isEqualTo(10L);
+            assertThat(entry.isUnlisted()).isTrue();
+            assertThat(entry.isPrepared()).isTrue();
+        });
+    }
+
+    // The bug this task exists to prevent: appending the character's own
+    // rows to the list-backed entries without de-duplication produces a
+    // SECOND entry for a spell that happens to be both on a reachable list
+    // and on the character's own row. It must appear once, and marked
+    // list-backed -- the list is the entry's primary source, and the
+    // (class entry, spell) key the list-backed pass already used is what
+    // must suppress the second, unlisted copy.
+    @Test
+    void aSpellOnBothARowAndAReachableListAppearsOnceMarkedListBacked() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenSpells(fireball);
+        givenPrepared(preparedSpell(1L, character, fireball, wizard));
+
+        SpellbookDTO book = assembler().assemble(character);
+
+        assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
+            assertThat(entry.getSpell().getId()).isEqualTo(100L);
+            assertThat(entry.isUnlisted()).isFalse();
+            assertThat(entry.isPrepared()).isTrue();
+        });
+    }
+
     // --- prepared --------------------------------------------------------
 
     @Test
