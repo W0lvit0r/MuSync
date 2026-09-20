@@ -27,6 +27,7 @@ import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
@@ -128,13 +129,15 @@ public class ClassManagementService {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
-    public ResponseEntity<?> renameClass(Long campaignId, Long userId, Long classId, ClassRequestDTO request) {
+    // Named updateClass, not renameClass: this now also sets
+    // casterProgression, not just name.
+    public ResponseEntity<?> updateClass(Long campaignId, Long userId, Long classId, UpdateClassRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
-            return forbidden("only the campaign's DM can rename classes");
+            return forbidden("only the campaign's DM can update classes");
         }
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
@@ -157,6 +160,13 @@ public class ClassManagementService {
         // edge, not an oversight.
         CharacterClass entity = classOptional.get();
         entity.setName(request.getName());
+        // Full-replace PUT semantics: a request that omits casterProgression
+        // carries null here just like any other unset field, and that null
+        // is written straight through -- there is no partial-update
+        // ("leave unchanged") mode on this route. A DM clearing the dropdown
+        // back to "unset" and a DM who never touched it both look the same
+        // on the wire, and both should leave the entity null.
+        entity.setCasterProgression(request.getCasterProgression());
         CharacterClass saved = characterClassRepository.save(entity);
         return ResponseEntity.ok(toDto(saved));
     }
@@ -686,7 +696,14 @@ public class ClassManagementService {
         List<FeatureDTO> features = entity.getFeatures() == null ? List.of() : entity.getFeatures().stream()
                 .map(this::toDto)
                 .toList();
-        return new ClassDTO(entity.getId(), entity.getCampaignId(), entity.getName(), features);
+        ClassDTO dto = new ClassDTO(entity.getId(), entity.getCampaignId(), entity.getName(), features);
+        // Passed through as-is, including null -- null means the DM never
+        // set it, and CasterProgressionResolver (not this mapping) is what
+        // treats that as NONE. Coercing it here would throw away the
+        // "never set" vs "explicitly NONE" distinction before it ever
+        // reaches a caller.
+        dto.setCasterProgression(entity.getCasterProgression());
+        return dto;
     }
 
     FeatureDTO toDto(Feature entity) {

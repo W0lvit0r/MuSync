@@ -9,6 +9,7 @@ import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 
 @RestController
 @RequestMapping("api")
@@ -40,13 +41,15 @@ public class ClassController {
         return classManagementService.createClass(campaignId, userId, request);
     }
 
+    // Named updateClass, not renameClass: the request body also carries
+    // casterProgression now, not just name.
     @PutMapping("/{campaignId}/classes/{classId}")
-    public ResponseEntity<?> renameClass(
+    public ResponseEntity<?> updateClass(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("classId") Long classId,
             @RequestParam("userId") Long userId,
-            @RequestBody ClassRequestDTO request) {
-        return classManagementService.renameClass(campaignId, userId, classId, request);
+            @RequestBody UpdateClassRequestDTO request) {
+        return classManagementService.updateClass(campaignId, userId, classId, request);
     }
 
     @DeleteMapping("/{campaignId}/classes/{classId}")
