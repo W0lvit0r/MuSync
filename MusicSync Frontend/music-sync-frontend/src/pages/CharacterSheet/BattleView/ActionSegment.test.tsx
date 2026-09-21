@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { makeAction, makeEntry, makeWeaponItem } from "@/test/itemFixtures";
-import { ActionDTO } from "@/types/ClassesTypes";
+import { ActionDTO, ActionType } from "@/types/ClassesTypes";
+import { CastingTime } from "@/types/SpellsTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
 import ActionSegment from "./ActionSegment";
 import { buildActionTree, BattleViewSegment } from "./battleViewUtils";
@@ -62,6 +64,7 @@ describe("ActionSegment", () => {
         defaultExpanded={false}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.getByText("Action")).toBeInTheDocument();
@@ -75,6 +78,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.getByText("Abilities")).toBeInTheDocument();
@@ -87,6 +91,7 @@ describe("ActionSegment", () => {
         defaultExpanded={false}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByText("Items")).not.toBeInTheDocument();
@@ -99,6 +104,7 @@ describe("ActionSegment", () => {
         defaultExpanded={false}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByText("Abilities")).not.toBeInTheDocument();
@@ -110,13 +116,16 @@ describe("ActionSegment", () => {
     expect(screen.queryByText("Abilities")).not.toBeInTheDocument();
   });
 
-  it("the Spells button renders and does nothing -- clicking it does not toggle the segment", () => {
+  // R4: onOpenSpells is optional -- without it the button renders and does
+  // nothing, so call sites that don't pass it keep compiling.
+  it("without onOpenSpells the Spells button does nothing -- clicking it does not toggle the segment", () => {
     render(
       <ActionSegment
         segment={emptySegment()}
         defaultExpanded={false}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Spells" }));
@@ -131,6 +140,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.getByText("Attacks")).toBeInTheDocument();
@@ -151,6 +161,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.getByText("Attacks")).toBeInTheDocument();
@@ -168,6 +179,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
@@ -184,6 +196,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.getByText("Abilities")).toBeInTheDocument();
@@ -197,6 +210,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
@@ -211,6 +225,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByText("Attacks")).not.toBeInTheDocument();
@@ -226,6 +241,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={true}
+        showSpells
       />,
     );
     expect(screen.getByTestId("abilities-hint")).toBeInTheDocument();
@@ -239,6 +255,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={true}
+        showSpells
       />,
     );
     expect(screen.queryByTestId("abilities-hint")).not.toBeInTheDocument();
@@ -251,6 +268,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     expect(screen.queryByTestId("abilities-hint")).not.toBeInTheDocument();
@@ -274,6 +292,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
 
@@ -295,6 +314,7 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     // Rage's 2 + Second Wind's 1 = 3 hexagons total, across two counters.
@@ -309,10 +329,73 @@ describe("ActionSegment", () => {
         defaultExpanded={true}
         entriesById={entriesById}
         showAbilitiesHint={false}
+        showSpells
       />,
     );
     // Abilities is empty (and the hint is off), so the only row in the tree
     // belongs to Items.
     expect(screen.getByTestId("ability-row")).toBeInTheDocument();
+  });
+
+  // --- spells-e4 Task 6: the Spells button opens the modal -------------------
+
+  describe("Spells button", () => {
+    interface SegmentOptions {
+      actionType: ActionType;
+      defaultExpanded?: boolean;
+      showSpells?: boolean;
+      onOpenSpells?: (castingTime: CastingTime | null) => void;
+    }
+
+    function renderSegment({ actionType, defaultExpanded = false, showSpells = true, onOpenSpells }: SegmentOptions) {
+      return render(
+        <ActionSegment
+          segment={emptySegment({ actionType })}
+          defaultExpanded={defaultExpanded}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells={showSpells}
+          onOpenSpells={onOpenSpells}
+        />,
+      );
+    }
+
+    it("calls onOpenSpells with this segment's casting time", async () => {
+      const onOpenSpells = vi.fn();
+      renderSegment({ actionType: "BONUS_ACTION", onOpenSpells });
+
+      await userEvent.click(screen.getByRole("button", { name: /spells/i }));
+
+      expect(onOpenSpells).toHaveBeenCalledWith("BONUS_ACTION");
+    });
+
+    // ActionType has FREE_ACTION but CastingTime does not, and MINUTE/HOUR
+    // spells belong to no segment at all. Opening Free Action unfiltered is
+    // the only entry point those spells have.
+    it("opens unfiltered from the Free Action segment", async () => {
+      const onOpenSpells = vi.fn();
+      renderSegment({ actionType: "FREE_ACTION", onOpenSpells });
+
+      await userEvent.click(screen.getByRole("button", { name: /spells/i }));
+
+      expect(onOpenSpells).toHaveBeenCalledWith(null);
+    });
+
+    // The segment header has its own click handler, so the button's
+    // stopPropagation is load-bearing (R4): the segment stays expanded.
+    it("clicking Spells does not toggle the segment", async () => {
+      renderSegment({ actionType: "ACTION", defaultExpanded: true, onOpenSpells: vi.fn() });
+
+      await userEvent.click(screen.getByRole("button", { name: /spells/i }));
+
+      expect(screen.getByTestId("segment-chevron")).toBeInTheDocument();
+      expect(screen.getByText("Abilities")).toBeInTheDocument();
+    });
+
+    it("hides the Spells button when showSpells is false", () => {
+      renderSegment({ actionType: "ACTION", showSpells: false });
+
+      expect(screen.queryByRole("button", { name: /spells/i })).toBeNull();
+    });
   });
 });

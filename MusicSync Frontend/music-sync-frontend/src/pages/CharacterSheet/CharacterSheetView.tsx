@@ -73,6 +73,7 @@ export default function CharacterSheetView() {
             <BattleView
               campaignId={Number(campaignId)}
               characterId={character.id}
+              userId={userId ?? 0}
               classes={character.classes}
             />
           )}

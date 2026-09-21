@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { castingTimeFor } from "@/pages/CharacterSheet/Spells/spellsUtils";
 import { ACTION_TYPE_LABELS } from "@/pages/Inventory/itemFormat";
+import { CastingTime } from "@/types/SpellsTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
 import AbilityRow from "./AbilityRow";
 import AttackRow from "./AttackRow";
@@ -18,6 +20,15 @@ interface ActionSegmentProps {
   // list, in every segment (a character with no linked class has no
   // Feature actions anywhere, not just in this one segment).
   showAbilitiesHint: boolean;
+  // spells-e4 Task 6 R3: whether to render the Spells button at all.
+  // BattleView computes it (showSpellsButton) from the server's caster flag.
+  // Named showSpells rather than isCaster because it's also true when the
+  // spellbook failed to load -- caster status is unknown then, but the
+  // button stays so the player can reach the error and its Retry.
+  showSpells: boolean;
+  // Opens the Spells modal pre-filtered to this segment's casting time (null
+  // for Free Action). Optional (R4): without it the button renders inert.
+  onOpenSpells?: (castingTime: CastingTime | null) => void;
 }
 
 function SubsectionHeading({ children, note }: { children: string; note?: string }) {
@@ -57,6 +68,8 @@ export default function ActionSegment({
   defaultExpanded,
   entriesById,
   showAbilitiesHint,
+  showSpells,
+  onOpenSpells,
 }: ActionSegmentProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const { actionType, attacks, abilities, items } = segment;
@@ -80,15 +93,21 @@ export default function ActionSegment({
           <ChevronRight className="size-4 shrink-0" data-testid="segment-chevron" />
         )}
         <span className="flex-1 text-sm tracking-wide">{ACTION_TYPE_LABELS[actionType]}</span>
-        <button
-          // Renders and does nothing -- no handler beyond existing, per the
-          // spec ("Out of scope: ... the Spells button"). stopPropagation
-          // keeps a click on it from also toggling the segment.
-          onClick={(e) => e.stopPropagation()}
-          className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
-        >
-          Spells
-        </button>
+        {showSpells && (
+          <button
+            type="button"
+            // stopPropagation is load-bearing: the header row this button
+            // sits in has its own click handler, so without it opening the
+            // modal would also toggle the segment.
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenSpells?.(castingTimeFor(actionType));
+            }}
+            className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
+          >
+            Spells
+          </button>
+        )}
       </div>
 
       {expanded && (
