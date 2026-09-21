@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 // The route's guard (spells-views D1): the character must be in the campaign
@@ -97,6 +98,23 @@ class SpellbookServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(assembler, never()).assemble(any(), any());
+    }
+
+    // The DM of the campaign in the URL is nobody's DM for a character of
+    // ANOTHER campaign: putting campaign A's id in the path must not let A's
+    // DM read campaign B's characters. Pinned because the campaign filter
+    // (in CharacterInventoryService.findCharacter) is what stops it, and a
+    // refactor that checked DM status before or apart from that filter
+    // would pass every owner-only wrong-campaign test.
+    @Test
+    void theUrlCampaignsDmCannotReadACharacterOfAnotherCampaign() {
+        givenCampaign();
+        givenCharacter(2L);
+
+        ResponseEntity<?> response = service().getSpellbook(CAMPAIGN_ID, CHARACTER_ID, DM_ID);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verifyNoInteractions(assembler);
     }
 
     @Test

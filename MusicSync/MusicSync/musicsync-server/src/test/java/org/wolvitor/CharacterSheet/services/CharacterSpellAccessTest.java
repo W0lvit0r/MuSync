@@ -293,6 +293,23 @@ class CharacterSpellAccessTest {
         assertThat(existing.getLastModifiedAt()).isEqualTo(earlier);
     }
 
+    // The DM of the campaign in the URL, against a character that belongs
+    // to a DIFFERENT campaign: 404, and nothing about spells is touched.
+    // Only the campaign filter in CharacterInventoryService.findCharacter
+    // stands between campaign A's DM and campaign B's characters (A's id in
+    // the path, B's character id); a guard reordered to admit the DM before
+    // or apart from that filter would pass every other test here.
+    @Test
+    void theUrlCampaignsDmCannotPrepareASpellForACharacterOfAnotherCampaign() {
+        givenCampaignAndCharacter(true).setCampaignId(CAMPAIGN_ID + 1);
+
+        ResponseEntity<?> response = service().prepareCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID,
+                CLASS_ID);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verifyNoInteractions(spellRepository, characterSpellRepository);
+    }
+
     @Test
     void anUnknownCampaignIsNotFoundBeforeAnyGuard() {
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
