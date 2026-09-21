@@ -6,6 +6,11 @@ import {
   createClass,
   renameClass,
   deleteClass,
+  setClassBudgets,
+  setClassReplaces,
+  copyClass,
+  getClassEntries,
+  assignClassEntry,
   createFeature,
   updateFeature,
   deleteFeature,
@@ -95,6 +100,79 @@ describe("classesService", () => {
     expect(mockedApi.delete).toHaveBeenCalledWith("/7/classes/1", {
       params: { userId: 5 },
     });
+  });
+
+  const CLASS = { id: 3, campaignId: 7 };
+
+  it("setClassBudgets PUTs the rows", async () => {
+    mockedApi.put.mockResolvedValue({ data: CLASS });
+    const result = await setClassBudgets(7, 99, 3, [{ classLevel: 1, cantripsKnown: 2, spellsKnown: null }]);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/3/budgets",
+      { rows: [{ classLevel: 1, cantripsKnown: 2, spellsKnown: null }] },
+      { params: { userId: 99 } },
+    );
+    expect(result).toBe(CLASS);
+  });
+
+  it("setClassReplaces PUTs the replacesClassId", async () => {
+    mockedApi.put.mockResolvedValue({ data: CLASS });
+    await setClassReplaces(7, 99, 3, 1);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/3/replaces",
+      { replacesClassId: 1 },
+      { params: { userId: 99 } },
+    );
+  });
+
+  it("setClassReplaces sends a null body value when clearing the link", async () => {
+    mockedApi.put.mockResolvedValue({ data: CLASS });
+    await setClassReplaces(7, 99, 3, null);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/classes/3/replaces",
+      { replacesClassId: null },
+      { params: { userId: 99 } },
+    );
+  });
+
+  it("copyClass POSTs the name", async () => {
+    mockedApi.post.mockResolvedValue({ data: CLASS });
+    await copyClass(7, 99, 1, "My Cleric");
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/copy",
+      { name: "My Cleric" },
+      { params: { userId: 99 } },
+    );
+  });
+
+  it("copyClass sends a null name when none is given", async () => {
+    mockedApi.post.mockResolvedValue({ data: CLASS });
+    await copyClass(7, 99, 1);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/copy",
+      { name: null },
+      { params: { userId: 99 } },
+    );
+  });
+
+  it("getClassEntries fetches the campaign's class entries", async () => {
+    const entries = [{ entryId: 4, characterId: 1, characterName: "Gordon", entryName: "Cleric", level: 5, classId: 2, className: "Cleric" }];
+    mockedApi.get.mockResolvedValue({ data: entries });
+    const result = await getClassEntries(7, 99);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/class-entries", { params: { userId: 99 } });
+    expect(result).toBe(entries);
+  });
+
+  it("assignClassEntry PUTs the classId to the entry's URL", async () => {
+    const entry = { entryId: 4, characterId: 1, characterName: "Gordon", entryName: "Cleric", level: 5, classId: 2, className: "Cleric" };
+    mockedApi.put.mockResolvedValue({ data: entry });
+    const result = await assignClassEntry(7, 99, 4, 2);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/class-entries/4",
+      { classId: 2 },
+      { params: { userId: 99 } },
+    );
+    expect(result).toBe(entry);
   });
 
   it("createFeature posts to the class's features URL", async () => {

@@ -4,7 +4,7 @@ import SpellListList, { SpellListListProps } from "./SpellListList";
 import { SpellListDTO } from "@/types/SpellsTypes";
 
 function list(id: number, name: string): SpellListDTO {
-  return { id, campaignId: 7, name, globalClasses: [], homebrewClasses: [], spells: [] };
+  return { id, campaignId: 7, name, classes: [], spells: [] };
 }
 
 function renderList(overrides: Partial<SpellListListProps> = {}) {

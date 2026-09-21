@@ -3,6 +3,8 @@ import { api } from "@/services/authService";
 import {
   ActionRequestDTO,
   ClassDTO,
+  ClassEntryDTO,
+  ClassSpellBudgetRowDTO,
   CreateClassRequestDTO,
   EffectRequestDTO,
   EffectType,
@@ -66,6 +68,83 @@ export async function deleteClass(
   await api.delete(`/${campaignId}/classes/${classId}`, {
     params: { userId: dmId },
   });
+}
+
+// PUT /{campaignId}/classes/{classId}/budgets -- full-replace, not a merge.
+// Only a homebrew class can be targeted.
+export async function setClassBudgets(
+  campaignId: number,
+  dmId: number,
+  classId: number,
+  rows: ClassSpellBudgetRowDTO[],
+): Promise<ClassDTO> {
+  const response = await api.put<ClassDTO>(
+    `/${campaignId}/classes/${classId}/budgets`,
+    { rows },
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// PUT /{campaignId}/classes/{classId}/replaces -- replacesClassId: null is
+// a real state (clears the link), unlike UpdateClassRequestDTO's fields.
+export async function setClassReplaces(
+  campaignId: number,
+  dmId: number,
+  classId: number,
+  replacesClassId: number | null,
+): Promise<ClassDTO> {
+  const response = await api.put<ClassDTO>(
+    `/${campaignId}/classes/${classId}/replaces`,
+    { replacesClassId },
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// POST /{campaignId}/classes/{classId}/copy -- classId must be a global
+// class. Deep-copies its feature tree and budgets into a new homebrew
+// class. An omitted/blank name lets the backend auto-generate one.
+export async function copyClass(
+  campaignId: number,
+  dmId: number,
+  classId: number,
+  name?: string,
+): Promise<ClassDTO> {
+  const response = await api.post<ClassDTO>(
+    `/${campaignId}/classes/${classId}/copy`,
+    { name: name ?? null },
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// GET /{campaignId}/class-entries -- DM Space's class-entry assignment
+// panel: one row per character class entry across the campaign.
+export async function getClassEntries(
+  campaignId: number,
+  dmId: number,
+): Promise<ClassEntryDTO[]> {
+  const response = await api.get<ClassEntryDTO[]>(`/${campaignId}/class-entries`, {
+    params: { userId: dmId },
+  });
+  return response.data;
+}
+
+// PUT /{campaignId}/class-entries/{entryId} -- (re)points a character's
+// class entry at a class, global or this campaign's own homebrew.
+export async function assignClassEntry(
+  campaignId: number,
+  dmId: number,
+  entryId: number,
+  classId: number,
+): Promise<ClassEntryDTO> {
+  const response = await api.put<ClassEntryDTO>(
+    `/${campaignId}/class-entries/${entryId}`,
+    { classId },
+    { params: { userId: dmId } },
+  );
+  return response.data;
 }
 
 export async function createFeature(

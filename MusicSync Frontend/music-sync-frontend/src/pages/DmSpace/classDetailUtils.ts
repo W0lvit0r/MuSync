@@ -1,15 +1,30 @@
-import { CasterProgression, UpdateClassRequestDTO } from "@/types/ClassesTypes";
+import {
+  CasterProgression,
+  HitDie,
+  MainAbility,
+  UpdateClassRequestDTO,
+} from "@/types/ClassesTypes";
 
-// A class loaded with casterProgression: null means no DM has ever set it --
-// distinct from NONE, which means a DM decided the class does not cast. The
-// backend leaves the stored value unchanged when casterProgression is
-// omitted from the PUT body, so an untouched dropdown (still just showing
-// its "NONE" display default) must never send that key, or a null would
-// silently harden into an explicit NONE.
+export interface ClassRulesDraft {
+  casterProgression: CasterProgression | null;
+  hitDie: HitDie | null;
+  mainAbilities: MainAbility[];
+}
+
+// The PUT treats absent keys as "unchanged", so an untouched editor sends
+// only the name. hitDie is omitted when null: the backend can't clear it.
+// (casterProgression: null means no DM has ever set it -- distinct from
+// NONE -- so an untouched select still showing "NONE" must not send it.)
 export function buildUpdateClassPayload(
   name: string,
-  progression: CasterProgression | null,
+  rules: ClassRulesDraft,
   touched: boolean,
 ): UpdateClassRequestDTO {
-  return touched ? { name, casterProgression: progression } : { name };
+  if (!touched) return { name };
+  return {
+    name,
+    casterProgression: rules.casterProgression,
+    ...(rules.hitDie ? { hitDie: rules.hitDie } : {}),
+    mainAbilities: rules.mainAbilities,
+  };
 }

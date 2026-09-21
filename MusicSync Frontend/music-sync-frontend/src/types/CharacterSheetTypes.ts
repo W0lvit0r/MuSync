@@ -217,9 +217,13 @@ export interface SpellClassDTO {
   spellAttackBonus: number;
 }
 
+// class-model-merge: classId is this class entry's link to a Class from
+// ClassesTypes -- global (SRD) or this campaign's own homebrew, both the
+// same entity since the merge. Replaces classDefinitionId (which only ever
+// pointed at a campaign class).
 export interface ClassDTO {
   id: number;
-  classDefinitionId: number | null;
+  classId: number | null;
   className: string | null;
   hitDie: Die | null;
   level: number;

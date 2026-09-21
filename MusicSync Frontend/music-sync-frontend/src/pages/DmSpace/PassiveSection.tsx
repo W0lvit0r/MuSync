@@ -40,6 +40,8 @@ export interface PassiveSectionProps {
     effectId: number,
   ) => Promise<void>;
   onError: (message: string | null) => void;
+  // Hides every add/edit/delete control (a global SRD class's feature).
+  readOnly?: boolean;
 }
 
 export default function PassiveSection({
@@ -56,6 +58,7 @@ export default function PassiveSection({
   onUpdateEffect,
   onDeleteEffect,
   onError,
+  readOnly = false,
 }: PassiveSectionProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPassive, setEditingPassive] = useState<PassiveDTO | null>(null);
@@ -99,12 +102,14 @@ export default function PassiveSection({
     <div className="mt-2 border-t border-[#1A1A1A] pt-2">
       <div className="flex items-center justify-between pb-2">
         <span className="text-xs tracking-wide text-gray-500">{title}</span>
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="text-xs text-gray-400 hover:text-[#EDEDED]"
-        >
-          + Add Passive
-        </button>
+        {!readOnly && (
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="text-xs text-gray-400 hover:text-[#EDEDED]"
+          >
+            + Add Passive
+          </button>
+        )}
       </div>
 
       {passives.length === 0 ? (
@@ -114,20 +119,24 @@ export default function PassiveSection({
           <div key={passive.id} className="py-1">
             <div className="group flex items-center gap-2 text-sm text-gray-300">
               <span className="flex-1">{passive.name}</span>
-              <button
-                aria-label={`Edit passive ${passive.name}`}
-                onClick={() => setEditingPassive(passive)}
-                className="hidden shrink-0 group-hover:block"
-              >
-                <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
-              </button>
-              <button
-                aria-label={`Delete passive ${passive.name}`}
-                onClick={() => handleDeletePassive(passive)}
-                className="hidden shrink-0 group-hover:block"
-              >
-                <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
-              </button>
+              {!readOnly && (
+                <>
+                  <button
+                    aria-label={`Edit passive ${passive.name}`}
+                    onClick={() => setEditingPassive(passive)}
+                    className="hidden shrink-0 group-hover:block"
+                  >
+                    <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
+                  </button>
+                  <button
+                    aria-label={`Delete passive ${passive.name}`}
+                    onClick={() => handleDeletePassive(passive)}
+                    className="hidden shrink-0 group-hover:block"
+                  >
+                    <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
+                  </button>
+                </>
+              )}
             </div>
             <p className="whitespace-pre-line text-xs text-gray-500">
               {passive.description}
@@ -145,32 +154,38 @@ export default function PassiveSection({
                     className="group flex items-center gap-2 text-xs text-gray-400"
                   >
                     <span className="flex-1">{summary}</span>
-                    <button
-                      aria-label={`Edit effect ${summary}`}
-                      onClick={() => setEditingEffect({ passive, effect })}
-                      className="hidden shrink-0 group-hover:block"
-                    >
-                      <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
-                    </button>
-                    <button
-                      aria-label={`Delete effect ${summary}`}
-                      onClick={() => handleDeleteEffect(passive, effect, summary)}
-                      className="hidden shrink-0 group-hover:block"
-                    >
-                      <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
-                    </button>
+                    {!readOnly && (
+                      <>
+                        <button
+                          aria-label={`Edit effect ${summary}`}
+                          onClick={() => setEditingEffect({ passive, effect })}
+                          className="hidden shrink-0 group-hover:block"
+                        >
+                          <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
+                        </button>
+                        <button
+                          aria-label={`Delete effect ${summary}`}
+                          onClick={() => handleDeleteEffect(passive, effect, summary)}
+                          className="hidden shrink-0 group-hover:block"
+                        >
+                          <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
+                        </button>
+                      </>
+                    )}
                   </li>
                 );
               })}
-              <li>
-                <button
-                  aria-label={`+ Add Effect to ${passive.name}`}
-                  onClick={() => setEffectModalPassive(passive)}
-                  className="text-xs text-gray-400 hover:text-[#EDEDED]"
-                >
-                  + Add Effect
-                </button>
-              </li>
+              {!readOnly && (
+                <li>
+                  <button
+                    aria-label={`+ Add Effect to ${passive.name}`}
+                    onClick={() => setEffectModalPassive(passive)}
+                    className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                  >
+                    + Add Effect
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         ))

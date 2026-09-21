@@ -6,7 +6,7 @@ import { showSpellsButton } from "@/pages/CharacterSheet/Spells/spellsUtils";
 import { ClassDTO } from "@/types/CharacterSheetTypes";
 import { CastingTime } from "@/types/SpellsTypes";
 import ActionSegment from "./ActionSegment";
-import { buildBattleViewSegments, hasClassesWithoutCampaignLink } from "./battleViewUtils";
+import { buildBattleViewSegments, hasClassesWithoutClassLink } from "./battleViewUtils";
 
 interface BattleViewProps {
   campaignId: number;
@@ -37,7 +37,7 @@ interface OpenSpells {
 export default function BattleView({ campaignId, characterId, userId, classes }: BattleViewProps) {
   const { actions, entriesById, loading, error } = useCharacterActions(campaignId, characterId);
   const segments = buildBattleViewSegments(actions, entriesById);
-  const showAbilitiesHint = hasClassesWithoutCampaignLink(classes);
+  const showAbilitiesHint = hasClassesWithoutClassLink(classes);
 
   // R1: the ONE useSpellbook instance for the whole sheet. The modal is
   // handed this result rather than calling the hook itself, so opening it

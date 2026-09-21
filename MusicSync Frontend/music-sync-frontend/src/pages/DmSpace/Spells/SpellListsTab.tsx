@@ -81,7 +81,7 @@ export default function SpellListsTab({ campaignId, onDirtyChange }: SpellListsT
         {lists.selectedList ? (
           <SpellListDetail
             list={lists.selectedList}
-            homebrewClasses={lists.homebrewClasses}
+            classOptions={lists.classOptions}
             draft={draft}
             search={search}
             onSaveContents={handleSaveContents}

@@ -203,8 +203,9 @@ export interface SpellListDTO {
   id: number;
   campaignId: number;
   name: string;
-  globalClasses: IdNameDTO[];
-  homebrewClasses: IdNameDTO[];
+  // class-model-merge (D10): global and homebrew classes are the same
+  // entity now, so the two separate lists collapsed into one.
+  classes: IdNameDTO[];
   spells: IdNameDTO[];
 }
 

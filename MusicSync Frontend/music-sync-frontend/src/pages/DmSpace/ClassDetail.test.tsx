@@ -1,7 +1,19 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ClassDetail from "./ClassDetail";
-import { ClassDTO } from "@/types/ClassesTypes";
+import { ClassDTO, ClassEntryDTO } from "@/types/ClassesTypes";
+
+const CLERIC: ClassDTO = {
+  id: 3,
+  campaignId: null,
+  name: "Cleric",
+  casterProgression: "FULL",
+  hitDie: "D8",
+  mainAbilities: ["WIS"],
+  replacesClassId: null,
+  budgets: [],
+  features: [],
+};
 
 function baseClass(): ClassDTO {
   return {
@@ -9,6 +21,10 @@ function baseClass(): ClassDTO {
     campaignId: 7,
     name: "Barbarian",
     casterProgression: null,
+    hitDie: null,
+    mainAbilities: [],
+    replacesClassId: null,
+    budgets: [],
     features: [
       {
         id: 10,
@@ -73,6 +89,14 @@ function baseProps() {
     onUpdateEffect: vi.fn().mockResolvedValue(undefined),
     onDeleteEffect: vi.fn().mockResolvedValue(undefined),
     onUpdateClass: vi.fn().mockResolvedValue(undefined),
+    onUpdateBudgets: vi.fn().mockResolvedValue(undefined),
+    globals: [CLERIC],
+    allClasses: [CLERIC],
+    onSetReplaces: vi.fn().mockResolvedValue(undefined),
+    onCopy: vi.fn(),
+    classEntries: [] as ClassEntryDTO[],
+    classEntriesError: null as string | null,
+    onAssignClassEntry: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -287,64 +311,138 @@ describe("ClassDetail", () => {
     });
   });
 
-  describe("caster progression", () => {
-    it("defaults a class with no progression to non-caster", () => {
-      render(<ClassDetail {...baseProps()} />);
-      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("NONE");
-    });
-
-    it("shows the caster progression of the class", () => {
-      const props = baseProps();
-      props.cls = { ...props.cls, casterProgression: "HALF" };
-      render(<ClassDetail {...props} />);
-      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("HALF");
-    });
-
-    it("labels each progression option with its SRD exemplars", () => {
-      render(<ClassDetail {...baseProps()} />);
-      const options = within(screen.getByLabelText(/caster progression/i)).getAllByRole(
-        "option",
-      );
-      expect(options.map((o) => o.textContent)).toEqual([
-        "Non-caster",
-        "Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)",
-        "Half caster (Paladin, Ranger)",
-        "Half caster, rounded up (Artificer)",
-        "Third caster (Eldritch Knight, Arcane Trickster)",
-        "Pact Magic (Warlock)",
-      ]);
-    });
-
-    it("saves a changed caster progression along with the class's current name", () => {
+  describe("homebrew class rules", () => {
+    it("shows the rules editor and saves through onUpdateClass with the class id", () => {
       const props = baseProps();
       render(<ClassDetail {...props} />);
+      expect(screen.queryByText("Read-only SRD class")).toBeNull();
       fireEvent.change(screen.getByLabelText(/caster progression/i), {
         target: { value: "FULL" },
       });
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Save Rules" }));
       expect(props.onUpdateClass).toHaveBeenCalledWith(1, {
         name: "Barbarian",
         casterProgression: "FULL",
+        mainAbilities: [],
       });
     });
 
-    it("omits caster progression from the payload when the dropdown is untouched, preserving a null value", () => {
+    it("shows the replaces picker and saves through onSetReplaces with the class id", async () => {
       const props = baseProps();
       render(<ClassDetail {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
-      expect(props.onUpdateClass).toHaveBeenCalledWith(1, { name: "Barbarian" });
+      fireEvent.change(screen.getByLabelText("Replaces SRD class"), { target: { value: "3" } });
+      await waitFor(() => expect(props.onSetReplaces).toHaveBeenCalledWith(1, 3));
     });
 
-    it("surfaces the error message inline when onUpdateClass rejects", async () => {
+    it("has no copy button", () => {
+      render(<ClassDetail {...baseProps()} />);
+      expect(screen.queryByRole("button", { name: "Copy as homebrew" })).toBeNull();
+    });
+
+    it("shows the budgets editor and saves through onUpdateBudgets with the class id", () => {
       const props = baseProps();
-      props.onUpdateClass = vi
-        .fn()
-        .mockRejectedValue(new Error("Failed to save caster progression."));
       render(<ClassDetail {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      fireEvent.change(screen.getByLabelText("Level 1 cantrips"), { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+      expect(props.onUpdateBudgets).toHaveBeenCalledWith(1, [
+        { classLevel: 1, cantripsKnown: 2, spellsKnown: null },
+      ]);
+    });
+  });
+
+  it("shows the class-entry assignment panel and assigns through onAssignClassEntry", async () => {
+    const props = baseProps();
+    props.classEntries = [
+      { entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric", level: 3, classId: null, className: null },
+    ];
+    render(<ClassDetail {...props} />);
+    fireEvent.change(screen.getByLabelText("Class for Tess Cleric"), { target: { value: "3" } });
+    await waitFor(() => expect(props.onAssignClassEntry).toHaveBeenCalledWith(40, 3));
+  });
+
+  it("shows a class-entry load error inline", () => {
+    const props = baseProps();
+    props.classEntriesError = "Failed to load class entries.";
+    render(<ClassDetail {...props} />);
+    expect(screen.getByText("Failed to load class entries.")).toBeInTheDocument();
+  });
+
+  describe("global SRD class", () => {
+    function globalProps() {
+      const props = baseProps();
+      props.cls = {
+        ...props.cls,
+        campaignId: null,
+        name: "Cleric",
+        casterProgression: "FULL",
+        hitDie: "D8",
+        mainAbilities: ["WIS"],
+      };
+      return props;
+    }
+
+    it("is marked read-only and shows its rules as text", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.getByText("Read-only SRD class")).toBeInTheDocument();
+      expect(screen.getByText("Hit die: D8")).toBeInTheDocument();
+      expect(screen.getByText("Main abilities: WIS")).toBeInTheDocument();
       expect(
-        await screen.findByText("Failed to save caster progression."),
+        screen.getByText("Caster progression: Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)"),
       ).toBeInTheDocument();
+    });
+
+    it("has no rules or budgets editor", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.queryByRole("button", { name: "Save Rules" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
+    });
+
+    it("copies itself as homebrew through onCopy", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockResolvedValue({
+        ...props.cls, id: 9, campaignId: 7, name: "Cleric (Homebrew)", replacesClassId: 1,
+      });
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      await waitFor(() => expect(props.onCopy).toHaveBeenCalledWith(1));
+      expect(screen.queryByText(/already replaces/)).toBeNull();
+    });
+
+    it("explains when the copy could not replace the class", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockResolvedValue({
+        ...props.cls, id: 9, campaignId: 7, name: "Cleric (Homebrew)", replacesClassId: null,
+      });
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      expect(
+        await screen.findByText(
+          "Another class in this campaign already replaces Cleric, so the copy doesn't replace it.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a failed copy's message inline", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockRejectedValue(new Error("Failed to copy class."));
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      expect(await screen.findByText("Failed to copy class.")).toBeInTheDocument();
+    });
+
+    it("has no replaces picker", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.queryByLabelText("Replaces SRD class")).toBeNull();
+    });
+
+    it("shows its features without any add, edit or delete control", () => {
+      render(<ClassDetail {...globalProps()} />);
+      fireEvent.click(screen.getByText("Level 1 — Rage"));
+      fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+      expect(screen.getByText("BONUS_ACTION — Rage")).toBeInTheDocument();
+      expect(screen.getByText("Immune to POISONED")).toBeInTheDocument();
+      expect(screen.queryAllByRole("button", { name: /add|edit|delete/i })).toEqual([]);
     });
   });
 });

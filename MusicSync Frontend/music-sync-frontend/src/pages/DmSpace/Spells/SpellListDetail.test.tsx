@@ -1,21 +1,25 @@
 import { describe, it, expect, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import SpellListDetail from "./SpellListDetail";
+import { ClassOption } from "@/hooks/useSpellLists";
 import { SpellListDraftChanges, useSpellListDraft } from "@/hooks/useSpellListDraft";
-import { IdNameDTO, SpellListDTO } from "@/types/SpellsTypes";
+import { SpellListDTO } from "@/types/SpellsTypes";
 import { fakeSpellSearch, makePage, makeSpell } from "@/test/spellFixtures";
 
-const CLASSES: IdNameDTO[] = [
-  { id: 12, name: "Runeblade" },
-  { id: 13, name: "Hexblade" },
+const CLASS_OPTIONS: ClassOption[] = [
+  { id: 3, name: "Wizard", global: true },
+  { id: 12, name: "Runeblade", global: false },
+  { id: 13, name: "Hexblade", global: false },
 ];
 
 const LIST: SpellListDTO = {
   id: 1,
   campaignId: 7,
   name: "Wizard List",
-  globalClasses: [{ id: 3, name: "Wizard" }],
-  homebrewClasses: [{ id: 12, name: "Runeblade" }],
+  classes: [
+    { id: 3, name: "Wizard" },
+    { id: 12, name: "Runeblade" },
+  ],
   spells: [
     { id: 42, name: "Fireball" },
     { id: 7, name: "Counterspell" },
@@ -28,18 +32,18 @@ const search = fakeSpellSearch({
 
 function Harness({
   list = LIST,
-  homebrewClasses = CLASSES,
+  classOptions = CLASS_OPTIONS,
   onSaveContents,
 }: {
   list?: SpellListDTO;
-  homebrewClasses?: IdNameDTO[];
+  classOptions?: ClassOption[];
   onSaveContents: (changes: SpellListDraftChanges) => Promise<void>;
 }) {
   const draft = useSpellListDraft(list);
   return (
     <SpellListDetail
       list={list}
-      homebrewClasses={homebrewClasses}
+      classOptions={classOptions}
       draft={draft}
       search={search}
       onSaveContents={onSaveContents}
@@ -56,6 +60,7 @@ describe("SpellListDetail", () => {
     render(<Harness onSaveContents={vi.fn()} />);
 
     expect(screen.getByRole("heading", { name: "Wizard List" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Wizard")).toBeChecked();
     expect(screen.getByLabelText("Runeblade")).toBeChecked();
     expect(screen.getByLabelText("Hexblade")).not.toBeChecked();
     expect(removeButtons()).toEqual(["Remove Counterspell", "Remove Fireball"]);
@@ -66,14 +71,35 @@ describe("SpellListDetail", () => {
   it("shows empty states", () => {
     render(
       <Harness
-        list={{ ...LIST, homebrewClasses: [], spells: [] }}
-        homebrewClasses={[]}
+        list={{ ...LIST, classes: [], spells: [] }}
+        classOptions={[]}
         onSaveContents={vi.fn()}
       />,
     );
 
-    expect(screen.getByText("No homebrew classes yet. Create one under Classes.")).toBeInTheDocument();
+    expect(screen.getByText("No classes yet.")).toBeInTheDocument();
     expect(screen.getByText("No spells yet.")).toBeInTheDocument();
+  });
+
+  it("shows SRD and campaign classes in separate groups", () => {
+    render(<Harness onSaveContents={vi.fn()} />);
+
+    const srdGroup = screen.getByText("SRD classes").closest("div") as HTMLElement;
+    const campaignGroup = screen.getByText("Campaign classes").closest("div") as HTMLElement;
+    expect(within(srdGroup).getByLabelText("Wizard")).toBeInTheDocument();
+    expect(within(campaignGroup).getByLabelText("Runeblade")).toBeInTheDocument();
+    expect(within(campaignGroup).getByLabelText("Hexblade")).toBeInTheDocument();
+    expect(within(srdGroup).queryByLabelText("Runeblade")).not.toBeInTheDocument();
+  });
+
+  it("a global class can be toggled", () => {
+    render(<Harness onSaveContents={vi.fn()} />);
+
+    expect(screen.getByLabelText("Wizard")).toBeChecked();
+    fireEvent.click(screen.getByLabelText("Wizard"));
+
+    expect(screen.getByLabelText("Wizard")).not.toBeChecked();
+    expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
   });
 
   it("adds spells from the search and marks them as added", () => {
@@ -97,7 +123,7 @@ describe("SpellListDetail", () => {
 
     await waitFor(() =>
       expect(onSaveContents).toHaveBeenCalledWith({
-        classes: { globalClassIds: [3], homebrewClassIds: [12, 13] },
+        classes: { classIds: [3, 12, 13] },
         spellIds: [7],
       }),
     );

@@ -20,8 +20,7 @@ function list(overrides: Partial<SpellListDTO> = {}): SpellListDTO {
     id: 1,
     campaignId: 7,
     name: "Wizard List",
-    globalClasses: [],
-    homebrewClasses: [],
+    classes: [],
     spells: [],
     ...overrides,
   };
@@ -42,18 +41,42 @@ beforeEach(() => {
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "dm", jwt: "token" });
   getSpellLists.mockResolvedValue([list()]);
   vi.mocked(classesService.getClasses).mockResolvedValue([
-    { id: 12, campaignId: 7, name: "Runeblade", casterProgression: null, features: [] },
+    {
+      id: 3,
+      campaignId: null,
+      name: "Wizard",
+      casterProgression: "FULL",
+      hitDie: "D6",
+      mainAbilities: ["INT"],
+      replacesClassId: null,
+      budgets: [],
+      features: [],
+    },
+    {
+      id: 12,
+      campaignId: 7,
+      name: "Runeblade",
+      casterProgression: null,
+      hitDie: null,
+      mainAbilities: [],
+      replacesClassId: null,
+      budgets: [],
+      features: [],
+    },
   ]);
 });
 
 describe("useSpellLists", () => {
-  it("loads the lists and the campaign's homebrew classes", async () => {
+  it("loads the lists and the campaign's class options, global and homebrew", async () => {
     const { result } = await renderLoaded();
 
     expect(getSpellLists).toHaveBeenCalledWith(7, 5);
     expect(classesService.getClasses).toHaveBeenCalledWith(7, 5);
     expect(result.current.lists).toHaveLength(1);
-    expect(result.current.homebrewClasses).toEqual([{ id: 12, name: "Runeblade" }]);
+    expect(result.current.classOptions).toEqual([
+      { id: 3, name: "Wizard", global: true },
+      { id: 12, name: "Runeblade", global: false },
+    ]);
     expect(result.current.selectedList).toBeNull();
   });
 
@@ -149,10 +172,10 @@ describe("useSpellLists", () => {
     const { result } = await renderLoaded();
 
     await act(async () => {
-      await result.current.saveListContents(1, { globalClassIds: [3], homebrewClassIds: [12] }, [42]);
+      await result.current.saveListContents(1, { classIds: [3, 12] }, [42]);
     });
 
-    expect(spellsService.setSpellListClasses).toHaveBeenCalledWith(7, 5, 1, [3], [12]);
+    expect(spellsService.setSpellListClasses).toHaveBeenCalledWith(7, 5, 1, [3, 12]);
     expect(spellsService.setSpellListSpells).toHaveBeenCalledWith(7, 5, 1, [42]);
   });
 
@@ -163,7 +186,7 @@ describe("useSpellLists", () => {
     getSpellLists.mockClear();
 
     await expect(
-      result.current.saveListContents(1, { globalClassIds: [], homebrewClassIds: [12] }, [42]),
+      result.current.saveListContents(1, { classIds: [12] }, [42]),
     ).rejects.toThrow("one or more ids are null");
     expect(getSpellLists).toHaveBeenCalledTimes(1);
   });

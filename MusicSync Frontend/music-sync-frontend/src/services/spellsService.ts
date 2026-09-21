@@ -113,17 +113,18 @@ export async function deleteSpellList(
 }
 
 // Both PUTs replace the whole set -- callers must send every id they want
-// to keep, including global classes the UI doesn't display.
+// to keep. class-model-merge (D10): one flat classIds list, global or
+// homebrew -- the old two-key body is rejected by the backend with a
+// "This app version is out of date" 400, so never resurrect it.
 export async function setSpellListClasses(
   campaignId: number,
   userId: number,
   listId: number,
-  globalClassIds: number[],
-  homebrewClassIds: number[],
+  classIds: number[],
 ): Promise<SpellListDTO> {
   const response = await api.put<SpellListDTO>(
     `/${campaignId}/spelllists/${listId}/classes`,
-    { globalClassIds, homebrewClassIds },
+    { classIds },
     { params: { userId } },
   );
   return response.data;

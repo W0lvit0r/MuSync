@@ -13,6 +13,9 @@ import {
   getClasses,
   getErrorMessage,
   renameClass as renameClassRequest,
+  setClassBudgets,
+  setClassReplaces,
+  copyClass as copyClassRequest,
   updateAction,
   updateEffect,
   updateFeature,
@@ -23,6 +26,7 @@ import { getSpells } from "@/services/spellsService";
 import {
   ActionRequestDTO,
   ClassDTO,
+  ClassSpellBudgetRowDTO,
   EffectRequestDTO,
   EffectType,
   FeatureRequestDTO,
@@ -43,6 +47,9 @@ export interface UseClassesDataResult {
   createClass: (name: string) => Promise<void>;
   renameClass: (classId: number, name: string) => Promise<void>;
   updateClass: (classId: number, dto: UpdateClassRequestDTO) => Promise<void>;
+  updateBudgets: (classId: number, rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
+  setReplaces: (classId: number, replacesClassId: number | null) => Promise<void>;
+  copyClass: (classId: number) => Promise<ClassDTO>;
   deleteClass: (classId: number) => Promise<void>;
   createFeature: (classId: number, dto: FeatureRequestDTO) => Promise<void>;
   updateFeature: (
@@ -220,7 +227,51 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
         const updated = await renameClassRequest(campaignId, dmUserId, classId, dto);
         replaceClass(updated);
       } catch (err) {
-        throw new Error(getErrorMessage(err, "Failed to save caster progression."));
+        throw new Error(getErrorMessage(err, "Failed to save class rules."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  // The budgets PUT returns the full updated class.
+  const updateBudgetsFn = useCallback(
+    async (classId: number, rows: ClassSpellBudgetRowDTO[]) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await setClassBudgets(campaignId, dmUserId, classId, rows);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save budgets."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const setReplacesFn = useCallback(
+    async (classId: number, replacesClassId: number | null) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await setClassReplaces(campaignId, dmUserId, classId, replacesClassId);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save replaced class."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  // Returns the copy so the caller can select it and check whether it
+  // actually took over the source's replacement (replacesClassId is null
+  // when another class in the campaign already replaces the source).
+  const copyClassFn = useCallback(
+    async (classId: number): Promise<ClassDTO> => {
+      if (dmUserId === null) throw new Error("Failed to copy class.");
+      try {
+        const copy = await copyClassRequest(campaignId, dmUserId, classId);
+        setClasses((prev) => [...prev, copy]);
+        return copy;
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to copy class."));
       }
     },
     [campaignId, dmUserId],
@@ -428,6 +479,9 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     createClass: createClassFn,
     renameClass: renameClassFn,
     updateClass: updateClassFn,
+    updateBudgets: updateBudgetsFn,
+    setReplaces: setReplacesFn,
+    copyClass: copyClassFn,
     deleteClass: deleteClassFn,
     createFeature: createFeatureFn,
     updateFeature: updateFeatureFn,
