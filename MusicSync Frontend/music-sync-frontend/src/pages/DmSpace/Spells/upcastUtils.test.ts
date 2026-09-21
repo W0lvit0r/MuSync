@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { fillDown, sortRowsByLevel } from "./upcastUtils";
+import { EMPTY_UPCAST_ROW, SpellDTO, SpellUpcastRow } from "@/types/SpellsTypes";
+import { makeSpell } from "@/test/spellFixtures";
+import {
+  fillDown,
+  initialUpcastRows,
+  isValidFillDownRange,
+  nextUpcastLevel,
+  parseUpcastNumber,
+  sortRowsByLevel,
+  upcastLevelBounds,
+} from "./upcastUtils";
 
 describe("fillDown", () => {
   // The DM enters "Fireball: +1d6 per level from 4 to 9" and gets the six
@@ -98,5 +108,121 @@ describe("sortRowsByLevel", () => {
 
     expect(sortRowsByLevel(input).map((r) => r.level)).toEqual([4, 9]);
     expect(input.map((r: { level: number }) => r.level)).toEqual([9, 4]);
+  });
+});
+
+describe("parseUpcastNumber", () => {
+  it("parses a numeric string", () => {
+    expect(parseUpcastNumber("9")).toBe(9);
+    expect(parseUpcastNumber("  3  ")).toBe(3);
+  });
+
+  it("returns null for a blank input, never 0", () => {
+    expect(parseUpcastNumber("")).toBeNull();
+    expect(parseUpcastNumber("   ")).toBeNull();
+  });
+
+  it("returns null for a non-numeric input", () => {
+    expect(parseUpcastNumber("abc")).toBeNull();
+  });
+});
+
+describe("nextUpcastLevel", () => {
+  it("proposes one above the highest existing row", () => {
+    const rows = [
+      { ...EMPTY_UPCAST_ROW, level: 4 },
+      { ...EMPTY_UPCAST_ROW, level: 9 },
+    ];
+    expect(nextUpcastLevel(rows, 3)).toBe(10);
+  });
+
+  it("proposes spellLevel + 1 for an empty table on a levelled spell", () => {
+    expect(nextUpcastLevel([], 3)).toBe(4);
+  });
+
+  it("proposes 2 for an empty table on a cantrip", () => {
+    expect(nextUpcastLevel([], 0)).toBe(2);
+  });
+
+  // With no rows, the proposal must always be the bottom of the spell's
+  // legal range -- upcastLevelBounds(spellLevel).min -- for every spell,
+  // not just the two cases spelled out above.
+  it("matches upcastLevelBounds' min for an empty table at any spell level", () => {
+    for (const spellLevel of [0, 1, 5, 9]) {
+      expect(nextUpcastLevel([], spellLevel)).toBe(upcastLevelBounds(spellLevel).min);
+    }
+  });
+});
+
+describe("upcastLevelBounds", () => {
+  it("bounds a cantrip to character levels 2 through 20", () => {
+    expect(upcastLevelBounds(0)).toEqual({ min: 2, max: 20 });
+  });
+
+  it("bounds a mid-level spell to the levels above its own, up to 9", () => {
+    expect(upcastLevelBounds(3)).toEqual({ min: 4, max: 9 });
+    expect(upcastLevelBounds(5)).toEqual({ min: 6, max: 9 });
+  });
+
+  // A 9th-level spell can't be upcast at all: min (10) exceeds max (9).
+  // Callers must treat that as "nothing addable", not as some valid but
+  // empty range.
+  it("gives a 9th-level spell no legal range", () => {
+    const bounds = upcastLevelBounds(9);
+    expect(bounds).toEqual({ min: 10, max: 9 });
+    expect(bounds.min).toBeGreaterThan(bounds.max);
+  });
+});
+
+describe("isValidFillDownRange", () => {
+  const bounds = upcastLevelBounds(3); // { min: 4, max: 9 }
+
+  it("accepts a range within bounds with a positive interval", () => {
+    expect(isValidFillDownRange(4, 9, 1, bounds)).toBe(true);
+  });
+
+  it("rejects an interval below 1", () => {
+    expect(isValidFillDownRange(4, 9, 0, bounds)).toBe(false);
+    expect(isValidFillDownRange(4, 9, -1, bounds)).toBe(false);
+  });
+
+  it("rejects an inverted range", () => {
+    expect(isValidFillDownRange(9, 4, 1, bounds)).toBe(false);
+  });
+
+  it("rejects a range starting below the spell's minimum", () => {
+    expect(isValidFillDownRange(1, 9, 1, bounds)).toBe(false);
+  });
+
+  it("rejects a range reaching above the spell's maximum", () => {
+    expect(isValidFillDownRange(4, 12, 1, bounds)).toBe(false);
+  });
+});
+
+describe("initialUpcastRows", () => {
+  const rows: SpellUpcastRow[] = [
+    { ...EMPTY_UPCAST_ROW, id: 1, level: 4 },
+    { ...EMPTY_UPCAST_ROW, id: 2, level: 5 },
+  ];
+
+  it("returns an empty array for create -- a new spell has no stored rows", () => {
+    expect(initialUpcastRows("create")).toEqual([]);
+  });
+
+  it("returns the spell's real rows unchanged for edit", () => {
+    expect(initialUpcastRows("edit", makeSpell({ upcastRows: rows }))).toEqual(rows);
+  });
+
+  it("nulls every row id for copy", () => {
+    const result = initialUpcastRows("copy", makeSpell({ upcastRows: rows }));
+    expect(result).toHaveLength(2);
+    expect(result?.every((row) => row.id === null)).toBe(true);
+    expect(result?.map((row) => row.level)).toEqual([4, 5]);
+  });
+
+  it("returns null, never [], when the spell object has no rows array", () => {
+    const broken = { ...makeSpell(), upcastRows: undefined } as unknown as SpellDTO;
+    expect(initialUpcastRows("edit", broken)).toBeNull();
+    expect(initialUpcastRows("copy", broken)).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import {
   SPELL_SCHOOL_LABELS,
   SpellDTO,
   SpellRequestDTO,
+  SpellUpcastRow,
 } from "@/types/SpellsTypes";
 import {
   EMPTY_SPELL_FORM,
@@ -24,6 +25,8 @@ import {
   spellFormVisibility,
   validateSpellForm,
 } from "./spellForm";
+import UpcastTableEditor from "./UpcastTableEditor";
+import { initialUpcastRows } from "./upcastUtils";
 
 export interface SpellFormModalProps {
   mode: SpellFormMode;
@@ -140,6 +143,14 @@ export default function SpellFormModal({ mode, initial, onClose, onSubmit }: Spe
   const [form, setForm] = useState<SpellFormState>(() =>
     initial ? spellFormFromSpell(initial, mode) : EMPTY_SPELL_FORM,
   );
+  // Held separately from SpellFormState so it never flows through
+  // buildSpellRequest (see upcastUtils.ts's initialUpcastRows and
+  // SpellRequestDTO.upcastRows). null means "the spell's rows were not
+  // loaded" -- render no editor and omit the key entirely on submit, rather
+  // than sending [] and deleting the spell's stored upcast table.
+  const [upcastRows, setUpcastRows] = useState<SpellUpcastRow[] | null>(() =>
+    initialUpcastRows(mode, initial),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const visible = spellFormVisibility(form);
@@ -157,7 +168,9 @@ export default function SpellFormModal({ mode, initial, onClose, onSubmit }: Spe
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit(buildSpellRequest(form));
+      const request = buildSpellRequest(form);
+      const payload: SpellRequestDTO = upcastRows === null ? request : { ...request, upcastRows };
+      await onSubmit(payload);
       onClose();
     } catch (err) {
       setError((err as Error).message);
@@ -349,6 +362,10 @@ export default function SpellFormModal({ mode, initial, onClose, onSubmit }: Spe
             />
           )}
         </Field>
+
+        {upcastRows !== null && (
+          <UpcastTableEditor spellLevel={form.level} rows={upcastRows} onChange={setUpcastRows} />
+        )}
       </div>
 
       {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
