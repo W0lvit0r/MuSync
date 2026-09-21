@@ -6,6 +6,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
@@ -283,7 +284,7 @@ class ClassManagementServiceTest {
     @Test
     void createClassSavesAndReturnsIt() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.save(any(CharacterClass.class)))
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
                     c.setId(10L);
@@ -298,14 +299,14 @@ class ClassManagementServiceTest {
         assertThat(body.getName()).isEqualTo("Barbarian");
         assertThat(body.getCampaignId()).isEqualTo(1L);
         ArgumentCaptor<CharacterClass> captor = ArgumentCaptor.forClass(CharacterClass.class);
-        verify(characterClassRepository).save(captor.capture());
+        verify(characterClassRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getCampaignId()).isEqualTo(1L);
     }
 
     @Test
     void creatingAClassBackLinksMatchingUnlinkedEntries() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.save(any(CharacterClass.class)))
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
                     c.setId(10L);
@@ -330,7 +331,7 @@ class ClassManagementServiceTest {
     @Test
     void creatingAClassDoesNotTouchEntriesInAnotherCampaign() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.save(any(CharacterClass.class)))
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
                     c.setId(10L);
@@ -349,7 +350,7 @@ class ClassManagementServiceTest {
     @Test
     void creatingAClassMatchesTheNameCaseInsensitively() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.save(any(CharacterClass.class)))
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
                     c.setId(10L);
@@ -382,7 +383,7 @@ class ClassManagementServiceTest {
     @Test
     void createAcceptsANameUsedInAnotherCampaign() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.save(any(CharacterClass.class)))
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
                     c.setId(10L);
@@ -395,8 +396,26 @@ class ClassManagementServiceTest {
         ClassDTO body = (ClassDTO) response.getBody();
         assertThat(body.getName()).isEqualTo("Runeblade");
         ArgumentCaptor<CharacterClass> captor = ArgumentCaptor.forClass(CharacterClass.class);
-        verify(characterClassRepository).save(captor.capture());
+        verify(characterClassRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getName()).isEqualTo("Runeblade");
+    }
+
+    // Two concurrent creates can both pass the in-memory nameProblem check
+    // above before either commits -- the DB's classes_campaign_name_key
+    // unique index is the real guard against the race, and saveAndFlush is
+    // what lets its violation surface here instead of at some unrelated
+    // later flush.
+    @Test
+    void createClassConcurrentDuplicateNameIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
+                .thenThrow(new DataIntegrityViolationException("classes_campaign_name_key"));
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "a class named 'Barbarian' already exists in this campaign"));
     }
 
     // --- updateClass ---
@@ -418,7 +437,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
 
@@ -434,7 +453,7 @@ class ClassManagementServiceTest {
         // No findGlobalByNormalizedName/findInCampaignByNormalizedName stubs:
         // both default to an empty Optional via Mockito, so nameProblem finds
         // no clash regardless of the unchanged name.
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L,
                 new UpdateClassRequestDTO("Barbarian", CasterProgression.FULL));
@@ -460,7 +479,7 @@ class ClassManagementServiceTest {
         // No findGlobalByNormalizedName/findInCampaignByNormalizedName stubs:
         // both default to an empty Optional via Mockito, so nameProblem finds
         // no clash regardless of the unchanged name.
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Barbarian", null));
 
@@ -479,7 +498,7 @@ class ClassManagementServiceTest {
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         existing.setCasterProgression(CasterProgression.HALF);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
 
@@ -498,7 +517,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
         UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
         request.setHitDie(Die.D10);
         request.setMainAbilities(List.of(Ability.STR, Ability.INT));
@@ -520,7 +539,7 @@ class ClassManagementServiceTest {
         existing.setHitDie(Die.D10);
         existing.setMainAbilities(new ArrayList<>(List.of(Ability.STR)));
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Runeblade", null));
 
@@ -567,6 +586,48 @@ class ClassManagementServiceTest {
         assertThat(response.getBody()).isEqualTo(Map.of("message", "mainAbilities must not repeat or contain null"));
         assertThat(existing.getMainAbilities()).containsExactly(Ability.WIS);
         verify(characterClassRepository, never()).save(any());
+    }
+
+    // Regression test for the validate-before-mutate reorder: a 400 from
+    // mainAbilities validation must leave every other field on the managed
+    // entity exactly as it was found -- name and casterProgression included
+    // -- rather than having already been mutated before the bad field was
+    // discovered.
+    @Test
+    void updateClassBadMainAbilitiesLeavesNameAndCasterProgressionUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        existing.setCasterProgression(CasterProgression.HALF);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Berserker", CasterProgression.FULL);
+        request.setMainAbilities(new ArrayList<>(Arrays.asList(Ability.STR, Ability.STR)));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "mainAbilities must not repeat or contain null"));
+        assertThat(existing.getName()).isEqualTo("Barbarian");
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+        verify(characterClassRepository, never()).save(any());
+        verify(characterClassRepository, never()).saveAndFlush(any());
+    }
+
+    // Two concurrent updates can both pass the in-memory nameProblem check
+    // above before either commits -- same race as createClass, guarded the
+    // same way by classes_campaign_name_key plus saveAndFlush.
+    @Test
+    void updateClassConcurrentDuplicateNameIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
+                .thenThrow(new DataIntegrityViolationException("classes_campaign_name_key"));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "a class named 'Berserker' already exists in this campaign"));
     }
 
     // --- toDto casterProgression passthrough ---

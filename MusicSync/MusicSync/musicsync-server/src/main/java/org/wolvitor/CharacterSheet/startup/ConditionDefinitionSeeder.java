@@ -12,8 +12,10 @@ import org.wolvitor.enums.Conditions;
 import java.util.List;
 
 // Real application data the Conditions view needs to say anything useful --
-// runs unconditionally at boot, same as SkillDefinitionSeeder and
-// GlobalClassSeeder. Idempotent: only inserts when the table is empty.
+// runs unconditionally at boot, same as SkillDefinitionSeeder. Idempotent:
+// only inserts when the table is empty. (Unlike GlobalClassSeeder, which
+// upserts by source key on every boot, this seeder has no per-row identity
+// to upsert against, so empty-table-only is its idempotency check.)
 //
 // LICENCE NOTE: the descriptions below are original summaries of each
 // condition's mechanical effects, written for this project in our own

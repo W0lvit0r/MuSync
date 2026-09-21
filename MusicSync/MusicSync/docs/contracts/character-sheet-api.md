@@ -394,8 +394,10 @@ frontend can bucket without holding its own list of what exists:
 `CharacterConditionDTO`. `source` is `"MANUAL"` or `"FEATURE"`, null
 exactly when `applied` is false. `immuneSource` is `"DEFENSE"` or
 `"FEATURE"`, null exactly when `immune` is false. `sourceClassName` is the
-**campaign class's** name, not the character's parsed class name — same
-choice BE-4 made for `CharacterActionDTO.className`.
+**linked class's** name (global or homebrew, since class-model-merge —
+whichever `Class` the character's class entry is linked to), not the
+character's parsed class name — same choice BE-4 made for
+`CharacterActionDTO.className`.
 
 Derivation rules, all lifted from `CharacterActionService` rather than
 reinvented:

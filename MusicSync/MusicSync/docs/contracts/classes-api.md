@@ -74,13 +74,13 @@ A homebrew class that replaces a global one (the seeded "Barbarian
 
 ```json
 {
-  "id": 2,
+  "id": 21,
   "campaignId": 1,
   "name": "Barbarian (Homebrew)",
   "casterProgression": "NONE",
   "hitDie": "D12",
   "mainAbilities": ["STR"],
-  "replacesClassId": 1,
+  "replacesClassId": 2,
   "budgets": [],
   "features": [
     {
@@ -186,7 +186,7 @@ Barbarian, Fighter, Monk, and Rogue get no budget rows at all:
 
 ```json
 {
-  "id": 1,
+  "id": 13,
   "campaignId": null,
   "name": "Wizard",
   "casterProgression": "FULL",

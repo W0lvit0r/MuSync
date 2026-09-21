@@ -1,6 +1,7 @@
 package org.wolvitor.Classes.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -57,7 +58,7 @@ public class ClassManagementService {
     private final ActionRepository actionRepository;
     private final CampaignRepository campaignRepository;
     // Cross-module read-only dependency on Spells, purely so deleteClass can
-    // answer 409 instead of letting the spell_list_homebrew_classes FK throw.
+    // answer 409 instead of letting the spell_list_classes FK throw.
     // SpellList already depends on CharacterClass in the other direction and
     // both live in musicsync-server, so there's no build-level cycle.
     private final SpellListRepository spellListRepository;
@@ -145,7 +146,21 @@ public class ClassManagementService {
 
         String trimmedName = request.getName().trim();
         CharacterClass entity = new CharacterClass(null, campaignId, trimmedName, new ArrayList<>());
-        CharacterClass saved = characterClassRepository.save(entity);
+        CharacterClass saved;
+        try {
+            // saveAndFlush, not save: two concurrent creates with the same
+            // name can both pass the nameProblem check above before either
+            // commits -- the DB's classes_campaign_name_key unique index is
+            // the real guard, and it only throws once the statement actually
+            // hits the database. A plain save() can defer that INSERT past
+            // this method returning, so the exception would surface
+            // somewhere unrelated instead of here as the 409 this race is
+            // supposed to produce.
+            saved = characterClassRepository.saveAndFlush(entity);
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a class named '" + trimmedName + "' already exists in this campaign"));
+        }
 
         // Repair links for characters imported before this class existed:
         // any unlinked entry in this campaign whose parsed name matches is
@@ -189,6 +204,27 @@ public class ClassManagementService {
         // would silently strip a character's abilities. That's an accepted
         // edge, not an oversight.
         CharacterClass characterClass = classOptional.get();
+
+        // All request validation happens here, before any field on the
+        // managed entity is touched -- a 400 on a bad field must leave the
+        // entity exactly as it was found. mainAbilities is the only field
+        // below with validation that can still fail past this point, so it's
+        // checked (without mutating) up front rather than inline with the
+        // other fields.
+        List<Ability> validatedAbilities = null;
+        if (request.getMainAbilities() != null) {
+            validatedAbilities = request.getMainAbilities();
+            // Not abilities.contains(null): List.of(...)-backed lists throw
+            // NPE from contains/indexOf on a null argument instead of
+            // returning false, and a caller is free to hand this setter one
+            // of those (Jackson itself deserializes to a plain ArrayList,
+            // which is safe, but nothing else guarantees that).
+            if (validatedAbilities.stream().anyMatch(Objects::isNull)
+                    || new HashSet<>(validatedAbilities).size() != validatedAbilities.size()) {
+                return badRequest("mainAbilities must not repeat or contain null");
+            }
+        }
+
         characterClass.setName(request.getName().trim());
         // Partial-update semantics for this one field, not full-replace:
         // null means "leave unchanged," not "clear it." This route has a
@@ -210,23 +246,29 @@ public class ClassManagementService {
         // it -- there's no "unset" state to protect here the way NONE vs.
         // null protects casterProgression, so full-replace-when-present is
         // the natural semantics for a list field.
-        if (request.getMainAbilities() != null) {
-            List<Ability> abilities = request.getMainAbilities();
-            // Not abilities.contains(null): List.of(...)-backed lists throw
-            // NPE from contains/indexOf on a null argument instead of
-            // returning false, and a caller is free to hand this setter one
-            // of those (Jackson itself deserializes to a plain ArrayList,
-            // which is safe, but nothing else guarantees that).
-            if (abilities.stream().anyMatch(Objects::isNull) || new HashSet<>(abilities).size() != abilities.size()) {
-                return badRequest("mainAbilities must not repeat or contain null");
-            }
+        if (validatedAbilities != null) {
             characterClass.getMainAbilities().clear();
-            characterClass.getMainAbilities().addAll(abilities);
+            characterClass.getMainAbilities().addAll(validatedAbilities);
         }
         if (request.getHitDie() != null) {
             characterClass.setHitDie(request.getHitDie());
         }
-        CharacterClass saved = characterClassRepository.save(characterClass);
+        CharacterClass saved;
+        try {
+            // saveAndFlush, not save: a concurrent request can slip past the
+            // nameProblem check above with the same trimmed name and still
+            // be mid-flight when this one commits -- the DB's
+            // classes_campaign_name_key unique index is the real guard, and
+            // it only throws once the statement actually hits the database.
+            // A plain save() can defer that INSERT/UPDATE past this method
+            // returning (Hibernate batches writes to the next flush point),
+            // so the exception would surface somewhere unrelated instead of
+            // here as the 409 this race is supposed to produce.
+            saved = characterClassRepository.saveAndFlush(characterClass);
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a class named '" + characterClass.getName() + "' already exists in this campaign"));
+        }
         return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
     }
 
