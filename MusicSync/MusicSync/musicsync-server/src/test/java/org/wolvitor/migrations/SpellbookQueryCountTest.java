@@ -22,6 +22,7 @@ import org.wolvitor.CharacterSheet.services.SpellbookAssembler;
 import org.wolvitor.CharacterSheet.services.SpellbookService;
 import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellList;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
@@ -40,6 +41,7 @@ import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -55,14 +57,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 // had to fix exactly this shape of N+1 once.
 //
 // Mirrors InventoryListQueryCountTest, which is the in-house precedent.
-@Import({SpellbookService.class, SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class,
-        SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class})
+@Import({SpellbookService.class, CharacterInventoryService.class, SpellbookAssembler.class,
+        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 
     // A little above today's count; one query per spell would blow through
     // this at 30 spells regardless.
     private static final long MAX_STATEMENTS = 20;
+
+    // Editor ids that match no user: far above anything the container's
+    // identity sequence will hand out in this test class.
+    private static final long NOBODY_ID_BASE = 9_000_000L;
+    private long nobodyIds;
 
     @Autowired
     private SpellbookService spellbookService;
@@ -71,7 +78,8 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     @Autowired
     private EntityManagerFactory entityManagerFactory;
 
-    private record Fixture(Long campaignId, Long ownerId, Long characterId, int classes, int spellsPerList) {
+    private record Fixture(Long campaignId, Long ownerId, String dmName, Long characterId, int classes,
+                           int spellsPerList) {
     }
 
     // The payload scales with the fixture; the statement count must not.
@@ -90,11 +98,16 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // class brings a second spell list, and an IN-clause lookup costs the
     // same for both where a lookup per class does not.
     //
-    // Measured on the Flyway-migrated PostgreSQL container: 10 statements
-    // for every one of the four fixtures above and below. This equality can
+    // Measured on the Flyway-migrated PostgreSQL container: 11 statements
+    // for every one of the four fixtures above and below (10 before
+    // spells-views D1; the +1 is SpellbookService's campaign lookup through
+    // CharacterInventoryService.findCharacter, which brings the DM with it
+    // on the same statement -- constant, not per entry). This equality can
     // really fail -- rewriting SpellbookAssembler's global-class lookup as
-    // one query per class definition moved the two-class fixture to 11 and
-    // failed exactly this assertion.
+    // one query per class definition moved the two-class fixture up by one
+    // and failed exactly this assertion; resolving the trail's editor name
+    // with a per-entry userRepository.findById moved small/large from 11/11
+    // to 14/26 (the unmatched "grant" editors, see seed) and failed both.
     @Test
     void theSpellbookTakesTheSameNumberOfStatementsForOneAndTwoClasses() {
         Fixture oneClass = seed("one-class", 1, 5);
@@ -132,9 +145,10 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         SpellbookDTO book = spellbook(mine);
 
         // 5 list-backed spells, plus the fixture's own two prepared rows
-        // (Cantrip/Levelled "mine"), which sit on no list at all and so
-        // surface as the unlisted bucket's two entries -- see spellbookOf.
-        assertThat(book.getAvailable()).hasSize(7);
+        // (Cantrip/Levelled "mine") and its three off-list "grant" rows,
+        // all of which sit on no list at all and so surface in the
+        // unlisted bucket -- see spellbookOf.
+        assertThat(book.getAvailable()).hasSize(10);
         assertThat(book.getAvailable())
                 .extracting(entry -> entry.getSpell().getName())
                 .allSatisfy(name -> assertThat(name).contains("mine"))
@@ -159,14 +173,29 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         // list at all), which surface once each as the unlisted bucket,
         // constant regardless of classCount or spellsPerList since they are
         // seeded once per fixture.
-        assertThat(book.getAvailable()).hasSize(fixture.classes() * fixture.spellsPerList() + 2);
+        //
+        // Plus, in the unlisted bucket, the off-list rows unprepared by
+        // editors who match no user (see seed): one per DM row.
+        int dmRowsPerList = (fixture.spellsPerList() + 1) / 2;
+        int dmRows = fixture.classes() * dmRowsPerList;
+        assertThat(book.getAvailable()).hasSize(fixture.classes() * fixture.spellsPerList() + 2 + dmRows);
         assertThat(book.getAvailable()).allSatisfy(entry ->
                 assertThat(entry.getSpell().getDamages()).hasSize(1));
-        assertThat(book.getAvailable()).filteredOn(SpellbookEntryDTO::isUnlisted)
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.isUnlisted() && !entry.isChangedByNonOwner())
                 .hasSize(2)
                 .allSatisfy(entry -> assertThat(entry.isPrepared()).isTrue())
                 .extracting(entry -> entry.getSpell().getName())
                 .allSatisfy(name -> assertThat(name).containsAnyOf("Cantrip ", "Levelled "));
+        // Changed by someone who is not the character's owner, and not the
+        // DM either: marked, timestamped, and NOT named -- no placeholder.
+        assertThat(book.getAvailable()).filteredOn(entry -> entry.isUnlisted() && entry.isChangedByNonOwner())
+                .hasSize(dmRows)
+                .allSatisfy(entry -> {
+                    assertThat(entry.isPrepared()).isFalse();
+                    assertThat(entry.getChangedByName()).isNull();
+                    assertThat(entry.getChangedAt()).isNotNull();
+                    assertThat(entry.getSpell().getName()).contains(" grant ");
+                });
         // The cantrip on each list, plus the fixture's own unlisted
         // cantrip, is the one entry that carries a resolved block, and
         // reading it is what proves the upcast rows were loaded.
@@ -182,9 +211,38 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 .allSatisfy(entry -> assertThat(entry.getResolved()).isNull());
         // The levelled spell's upcast row at level 4 must not apply at its
         // own level 3 -- which also proves the rows were loaded.
-        assertThat(book.getPrepared()).hasSize(2);
-        assertThat(book.getClasses().get(0).getPreparedCantrips()).isEqualTo(1);
-        assertThat(book.getClasses().get(0).getPreparedSpells()).isEqualTo(1);
+        // Prepared: the fixture's own two, plus every list spell the DM
+        // prepared (the even-indexed ones, see seed). The first class counts
+        // its own list's cantrip (index 0, so always DM-prepared) and its
+        // DM-prepared levelled spells on top of the fixture's one of each.
+        assertThat(book.getPrepared()).hasSize(2 + dmRows);
+        assertThat(book.getClasses().get(0).getPreparedCantrips()).isEqualTo(1 + 1);
+        assertThat(book.getClasses().get(0).getPreparedSpells()).isEqualTo(1 + dmRowsPerList - 1);
+        // The trail really ran: every DM-changed row is marked and NAMED in
+        // `prepared` and on its list-backed `available` entry, and the
+        // fixture's own never-changed rows are not marked. Without this,
+        // a regression that skipped name resolution would lower the count
+        // rather than fail.
+        assertThat(book.getPrepared()).filteredOn(SpellbookEntryDTO::isChangedByNonOwner)
+                .hasSize(dmRows)
+                .allSatisfy(entry -> {
+                    assertThat(entry.getChangedByName()).isEqualTo(fixture.dmName());
+                    assertThat(entry.getChangedAt()).isNotNull();
+                });
+        assertThat(book.getPrepared()).filteredOn(entry -> !entry.isChangedByNonOwner())
+                .hasSize(2)
+                .allSatisfy(entry -> assertThat(entry.getChangedByName()).isNull());
+        assertThat(book.getAvailable())
+                .filteredOn(entry -> !entry.isUnlisted() && entry.isChangedByNonOwner())
+                .hasSize(dmRows)
+                .allSatisfy(entry -> {
+                    assertThat(entry.isPrepared()).isTrue();
+                    assertThat(entry.getChangedByName()).isEqualTo(fixture.dmName());
+                });
+        assertThat(book.getAvailable())
+                .filteredOn(entry -> !entry.isUnlisted() && !entry.isChangedByNonOwner())
+                .hasSize(fixture.classes() * fixture.spellsPerList() - dmRows)
+                .allSatisfy(entry -> assertThat(entry.isPrepared()).isFalse());
         return book.getAvailable().size();
     }
 
@@ -218,11 +276,19 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // ONE global ClassDefinition. Its budget row belongs to whoever created
     // it (the same definition at the same level is the same row), so it is
     // not created again here.
+    //
+    // The character's owner is a PLAYER, and the campaign is owned by a
+    // separate DM: the trail (spells-views D1) only renders -- and so only
+    // resolves an editor's name -- for a row last changed by someone other
+    // than the character's owner. A fixture where the two are one user
+    // would never exercise it.
     private Fixture seed(String name, int classCount, int spellsPerList, ClassDefinition sharedDefinition) {
         User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@spellbook.invalid",
                 null, null, true, null));
+        User dm = entityManager.persist(new User(null, "DM " + name, "dm-" + name + "@spellbook.invalid",
+                null, null, true, null));
         Campaign campaign = entityManager.persist(new Campaign("Spellbook " + name, "code-sb-" + name,
-                new ArrayList<>(List.of(owner)), owner, Collections.emptyList(),
+                new ArrayList<>(List.of(dm, owner)), dm, Collections.emptyList(),
                 new SettingsEntity(null, "Spellbook " + name, false)));
 
         Character character = new Character();
@@ -278,11 +344,59 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             }
             entityManager.persist(new SpellList(null, campaign.getId(), className + " list",
                     List.of(definition), List.of(), spells));
+
+            // Every EVEN-indexed spell on this list is prepared through this
+            // class BY THE DM, so each of those rows carries a trail naming
+            // the DM, and the NUMBER of such rows scales with the fixture
+            // (classes x dmRowsPerList). That is what lets this test see the
+            // trail at all: resolving the editor's name once per entry -- a
+            // per-row user lookup -- costs more statements for the large
+            // fixture than for the small one and fails the equality below.
+            // Rows built through the 5-arg constructor alone leave
+            // lastModifiedBy null, and name resolution never runs.
+            //
+            // Only half, deliberately: a spell with a row is loaded by the
+            // row query, a spell without one only by the list lookup
+            // (spellRepository.findAllById), and each load path fires its
+            // own SUBSELECT for damages and upcast rows. Giving EVERY list
+            // spell a row would retire the second path from this test --
+            // measured, it drops the count by two and stops guarding it.
+            for (int s = 0; s < spells.size(); s += 2) {
+                Spell listed = spells.get(s);
+                CharacterSpell row = new CharacterSpell(null, character, listed, true, true);
+                row.setCharacterClass(entry);
+                row.setLastModifiedBy(dm.getId());
+                row.setLastModifiedAt(Instant.now());
+                entityManager.persist(row);
+            }
+
+            // The same number again of OFF-list spells, each unprepared by
+            // a DIFFERENT editor whose id matches no user at all -- a DM who
+            // has since left, say (lastModifiedBy is a bare id, no foreign
+            // key, so this is a normal state). They surface in the unlisted
+            // bucket, marked but unnamed.
+            //
+            // Needed because the DM rows above cannot catch every per-row
+            // lookup: the DM is already in the persistence context (loaded
+            // with the campaign), so userRepository.findById(dmId) per entry
+            // is a first-level-cache hit and costs NO statement. An id that
+            // matches nobody is never cached, so a per-row findById costs
+            // one statement per row here, and the count grows with the
+            // fixture.
+            for (int s = 0; s < spells.size(); s += 2) {
+                Spell granted = spell(campaign.getId(), className + " grant " + s, 1 + (s % 3));
+                CharacterSpell row = new CharacterSpell(null, character, granted, false, true);
+                row.setCharacterClass(entry);
+                row.setLastModifiedBy(NOBODY_ID_BASE + (++nobodyIds));
+                row.setLastModifiedAt(Instant.now());
+                entityManager.persist(row);
+            }
         }
 
         // Two prepared rows on the first class entry: one cantrip and one
         // levelled spell, so the per-class counters have something to count
-        // and the prepared branch really loads its spells.
+        // and the prepared branch really loads its spells. These two are
+        // never-changed rows (no trail), on no list (the unlisted bucket).
         Spell cantrip = spell(campaign.getId(), "Cantrip " + name, 0);
         Spell levelled = spell(campaign.getId(), "Levelled " + name, 3);
         for (Spell prepared : List.of(cantrip, levelled)) {
@@ -292,7 +406,8 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         }
 
         entityManager.flush();
-        return new Fixture(campaign.getId(), owner.getId(), character.getId(), classCount, spellsPerList);
+        return new Fixture(campaign.getId(), owner.getId(), dm.getName(), character.getId(), classCount,
+                spellsPerList);
     }
 
     // Every spell carries a damage row and two upcast rows, so a fetch
