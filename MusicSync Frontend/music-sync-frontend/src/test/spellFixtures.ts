@@ -26,6 +26,8 @@ export function makeSpell(overrides: Partial<SpellDTO> = {}): SpellDTO {
     durationUnit: "INSTANTANEOUS",
     description: "A bright streak flashes from your pointing finger.",
     higherLevelDescription: "The damage increases by 1d6 for each slot level above 3rd.",
+    upcastRows: [],
+    targetCount: null,
     ...overrides,
   };
 }

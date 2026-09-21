@@ -1,3 +1,9 @@
+// Type-only import: the backend's DamageDie enum (NONE, D4, D6, D8, D10,
+// D12, D20) is exactly ClassesTypes' Die, so it's reused rather than
+// redeclared as a fourth die type. Type-only, so the circular import
+// between the two type files is harmless.
+import type { Die } from "./ClassesTypes";
+
 export type SpellSchool =
   | "ABJURATION"
   | "CONJURATION"
@@ -83,6 +89,37 @@ export const SPELL_DURATION_UNIT_LABELS: Record<SpellDurationUnit, string> = {
   UNTIL_DISPELLED: "Until dispelled",
 };
 
+// Mirrors SpellUpcastRowDTO. Every value column is nullable, and a null
+// means "unchanged at this level" -- never zero. The backend resolver
+// relies on that distinction, so the editor must never send 0 for a
+// column the DM left blank.
+export interface SpellUpcastRow {
+  id: number | null;
+  level: number;
+  dieAmount: number | null;
+  dieType: Die | null;
+  flatDamage: number | null;
+  quantityOfCasts: number | null;
+  targetCount: number | null;
+  duration: number | null;
+  durationUnit: SpellDurationUnit | null;
+  areaSize: number | null;
+  concentration: boolean | null;
+}
+
+export const EMPTY_UPCAST_ROW: Omit<SpellUpcastRow, "level"> = {
+  id: null,
+  dieAmount: null,
+  dieType: null,
+  flatDamage: null,
+  quantityOfCasts: null,
+  targetCount: null,
+  duration: null,
+  durationUnit: null,
+  areaSize: null,
+  concentration: null,
+};
+
 export interface SpellRequestDTO {
   name: string;
   level: number;
@@ -104,12 +141,24 @@ export interface SpellRequestDTO {
   durationUnit: SpellDurationUnit;
   description: string;
   higherLevelDescription: string | null;
+  // Optional, deliberately: buildSpellRequest (spellForm.ts) does not load a
+  // spell's existing upcast rows into form state, so it must OMIT this key.
+  // The backend treats an absent key as "leave unchanged" and an explicit []
+  // as "delete every row" -- sending [] from a form that never loaded the
+  // rows wipes them. Only the upcast table editor (E2 Task 6), which does
+  // load the spell's rows, may send it.
+  upcastRows?: SpellUpcastRow[];
+  targetCount?: number | null;
 }
 
 export interface SpellDTO extends SpellRequestDTO {
   id: number;
   // null = global SRD spell (read-only); a number = this campaign's homebrew.
   campaignId: number | null;
+  // The response always carries these; narrowing an optional member to
+  // required in a subinterface is legal TypeScript.
+  upcastRows: SpellUpcastRow[];
+  targetCount: number | null;
 }
 
 export interface IdNameDTO {
