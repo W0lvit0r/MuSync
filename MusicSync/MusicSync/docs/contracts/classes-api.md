@@ -65,8 +65,9 @@ SRD seed; on a homebrew class the DM sets it via endpoint 4.
 — `null` means "never decided," not "does not cast"; `CasterProgressionResolver`,
 not this API, is what treats `null` as `NONE` for calculation purposes. A
 homebrew class also carries `replacesClassId` — the global class it
-stands in for (D8) — and `budgets`, its per-level spell budget rows (see
-endpoint 5).
+stands in for (D8). Every class carries `budgets`, its per-level spell
+budget rows: pre-seeded for the SRD casters on a global class (see the
+global example below), DM-editable on a homebrew class via endpoint 5.
 
 A homebrew class that replaces a global one (the seeded "Barbarian
 (Homebrew)" — see Seeded reference data below):
@@ -173,10 +174,15 @@ A homebrew class that replaces a global one (the seeded "Barbarian
 }
 ```
 
-A global class looks the same, just with `campaignId: null`, no
-`replacesClassId` (global classes never replace anything), and — for the
-SRD seed — populated `budgets` if a DM has ever set them for it (nothing
-seeds these; see endpoint 5):
+A global class looks the same, just with `campaignId: null` and no
+`replacesClassId` (global classes never replace anything). The nine SRD
+classes with Spellcasting or Pact Magic also come with `budgets`
+pre-seeded for levels 1-20 by `ClassSpellBudgetSeeder` (not through this
+API — endpoint 5 only ever targets a homebrew class); a prepared caster
+like Wizard seeds `cantripsKnown` but leaves `spellsKnown: null`
+(`SpellBudgetCalculator` computes a prepared caster's count instead of
+reading it from here — see `docs/contracts/character-sheet-calculated-values-api.md`);
+Barbarian, Fighter, Monk, and Rogue get no budget rows at all:
 
 ```json
 {
@@ -188,7 +194,7 @@ seeds these; see endpoint 5):
   "mainAbilities": ["INT"],
   "replacesClassId": null,
   "budgets": [
-    { "classLevel": 1, "cantripsKnown": 3, "spellsKnown": 6 }
+    { "classLevel": 1, "cantripsKnown": 3, "spellsKnown": null }
   ],
   "features": []
 }
