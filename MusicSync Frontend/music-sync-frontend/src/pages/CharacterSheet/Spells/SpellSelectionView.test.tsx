@@ -454,6 +454,39 @@ describe("SpellSelectionView", () => {
       fireEvent.click(within(rowFor(document.body, "Shield")).getByTestId("spell-action"));
       expect(onPrepare).toHaveBeenCalledWith(1, 1);
     });
+
+    // Review F2 (WCAG 1.4.1): colour alone is no signal to a colour-blind
+    // player or a screen reader -- over budget also says so in visible text.
+    it("says 'Over budget' in text on an over-budget counter only, and the action still fires", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const spellbook = makeSpellbook({
+        // Spells over (10 / 9), cantrips exactly at the max (4 / 4).
+        classes: [{ ...wizard, preparedCantrips: 4, preparedSpells: 10 }],
+        available: [shield],
+      });
+
+      const { onPrepare } = renderView({ spellbook });
+
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("Over budget");
+      expect(screen.getByTestId("counter-cantrips")).not.toHaveTextContent("Over budget");
+      expect(screen.getAllByText("Over budget")).toHaveLength(1);
+      fireEvent.click(within(rowFor(document.body, "Shield")).getByTestId("spell-action"));
+      expect(onPrepare).toHaveBeenCalledWith(1, 1);
+    });
+
+    it("shows no 'Over budget' text when under budget, and the action still fires", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const spellbook = makeSpellbook({
+        classes: [{ ...wizard, preparedCantrips: 1, preparedSpells: 2 }],
+        available: [shield],
+      });
+
+      const { onPrepare } = renderView({ spellbook });
+
+      expect(screen.queryByText("Over budget")).not.toBeInTheDocument();
+      fireEvent.click(within(rowFor(document.body, "Shield")).getByTestId("spell-action"));
+      expect(onPrepare).toHaveBeenCalledWith(1, 1);
+    });
   });
 
   describe("arrows (R2)", () => {
@@ -544,6 +577,60 @@ describe("SpellSelectionView", () => {
       expect(confirm.mock.calls[0][0]).toMatch(/Sorcerer/);
       expect(confirm.mock.calls[0][0]).toMatch(/second slot/);
       expect(onPrepare).toHaveBeenCalledWith(5, 1);
+    });
+
+    // Review F1: window.confirm's text isn't in the DOM, so the pane-wide
+    // queryByText sweep can't see it -- capture the message instead.
+    it("never says 'prepared' in the confirmation to a Sorcerer holding the spell through a Wizard", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const sorcererShield = makeSpellbookEntry({
+        spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+        classId: 2,
+        className: "Sorcerer",
+      });
+      const wizardShield = preparedPair(
+        makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }), classId: 1 }),
+      );
+      const spellbook = makeSpellbook({
+        classes: [wizard, sorcerer],
+        available: [sorcererShield, wizardShield.available],
+        prepared: [wizardShield.prepared],
+      });
+
+      const { onPrepare } = renderView({ spellbook, selectedClassId: 2 });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action"));
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0][0]).toMatch(/Wizard/);
+      expect(confirm.mock.calls[0][0]).not.toMatch(/prepared/i);
+      expect(onPrepare).toHaveBeenCalledWith(5, 2);
+    });
+
+    it("never says 'prepared' in the confirmation to a Sorcerer when the other holding is class-less", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const sorcererShield = makeSpellbookEntry({
+        spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+        classId: 2,
+        className: "Sorcerer",
+      });
+      const legacyShield = makeSpellbookEntry({
+        spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+        classId: null,
+        className: null,
+        prepared: true,
+      });
+      const spellbook = makeSpellbook({
+        classes: [sorcerer],
+        available: [sorcererShield, legacyShield],
+        prepared: [legacyShield],
+      });
+
+      renderView({ spellbook, selectedClassId: 2 });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action"));
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0][0]).toMatch(/without a class link/);
+      expect(confirm.mock.calls[0][0]).not.toMatch(/prepared|null/i);
     });
 
     it("does nothing on cancel", () => {

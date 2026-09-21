@@ -862,50 +862,44 @@ describe("preparedThroughOtherClass", () => {
   });
 });
 
+// Review F1: the existing holding is described with the neutral "chosen" in
+// every case -- never in the other class's own vocabulary, which would put
+// "prepared" in front of a Sorcerer. Only the second sentence's verb varies,
+// following the SELECTED class.
 describe("duplicatePrepareMessage", () => {
   const spell = makeSpell({ id: 7, name: "Shield", level: 1 });
-  const wizard = makeClass({
-    classId: 1,
-    className: "Wizard",
-    budget: { maxCantrips: 4, maxSpells: 9, prepared: true },
-  });
-  const sorcerer = makeClass({
-    classId: 2,
-    className: "Sorcerer",
-    budget: { maxCantrips: 4, maxSpells: 6, prepared: false },
-  });
+  const wizardBudget = { maxCantrips: 4, maxSpells: 9, prepared: true };
+  const sorcererBudget = { maxCantrips: 4, maxSpells: 6, prepared: false };
 
-  it("names the other class and says it spends a second slot", () => {
-    const other = makeSpellbookEntry({ spell, classId: 1, className: "Wizard", prepared: true });
-    const sb = makeSpellbook({ classes: [wizard, sorcerer], prepared: [other] });
-    expect(duplicatePrepareMessage(other, sb, wizard.budget)).toBe(
-      "Shield is already prepared through Wizard. Preparing it again uses a second slot of your spell budget.",
-    );
-  });
-
-  it("describes the other holding by the other class's own kind", () => {
+  it("names the other class and says it spends a second slot (Wizard selected)", () => {
     const other = makeSpellbookEntry({ spell, classId: 2, className: "Sorcerer", prepared: true });
-    const sb = makeSpellbook({ classes: [wizard, sorcerer], prepared: [other] });
-    expect(duplicatePrepareMessage(other, sb, wizard.budget)).toBe(
-      "Shield is already known through Sorcerer. Preparing it again uses a second slot of your spell budget.",
+    expect(duplicatePrepareMessage(other, wizardBudget)).toBe(
+      "Shield is already chosen through Sorcerer. Preparing it again uses a second slot of your spell budget.",
     );
   });
 
-  it("uses the selected class's verb -- 'Learning' for a known caster", () => {
+  it("never says 'prepared' to a known caster, even when the other class is a prepared caster", () => {
     const other = makeSpellbookEntry({ spell, classId: 1, className: "Wizard", prepared: true });
-    const sb = makeSpellbook({ classes: [wizard, sorcerer], prepared: [other] });
-    expect(duplicatePrepareMessage(other, sb, sorcerer.budget)).toBe(
-      "Shield is already prepared through Wizard. Learning it again uses a second slot of your spell budget.",
+    const message = duplicatePrepareMessage(other, sorcererBudget);
+    expect(message).toBe(
+      "Shield is already chosen through Wizard. Learning it again uses a second slot of your spell budget.",
     );
+    expect(message).not.toMatch(/prepared/i);
   });
 
-  it("says 'without a class link' rather than printing null for a class-less row", () => {
+  it("says 'without a class link' rather than printing null, and still never 'prepared'", () => {
     const legacy = makeSpellbookEntry({ spell, classId: null, className: null, prepared: true });
-    const sb = makeSpellbook({ classes: [wizard], prepared: [legacy] });
-    const message = duplicatePrepareMessage(legacy, sb, wizard.budget);
+    const message = duplicatePrepareMessage(legacy, sorcererBudget);
     expect(message).toBe(
-      "Shield is already prepared without a class link. Preparing it again uses a second slot of your spell budget.",
+      "Shield is already chosen without a class link. Learning it again uses a second slot of your spell budget.",
     );
-    expect(message).not.toMatch(/null/);
+    expect(message).not.toMatch(/null|prepared/i);
+  });
+
+  it("uses the neutral 'Adding' when the selected class's budget is unknown", () => {
+    const other = makeSpellbookEntry({ spell, classId: 1, className: "Wizard", prepared: true });
+    expect(duplicatePrepareMessage(other, null)).toBe(
+      "Shield is already chosen through Wizard. Adding it again uses a second slot of your spell budget.",
+    );
   });
 });

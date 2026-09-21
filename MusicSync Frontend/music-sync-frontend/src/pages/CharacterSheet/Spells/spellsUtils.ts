@@ -344,21 +344,18 @@ export function preparedThroughOtherClass(
 }
 
 // R5: the confirmation names the other class -- or says "without a class
-// link", never "null" -- and says a second slot is spent (spec). The other
-// holding is described by ITS class's kind ("known through Sorcerer"),
-// falling back to "prepared" when that class or its budget is unknown; the
-// verb for the new holding follows the selected class's kind, so a known
-// caster reads "Learning", not "Preparing".
-export function duplicatePrepareMessage(
-  other: SpellbookEntry,
-  spellbook: Spellbook,
-  selectedBudget: SpellBudget | null,
-): string {
-  const otherBudget = spellbook.classes.find((cls) => cls.classId === other.classId)?.budget ?? null;
-  const held = otherBudget ? budgetLabel(otherBudget).toLowerCase() : "prepared";
+// link", never "null" -- and says a second slot is spent (spec).
+//
+// Review F1: the existing holding is ALWAYS "chosen", never described in
+// the other class's own vocabulary. "already prepared through Wizard" would
+// show "prepared" to a Sorcerer who has the Sorcerer selected, breaking R4;
+// "chosen" is still accurate for a Wizard, since a prepared spell is a
+// chosen one. Only the second sentence's verb varies, following the
+// SELECTED class: a known caster reads "Learning", not "Preparing".
+export function duplicatePrepareMessage(other: SpellbookEntry, selectedBudget: SpellBudget | null): string {
   const where = other.className !== null ? `through ${other.className}` : "without a class link";
   const verb = selectedBudget === null ? "Adding" : selectedBudget.prepared ? "Preparing" : "Learning";
-  return `${other.spell.name} is already ${held} ${where}. ${verb} it again uses a second slot of your spell budget.`;
+  return `${other.spell.name} is already chosen ${where}. ${verb} it again uses a second slot of your spell budget.`;
 }
 
 // --- Change trail (A5) -----------------------------------------------------------

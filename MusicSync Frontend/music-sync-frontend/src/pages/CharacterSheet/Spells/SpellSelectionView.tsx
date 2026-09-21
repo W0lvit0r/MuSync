@@ -126,7 +126,10 @@ interface CounterProps {
   counter: BudgetCounterValue;
 }
 
-// Counters inform, they don't enforce: over budget only changes the colour.
+// Counters inform, they don't enforce: over budget warns, nothing is blocked.
+// Review F2 (WCAG 1.4.1): the warning is amber AND visible text -- colour
+// alone gives a colour-blind player nothing, and a screen reader nothing
+// either. Worded "Over budget", never "prepared" (R4).
 function Counter({ testId, label, counter }: CounterProps) {
   return (
     <div
@@ -135,6 +138,7 @@ function Counter({ testId, label, counter }: CounterProps) {
     >
       <span className="text-xs uppercase tracking-wide text-gray-500">{label}</span>
       <span>{counter.value}</span>
+      {counter.over && <span className="text-xs font-semibold">Over budget</span>}
     </div>
   );
 }
@@ -189,7 +193,7 @@ export default function SpellSelectionView({
     // class-linked entries there), but it keeps the type honest.
     if (entry.classId === null) return;
     const duplicate = preparedThroughOtherClass(spellbook, entry.spell.id, entry.classId);
-    if (duplicate && !window.confirm(duplicatePrepareMessage(duplicate, spellbook, budget))) return;
+    if (duplicate && !window.confirm(duplicatePrepareMessage(duplicate, budget))) return;
     onPrepare(entry.spell.id, entry.classId);
   };
 
