@@ -329,6 +329,13 @@ function FillDownControl({
     // replace the table with nothing, even if that validation is later
     // loosened or a new way to reach an empty result shows up. A DM who
     // wants to delete every row uses "Remove level", not fill-down.
+    //
+    // Deliberately unreachable today: isValidFillDownRange already blocks
+    // every input that would make fillDown return []. Do not delete this
+    // as dead code -- it's insurance against that validation being loosened
+    // or bypassed, not redundant with it. UpcastTableEditor.backstop.test.tsx
+    // pins it directly by stubbing isValidFillDownRange to always pass and
+    // proving onApply still isn't called for an empty result.
     if (generated.length === 0) return;
     onApply(generated);
     setOpen(false);
