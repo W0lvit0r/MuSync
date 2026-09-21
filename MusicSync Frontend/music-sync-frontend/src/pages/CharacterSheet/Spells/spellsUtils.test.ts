@@ -1,46 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { makeSpell } from "@/test/spellFixtures";
-import { ResolvedUpcast, Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { ResolvedUpcast, Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
 import { SpellDamage } from "@/types/SpellsTypes";
 import {
   applyFilters,
   budgetLabel,
   bucketByLevel,
   canPrepare,
+  formatCastingTimeShort,
   formatDamage,
   formatMechanics,
   selectionGroups,
   SpellFilters,
   trailLabel,
 } from "./spellsUtils";
-
-// Typed fixtures per rulings R6/A6: makeSpell() plus a typed SpellbookEntry
-// factory, never `as never` -- an `as never` cast is exactly how the four
-// mechanics fields (R1) stayed missing from SpellDTO undetected.
-function makeEntry(overrides: Partial<SpellbookEntry> = {}): SpellbookEntry {
-  return {
-    spell: makeSpell({
-      id: 1,
-      name: "Fireball",
-      level: 3,
-      school: "EVOCATION",
-      castingTime: "ACTION",
-      attackRoll: false,
-      saveAbility: "DEX",
-      classification: "SAVE",
-    }),
-    classId: 1,
-    className: "Wizard",
-    prepared: false,
-    castLevel: 3,
-    resolved: null,
-    unlisted: false,
-    changedByNonOwner: false,
-    changedByName: null,
-    changedAt: null,
-    ...overrides,
-  };
-}
 
 function makeClass(overrides: Partial<SpellbookClass> = {}): SpellbookClass {
   return {
@@ -108,30 +81,30 @@ describe("applyFilters", () => {
   });
 
   it("matches a name case-insensitively on a substring", () => {
-    expect(applyFilters([makeEntry()], filters({ name: "fire" }))).toHaveLength(1);
-    expect(applyFilters([makeEntry()], filters({ name: "ice" }))).toHaveLength(0);
+    expect(applyFilters([makeSpellbookEntry()], filters({ name: "fire" }))).toHaveLength(1);
+    expect(applyFilters([makeSpellbookEntry()], filters({ name: "ice" }))).toHaveLength(0);
   });
 
   it("combines several filters as AND", () => {
     const f = filters({ name: "fire", level: 3, castingTime: "ACTION", school: "EVOCATION" });
-    expect(applyFilters([makeEntry()], f)).toHaveLength(1);
-    expect(applyFilters([makeEntry()], { ...f, level: 4 })).toHaveLength(0);
+    expect(applyFilters([makeSpellbookEntry()], f)).toHaveLength(1);
+    expect(applyFilters([makeSpellbookEntry()], { ...f, level: 4 })).toHaveLength(0);
   });
 
   it("treats level 0 as a real filter value, not as absent", () => {
-    const cantrip = makeEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
-    expect(applyFilters([cantrip, makeEntry()], filters({ level: 0 }))).toHaveLength(1);
+    const cantrip = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
+    expect(applyFilters([cantrip, makeSpellbookEntry()], filters({ level: 0 }))).toHaveLength(1);
   });
 
   it("returns everything when no filter is set", () => {
-    expect(applyFilters([makeEntry()], filters({ name: "  " }))).toHaveLength(1);
+    expect(applyFilters([makeSpellbookEntry()], filters({ name: "  " }))).toHaveLength(1);
   });
 });
 
 describe("bucketByLevel", () => {
   it("groups by level ascending with cantrips first", () => {
-    const cantrip = makeEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
-    const buckets = bucketByLevel([makeEntry(), cantrip]);
+    const cantrip = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
+    const buckets = bucketByLevel([makeSpellbookEntry(), cantrip]);
 
     expect(buckets.map((b) => b.level)).toEqual([0, 3]);
     expect(buckets[0].entries).toHaveLength(1);
@@ -143,8 +116,8 @@ describe("bucketByLevel", () => {
   });
 
   it("sorts entries within a level by name", () => {
-    const banishment = makeEntry({ spell: makeSpell({ id: 3, name: "Banishment", level: 3 }) });
-    expect(bucketByLevel([makeEntry(), banishment])[0].entries.map((e) => e.spell.name)).toEqual([
+    const banishment = makeSpellbookEntry({ spell: makeSpell({ id: 3, name: "Banishment", level: 3 }) });
+    expect(bucketByLevel([makeSpellbookEntry(), banishment])[0].entries.map((e) => e.spell.name)).toEqual([
       "Banishment",
       "Fireball",
     ]);
@@ -324,7 +297,7 @@ describe("budgetLabel", () => {
 // original D2 bug wearing a different hat (A4).
 describe("selectionGroups", () => {
   it("puts an unprepared, listed available entry for the selected class in `listed`", () => {
-    const listed = makeEntry({ classId: 1, prepared: false, unlisted: false });
+    const listed = makeSpellbookEntry({ classId: 1, prepared: false, unlisted: false });
     const sb = makeSpellbook({ available: [listed] });
 
     const groups = selectionGroups(sb, 1);
@@ -333,7 +306,7 @@ describe("selectionGroups", () => {
   });
 
   it("gives unlisted entries their own group, separate from listed", () => {
-    const unlisted = makeEntry({ classId: 1, prepared: false, unlisted: true });
+    const unlisted = makeSpellbookEntry({ classId: 1, prepared: false, unlisted: true });
     const sb = makeSpellbook({ available: [unlisted] });
 
     const groups = selectionGroups(sb, 1);
@@ -342,7 +315,7 @@ describe("selectionGroups", () => {
   });
 
   it("never shows a prepared spell in `listed` or `unlisted`", () => {
-    const prepared = makeEntry({ classId: 1, prepared: true, unlisted: false });
+    const prepared = makeSpellbookEntry({ classId: 1, prepared: true, unlisted: false });
     const sb = makeSpellbook({ available: [prepared], prepared: [prepared] });
 
     const groups = selectionGroups(sb, 1);
@@ -352,8 +325,8 @@ describe("selectionGroups", () => {
   });
 
   it("keeps a spell held through two classes in each class's own groups separately", () => {
-    const wizardEntry = makeEntry({ classId: 1, className: "Wizard", prepared: false });
-    const clericEntry = makeEntry({
+    const wizardEntry = makeSpellbookEntry({ classId: 1, className: "Wizard", prepared: false });
+    const clericEntry = makeSpellbookEntry({
       spell: makeSpell({ id: 1, name: "Fireball" }),
       classId: 2,
       className: "Cleric",
@@ -369,13 +342,13 @@ describe("selectionGroups", () => {
   });
 
   it("puts a classId: null entry and an unknown-class entry in `other`, deduplicated, even when present in both source lists", () => {
-    const legacyEntry = makeEntry({
+    const legacyEntry = makeSpellbookEntry({
       spell: makeSpell({ id: 5, name: "Legacy Spell" }),
       classId: null,
       className: null,
       prepared: true,
     });
-    const unknownClassEntry = makeEntry({
+    const unknownClassEntry = makeSpellbookEntry({
       spell: makeSpell({ id: 6, name: "Unknown Class Spell" }),
       classId: 99,
       className: "Non-Caster",
@@ -399,7 +372,7 @@ describe("selectionGroups", () => {
   // group an unrecognised-class entry belongs to. Covered across all three
   // source states an entry can be in.
   it("with selectedClassId null, a classId: null entry appears only in `other` (unlisted: false)", () => {
-    const entry = makeEntry({ spell: makeSpell({ id: 10 }), classId: null, unlisted: false, prepared: false });
+    const entry = makeSpellbookEntry({ spell: makeSpell({ id: 10 }), classId: null, unlisted: false, prepared: false });
     const sb = makeSpellbook({ available: [entry] });
 
     const groups = selectionGroups(sb, null);
@@ -408,7 +381,7 @@ describe("selectionGroups", () => {
   });
 
   it("with selectedClassId null, a classId: null entry appears only in `other` (unlisted: true)", () => {
-    const entry = makeEntry({ spell: makeSpell({ id: 11 }), classId: null, unlisted: true, prepared: false });
+    const entry = makeSpellbookEntry({ spell: makeSpell({ id: 11 }), classId: null, unlisted: true, prepared: false });
     const sb = makeSpellbook({ available: [entry] });
 
     const groups = selectionGroups(sb, null);
@@ -417,7 +390,7 @@ describe("selectionGroups", () => {
   });
 
   it("with selectedClassId null, a classId: null prepared entry appears only in `other`", () => {
-    const entry = makeEntry({ spell: makeSpell({ id: 12 }), classId: null, prepared: true });
+    const entry = makeSpellbookEntry({ spell: makeSpell({ id: 12 }), classId: null, prepared: true });
     const sb = makeSpellbook({ available: [entry], prepared: [entry] });
 
     const groups = selectionGroups(sb, null);
@@ -429,7 +402,7 @@ describe("selectionGroups", () => {
   // character doesn't have, and happens to equal an unrecognised entry's
   // own `classId`.
   it("with an unrecognised selectedClassId, an entry carrying that same id appears only in `other`", () => {
-    const entry = makeEntry({ spell: makeSpell({ id: 13 }), classId: 99, prepared: false });
+    const entry = makeSpellbookEntry({ spell: makeSpell({ id: 13 }), classId: 99, prepared: false });
     const sb = makeSpellbook({ available: [entry] });
 
     const groups = selectionGroups(sb, 99);
@@ -445,28 +418,28 @@ describe("selectionGroups", () => {
   // appears in none of them: that's A4's one-class-at-a-time view, not a
   // drop, so it's asserted separately.
   describe("exactly-once coverage", () => {
-    const classOneListed = makeEntry({
+    const classOneListed = makeSpellbookEntry({
       spell: makeSpell({ id: 1, name: "Listed" }),
       classId: 1,
       prepared: false,
       unlisted: false,
     });
-    const classOneUnlisted = makeEntry({
+    const classOneUnlisted = makeSpellbookEntry({
       spell: makeSpell({ id: 2, name: "Unlisted" }),
       classId: 1,
       prepared: false,
       unlisted: true,
     });
-    const classOnePrepared = makeEntry({ spell: makeSpell({ id: 3, name: "Prepared" }), classId: 1, prepared: true });
-    const classTwoListed = makeEntry({
+    const classOnePrepared = makeSpellbookEntry({ spell: makeSpell({ id: 3, name: "Prepared" }), classId: 1, prepared: true });
+    const classTwoListed = makeSpellbookEntry({
       spell: makeSpell({ id: 4, name: "Other Class" }),
       classId: 2,
       className: "Cleric",
       prepared: false,
     });
-    const legacy = makeEntry({ spell: makeSpell({ id: 5, name: "Legacy" }), classId: null, prepared: false });
+    const legacy = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Legacy" }), classId: null, prepared: false });
     // classId 99 doubles as the "unrecognised selectedClassId" used below.
-    const unknownClass = makeEntry({ spell: makeSpell({ id: 6, name: "Homebrew Class" }), classId: 99, prepared: true });
+    const unknownClass = makeSpellbookEntry({ spell: makeSpell({ id: 6, name: "Homebrew Class" }), classId: 99, prepared: true });
 
     const sb = makeSpellbook({
       classes: [makeClass({ classId: 1 }), makeClass({ classId: 2, className: "Cleric" })],
@@ -523,17 +496,17 @@ describe("selectionGroups", () => {
 describe("canPrepare", () => {
   it("is true when the entry's classId is one of the character's classes", () => {
     const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
-    expect(canPrepare(makeEntry({ classId: 1 }), sb)).toBe(true);
+    expect(canPrepare(makeSpellbookEntry({ classId: 1 }), sb)).toBe(true);
   });
 
   it("is false when the entry has no classId (a legacy row)", () => {
     const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
-    expect(canPrepare(makeEntry({ classId: null }), sb)).toBe(false);
+    expect(canPrepare(makeSpellbookEntry({ classId: null }), sb)).toBe(false);
   });
 
   it("is false when the entry's classId isn't one of the character's classes", () => {
     const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
-    expect(canPrepare(makeEntry({ classId: 99 }), sb)).toBe(false);
+    expect(canPrepare(makeSpellbookEntry({ classId: 99 }), sb)).toBe(false);
   });
 });
 
@@ -541,27 +514,51 @@ describe("trailLabel", () => {
   const fixedDate = (iso: string) => `on ${iso}`;
 
   it("is null when the owner made the change", () => {
-    expect(trailLabel(makeEntry({ changedByNonOwner: false }), fixedDate)).toBeNull();
+    expect(trailLabel(makeSpellbookEntry({ changedByNonOwner: false }), fixedDate)).toBeNull();
   });
 
   it("names the non-owner and the date", () => {
-    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
+    const entry = makeSpellbookEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
     expect(trailLabel(entry, fixedDate)).toBe("Changed by Alice · on 2026-09-20T00:00:00Z");
   });
 
   // Never "Unknown".
   it("falls back to 'someone else' when the name is null", () => {
-    const entry = makeEntry({ changedByNonOwner: true, changedByName: null, changedAt: "2026-09-20T00:00:00Z" });
+    const entry = makeSpellbookEntry({ changedByNonOwner: true, changedByName: null, changedAt: "2026-09-20T00:00:00Z" });
     expect(trailLabel(entry, fixedDate)).toBe("Changed by someone else · on 2026-09-20T00:00:00Z");
   });
 
   it("drops the date entirely when changedAt is null", () => {
-    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: null });
+    const entry = makeSpellbookEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: null });
     expect(trailLabel(entry, fixedDate)).toBe("Changed by Alice");
   });
 
   it("uses a locale date by default", () => {
-    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
+    const entry = makeSpellbookEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
     expect(trailLabel(entry)).toMatch(/^Changed by Alice · /);
+  });
+});
+
+// R3: every CastingTime, not just the brief's three.
+describe("formatCastingTimeShort", () => {
+  it("abbreviates ACTION as 'A', ignoring the amount", () => {
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "ACTION", castingTimeAmount: 1 }))).toBe("A");
+  });
+
+  it("abbreviates BONUS_ACTION as 'BA'", () => {
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "BONUS_ACTION", castingTimeAmount: 1 }))).toBe("BA");
+  });
+
+  it("abbreviates REACTION as 'R'", () => {
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "REACTION", castingTimeAmount: 1 }))).toBe("R");
+  });
+
+  it("renders MINUTE with its amount", () => {
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "MINUTE", castingTimeAmount: 1 }))).toBe("1 min");
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "MINUTE", castingTimeAmount: 10 }))).toBe("10 min");
+  });
+
+  it("renders HOUR with its amount", () => {
+    expect(formatCastingTimeShort(makeSpell({ castingTime: "HOUR", castingTimeAmount: 8 }))).toBe("8 h");
   });
 });
