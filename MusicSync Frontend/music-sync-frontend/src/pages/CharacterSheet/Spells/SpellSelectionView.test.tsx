@@ -1,0 +1,630 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { EMPTY_SPELL_FILTERS, SpellFilters } from "./spellsUtils";
+import SpellSelectionView from "./SpellSelectionView";
+
+// Same local factories as SpellView.test.tsx -- a whole Spellbook fixture is
+// specific to the tests that need one (Task 2 rulings R6).
+function makeClass(overrides: Partial<SpellbookClass> = {}): SpellbookClass {
+  return {
+    classId: 1,
+    className: "Wizard",
+    spellcastingAbility: "INT",
+    spellcasting: null,
+    budget: { maxCantrips: 4, maxSpells: 9, prepared: true },
+    preparedCantrips: 0,
+    preparedSpells: 0,
+    ...overrides,
+  };
+}
+
+function makeSpellbook(overrides: Partial<Spellbook> = {}): Spellbook {
+  return {
+    slots: { slotsByLevel: [4, 3, 2, 0, 0, 0, 0, 0, 0], pactSlots: null, pactSlotLevel: null },
+    classes: [makeClass()],
+    prepared: [],
+    available: [],
+    caster: true,
+    ...overrides,
+  };
+}
+
+const wizard = makeClass({ classId: 1, className: "Wizard" });
+const sorcerer = makeClass({
+  classId: 2,
+  className: "Sorcerer",
+  spellcastingAbility: "CHA",
+  budget: { maxCantrips: 4, maxSpells: 6, prepared: false },
+});
+
+// A1: a prepared spell sits in BOTH `available` (prepared: true) and
+// `prepared`. This helper builds that pair so no test forgets the first half.
+function preparedPair(entry: SpellbookEntry): { available: SpellbookEntry; prepared: SpellbookEntry } {
+  const held = { ...entry, prepared: true };
+  return { available: held, prepared: held };
+}
+
+interface RenderOptions {
+  spellbook: Spellbook;
+  selectedClassId?: number | null;
+  filters?: SpellFilters;
+  expandedIds?: ReadonlySet<string>;
+  pendingSpellId?: number | null;
+}
+
+function renderView({
+  spellbook,
+  selectedClassId = 1,
+  filters = EMPTY_SPELL_FILTERS,
+  expandedIds = new Set<string>(),
+  pendingSpellId = null,
+}: RenderOptions) {
+  const handlers = {
+    onSelectClass: vi.fn(),
+    onToggleExpand: vi.fn(),
+    onPrepare: vi.fn(),
+    onUnprepare: vi.fn(),
+  };
+  const utils = render(
+    <SpellSelectionView
+      spellbook={spellbook}
+      filters={filters}
+      selectedClassId={selectedClassId}
+      expandedIds={expandedIds}
+      pendingSpellId={pendingSpellId}
+      {...handlers}
+    />,
+  );
+  return { ...utils, ...handlers };
+}
+
+function rowFor(container: HTMLElement, spellName: string): HTMLElement {
+  const row = within(container)
+    .getAllByTestId("spell-row")
+    .find((candidate) => within(candidate).queryByText(spellName));
+  if (!row) throw new Error(`no row for ${spellName}`);
+  return row;
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("SpellSelectionView", () => {
+  describe("groups (R1)", () => {
+    it("renders available spells on the left and chosen ones on the right, each segmented by level", () => {
+      const light = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Light", level: 0 }) });
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Shield", level: 1 }) });
+      const fireball = makeSpellbookEntry({ spell: makeSpell({ id: 3, name: "Fireball", level: 3 }) });
+      const held = preparedPair(makeSpellbookEntry({ spell: makeSpell({ id: 4, name: "Mage Armor", level: 1 }) }));
+      const spellbook = makeSpellbook({
+        available: [light, shield, fireball, held.available],
+        prepared: [held.prepared],
+      });
+
+      renderView({ spellbook });
+
+      const available = screen.getByTestId("selection-available");
+      const chosen = screen.getByTestId("selection-chosen");
+      expect(within(available).getByRole("heading", { name: "Available" })).toBeInTheDocument();
+      expect(within(available).getByText("Cantrips")).toBeInTheDocument();
+      expect(within(available).getByText("Level 1")).toBeInTheDocument();
+      expect(within(available).getByText("Level 3")).toBeInTheDocument();
+      expect(within(chosen).getByText("Level 1")).toBeInTheDocument();
+      expect(within(chosen).getByText("Mage Armor")).toBeInTheDocument();
+      expect(within(chosen).queryByText("Cantrips")).not.toBeInTheDocument();
+    });
+
+    // A1: a prepared spell is in `available` too, flagged prepared -- it must
+    // show once, on the right, not also on the left.
+    it("shows a prepared spell only on the right, never also on the left", () => {
+      const held = preparedPair(makeSpellbookEntry({ spell: makeSpell({ id: 4, name: "Mage Armor", level: 1 }) }));
+      const spellbook = makeSpellbook({ available: [held.available], prepared: [held.prepared] });
+
+      renderView({ spellbook });
+
+      expect(screen.getAllByText("Mage Armor")).toHaveLength(1);
+      expect(within(screen.getByTestId("selection-chosen")).getByText("Mage Armor")).toBeInTheDocument();
+    });
+
+    it("shows only the selected class's spells in both columns", () => {
+      const wizardSpell = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }), classId: 1 });
+      const sorcererSpell = makeSpellbookEntry({
+        spell: makeSpell({ id: 2, name: "Chaos Bolt", level: 1 }),
+        classId: 2,
+        className: "Sorcerer",
+      });
+      const wizardHeld = preparedPair(
+        makeSpellbookEntry({ spell: makeSpell({ id: 3, name: "Mage Armor", level: 1 }), classId: 1 }),
+      );
+      const sorcererHeld = preparedPair(
+        makeSpellbookEntry({
+          spell: makeSpell({ id: 4, name: "Burning Hands", level: 1 }),
+          classId: 2,
+          className: "Sorcerer",
+        }),
+      );
+      const spellbook = makeSpellbook({
+        classes: [wizard, sorcerer],
+        available: [wizardSpell, sorcererSpell, wizardHeld.available, sorcererHeld.available],
+        prepared: [wizardHeld.prepared, sorcererHeld.prepared],
+      });
+
+      renderView({ spellbook, selectedClassId: 1 });
+
+      expect(screen.getByText("Shield")).toBeInTheDocument();
+      expect(screen.getByText("Mage Armor")).toBeInTheDocument();
+      expect(screen.queryByText("Chaos Bolt")).not.toBeInTheDocument();
+      expect(screen.queryByText("Burning Hands")).not.toBeInTheDocument();
+    });
+
+    // A3: unlisted entries get their own heading, below the listed ones.
+    it("renders unlisted entries under 'Not on any spell list' inside the left column", () => {
+      const listed = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const unlisted = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Tasha's Laughter", level: 1 }), unlisted: true });
+      const spellbook = makeSpellbook({ available: [listed, unlisted] });
+
+      renderView({ spellbook });
+
+      const section = screen.getByTestId("selection-unlisted");
+      expect(within(section).getByRole("heading", { name: "Not on any spell list" })).toBeInTheDocument();
+      expect(within(section).getByText("Tasha's Laughter")).toBeInTheDocument();
+      expect(within(section).queryByText("Shield")).not.toBeInTheDocument();
+      expect(within(screen.getByTestId("selection-available")).getByText("Tasha's Laughter")).toBeInTheDocument();
+    });
+
+    // D2: an unprepared unlisted entry is re-preparable from here.
+    it("lets an unlisted entry be prepared", () => {
+      const unlisted = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Tasha's Laughter", level: 1 }), unlisted: true });
+      const spellbook = makeSpellbook({ available: [unlisted] });
+
+      const { onPrepare } = renderView({ spellbook });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-unlisted"), "Tasha's Laughter")).getByTestId("spell-action"));
+
+      expect(onPrepare).toHaveBeenCalledWith(2, 1);
+    });
+
+    it("renders no unlisted or not-linked section when those groups are empty, but keeps both column headings", () => {
+      renderView({ spellbook: makeSpellbook() });
+
+      expect(screen.queryByTestId("selection-unlisted")).not.toBeInTheDocument();
+      expect(screen.queryByText("Not on any spell list")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("selection-other")).not.toBeInTheDocument();
+      expect(screen.queryByText("Not linked to a class")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Available" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Prepared" })).toBeInTheDocument();
+      expect(screen.queryByText(/No spells/i)).not.toBeInTheDocument();
+    });
+  });
+
+  // A4 / R1 / R2 / R6
+  describe("the 'Not linked to a class' group", () => {
+    const legacyPrepared = makeSpellbookEntry({
+      spell: makeSpell({ id: 10, name: "Mage Hand", level: 0 }),
+      classId: null,
+      className: null,
+      prepared: true,
+    });
+    const foreignUnprepared = makeSpellbookEntry({
+      spell: makeSpell({ id: 11, name: "Hunter's Mark", level: 1 }),
+      classId: 77,
+      className: "Fighter",
+      prepared: false,
+      unlisted: true,
+    });
+
+    it("is shown regardless of the selected class", () => {
+      const spellbook = makeSpellbook({
+        classes: [wizard, sorcerer],
+        available: [legacyPrepared, foreignUnprepared],
+        prepared: [legacyPrepared],
+      });
+
+      const { rerender, ...handlers } = renderView({ spellbook, selectedClassId: 1 });
+      expect(within(screen.getByTestId("selection-other")).getByText("Mage Hand")).toBeInTheDocument();
+
+      rerender(
+        <SpellSelectionView
+          spellbook={spellbook}
+          filters={EMPTY_SPELL_FILTERS}
+          selectedClassId={2}
+          expandedIds={new Set()}
+          pendingSpellId={null}
+          onSelectClass={handlers.onSelectClass}
+          onToggleExpand={handlers.onToggleExpand}
+          onPrepare={handlers.onPrepare}
+          onUnprepare={handlers.onUnprepare}
+        />,
+      );
+      const other = screen.getByTestId("selection-other");
+      expect(within(other).getByRole("heading", { name: "Not linked to a class" })).toBeInTheDocument();
+      expect(within(other).getByText("Mage Hand")).toBeInTheDocument();
+      expect(within(other).getByText("Hunter's Mark")).toBeInTheDocument();
+    });
+
+    it("renders each entry exactly once, including one that sits in both available and prepared", () => {
+      const spellbook = makeSpellbook({ available: [legacyPrepared], prepared: [legacyPrepared] });
+
+      renderView({ spellbook });
+
+      expect(screen.getAllByText("Mage Hand")).toHaveLength(1);
+    });
+
+    // R2: unprepare passes the entry's own classId, even null (A2).
+    it("unprepares a legacy row with classId null", () => {
+      const spellbook = makeSpellbook({ available: [legacyPrepared], prepared: [legacyPrepared] });
+
+      const { onUnprepare } = renderView({ spellbook });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-other"), "Mage Hand")).getByTestId("spell-action"));
+
+      expect(onUnprepare).toHaveBeenCalledWith(10, null);
+    });
+
+    it("disables preparing an unlinked entry with an explanation, and never calls onPrepare", () => {
+      const spellbook = makeSpellbook({ available: [foreignUnprepared] });
+
+      const { onPrepare } = renderView({ spellbook });
+      const button = within(rowFor(screen.getByTestId("selection-other"), "Hunter's Mark")).getByTestId("spell-action");
+
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAccessibleDescription(/isn't linked to one of your classes/);
+      fireEvent.click(button);
+      expect(onPrepare).not.toHaveBeenCalled();
+    });
+
+    // R6 / A9
+    it("marks its rows 'Not linked to a class', and leaves linked rows unmarked", () => {
+      const linked = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const spellbook = makeSpellbook({ available: [linked, legacyPrepared], prepared: [legacyPrepared] });
+
+      renderView({ spellbook });
+
+      expect(within(rowFor(document.body, "Mage Hand")).getByTestId("spell-unlinked")).toHaveTextContent(
+        "Not linked to a class",
+      );
+      expect(within(rowFor(document.body, "Shield")).queryByTestId("spell-unlinked")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("class switch (R7)", () => {
+    it("renders a combobox for a multiclass character and reports a change", () => {
+      const spellbook = makeSpellbook({ classes: [wizard, sorcerer] });
+
+      const { onSelectClass } = renderView({ spellbook, selectedClassId: 1 });
+      const select = screen.getByRole("combobox");
+      expect(select).toHaveValue("1");
+
+      fireEvent.change(select, { target: { value: "2" } });
+      expect(onSelectClass).toHaveBeenCalledWith(2);
+    });
+
+    it("swaps both lists and both counters when the selected class changes", () => {
+      const wizardSpell = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }), classId: 1 });
+      const sorcererSpell = makeSpellbookEntry({
+        spell: makeSpell({ id: 2, name: "Chaos Bolt", level: 1 }),
+        classId: 2,
+        className: "Sorcerer",
+      });
+      const sorcererHeld = preparedPair(
+        makeSpellbookEntry({
+          spell: makeSpell({ id: 3, name: "Burning Hands", level: 1 }),
+          classId: 2,
+          className: "Sorcerer",
+        }),
+      );
+      const spellbook = makeSpellbook({
+        classes: [
+          { ...wizard, preparedCantrips: 1, preparedSpells: 2 },
+          { ...sorcerer, preparedCantrips: 3, preparedSpells: 1 },
+        ],
+        available: [wizardSpell, sorcererSpell, sorcererHeld.available],
+        prepared: [sorcererHeld.prepared],
+      });
+
+      const { rerender, ...handlers } = renderView({ spellbook, selectedClassId: 1 });
+      expect(screen.getByText("Shield")).toBeInTheDocument();
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("1 / 4");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("2 / 9");
+
+      rerender(
+        <SpellSelectionView
+          spellbook={spellbook}
+          filters={EMPTY_SPELL_FILTERS}
+          selectedClassId={2}
+          expandedIds={new Set()}
+          pendingSpellId={null}
+          onSelectClass={handlers.onSelectClass}
+          onToggleExpand={handlers.onToggleExpand}
+          onPrepare={handlers.onPrepare}
+          onUnprepare={handlers.onUnprepare}
+        />,
+      );
+      expect(screen.queryByText("Shield")).not.toBeInTheDocument();
+      expect(within(screen.getByTestId("selection-available")).getByText("Chaos Bolt")).toBeInTheDocument();
+      expect(within(screen.getByTestId("selection-chosen")).getByText("Burning Hands")).toBeInTheDocument();
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("3 / 4");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("1 / 6");
+    });
+
+    it("renders a single-class character's class as static text, not a control", () => {
+      renderView({ spellbook: makeSpellbook({ classes: [wizard] }) });
+
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      expect(screen.getByTestId("selection-class")).toHaveTextContent("Wizard");
+    });
+  });
+
+  describe("counters (R3) and wording (R4)", () => {
+    // A8: the counts are the server's, not the rendered rows -- here the
+    // class claims 3 cantrips while only one cantrip row is on screen.
+    it("reads the server's per-class counts under a 'Prepared' caption for a Wizard", () => {
+      const held = preparedPair(makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Light", level: 0 }) }));
+      const spellbook = makeSpellbook({
+        classes: [{ ...wizard, preparedCantrips: 3, preparedSpells: 6 }],
+        available: [held.available],
+        prepared: [held.prepared],
+      });
+
+      renderView({ spellbook });
+
+      const counters = screen.getByTestId("budget-counters");
+      expect(within(counters).getByText("Prepared")).toBeInTheDocument();
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("Cantrips");
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("3 / 4");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("Spells");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("6 / 9");
+      expect(screen.getByRole("heading", { name: "Prepared" })).toBeInTheDocument();
+      expect(within(rowFor(document.body, "Light")).getByTestId("spell-action")).toHaveAccessibleName(
+        "Unprepare Light",
+      );
+    });
+
+    // R4: a Sorcerer never sees "prepared" anywhere in the pane -- counters,
+    // the right column's heading, row reasons -- nor hears it in an arrow's
+    // name. The unlinked row is here to catch the disabledReason's wording.
+    it("never shows or announces 'prepared' to a Sorcerer", () => {
+      const available = makeSpellbookEntry({
+        spell: makeSpell({ id: 1, name: "Chaos Bolt", level: 1 }),
+        classId: 2,
+        className: "Sorcerer",
+      });
+      const held = preparedPair(
+        makeSpellbookEntry({
+          spell: makeSpell({ id: 2, name: "Burning Hands", level: 1 }),
+          classId: 2,
+          className: "Sorcerer",
+        }),
+      );
+      const unlinkedUnprepared = makeSpellbookEntry({
+        spell: makeSpell({ id: 3, name: "Hunter's Mark", level: 1 }),
+        classId: null,
+        className: null,
+        prepared: false,
+        unlisted: true,
+      });
+      const spellbook = makeSpellbook({
+        classes: [{ ...sorcerer, preparedCantrips: 2, preparedSpells: 1 }],
+        available: [available, held.available, unlinkedUnprepared],
+        prepared: [held.prepared],
+      });
+
+      renderView({ spellbook, selectedClassId: 2 });
+
+      expect(screen.queryByText(/prepared/i)).not.toBeInTheDocument();
+      expect(within(screen.getByTestId("budget-counters")).getByText("Known")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Known" })).toBeInTheDocument();
+      for (const button of screen.getAllByTestId("spell-action")) {
+        expect(button).not.toHaveAccessibleName(/prepare/i);
+      }
+      expect(within(rowFor(document.body, "Chaos Bolt")).getByTestId("spell-action")).toHaveAccessibleName(
+        "Learn Chaos Bolt",
+      );
+      expect(within(rowFor(document.body, "Burning Hands")).getByTestId("spell-action")).toHaveAccessibleName(
+        "Forget Burning Hands",
+      );
+    });
+
+    it("reads '— / —' for both counters, and uses a neutral heading, when the budget is null", () => {
+      const spellbook = makeSpellbook({
+        classes: [makeClass({ className: "Homebrew", budget: null, preparedCantrips: 2, preparedSpells: 3 })],
+      });
+
+      renderView({ spellbook });
+
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("— / —");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("— / —");
+      expect(screen.getByRole("heading", { name: "Chosen spells" })).toBeInTheDocument();
+      expect(screen.queryByText("Prepared")).not.toBeInTheDocument();
+      expect(screen.queryByText("Known")).not.toBeInTheDocument();
+    });
+
+    it("warns when over budget but still lets the action through", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const spellbook = makeSpellbook({
+        classes: [{ ...wizard, preparedCantrips: 1, preparedSpells: 10 }],
+        available: [shield],
+      });
+
+      const { onPrepare } = renderView({ spellbook });
+
+      expect(screen.getByTestId("counter-spells")).toHaveClass("text-amber-400");
+      expect(screen.getByTestId("counter-cantrips")).not.toHaveClass("text-amber-400");
+      fireEvent.click(within(rowFor(document.body, "Shield")).getByTestId("spell-action"));
+      expect(onPrepare).toHaveBeenCalledWith(1, 1);
+    });
+  });
+
+  describe("arrows (R2)", () => {
+    it("calls onPrepare(spellId, classId) from the left and onUnprepare(spellId, classId) from the right", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+      const held = preparedPair(makeSpellbookEntry({ spell: makeSpell({ id: 6, name: "Mage Armor", level: 1 }) }));
+      const spellbook = makeSpellbook({ available: [shield, held.available], prepared: [held.prepared] });
+
+      const { onPrepare, onUnprepare } = renderView({ spellbook });
+
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action"));
+      expect(onPrepare).toHaveBeenCalledWith(5, 1);
+
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-chosen"), "Mage Armor")).getByTestId("spell-action"));
+      expect(onUnprepare).toHaveBeenCalledWith(6, 1);
+    });
+
+    // pendingSpellId is spell-level: both class-rows of the same spell are
+    // pending, which is correct given the hook's single in-flight gate.
+    it("disables every row whose spell is the pending one, and only those", () => {
+      const wizardShield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }), classId: 1 });
+      const sorcererShield = preparedPair(
+        makeSpellbookEntry({
+          spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+          classId: 2,
+          className: "Sorcerer",
+        }),
+      );
+      const other = preparedPair(
+        makeSpellbookEntry({ spell: makeSpell({ id: 6, name: "Mage Armor", level: 1 }), classId: 1 }),
+      );
+      const legacyShield = makeSpellbookEntry({
+        spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+        classId: null,
+        className: null,
+        prepared: true,
+      });
+      const spellbook = makeSpellbook({
+        classes: [wizard, sorcerer],
+        available: [wizardShield, sorcererShield.available, other.available, legacyShield],
+        prepared: [sorcererShield.prepared, other.prepared, legacyShield],
+      });
+
+      renderView({ spellbook, selectedClassId: 1, pendingSpellId: 5 });
+
+      expect(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action")).toBeDisabled();
+      expect(within(rowFor(screen.getByTestId("selection-other"), "Shield")).getByTestId("spell-action")).toBeDisabled();
+      expect(within(rowFor(document.body, "Mage Armor")).getByTestId("spell-action")).toBeEnabled();
+    });
+
+    it("renders no Cast or Use buttons, even on an expanded row", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+      const spellbook = makeSpellbook({ available: [shield] });
+
+      renderView({ spellbook, expandedIds: new Set(["5:1"]) });
+
+      expect(screen.getByText(shield.spell.description)).toBeInTheDocument();
+      expect(screen.queryByTestId("spell-cast")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("spell-use")).not.toBeInTheDocument();
+    });
+  });
+
+  // R5
+  describe("duplicate-class confirmation", () => {
+    function duplicateSetup() {
+      const wizardShield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }), classId: 1 });
+      const sorcererShield = preparedPair(
+        makeSpellbookEntry({
+          spell: makeSpell({ id: 5, name: "Shield", level: 1 }),
+          classId: 2,
+          className: "Sorcerer",
+        }),
+      );
+      return makeSpellbook({
+        classes: [wizard, sorcerer],
+        available: [wizardShield, sorcererShield.available],
+        prepared: [sorcererShield.prepared],
+      });
+    }
+
+    it("asks first, naming the other class, and prepares on confirm", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+      const { onPrepare } = renderView({ spellbook: duplicateSetup(), selectedClassId: 1 });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action"));
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0][0]).toMatch(/Sorcerer/);
+      expect(confirm.mock.calls[0][0]).toMatch(/second slot/);
+      expect(onPrepare).toHaveBeenCalledWith(5, 1);
+    });
+
+    it("does nothing on cancel", () => {
+      vi.spyOn(window, "confirm").mockReturnValue(false);
+
+      const { onPrepare } = renderView({ spellbook: duplicateSetup(), selectedClassId: 1 });
+      fireEvent.click(within(rowFor(screen.getByTestId("selection-available"), "Shield")).getByTestId("spell-action"));
+
+      expect(onPrepare).not.toHaveBeenCalled();
+    });
+
+    it("shows no confirmation for a spell not held through another class", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+
+      const { onPrepare } = renderView({ spellbook: makeSpellbook({ available: [shield] }) });
+      fireEvent.click(within(rowFor(document.body, "Shield")).getByTestId("spell-action"));
+
+      expect(confirm).not.toHaveBeenCalled();
+      expect(onPrepare).toHaveBeenCalledWith(5, 1);
+    });
+  });
+
+  describe("filters and expansion", () => {
+    it("applies the one filter state to every group", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Shield", level: 1 }) });
+      const sleep = makeSpellbookEntry({ spell: makeSpell({ id: 2, name: "Sleep", level: 1 }) });
+      const heldShieldOfFaith = preparedPair(
+        makeSpellbookEntry({ spell: makeSpell({ id: 3, name: "Shield of Faith", level: 1 }) }),
+      );
+      const heldMageArmor = preparedPair(makeSpellbookEntry({ spell: makeSpell({ id: 4, name: "Mage Armor", level: 1 }) }));
+      const unlistedShieldBash = makeSpellbookEntry({
+        spell: makeSpell({ id: 5, name: "Shield Bash", level: 1 }),
+        unlisted: true,
+      });
+      const legacyShieldWall = makeSpellbookEntry({
+        spell: makeSpell({ id: 6, name: "Shield Wall", level: 1 }),
+        classId: null,
+        className: null,
+        prepared: true,
+      });
+      const legacyHaste = makeSpellbookEntry({
+        spell: makeSpell({ id: 7, name: "Haste", level: 3 }),
+        classId: null,
+        className: null,
+        prepared: true,
+      });
+      const spellbook = makeSpellbook({
+        available: [shield, sleep, heldShieldOfFaith.available, heldMageArmor.available, unlistedShieldBash],
+        prepared: [heldShieldOfFaith.prepared, heldMageArmor.prepared, legacyShieldWall, legacyHaste],
+      });
+
+      renderView({ spellbook, filters: { ...EMPTY_SPELL_FILTERS, name: "shield" } });
+
+      expect(screen.getByText("Shield")).toBeInTheDocument();
+      expect(screen.getByText("Shield of Faith")).toBeInTheDocument();
+      expect(screen.getByText("Shield Bash")).toBeInTheDocument();
+      expect(screen.getByText("Shield Wall")).toBeInTheDocument();
+      expect(screen.queryByText("Sleep")).not.toBeInTheDocument();
+      expect(screen.queryByText("Mage Armor")).not.toBeInTheDocument();
+      expect(screen.queryByText("Haste")).not.toBeInTheDocument();
+    });
+
+    it("hides a sub-section whose entries are all filtered out", () => {
+      const unlisted = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield Bash", level: 1 }), unlisted: true });
+      const spellbook = makeSpellbook({ available: [unlisted] });
+
+      renderView({ spellbook, filters: { ...EMPTY_SPELL_FILTERS, name: "fire" } });
+
+      expect(screen.queryByTestId("selection-unlisted")).not.toBeInTheDocument();
+    });
+
+    it("toggles expansion by (spell.id, classId) and shows the description when expanded", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }), classId: 1 });
+      const spellbook = makeSpellbook({ available: [shield] });
+
+      const { onToggleExpand } = renderView({ spellbook });
+      expect(screen.queryByText(shield.spell.description)).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByText("Shield"));
+      expect(onToggleExpand).toHaveBeenCalledWith("5:1");
+    });
+  });
+});
