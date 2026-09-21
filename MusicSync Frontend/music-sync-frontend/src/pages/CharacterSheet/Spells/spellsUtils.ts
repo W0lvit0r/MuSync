@@ -144,6 +144,23 @@ export function formatDamage(resolved: ResolvedUpcast | null, damages: SpellDama
   return parts.length > 0 ? parts.join(" ") : null;
 }
 
+// --- Casting-time abbreviation (Task 3 ruling R3) -------------------------------
+
+// The row shows a short abbreviation with the full label as its `title` --
+// ACTION/BONUS_ACTION/REACTION collapse to a fixed letter (the amount is
+// meaningless for these), MINUTE/HOUR keep the amount since rituals and
+// 10-minute casts need it ("1 min", "10 min", "8 h").
+export function formatCastingTimeShort(spell: SpellDTO): string {
+  if (spell.castingTime === "MINUTE") return `${spell.castingTimeAmount} min`;
+  if (spell.castingTime === "HOUR") return `${spell.castingTimeAmount} h`;
+  const shortLabels: Record<"ACTION" | "BONUS_ACTION" | "REACTION", string> = {
+    ACTION: "A",
+    BONUS_ACTION: "BA",
+    REACTION: "R",
+  };
+  return shortLabels[spell.castingTime];
+}
+
 // --- Mechanics formatting ------------------------------------------------------
 
 function formatSigned(value: number): string {

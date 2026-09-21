@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { UseSpellSearchResult } from "@/hooks/useSpellSearch";
+import { SpellbookEntry } from "@/types/CharacterSheetTypes";
 import { PageDTO, SpellDTO } from "@/types/SpellsTypes";
 
 export function makeSpell(overrides: Partial<SpellDTO> = {}): SpellDTO {
@@ -32,6 +33,36 @@ export function makeSpell(overrides: Partial<SpellDTO> = {}): SpellDTO {
     saveAbility: null,
     classification: "OTHER",
     damages: [],
+    ...overrides,
+  };
+}
+
+// Shared across Tasks 3-6 (spells-e4 ruling R7). Previously a typed factory
+// local to spellsUtils.test.ts (Task 2) -- moved here rather than kept as
+// two copies. Built with makeSpell(), never `as never`: an `as never` cast
+// is exactly how the mechanics fields (attackRoll/saveAbility/classification/
+// damages) stayed missing from SpellDTO undetected (A6).
+export function makeSpellbookEntry(overrides: Partial<SpellbookEntry> = {}): SpellbookEntry {
+  return {
+    spell: makeSpell({
+      id: 1,
+      name: "Fireball",
+      level: 3,
+      school: "EVOCATION",
+      castingTime: "ACTION",
+      attackRoll: false,
+      saveAbility: "DEX",
+      classification: "SAVE",
+    }),
+    classId: 1,
+    className: "Wizard",
+    prepared: false,
+    castLevel: 3,
+    resolved: null,
+    unlisted: false,
+    changedByNonOwner: false,
+    changedByName: null,
+    changedAt: null,
     ...overrides,
   };
 }
