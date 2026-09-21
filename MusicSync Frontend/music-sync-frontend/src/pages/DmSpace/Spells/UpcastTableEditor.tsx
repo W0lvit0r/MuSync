@@ -7,7 +7,16 @@ import {
   SpellDurationUnit,
   SpellUpcastRow,
 } from "@/types/SpellsTypes";
-import { fillDown, FillDownOptions, nextUpcastLevel, parseUpcastNumber, sortRowsByLevel } from "./upcastUtils";
+import {
+  fillDown,
+  FillDownOptions,
+  isValidFillDownRange,
+  nextUpcastLevel,
+  sortRowsByLevel,
+  UpcastLevelBounds,
+  upcastLevelBounds,
+  parseUpcastNumber,
+} from "./upcastUtils";
 
 export interface UpcastTableEditorProps {
   rows: SpellUpcastRow[];
@@ -238,21 +247,22 @@ function optionalNumber(value: string): number | undefined {
 }
 
 function FillDownControl({
-  spellLevel,
+  bounds,
   onApply,
 }: {
-  spellLevel: number;
+  bounds: UpcastLevelBounds;
   onApply: (rows: SpellUpcastRow[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [fromLevel, setFromLevel] = useState(String(spellLevel > 0 ? spellLevel + 1 : 2));
-  const [toLevel, setToLevel] = useState("9");
-  const [interval, setInterval] = useState("1");
+  const [fromLevelText, setFromLevelText] = useState(String(bounds.min));
+  const [toLevelText, setToLevelText] = useState(String(bounds.max));
+  const [intervalText, setIntervalText] = useState("1");
   const [dieType, setDieType] = useState<Die | "">("");
   const [startDieAmount, setStartDieAmount] = useState("");
   const [dieAmountStep, setDieAmountStep] = useState("");
   const [startTargetCount, setStartTargetCount] = useState("");
   const [targetCountStep, setTargetCountStep] = useState("");
+  const [rangeError, setRangeError] = useState<string | null>(null);
 
   const fromId = useId();
   const toId = useId();
@@ -275,11 +285,29 @@ function FillDownControl({
     );
   }
 
+  // Validated -- and any confirmation asked -- before fillDown ever runs.
+  // A DM must never see "replace every row?" for input that was always
+  // going to fail or produce nothing: a zero interval, an inverted range,
+  // or a range reaching outside this spell's legal levels (see
+  // isValidFillDownRange / upcastLevelBounds). This is the fix for F2/F3:
+  // previously only unparseable text was rejected, so an interval of "0"
+  // or a from > to range sailed through to fillDown, which returns [] for
+  // both -- and an applied [] deletes the spell's stored upcast table.
   function handleApply() {
-    const parsedFrom = parseUpcastNumber(fromLevel);
-    const parsedTo = parseUpcastNumber(toLevel);
-    const parsedInterval = parseUpcastNumber(interval);
-    if (parsedFrom === null || parsedTo === null || parsedInterval === null) return;
+    const parsedFrom = parseUpcastNumber(fromLevelText);
+    const parsedTo = parseUpcastNumber(toLevelText);
+    const parsedInterval = parseUpcastNumber(intervalText);
+    if (parsedFrom === null || parsedTo === null || parsedInterval === null) {
+      setRangeError("From, to and interval must all be whole numbers.");
+      return;
+    }
+    if (!isValidFillDownRange(parsedFrom, parsedTo, parsedInterval, bounds)) {
+      setRangeError(
+        `Enter a level ${bounds.min}–${bounds.max} range with "from" no greater than "to", and an interval of at least 1.`,
+      );
+      return;
+    }
+    setRangeError(null);
 
     const confirmed = window.confirm(
       "Replace every upcast row with the generated fill-down? This discards any hand-edited rows.",
@@ -296,7 +324,13 @@ function FillDownControl({
       startTargetCount: optionalNumber(startTargetCount),
       targetCountStep: optionalNumber(targetCountStep),
     };
-    onApply(fillDown(options));
+    const generated = fillDown(options);
+    // Backstop, independent of the validation above: fill-down must never
+    // replace the table with nothing, even if that validation is later
+    // loosened or a new way to reach an empty result shows up. A DM who
+    // wants to delete every row uses "Remove level", not fill-down.
+    if (generated.length === 0) return;
+    onApply(generated);
     setOpen(false);
   }
 
@@ -310,8 +344,8 @@ function FillDownControl({
           <input
             id={fromId}
             type="number"
-            value={fromLevel}
-            onChange={(e) => setFromLevel(e.target.value)}
+            value={fromLevelText}
+            onChange={(e) => setFromLevelText(e.target.value)}
             className={controlClass}
           />
         </div>
@@ -322,8 +356,8 @@ function FillDownControl({
           <input
             id={toId}
             type="number"
-            value={toLevel}
-            onChange={(e) => setToLevel(e.target.value)}
+            value={toLevelText}
+            onChange={(e) => setToLevelText(e.target.value)}
             className={controlClass}
           />
         </div>
@@ -334,8 +368,8 @@ function FillDownControl({
           <input
             id={intervalId}
             type="number"
-            value={interval}
-            onChange={(e) => setInterval(e.target.value)}
+            value={intervalText}
+            onChange={(e) => setIntervalText(e.target.value)}
             className={controlClass}
           />
         </div>
@@ -406,6 +440,7 @@ function FillDownControl({
           />
         </div>
       </div>
+      {rangeError && <p className="text-xs text-red-500">{rangeError}</p>}
       <div className="flex justify-end gap-3">
         <button
           type="button"
@@ -432,8 +467,14 @@ function FillDownControl({
 // parent (SpellFormModal) owns the actual rows.
 export default function UpcastTableEditor({ rows, onChange, spellLevel }: UpcastTableEditorProps) {
   const levelLabel = spellLevel > 0 ? "Slot level" : "Character level";
+  const bounds = upcastLevelBounds(spellLevel);
+  // A 9th-level spell has no legal upcast levels at all (bounds.min >
+  // bounds.max, see upcastLevelBounds) -- it can't be upcast, so neither
+  // adding nor filling down is available for it, with an explanation
+  // instead of a dead disabled button.
+  const canUpcast = bounds.min <= bounds.max;
   const proposedLevel = nextUpcastLevel(rows, spellLevel);
-  const canAddLevel = proposedLevel <= 9;
+  const canAddLevel = canUpcast && proposedLevel <= bounds.max;
 
   function handleAdd() {
     if (!canAddLevel) return;
@@ -453,17 +494,27 @@ export default function UpcastTableEditor({ rows, onChange, spellLevel }: Upcast
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <p className={`${labelClass} uppercase`}>{levelLabel} progression</p>
-        <button
-          type="button"
-          onClick={handleAdd}
-          disabled={!canAddLevel}
-          className="text-xs text-gray-400 transition hover:text-[#EDEDED] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          Add level
-        </button>
+        {canUpcast && (
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={!canAddLevel}
+            className="text-xs text-gray-400 transition hover:text-[#EDEDED] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Add level
+          </button>
+        )}
       </div>
 
-      {rows.length === 0 && <p className="text-xs text-gray-600">No upcast rows yet.</p>}
+      {!canUpcast && (
+        <p className="text-xs text-gray-600">
+          This spell is already at the highest spell level and can&apos;t be upcast.
+        </p>
+      )}
+
+      {canUpcast && rows.length === 0 && (
+        <p className="text-xs text-gray-600">No upcast rows yet.</p>
+      )}
 
       <div className="flex flex-col">
         {sortRowsByLevel(rows).map((row) => (
@@ -476,7 +527,7 @@ export default function UpcastTableEditor({ rows, onChange, spellLevel }: Upcast
         ))}
       </div>
 
-      <FillDownControl spellLevel={spellLevel} onApply={onChange} />
+      {canUpcast && <FillDownControl bounds={bounds} onApply={onChange} />}
     </div>
   );
 }

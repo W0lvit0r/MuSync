@@ -64,16 +64,59 @@ export function parseUpcastNumber(value: string): number | null {
   return Number.isNaN(parsed) ? null : parsed;
 }
 
+export interface UpcastLevelBounds {
+  min: number;
+  max: number;
+}
+
+// The single legal range for an upcast row's level, shared by "Add level"
+// and fill-down so the two paths can never disagree about what's addable.
+//
+// - A cantrip's rows are character levels: the base applies at character
+//   level 1, and Open5e's cantrip scaling options run player_level_2
+//   through player_level_20.
+// - A levelled spell's rows are slot levels: the base applies at its own
+//   level, and spell slots stop at 9th.
+//
+// A 9th-level spell therefore gets min 10 > max 9: no rows are possible,
+// because a 9th-level spell can't be upcast. Callers must treat
+// `min > max` as "nothing addable here", not as an empty-but-valid range.
+export function upcastLevelBounds(spellLevel: number): UpcastLevelBounds {
+  if (spellLevel === 0) {
+    return { min: 2, max: 20 };
+  }
+  return { min: spellLevel + 1, max: 9 };
+}
+
 // "Add level" never lets the DM type a level by hand, so the editor cannot
 // produce a duplicate -- the backend rejects duplicate levels with a 400.
 // The next level is always the lowest unused one above the highest existing
-// row, or the spell's own next level (spellLevel + 1, or 2 for a cantrip)
-// when the table is still empty.
+// row, or the bottom of the spell's legal range when the table is empty.
 export function nextUpcastLevel(rows: SpellUpcastRow[], spellLevel: number): number {
   if (rows.length === 0) {
-    return spellLevel > 0 ? spellLevel + 1 : 2;
+    return upcastLevelBounds(spellLevel).min;
   }
   return Math.max(...rows.map((row) => row.level)) + 1;
+}
+
+// Whether a fill-down range is legal for this spell, checked before the UI
+// ever asks the DM to confirm discarding their hand-edited rows. Bundles
+// fillDown's own interval/from-to-order guard together with the level
+// bounds, so a DM can't get past validation with interval 0, an inverted
+// range, or a range that reaches outside what this spell can be upcast to
+// (see upcastLevelBounds -- a 9th-level spell has no legal range at all).
+export function isValidFillDownRange(
+  fromLevel: number,
+  toLevel: number,
+  interval: number,
+  bounds: UpcastLevelBounds,
+): boolean {
+  return (
+    interval >= 1 &&
+    fromLevel <= toLevel &&
+    fromLevel >= bounds.min &&
+    toLevel <= bounds.max
+  );
 }
 
 // Computes the upcast rows a SpellFormModal should hold for a given mode,

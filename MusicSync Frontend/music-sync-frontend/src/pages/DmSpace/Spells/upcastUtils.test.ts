@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_UPCAST_ROW, SpellDTO, SpellUpcastRow } from "@/types/SpellsTypes";
 import { makeSpell } from "@/test/spellFixtures";
-import { fillDown, initialUpcastRows, nextUpcastLevel, parseUpcastNumber, sortRowsByLevel } from "./upcastUtils";
+import {
+  fillDown,
+  initialUpcastRows,
+  isValidFillDownRange,
+  nextUpcastLevel,
+  parseUpcastNumber,
+  sortRowsByLevel,
+  upcastLevelBounds,
+} from "./upcastUtils";
 
 describe("fillDown", () => {
   // The DM enters "Fireball: +1d6 per level from 4 to 9" and gets the six
@@ -134,6 +142,60 @@ describe("nextUpcastLevel", () => {
 
   it("proposes 2 for an empty table on a cantrip", () => {
     expect(nextUpcastLevel([], 0)).toBe(2);
+  });
+
+  // With no rows, the proposal must always be the bottom of the spell's
+  // legal range -- upcastLevelBounds(spellLevel).min -- for every spell,
+  // not just the two cases spelled out above.
+  it("matches upcastLevelBounds' min for an empty table at any spell level", () => {
+    for (const spellLevel of [0, 1, 5, 9]) {
+      expect(nextUpcastLevel([], spellLevel)).toBe(upcastLevelBounds(spellLevel).min);
+    }
+  });
+});
+
+describe("upcastLevelBounds", () => {
+  it("bounds a cantrip to character levels 2 through 20", () => {
+    expect(upcastLevelBounds(0)).toEqual({ min: 2, max: 20 });
+  });
+
+  it("bounds a mid-level spell to the levels above its own, up to 9", () => {
+    expect(upcastLevelBounds(3)).toEqual({ min: 4, max: 9 });
+    expect(upcastLevelBounds(5)).toEqual({ min: 6, max: 9 });
+  });
+
+  // A 9th-level spell can't be upcast at all: min (10) exceeds max (9).
+  // Callers must treat that as "nothing addable", not as some valid but
+  // empty range.
+  it("gives a 9th-level spell no legal range", () => {
+    const bounds = upcastLevelBounds(9);
+    expect(bounds).toEqual({ min: 10, max: 9 });
+    expect(bounds.min).toBeGreaterThan(bounds.max);
+  });
+});
+
+describe("isValidFillDownRange", () => {
+  const bounds = upcastLevelBounds(3); // { min: 4, max: 9 }
+
+  it("accepts a range within bounds with a positive interval", () => {
+    expect(isValidFillDownRange(4, 9, 1, bounds)).toBe(true);
+  });
+
+  it("rejects an interval below 1", () => {
+    expect(isValidFillDownRange(4, 9, 0, bounds)).toBe(false);
+    expect(isValidFillDownRange(4, 9, -1, bounds)).toBe(false);
+  });
+
+  it("rejects an inverted range", () => {
+    expect(isValidFillDownRange(9, 4, 1, bounds)).toBe(false);
+  });
+
+  it("rejects a range starting below the spell's minimum", () => {
+    expect(isValidFillDownRange(1, 9, 1, bounds)).toBe(false);
+  });
+
+  it("rejects a range reaching above the spell's maximum", () => {
+    expect(isValidFillDownRange(4, 12, 1, bounds)).toBe(false);
   });
 });
 
