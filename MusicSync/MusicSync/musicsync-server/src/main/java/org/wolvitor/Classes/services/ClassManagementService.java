@@ -26,19 +26,24 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -179,8 +184,8 @@ public class ClassManagementService {
         // entries and release entries that no longer match, and releasing
         // would silently strip a character's abilities. That's an accepted
         // edge, not an oversight.
-        CharacterClass entity = classOptional.get();
-        entity.setName(request.getName().trim());
+        CharacterClass characterClass = classOptional.get();
+        characterClass.setName(request.getName().trim());
         // Partial-update semantics for this one field, not full-replace:
         // null means "leave unchanged," not "clear it." This route has a
         // pre-existing caller -- the frontend's rename flow (ClassList.tsx
@@ -194,10 +199,79 @@ public class ClassManagementService {
         // once at creation and never needs to return to -- NONE is the
         // explicit, honest value for "this class does not cast."
         if (request.getCasterProgression() != null) {
-            entity.setCasterProgression(request.getCasterProgression());
+            characterClass.setCasterProgression(request.getCasterProgression());
         }
-        CharacterClass saved = characterClassRepository.save(entity);
+        // Same null-means-unchanged rule as casterProgression (class-model-
+        // merge Task 4), but an explicit empty mainAbilities list DOES clear
+        // it -- there's no "unset" state to protect here the way NONE vs.
+        // null protects casterProgression, so full-replace-when-present is
+        // the natural semantics for a list field.
+        if (request.getMainAbilities() != null) {
+            List<Ability> abilities = request.getMainAbilities();
+            // Not abilities.contains(null): List.of(...)-backed lists throw
+            // NPE from contains/indexOf on a null argument instead of
+            // returning false, and a caller is free to hand this setter one
+            // of those (Jackson itself deserializes to a plain ArrayList,
+            // which is safe, but nothing else guarantees that).
+            if (abilities.stream().anyMatch(Objects::isNull) || new HashSet<>(abilities).size() != abilities.size()) {
+                return badRequest("mainAbilities must not repeat or contain null");
+            }
+            characterClass.getMainAbilities().clear();
+            characterClass.getMainAbilities().addAll(abilities);
+        }
+        if (request.getHitDie() != null) {
+            characterClass.setHitDie(request.getHitDie());
+        }
+        CharacterClass saved = characterClassRepository.save(characterClass);
         return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
+    }
+
+    // @Transactional: this performs multiple writes on the success path
+    // (deleteByCharacterClass_Id, then saveAll) -- both or neither. The
+    // flush between them matters: class_spell_budgets has a unique
+    // constraint on (class_id, class_level), and the incoming rows usually
+    // reuse the same levels the deleted rows had (that's the whole point of
+    // "replace the budgets"). Without a flush, the delete and the inserts
+    // could be reordered by Hibernate and the insert would violate the
+    // constraint against rows that hadn't actually been removed yet.
+    @Transactional
+    public ResponseEntity<?> setBudgets(Long campaignId, Long userId, Long classId, ClassSpellBudgetsRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can set spell budgets");
+        }
+
+        // Mutations only ever find the campaign's own classes (see
+        // findInCampaign) -- a global class never matches, so this is a 404,
+        // never a silent no-op or an edit of shared SRD data.
+        Optional<CharacterClass> found = findInCampaign(campaignId, classId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (request == null || request.getRows() == null) {
+            return badRequest("rows is required");
+        }
+        Set<Integer> levels = new HashSet<>();
+        for (ClassSpellBudgetRowDTO row : request.getRows()) {
+            if (row == null || row.getClassLevel() == null || row.getClassLevel() < 1 || row.getClassLevel() > 20
+                    || !levels.add(row.getClassLevel())) {
+                return badRequest("each row needs a unique classLevel from 1 to 20");
+            }
+            if ((row.getCantripsKnown() != null && row.getCantripsKnown() < 0)
+                    || (row.getSpellsKnown() != null && row.getSpellsKnown() < 0)) {
+                return badRequest("counts must be 0 or more");
+            }
+        }
+        CharacterClass characterClass = found.get();
+        classSpellBudgetRepository.deleteByCharacterClass_Id(classId);
+        classSpellBudgetRepository.flush();
+        List<ClassSpellBudget> saved = classSpellBudgetRepository.saveAll(request.getRows().stream()
+                .map(r -> new ClassSpellBudget(null, characterClass, r.getClassLevel(), r.getCantripsKnown(), r.getSpellsKnown()))
+                .toList());
+        return ResponseEntity.ok(toDto(characterClass, saved));
     }
 
     // @Transactional: this now performs multiple writes on the success path

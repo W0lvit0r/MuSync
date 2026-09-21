@@ -201,6 +201,24 @@ class ClassControllerTest {
         verifyNoInteractions(classManagementService);
     }
 
+    // --- setBudgets ---
+
+    @Test
+    void setBudgetsPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO returned = new ClassDTO(5L, 1L, "Runeblade", List.of());
+        returned.setBudgets(List.of(new ClassSpellBudgetRowDTO(1, 2, null)));
+        doReturn(ResponseEntity.ok(returned))
+                .when(classManagementService).setBudgets(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/budgets")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"rows\":[{\"classLevel\":1,\"cantripsKnown\":2}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.budgets[0].classLevel").value(1));
+    }
+
     @Test
     void addFeaturePostsAndReturnsCreated() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);

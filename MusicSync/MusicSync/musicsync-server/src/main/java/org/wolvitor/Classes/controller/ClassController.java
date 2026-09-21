@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
@@ -50,6 +51,15 @@ public class ClassController {
             @RequestParam("userId") Long userId,
             @RequestBody UpdateClassRequestDTO request) {
         return classManagementService.updateClass(campaignId, userId, classId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/budgets")
+    public ResponseEntity<?> setBudgets(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @RequestParam("userId") Long userId,
+            @RequestBody ClassSpellBudgetsRequestDTO request) {
+        return classManagementService.setBudgets(campaignId, userId, classId, request);
     }
 
     @DeleteMapping("/{campaignId}/classes/{classId}")

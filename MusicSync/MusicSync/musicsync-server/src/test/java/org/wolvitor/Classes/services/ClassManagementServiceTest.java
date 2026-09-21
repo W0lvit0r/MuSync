@@ -37,6 +37,7 @@ import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
@@ -485,6 +486,59 @@ class ClassManagementServiceTest {
         assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
     }
 
+    // --- updateClass rules fields (class-model-merge Task 4) ---
+
+    @Test
+    void updateSetsHitDieAndMainAbilities() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setHitDie(Die.D10);
+        request.setMainAbilities(List.of(Ability.STR, Ability.INT));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getHitDie()).isEqualTo(Die.D10);
+        assertThat(existing.getMainAbilities()).containsExactly(Ability.STR, Ability.INT);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getHitDie()).isEqualTo(Die.D10);
+        assertThat(body.getMainAbilities()).containsExactly(Ability.STR, Ability.INT);
+    }
+
+    @Test
+    void updateWithoutRulesKeysKeepsThem() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        existing.setHitDie(Die.D10);
+        existing.setMainAbilities(new ArrayList<>(List.of(Ability.STR)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Runeblade", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getHitDie()).isEqualTo(Die.D10);
+        assertThat(existing.getMainAbilities()).containsExactly(Ability.STR);
+    }
+
+    @Test
+    void updateRejectsDuplicateOrNullMainAbilities() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setMainAbilities(List.of(Ability.STR, Ability.STR));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "mainAbilities must not repeat or contain null"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
     // --- toDto casterProgression passthrough ---
 
     @Test
@@ -534,6 +588,63 @@ class ClassManagementServiceTest {
         ClassDTO dto = service().toDto(entity, List.of());
 
         assertThat(dto.getReplacesClassId()).isNull();
+    }
+
+    // --- setBudgets (class-model-merge Task 4) ---
+
+    @Test
+    void setBudgetsReplacesAllRows() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(classSpellBudgetRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+        ClassSpellBudgetsRequestDTO request = new ClassSpellBudgetsRequestDTO(List.of(
+                new ClassSpellBudgetRowDTO(1, 2, null),
+                new ClassSpellBudgetRowDTO(2, 3, null)));
+
+        ResponseEntity<?> response = service().setBudgets(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        InOrder inOrder = inOrder(classSpellBudgetRepository);
+        inOrder.verify(classSpellBudgetRepository).deleteByCharacterClass_Id(5L);
+        inOrder.verify(classSpellBudgetRepository).flush();
+        inOrder.verify(classSpellBudgetRepository).saveAll(any());
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getBudgets()).extracting(ClassSpellBudgetRowDTO::getClassLevel).containsExactly(1, 2);
+    }
+
+    @Test
+    void setBudgetsRejectsBadRows() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+
+        List<ClassSpellBudgetsRequestDTO> badRequests = List.of(
+                new ClassSpellBudgetsRequestDTO(List.of(new ClassSpellBudgetRowDTO(0, 1, null))),
+                new ClassSpellBudgetsRequestDTO(List.of(new ClassSpellBudgetRowDTO(21, 1, null))),
+                new ClassSpellBudgetsRequestDTO(List.of(
+                        new ClassSpellBudgetRowDTO(1, 1, null), new ClassSpellBudgetRowDTO(1, 2, null))),
+                new ClassSpellBudgetsRequestDTO(List.of(new ClassSpellBudgetRowDTO(1, -1, null))),
+                new ClassSpellBudgetsRequestDTO(null));
+
+        for (ClassSpellBudgetsRequestDTO badRequest : badRequests) {
+            ResponseEntity<?> response = service().setBudgets(1L, 99L, 5L, badRequest);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        }
+        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_Id(any());
+    }
+
+    @Test
+    void setBudgetsOnAGlobalClassIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().setBudgets(1L, 99L, 10L,
+                new ClassSpellBudgetsRequestDTO(List.of(new ClassSpellBudgetRowDTO(1, 2, null))));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_Id(any());
     }
 
     // --- deleteClass ---
