@@ -12,6 +12,13 @@ import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Inventory.repos.InventoryItemRepository;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.common.repos.CatalogItemRepository;
+import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.dtos.CharacterSheet.CharacterSpellDTO;
@@ -38,12 +45,28 @@ class CharacterSpellPrepareTest {
     @Mock
     private CharacterRepository characterRepository;
     @Mock
+    private CampaignRepository campaignRepository;
+    @Mock
+    private InventoryItemRepository inventoryItemRepository;
+    @Mock
+    private CatalogItemRepository catalogItemRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
     private SpellRepository spellRepository;
     @Mock
     private CharacterSpellRepository characterSpellRepository;
 
+    // The real CharacterInventoryService over mocked repositories, so the
+    // guard is the real owner-or-DM check. The campaign's DM (500) is
+    // nobody these tests act as; CharacterSpellAccessTest covers the DM.
     private CharacterSpellService service() {
-        return new CharacterSpellService(characterRepository, spellRepository, characterSpellRepository);
+        User dm = new User(500L, "DM", "dm@example.invalid", null, null, true, null);
+        lenient().when(campaignRepository.findById(1L)).thenReturn(Optional.of(
+                new Campaign(1L, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
+        return new CharacterSpellService(new CharacterInventoryService(inventoryItemRepository,
+                catalogItemRepository, campaignRepository, characterRepository, userRepository),
+                spellRepository, characterSpellRepository);
     }
 
     private Class classEntry(Long id, String name) {
@@ -73,7 +96,7 @@ class CharacterSpellPrepareTest {
         Class wizard = classEntry(30L, "Wizard");
         Character owner = character(1L, 1L, 99L, wizard);
         Spell spell = fireBolt(2L, null);
-        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
         when(spellRepository.findById(2L)).thenReturn(Optional.of(spell));
         when(characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClass_Id(1L, 2L, 30L))
                 .thenReturn(Optional.empty());
@@ -100,7 +123,7 @@ class CharacterSpellPrepareTest {
         Spell spell = fireBolt(2L, null);
         CharacterSpell existing = new CharacterSpell(10L, owner, spell, false, true);
         existing.setCharacterClass(wizard);
-        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
         when(spellRepository.findById(2L)).thenReturn(Optional.of(spell));
         when(characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClass_Id(1L, 2L, 30L))
                 .thenReturn(Optional.of(existing));
@@ -123,7 +146,7 @@ class CharacterSpellPrepareTest {
         Class cleric = classEntry(31L, "Cleric");
         Character owner = character(1L, 1L, 99L, wizard, cleric);
         Spell spell = fireBolt(2L, null);
-        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
         when(spellRepository.findById(2L)).thenReturn(Optional.of(spell));
         when(characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClass_Id(1L, 2L, 30L))
                 .thenReturn(Optional.empty());
@@ -147,7 +170,7 @@ class CharacterSpellPrepareTest {
         Character owner = character(1L, 1L, 99L);
         Spell spell = fireBolt(2L, null);
         CharacterSpell existing = new CharacterSpell(10L, owner, spell, true, true);
-        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
         when(characterSpellRepository.findByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(Optional.of(existing));
         when(characterSpellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -165,7 +188,7 @@ class CharacterSpellPrepareTest {
     void classIdNotAmongTheCharactersClassEntriesIsRejectedWithA400() {
         Class wizard = classEntry(30L, "Wizard");
         Character owner = character(1L, 1L, 99L, wizard);
-        when(characterRepository.findById(1L)).thenReturn(Optional.of(owner));
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
 
         ResponseEntity<?> response = service().prepareCharacterSpell(1L, 1L, 2L, 99L, 999L);
 

@@ -18,6 +18,7 @@ import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
@@ -82,7 +83,20 @@ public class SpellbookAssembler {
     private record PreparedKey(Long classId, Long spellId) {
     }
 
-    public SpellbookDTO assemble(Character character) {
+    // Who the trail can name, fixed once per read. `dm` is the campaign's
+    // owner as already loaded with the campaign (SpellbookService) -- NOT
+    // looked up here, and never resolved per entry: an editor id is matched
+    // against it in memory, and an id it does not match renders no name.
+    // Campaign.users is deliberately not consulted -- it is a lazy
+    // collection, and the only non-owner who can write a character's spells
+    // today is the DM.
+    private record TrailContext(Long characterOwnerId, User dm) {
+    }
+
+    // `dm` may be null (a campaign with no owner): every non-owner edit
+    // then renders with no name.
+    public SpellbookDTO assemble(Character character, User dm) {
+        TrailContext trail = new TrailContext(character.getOwnerId(), dm);
         List<Class> classEntries = classEntryRepository.findEntriesWithSpellcasting(character.getId());
         List<Class> casterEntries = classEntries.stream()
                 .filter(entry -> progressionResolver.resolve(entry) != CasterProgression.NONE)
@@ -106,8 +120,8 @@ public class SpellbookAssembler {
         // yet is still a caster, with an empty `available`.
         book.setCaster(!casterEntries.isEmpty());
         book.setClasses(classDtos(character, casterEntries, preparedRows));
-        book.setPrepared(preparedEntries(preparedRows, characterLevel));
-        book.setAvailable(availableEntries(character, casterEntries, preparedRows, allRows, characterLevel));
+        book.setPrepared(preparedEntries(preparedRows, characterLevel, trail));
+        book.setAvailable(availableEntries(character, casterEntries, preparedRows, allRows, characterLevel, trail));
         return book;
     }
 
@@ -192,12 +206,14 @@ public class SpellbookAssembler {
     // Every prepared row is listed, including one whose class link is null
     // (a row imported before that column existed). Dropping it would make a
     // spell the player prepared disappear from their own spellbook.
-    private List<SpellbookEntryDTO> preparedEntries(List<CharacterSpell> preparedRows, int characterLevel) {
+    private List<SpellbookEntryDTO> preparedEntries(List<CharacterSpell> preparedRows, int characterLevel,
+                                                    TrailContext trail) {
         return preparedRows.stream()
                 // The list/row distinction is meaningless here -- every
                 // entry in `prepared` is prepared, full stop -- so it is
                 // always reported list-backed (false, the marker's default).
-                .map(row -> entry(row.getSpell(), row.getCharacterClass(), true, characterLevel, false))
+                .map(row -> withTrail(entry(row.getSpell(), row.getCharacterClass(), true, characterLevel, false),
+                        row, trail))
                 .sorted(ENTRY_ORDER)
                 .toList();
     }
@@ -227,7 +243,8 @@ public class SpellbookAssembler {
     // on the character's own row.
     private List<SpellbookEntryDTO> availableEntries(Character character, List<Class> casterEntries,
                                                      List<CharacterSpell> preparedRows,
-                                                     List<CharacterSpell> allRows, int characterLevel) {
+                                                     List<CharacterSpell> allRows, int characterLevel,
+                                                     TrailContext trail) {
         Map<Long, Set<Long>> byDefinition = spellIdsByGlobalClass(character, casterEntries);
         Map<Long, Set<Long>> byCampaignClass = spellIdsByHomebrewClass(character, casterEntries);
 
@@ -307,6 +324,25 @@ public class SpellbookAssembler {
                 .map(row -> row.getSpell().getId())
                 .collect(Collectors.toSet());
 
+        // The character's own row behind each list-backed entry, prepared or
+        // not, so the entry can carry that row's trail. This matters most
+        // for an UNPREPARED row: a spell the DM unprepared leaves `prepared`
+        // entirely, and this list-backed entry is the only place on the
+        // sheet that can still say who did it. Keyed the same way as
+        // `prepared` above; a row with no class link stands in for every
+        // class that can reach its spell, for the same reason
+        // preparedWithNoClass does. Built once, from rows already in memory.
+        Map<PreparedKey, CharacterSpell> rowsByKey = new LinkedHashMap<>();
+        Map<Long, CharacterSpell> classlessRowsBySpell = new LinkedHashMap<>();
+        for (CharacterSpell row : allRows) {
+            if (row.getCharacterClass() != null) {
+                rowsByKey.merge(new PreparedKey(row.getCharacterClass().getId(), row.getSpell().getId()),
+                        row, SpellbookAssembler::moreRecentlyChanged);
+            } else {
+                classlessRowsBySpell.merge(row.getSpell().getId(), row, SpellbookAssembler::moreRecentlyChanged);
+            }
+        }
+
         List<SpellbookEntryDTO> entries = new ArrayList<>();
         for (Class entry : casterEntries) {
             for (Long spellId : spellIdsByEntry.getOrDefault(entry.getId(), Set.of())) {
@@ -314,10 +350,14 @@ public class SpellbookAssembler {
                 if (spell == null) {
                     continue;
                 }
-                entries.add(entry(spell, entry,
+                CharacterSpell row = rowsByKey.get(new PreparedKey(entry.getId(), spellId));
+                if (row == null) {
+                    row = classlessRowsBySpell.get(spellId);
+                }
+                entries.add(withTrail(entry(spell, entry,
                         prepared.contains(new PreparedKey(entry.getId(), spellId))
                                 || preparedWithNoClass.contains(spellId),
-                        characterLevel, false));
+                        characterLevel, false), row, trail));
             }
         }
         for (CharacterSpell row : unlistedRows) {
@@ -325,7 +365,8 @@ public class SpellbookAssembler {
             // prepared: an unprepared, unlisted row is exactly the case
             // this bucket exists for, so its own flag is read here rather
             // than assumed true.
-            entries.add(entry(row.getSpell(), row.getCharacterClass(), row.isPrepared(), characterLevel, true));
+            entries.add(withTrail(entry(row.getSpell(), row.getCharacterClass(), row.isPrepared(), characterLevel,
+                    true), row, trail));
         }
         entries.sort(ENTRY_ORDER);
         return entries;
@@ -393,6 +434,43 @@ public class SpellbookAssembler {
         // to be told the character's level separately to resolve it itself.
         entry.setResolved(cantrip ? spellUpcastResolver.resolveAt(spell, castLevel) : null);
         return entry;
+    }
+
+    // --- trail -----------------------------------------------------------
+
+    // Marks the entry when its row was last changed by someone other than
+    // the character's owner, and names that someone when it is the DM. A
+    // null editor (never changed since the trail existed) and the owner's
+    // own edits both leave the entry unmarked. In memory only: `trail.dm`
+    // was loaded with the campaign, so this costs no statement per entry --
+    // SpellbookQueryCountTest seeds DM-edited rows in proportion to its
+    // fixture size precisely so that a per-entry lookup here fails it.
+    private static SpellbookEntryDTO withTrail(SpellbookEntryDTO entry, CharacterSpell row, TrailContext trail) {
+        if (row == null || row.getLastModifiedBy() == null
+                || row.getLastModifiedBy().equals(trail.characterOwnerId())) {
+            return entry;
+        }
+        entry.setChangedByNonOwner(true);
+        entry.setChangedAt(row.getLastModifiedAt());
+        User dm = trail.dm();
+        if (dm != null && row.getLastModifiedBy().equals(dm.getId())) {
+            entry.setChangedByName(dm.getName());
+        }
+        return entry;
+    }
+
+    // Two rows under one key (possible only for class-less rows, which the
+    // unique constraint cannot tell apart): the more recently changed one's
+    // trail is the one worth showing. A never-changed row loses to any
+    // changed one.
+    private static CharacterSpell moreRecentlyChanged(CharacterSpell first, CharacterSpell second) {
+        if (second.getLastModifiedAt() == null) {
+            return first;
+        }
+        if (first.getLastModifiedAt() == null) {
+            return second;
+        }
+        return second.getLastModifiedAt().isAfter(first.getLastModifiedAt()) ? second : first;
     }
 
     // Cantrip dice scale with the character's TOTAL level, not with the

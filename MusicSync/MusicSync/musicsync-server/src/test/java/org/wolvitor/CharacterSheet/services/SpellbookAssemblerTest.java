@@ -21,6 +21,7 @@ import org.wolvitor.Spells.repos.ClassSpellRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
@@ -29,6 +30,7 @@ import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -86,7 +88,7 @@ class SpellbookAssemblerTest {
         Character character = character();
         givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getSlots().getSlotsByLevel()).containsExactly(4, 3, 2, 0, 0, 0, 0, 0, 0);
         assertThat(book.getSlots().getPactSlots()).isNull();
@@ -104,7 +106,7 @@ class SpellbookAssemblerTest {
                 classEntry(10L, "Warlock", CasterProgression.PACT, 5, Ability.CHA),
                 classEntry(11L, "Wizard", CasterProgression.FULL, 2, Ability.INT));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getClasses()).hasSize(2);
         assertThat(book.getSlots().getPactSlots()).isEqualTo(2);
@@ -121,7 +123,7 @@ class SpellbookAssemblerTest {
                 classEntry(10L, "Fighter", CasterProgression.NONE, 6, null),
                 classEntry(11L, "Rogue", CasterProgression.NONE, 4, null));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.isCaster()).isFalse();
         assertThat(book.getClasses()).isEmpty();
@@ -137,7 +139,7 @@ class SpellbookAssemblerTest {
         Character character = character();
         givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.isCaster()).isTrue();
         assertThat(book.getAvailable()).isEmpty();
@@ -163,7 +165,7 @@ class SpellbookAssemblerTest {
                 new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
         givenSpells(fireball, shield);
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).hasSize(2);
         assertThat(book.getAvailable()).extracting(entry -> entry.getSpell().getName())
@@ -189,7 +191,7 @@ class SpellbookAssemblerTest {
                 new ClassSpellRow(definitionIdOf(wizard), command.getId()));
         givenSpells(command);
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).hasSize(2);
         assertThat(book.getAvailable()).extracting(SpellbookEntryDTO::getClassId)
@@ -206,7 +208,7 @@ class SpellbookAssemblerTest {
         givenHomebrewListSpells(new ClassSpellRow(campaignClassIdOf(runeblade), blessing.getId()));
         givenSpells(blessing);
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).hasSize(1);
         assertThat(book.getAvailable().get(0).getClassName()).isEqualTo("Runeblade");
@@ -222,7 +224,7 @@ class SpellbookAssemblerTest {
         Character character = character();
         givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
 
-        assembler().assemble(character);
+        assembler().assemble(character, null);
 
         ArgumentCaptor<Long> campaignId = ArgumentCaptor.forClass(Long.class);
         verify(spellListRepository).findSpellIdsByGlobalClassIds(campaignId.capture(), anyCollection());
@@ -245,7 +247,7 @@ class SpellbookAssemblerTest {
         givenSpells(fireball, shield);
         givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(100L))
                 .singleElement()
@@ -273,7 +275,7 @@ class SpellbookAssemblerTest {
         givenSpells(fireball, shield);
         givenCharacterSpells(preparedSpell(1L, character, fireball, null));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).filteredOn(entry -> entry.getSpell().getId().equals(100L))
                 .singleElement()
@@ -297,7 +299,7 @@ class SpellbookAssemblerTest {
         givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).singleElement()
                 .satisfies(entry -> assertThat(entry.isUnlisted()).isFalse());
@@ -316,7 +318,7 @@ class SpellbookAssemblerTest {
         givenCharacterSpells(preparedSpell(1L, character, grantedSpell, wizard));
         // No spell list carries this spell at all.
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
             assertThat(entry.getSpell().getName()).isEqualTo("Otherworldly Whisper");
@@ -343,7 +345,7 @@ class SpellbookAssemblerTest {
         givenSpells(fireball);
         givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
             assertThat(entry.getSpell().getId()).isEqualTo(100L);
@@ -368,7 +370,7 @@ class SpellbookAssemblerTest {
         givenCharacterSpells(unpreparedSpell(1L, character, forgottenGrant, wizard));
         // No spell list carries this spell at all.
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getPrepared()).isEmpty();
         assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
@@ -389,7 +391,7 @@ class SpellbookAssemblerTest {
         Spell bless = spell(100L, "Bless", 1);
         givenCharacterSpells(preparedSpell(1L, character, bless, wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
             assertThat(entry.getClassId()).isEqualTo(11L);
@@ -421,7 +423,7 @@ class SpellbookAssemblerTest {
                 preparedSpell(2L, character, spell(101L, "Command", 1), cleric),
                 preparedSpell(3L, character, spell(102L, "Shield", 1), wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(classNamed(book, "Cleric").getPreparedSpells()).isEqualTo(2);
         assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
@@ -441,7 +443,7 @@ class SpellbookAssemblerTest {
                 preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
                 unpreparedSpell(2L, character, spell(101L, "Shield", 1), wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getPrepared()).singleElement()
                 .satisfies(entry -> assertThat(entry.getSpell().getName()).isEqualTo("Fireball"));
@@ -460,7 +462,7 @@ class SpellbookAssemblerTest {
                 preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
                 unpreparedSpell(2L, character, spell(101L, "Shield", 1), wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
     }
@@ -479,7 +481,7 @@ class SpellbookAssemblerTest {
                 preparedSpell(3L, character, spell(102L, "Fire Bolt", 0), wizard),
                 preparedSpell(4L, character, spell(103L, "Shield", 1), wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(classNamed(book, "Cleric").getPreparedCantrips()).isEqualTo(2);
         assertThat(classNamed(book, "Cleric").getPreparedSpells()).isZero();
@@ -495,7 +497,7 @@ class SpellbookAssemblerTest {
         givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT));
         givenCharacterSpells(preparedSpell(1L, character, spell(100L, "Bless", 1), null));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
             assertThat(entry.getClassId()).isNull();
@@ -516,7 +518,7 @@ class SpellbookAssemblerTest {
                 budgetRow(definitionIdOf(cleric), 3, 3, null),
                 budgetRow(definitionIdOf(bard), 2, 2, 5));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         // Cleric prepares WIS(+3) + level 3 = 6, and is labelled "Prepared".
         assertThat(classNamed(book, "Cleric").getBudget().getMaxCantrips()).isEqualTo(3);
@@ -538,7 +540,7 @@ class SpellbookAssemblerTest {
                 classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS),
                 classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA));
 
-        assembler().assemble(character);
+        assembler().assemble(character, null);
 
         verify(classSpellBudgetRepository).findByClassDefinition_IdInAndClassLevelIn(
                 anyCollection(), anyCollection());
@@ -559,7 +561,7 @@ class SpellbookAssemblerTest {
                 budgetRow(definitionIdOf(bard), 2, 2, 5),
                 budgetRow(definitionIdOf(bard), 3, 98, 98));      // bard at the cleric's level
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(classNamed(book, "Cleric").getBudget().getMaxCantrips()).isEqualTo(3);
         assertThat(classNamed(book, "Bard").getBudget().getMaxCantrips()).isEqualTo(2);
@@ -581,7 +583,7 @@ class SpellbookAssemblerTest {
         fireBolt.getUpcastRows().add(upcastRow(fireBolt, 11, 3));
         givenCharacterSpells(preparedSpell(1L, character, fireBolt, wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         // Cleric 3 + Wizard 2 is character level 5: the level-5 row applies,
         // the level-11 one does not.
@@ -605,7 +607,7 @@ class SpellbookAssemblerTest {
         fireball.getUpcastRows().add(upcastRow(fireball, 4, 9));
         givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
-        SpellbookDTO book = assembler().assemble(character);
+        SpellbookDTO book = assembler().assemble(character, null);
 
         assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
             assertThat(entry.getCastLevel()).isEqualTo(3);
@@ -614,6 +616,148 @@ class SpellbookAssemblerTest {
             assertThat(entry.getSpell().getDamages()).hasSize(1);
             assertThat(entry.getSpell().getDamages().get(0).getAmount()).isEqualTo(8);
         });
+    }
+
+    // --- trail (spells-views D1) ----------------------------------------
+
+    // character() is owned by OWNER_ID; the campaign's DM is DM.
+    private static final long OWNER_ID = 3L;
+    private static final User DM = new User(77L, "Dungeon Mistress", "dm@example.invalid", null, null, true, null);
+
+    @Test
+    void aRowTheDmLastChangedIsMarkedAndNamedInPrepared() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Instant at = Instant.parse("2026-09-21T18:30:00Z");
+        givenCharacterSpells(changedBy(preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
+                DM.getId(), at));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.isChangedByNonOwner()).isTrue();
+            assertThat(entry.getChangedByName()).isEqualTo("Dungeon Mistress");
+            assertThat(entry.getChangedAt()).isEqualTo(at);
+        });
+    }
+
+    // The owner's own edits are the normal case, and flagging them would
+    // bury the exception: no trail at all.
+    @Test
+    void aRowTheOwnerLastChangedCarriesNoTrail() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        givenCharacterSpells(changedBy(preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
+                OWNER_ID, Instant.now()));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.isChangedByNonOwner()).isFalse();
+            assertThat(entry.getChangedByName()).isNull();
+            assertThat(entry.getChangedAt()).isNull();
+        });
+    }
+
+    // lastModifiedBy null = nobody changed the row since the column existed.
+    @Test
+    void aRowNobodyHasChangedCarriesNoTrail() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        givenCharacterSpells(preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getPrepared()).singleElement()
+                .satisfies(entry -> assertThat(entry.isChangedByNonOwner()).isFalse());
+    }
+
+    // An editor who is neither the owner nor the CURRENT DM -- e.g. a DM
+    // who has since handed the campaign over. Still flagged; no name, and
+    // no placeholder standing in for one.
+    @Test
+    void aRowChangedBySomeoneWhoIsNotTheCurrentDmIsMarkedWithNoName() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Instant at = Instant.parse("2026-09-20T10:00:00Z");
+        givenCharacterSpells(changedBy(preparedSpell(1L, character, spell(100L, "Fireball", 3), wizard),
+                555L, at));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getPrepared()).singleElement().satisfies(entry -> {
+            assertThat(entry.isChangedByNonOwner()).isTrue();
+            assertThat(entry.getChangedByName()).isNull();
+            assertThat(entry.getChangedAt()).isEqualTo(at);
+        });
+    }
+
+    // The case the trail exists for: the DM UNPREPARES a list-backed spell.
+    // It leaves `prepared`, so the list-backed available entry is the only
+    // place left that can say who did it.
+    @Test
+    void aListBackedSpellTheDmUnpreparedCarriesTheTrailInAvailable() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenSpells(fireball);
+        givenCharacterSpells(changedBy(unpreparedSpell(1L, character, fireball, wizard), DM.getId(), Instant.now()));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getPrepared()).isEmpty();
+        assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
+            assertThat(entry.isUnlisted()).isFalse();
+            assertThat(entry.isPrepared()).isFalse();
+            assertThat(entry.isChangedByNonOwner()).isTrue();
+            assertThat(entry.getChangedByName()).isEqualTo("Dungeon Mistress");
+        });
+    }
+
+    // Unlisted entries come from the row itself, so they carry its trail.
+    @Test
+    void anUnlistedSpellTheDmChangedCarriesTheTrail() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        givenCharacterSpells(changedBy(unpreparedSpell(1L, character, spell(300L, "Forgotten Grant", 2), wizard),
+                DM.getId(), Instant.now()));
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getAvailable()).singleElement().satisfies(entry -> {
+            assertThat(entry.isUnlisted()).isTrue();
+            assertThat(entry.isChangedByNonOwner()).isTrue();
+            assertThat(entry.getChangedByName()).isEqualTo("Dungeon Mistress");
+        });
+    }
+
+    // A list-backed spell the character has no row for has no trail.
+    @Test
+    void aListBackedSpellWithNoRowCarriesNoTrail() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireball = spell(100L, "Fireball", 3);
+        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenSpells(fireball);
+
+        SpellbookDTO book = assembler().assemble(character, DM);
+
+        assertThat(book.getAvailable()).singleElement()
+                .satisfies(entry -> assertThat(entry.isChangedByNonOwner()).isFalse());
+    }
+
+    private static CharacterSpell changedBy(CharacterSpell row, long userId, Instant at) {
+        row.setLastModifiedBy(userId);
+        row.setLastModifiedAt(at);
+        return row;
     }
 
     // --- fixtures --------------------------------------------------------

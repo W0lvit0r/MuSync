@@ -6,6 +6,8 @@ import lombok.Setter;
 import org.wolvitor.dtos.Spells.ResolvedUpcastDTO;
 import org.wolvitor.dtos.Spells.SpellDTO;
 
+import java.time.Instant;
+
 // One spell as it sits in one class's book. The same spell reached through
 // two classes is two entries -- two DCs, two budgets -- and the same spell
 // reached twice through ONE class is one entry.
@@ -58,4 +60,30 @@ public class SpellbookEntryDTO {
     // special-casing is a known Jackson footgun in this codebase (see
     // Action.attack). Lombok generates isUnlisted()/setUnlisted(boolean).
     private boolean unlisted;
+
+    // THE TRAIL (spells-views D1). The character's owner is no longer the
+    // only one who can change this spellbook -- the campaign's DM can too --
+    // so a player can find a spell prepared or unprepared without having
+    // done it. These three fields are how the sheet says so.
+    //
+    // `changedByNonOwner` is true when the character's own row for this
+    // entry was last changed by someone OTHER than the character's owner.
+    // It is false when the row was last changed by the owner, when the row
+    // has never been changed since the trail existed, and when there is no
+    // row at all (a list-backed spell the character never touched) -- the
+    // owner's own edits are not flagged, because "changed by yourself" on
+    // every row would bury the exception this exists to show.
+    //
+    // When it is false, `changedByName` and `changedAt` are both null.
+    // When it is true, `changedAt` is set and `changedByName` is the
+    // editor's name IF it can be resolved (today: the editor is the
+    // campaign's current DM), else null -- render "changed by someone else"
+    // rather than a placeholder name. A null name with the flag true is a
+    // normal state: the DM may since have handed the campaign over.
+    //
+    // Named "changedByNonOwner", not "isChangedByNonOwner" -- same Lombok /
+    // Jackson footgun as `unlisted` above.
+    private boolean changedByNonOwner;
+    private String changedByName;
+    private Instant changedAt;
 }
