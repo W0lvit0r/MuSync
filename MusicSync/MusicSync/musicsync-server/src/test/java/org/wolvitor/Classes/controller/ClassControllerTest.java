@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -294,6 +296,52 @@ class ClassControllerTest {
                         .content("{\"replacesClassId\":999}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("replacesClassId must be a global class"));
+    }
+
+    @Test
+    void copyClassPostsTheNameAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO copy = new ClassDTO(12L, 1L, "Battle Priest", List.of());
+        copy.setReplacesClassId(10L);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(copy))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
+
+        mockMvc.perform(post("/api/1/classes/10/copy")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Battle Priest\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Battle Priest"))
+                .andExpect(jsonPath("$.replacesClassId").value(10));
+
+        ArgumentCaptor<ClassCopyRequestDTO> captor = ArgumentCaptor.forClass(ClassCopyRequestDTO.class);
+        verify(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), captor.capture());
+        assertThat(captor.getValue().getName()).isEqualTo("Battle Priest");
+    }
+
+    // The body is optional: no body means "use the default homebrew name".
+    @Test
+    void copyClassWithoutABodyPassesNull() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(12L, 1L, "Cleric (Homebrew)", List.of())))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
+
+        mockMvc.perform(post("/api/1/classes/10/copy").param("userId", "99"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Cleric (Homebrew)"));
+
+        verify(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), isNull());
+    }
+
+    @Test
+    void copyClassReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "only global classes can be copied")))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/copy").param("userId", "99"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("only global classes can be copied"));
     }
 
     @Test

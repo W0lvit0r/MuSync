@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
@@ -70,6 +71,17 @@ public class ClassController {
             @RequestParam("userId") Long userId,
             @RequestBody ClassReplacesRequestDTO request) {
         return classManagementService.setReplaces(campaignId, userId, classId, request);
+    }
+
+    // Deep-copies a global class into the campaign as homebrew (Task 6).
+    // The body is optional: without a name the copy is "<Name> (Homebrew)".
+    @PostMapping("/{campaignId}/classes/{classId}/copy")
+    public ResponseEntity<?> copyClass(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @RequestParam("userId") Long userId,
+            @RequestBody(required = false) ClassCopyRequestDTO request) {
+        return classManagementService.copyClass(campaignId, userId, classId, request);
     }
 
     @DeleteMapping("/{campaignId}/classes/{classId}")

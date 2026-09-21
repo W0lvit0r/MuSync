@@ -1,0 +1,166 @@
+package org.wolvitor.Classes.services;
+
+import org.springframework.stereotype.Component;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.ConditionEffect;
+import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.SpellEffect;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+// Deep copy of a class's feature tree for "copy a global class into the
+// campaign" (class-model-merge Task 6). Returns an unsaved tree: every id is
+// null and every owner points at its new parent, so saving the class
+// cascades the whole copy. Class-tree rows are never shared between the
+// original and the copy; only the catalogue rows they point at are
+// (SpellEffect.spell, ModificationEffect.skillDefinition). The item owner
+// (catalogItem) and Damage.spell stay null -- each copied row has exactly
+// one owner, its new parent, as the DB's owner checks require.
+//
+// ClassCopierTest compares original and copy field by field, so a field
+// added to one of these entities fails that test until it is copied here.
+@Component
+public class ClassCopier {
+
+    public CharacterClass copy(CharacterClass source, Long campaignId, String name) {
+        CharacterClass copy = new CharacterClass(null, campaignId, name, new ArrayList<>());
+        copy.setHitDie(source.getHitDie());
+        copy.setMainAbilities(new ArrayList<>(source.getMainAbilities()));
+        copy.setCasterProgression(source.getCasterProgression());
+        // sourceKey stays null (a copy is homebrew, not a seed row);
+        // replacesClass is the caller's decision.
+        for (Feature feature : nullSafe(source.getFeatures())) {
+            copy.getFeatures().add(copyFeature(feature, copy));
+        }
+        return copy;
+    }
+
+    private Feature copyFeature(Feature source, CharacterClass owner) {
+        Feature copy = new Feature();
+        copy.setCharacterClass(owner);
+        copy.setName(source.getName());
+        copy.setLevel(source.getLevel());
+        copy.setDescription(source.getDescription());
+        copy.setMaxUses(source.getMaxUses());
+        copy.setRegainAt(source.getRegainAt());
+
+        // Two passes: copy every action first, then re-point each copied
+        // sub-action's parentAction at the copy of its original parent. A
+        // single pass would need the parent to come before its children in
+        // the list, which nothing guarantees.
+        Map<Action, Action> copies = new IdentityHashMap<>();
+        List<Action> actions = new ArrayList<>();
+        for (Action action : nullSafe(source.getActions())) {
+            Action actionCopy = copyAction(action, copy);
+            copies.put(action, actionCopy);
+            actions.add(actionCopy);
+        }
+        for (Map.Entry<Action, Action> entry : copies.entrySet()) {
+            Action originalParent = entry.getKey().getParentAction();
+            if (originalParent != null) {
+                entry.getValue().setParentAction(copies.get(originalParent));
+            }
+        }
+        copy.setActions(actions);
+        copy.setPassives(copyAll(source.getPassives(), p -> copyPassive(p, copy)));
+        return copy;
+    }
+
+    private Action copyAction(Action source, Feature owner) {
+        Action copy = new Action();
+        copy.setFeature(owner);
+        copy.setRequiresAttunement(source.isRequiresAttunement());
+        copy.setWeaponAttack(source.isWeaponAttack());
+        copy.setActionType(source.getActionType());
+        copy.setAttack(source.isAttack());
+        copy.setDescription(source.getDescription());
+        copy.setName(source.getName());
+        copy.setMainAbility(source.getMainAbility());
+        copy.setAttackModifier(source.getAttackModifier());
+        copy.setRange(source.getRange());
+        copy.setDurationAmount(source.getDurationAmount());
+        copy.setDurationUnit(source.getDurationUnit());
+        copy.setDamages(copyAll(source.getDamages(), d -> copyDamage(d, copy)));
+        return copy;
+    }
+
+    private Damage copyDamage(Damage source, Action owner) {
+        Damage copy = new Damage();
+        copy.setAction(owner);
+        copy.setDie(source.getDie());
+        copy.setAmount(source.getAmount());
+        copy.setBaseDamage(source.getBaseDamage());
+        copy.setDamageType(source.getDamageType());
+        copy.setValueSource(source.getValueSource());
+        copy.setAbilityRef(source.getAbilityRef());
+        copy.setCastQuantity(source.getCastQuantity());
+        return copy;
+    }
+
+    private Passive copyPassive(Passive source, Feature owner) {
+        Passive copy = new Passive();
+        copy.setFeature(owner);
+        copy.setRequiresAttunement(source.isRequiresAttunement());
+        copy.setName(source.getName());
+        copy.setDescription(source.getDescription());
+        copy.setModificationEffects(copyAll(source.getModificationEffects(), e -> copyModification(e, copy)));
+        copy.setConditionEffects(copyAll(source.getConditionEffects(), e -> copyCondition(e, copy)));
+        copy.setSpellEffects(copyAll(source.getSpellEffects(), e -> copySpellEffect(e, copy)));
+        return copy;
+    }
+
+    private ModificationEffect copyModification(ModificationEffect source, Passive owner) {
+        ModificationEffect copy = new ModificationEffect();
+        copy.setPassive(owner);
+        copy.setTargetType(source.getTargetType());
+        copy.setAdjustableValue(source.getAdjustableValue());
+        copy.setSkillDefinition(source.getSkillDefinition());
+        copy.setSavingThrowAbility(source.getSavingThrowAbility());
+        copy.setSpeedType(source.getSpeedType());
+        copy.setSenseType(source.getSenseType());
+        copy.setType(source.getType());
+        copy.setValueSource(source.getValueSource());
+        copy.setFlatValue(source.getFlatValue());
+        copy.setSourceAbility(source.getSourceAbility());
+        copy.setLabel(source.getLabel());
+        return copy;
+    }
+
+    private ConditionEffect copyCondition(ConditionEffect source, Passive owner) {
+        ConditionEffect copy = new ConditionEffect();
+        copy.setPassive(owner);
+        copy.setCondition(source.getCondition());
+        copy.setMode(source.getMode());
+        return copy;
+    }
+
+    private SpellEffect copySpellEffect(SpellEffect source, Passive owner) {
+        SpellEffect copy = new SpellEffect();
+        copy.setPassive(owner);
+        copy.setSpell(source.getSpell());
+        copy.setAccessType(source.getAccessType());
+        copy.setMaxUses(source.getMaxUses());
+        copy.setRegainAt(source.getRegainAt());
+        return copy;
+    }
+
+    private static <T> List<T> copyAll(List<T> source, Function<T, T> copier) {
+        List<T> copies = new ArrayList<>();
+        for (T item : nullSafe(source)) {
+            copies.add(copier.apply(item));
+        }
+        return copies;
+    }
+
+    private static <T> List<T> nullSafe(List<T> list) {
+        return list == null ? List.of() : list;
+    }
+}

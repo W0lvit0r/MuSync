@@ -34,6 +34,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
@@ -41,6 +42,7 @@ import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
+import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
@@ -108,7 +110,8 @@ class ClassManagementServiceTest {
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository));
+                        spellEffectRepository, skillDefinitionRepository, spellRepository),
+                new ClassCopier());
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -2211,5 +2214,163 @@ class ClassManagementServiceTest {
         ResponseEntity<?> response = service().addAction(1L, 99L, 5L, 20L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    // --- copyClass (class-model-merge Task 6) ---
+
+    private CharacterClass globalClericWithAFeature() {
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        cleric.setSourceKey("cleric");
+        cleric.setHitDie(Die.D8);
+        cleric.setMainAbilities(new ArrayList<>(List.of(Ability.WIS)));
+        cleric.setCasterProgression(CasterProgression.FULL);
+        Feature feature = new Feature(20L, cleric, 1, "Spellcasting", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName("Spellcasting");
+        cleric.getFeatures().add(feature);
+        return cleric;
+    }
+
+    @Test
+    void copyClassWithNoNameCreatesAHomebrewReplacingTheGlobalWithItsBudgets() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = globalClericWithAFeature();
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(cleric));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(classSpellBudgetRepository.findByCharacterClass_Id(10L)).thenReturn(List.of(
+                new ClassSpellBudget(1L, cleric, 1, 3, null),
+                new ClassSpellBudget(2L, cleric, 2, 3, null)));
+        when(classSpellBudgetRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getName()).isEqualTo("Cleric (Homebrew)");
+        assertThat(body.getCampaignId()).isEqualTo(1L);
+        assertThat(body.getReplacesClassId()).isEqualTo(10L);
+        assertThat(body.getHitDie()).isEqualTo(Die.D8);
+        assertThat(body.getFeatures()).extracting(FeatureDTO::getName).containsExactly("Spellcasting");
+        assertThat(body.getBudgets()).extracting(ClassSpellBudgetRowDTO::getClassLevel).containsExactly(1, 2);
+
+        ArgumentCaptor<CharacterClass> saved = ArgumentCaptor.forClass(CharacterClass.class);
+        verify(characterClassRepository).save(saved.capture());
+        assertThat(saved.getValue()).isNotSameAs(cleric);
+        assertThat(saved.getValue().getSourceKey()).isNull();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ClassSpellBudget>> budgets = ArgumentCaptor.forClass(List.class);
+        verify(classSpellBudgetRepository).saveAll(budgets.capture());
+        assertThat(budgets.getValue()).allSatisfy(b -> {
+            assertThat(b.getId()).isNull();
+            assertThat(b.getCharacterClass()).isSameAs(saved.getValue());
+        });
+        assertThat(budgets.getValue()).extracting(ClassSpellBudget::getCantripsKnown).containsExactly(3, 3);
+    }
+
+    @Test
+    void copyClassWithABlankNameAlsoUsesTheHomebrewName() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(globalClericWithAFeature()));
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "cleric (homebrew)"))
+                .thenReturn(Optional.of(new CharacterClass(6L, 1L, "Cleric (Homebrew)", new ArrayList<>())));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(classSpellBudgetRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, new ClassCopyRequestDTO("  "));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(((ClassDTO) response.getBody()).getName()).isEqualTo("Cleric (Homebrew 2)");
+    }
+
+    @Test
+    void copyClassWhenTheCampaignAlreadyReplacesTheGlobalLeavesReplacesNull() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = globalClericWithAFeature();
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(cleric));
+        CharacterClass existing = new CharacterClass(6L, 1L, "Priest", new ArrayList<>());
+        existing.setReplacesClass(cleric);
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 10L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(classSpellBudgetRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, new ClassCopyRequestDTO("Battle Priest"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getName()).isEqualTo("Battle Priest");
+        assertThat(body.getReplacesClassId()).isNull();
+    }
+
+    @Test
+    void copyClassWithAGlobalNameIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(globalClericWithAFeature()));
+        when(characterClassRepository.findGlobalByNormalizedName("wizard"))
+                .thenReturn(Optional.of(new CharacterClass(11L, null, "Wizard", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, new ClassCopyRequestDTO(" Wizard "));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).contains("Wizard (Homebrew)");
+        verify(characterClassRepository, never()).save(any());
+        verify(classSpellBudgetRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void copyClassWithATakenCampaignNameIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(globalClericWithAFeature()));
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "priest"))
+                .thenReturn(Optional.of(new CharacterClass(6L, 1L, "Priest", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, new ClassCopyRequestDTO("Priest"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void copyClassOfAHomebrewClassIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(5L))
+                .thenReturn(Optional.of(new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 5L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "only global classes can be copied"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void copyClassOfAnUnknownClassIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 999L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void copyClassCampaignNotFoundIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().copyClass(1L, 99L, 10L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(characterClassRepository, never()).findById(any());
+    }
+
+    @Test
+    void copyClassByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().copyClass(1L, 5L, 10L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(characterClassRepository, never()).save(any());
     }
 }

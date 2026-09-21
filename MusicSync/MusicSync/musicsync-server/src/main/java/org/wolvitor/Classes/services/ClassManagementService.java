@@ -22,6 +22,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.Classes.ActionDTO;
+import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
@@ -74,6 +75,8 @@ public class ClassManagementService {
     // Owner-independent Action/Passive/Effect validation and building
     // (MUSYNC-221), shared with ItemAbilityService.
     private final ActionPassiveRules actionPassiveRules;
+    // Deep copy of a global class's feature tree for copyClass (Task 6).
+    private final ClassCopier classCopier;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -225,6 +228,51 @@ public class ClassManagementService {
         }
         CharacterClass saved = characterClassRepository.save(characterClass);
         return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
+    }
+
+    // Task 6: a global class copied into the campaign as homebrew, feature
+    // tree and spell budgets included. The copy replaces its source (D8)
+    // unless another class in this campaign already does -- V28's
+    // classes_campaign_replaces_key allows only one per global class.
+    // @Transactional: the class save and the budget saveAll are both or
+    // neither.
+    @Transactional
+    public ResponseEntity<?> copyClass(Long campaignId, Long userId, Long classId, ClassCopyRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can create classes");
+        }
+
+        Optional<CharacterClass> source = characterClassRepository.findById(classId);
+        if (source.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!source.get().isGlobal()) {
+            return badRequest("only global classes can be copied");
+        }
+        String requested = request == null ? null : request.getName();
+        String name = requested == null || requested.isBlank()
+                ? ClassNames.homebrewName(source.get().getName(), n ->
+                        characterClassRepository.findInCampaignByNormalizedName(campaignId, n).isPresent())
+                : requested.trim();
+        Optional<ResponseEntity<?>> problem = nameProblem(campaignId, name, null);
+        if (problem.isPresent()) {
+            return problem.get();
+        }
+
+        CharacterClass copy = classCopier.copy(source.get(), campaignId, name);
+        if (characterClassRepository.findByCampaignIdAndReplacesClass_Id(campaignId, classId).isEmpty()) {
+            copy.setReplacesClass(source.get());
+        }
+        CharacterClass saved = characterClassRepository.save(copy);
+        List<ClassSpellBudget> budgets = classSpellBudgetRepository.saveAll(
+                classSpellBudgetRepository.findByCharacterClass_Id(classId).stream()
+                        .map(b -> new ClassSpellBudget(null, saved, b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
+                        .toList());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, budgets));
     }
 
     // D8: the global class this homebrew class stands in for. targetId ==

@@ -74,7 +74,8 @@ class ClassManagementServiceIntegrationTest {
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository));
+                        spellEffectRepository, skillDefinitionRepository, spellRepository),
+                new ClassCopier());
     }
 
     @Test
