@@ -24,7 +24,9 @@ class CasterProgressionMigrationTest {
     @Test
     void columnExistsOnBothTablesAndIsRestrictedToTheSixProgressions() {
         DataSource db = PostgresTestContainer.newDatabase("caster_progression_check");
-        MigrationTestSupport.flyway(db).load().migrate();
+        // V28 merges class_definitions into classes; this test covers the V23/V24
+        // schema, so it stops at V27.
+        MigrationTestSupport.flyway(db).target("27").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
 
         // The migration test drives Flyway directly, not the Spring context,
@@ -70,7 +72,9 @@ class CasterProgressionMigrationTest {
         Long unrecognisedId = jdbc.queryForObject(
                 "INSERT INTO class_definitions (name, hit_die) VALUES ('Bloodbinder', 'D8') RETURNING id", Long.class);
 
-        MigrationTestSupport.flyway(db).load().migrate();
+        // V28 merges class_definitions into classes; this test covers the V23/V24
+        // schema, so it stops at V27.
+        MigrationTestSupport.flyway(db).target("27").load().migrate();
 
         assertThat(jdbc.queryForObject(
                 "SELECT caster_progression FROM class_definitions WHERE id = ?", String.class, wizardId))
