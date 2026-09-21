@@ -65,11 +65,14 @@ class ClassManagementServiceIntegrationTest {
     @Autowired
     private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
     @Autowired
+    private org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository classSpellBudgetRepository;
+    @Autowired
     private EntityManager entityManager;
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
+                classSpellBudgetRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
                         spellEffectRepository, skillDefinitionRepository, spellRepository));
     }

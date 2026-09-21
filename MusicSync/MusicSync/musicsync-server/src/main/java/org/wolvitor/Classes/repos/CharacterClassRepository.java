@@ -17,9 +17,6 @@ import java.util.Optional;
 public interface CharacterClassRepository extends JpaRepository<CharacterClass, Long> {
     List<CharacterClass> findByCampaignId(Long campaignId);
 
-    // ClassManagementService's same-campaign duplicate check (409).
-    boolean existsByCampaignIdAndNameIgnoreCase(Long campaignId, String name);
-
     @Query("select c from CharacterClass c where c.campaignId is null order by c.name")
     List<CharacterClass> findGlobalClasses();
 

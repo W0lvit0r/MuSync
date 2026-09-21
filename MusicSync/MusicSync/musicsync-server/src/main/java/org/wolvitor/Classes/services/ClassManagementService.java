@@ -5,7 +5,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -14,6 +16,7 @@ import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -22,6 +25,7 @@ import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
@@ -31,9 +35,11 @@ import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +60,11 @@ public class ClassManagementService {
     // parsed against gets created after the character was imported. Same
     // direction as the SpellListRepository dependency above.
     private final CharacterClassEntryRepository characterClassEntryRepository;
+    // Cross-module dependency on CharacterSheet, same direction as
+    // CharacterClassEntryRepository above: listClasses/getClass attach each
+    // class's spell budget rows, and deleteClass must clear them before the
+    // class row itself (V28's FK has no ON DELETE CASCADE for this table).
+    private final ClassSpellBudgetRepository classSpellBudgetRepository;
     // Owner-independent Action/Passive/Effect validation and building
     // (MUSYNC-221), shared with ItemAbilityService.
     private final ActionPassiveRules actionPassiveRules;
@@ -67,8 +78,15 @@ public class ClassManagementService {
             return forbidden("only the campaign's DM can access DM-Space");
         }
 
-        List<ClassDTO> dtos = characterClassRepository.findByCampaignId(campaignId).stream()
-                .map(this::toDto)
+        // Global (SRD) classes first, then this campaign's own -- global
+        // classes are shared across every campaign and read-only here
+        // (class-model-merge D1); only findInCampaign, used by every
+        // mutation route below, excludes them.
+        List<CharacterClass> classes = new ArrayList<>(characterClassRepository.findGlobalClasses());
+        classes.addAll(characterClassRepository.findByCampaignId(campaignId));
+        Map<Long, List<ClassSpellBudget>> budgets = budgetsByClass(classes);
+        List<ClassDTO> dtos = classes.stream()
+                .map(c -> toDto(c, budgets.getOrDefault(c.getId(), List.of())))
                 .toList();
         return ResponseEntity.ok(dtos);
     }
@@ -82,11 +100,14 @@ public class ClassManagementService {
             return forbidden("only the campaign's DM can access DM-Space");
         }
 
-        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        // Reads also see global classes -- only mutations are campaign-only.
+        Optional<CharacterClass> classOptional = findReadable(campaignId, classId);
         if (classOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(toDto(classOptional.get()));
+        CharacterClass characterClass = classOptional.get();
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     // @Transactional (BE-3): this method now performs multiple writes -- the
@@ -108,25 +129,26 @@ public class ClassManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
-        if (characterClassRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("message", "a class named '" + request.getName() + "' already exists in this campaign"));
+        Optional<ResponseEntity<?>> problem = nameProblem(campaignId, request.getName(), null);
+        if (problem.isPresent()) {
+            return problem.get();
         }
 
-        CharacterClass entity = new CharacterClass(null, campaignId, request.getName(), new ArrayList<>());
+        String trimmedName = request.getName().trim();
+        CharacterClass entity = new CharacterClass(null, campaignId, trimmedName, new ArrayList<>());
         CharacterClass saved = characterClassRepository.save(entity);
 
         // Repair links for characters imported before this class existed:
         // any unlinked entry in this campaign whose parsed name matches is
         // back-filled now that the class it was waiting for exists.
         characterClassEntryRepository
-                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(request.getName(), campaignId)
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(trimmedName, campaignId)
                 .forEach(unlinkedEntry -> {
                     unlinkedEntry.setLinkedClass(saved);
                     characterClassEntryRepository.save(unlinkedEntry);
                 });
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, List.of()));
     }
 
     // Named updateClass, not renameClass: this now also sets
@@ -147,10 +169,9 @@ public class ClassManagementService {
         if (classOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        if (!classOptional.get().getName().equalsIgnoreCase(request.getName())
-                && characterClassRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, request.getName())) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("message", "a class named '" + request.getName() + "' already exists in this campaign"));
+        Optional<ResponseEntity<?>> problem = nameProblem(campaignId, request.getName(), classId);
+        if (problem.isPresent()) {
+            return problem.get();
         }
 
         // Deliberately does NOT re-run the back-link repair that createClass
@@ -159,7 +180,7 @@ public class ClassManagementService {
         // would silently strip a character's abilities. That's an accepted
         // edge, not an oversight.
         CharacterClass entity = classOptional.get();
-        entity.setName(request.getName());
+        entity.setName(request.getName().trim());
         // Partial-update semantics for this one field, not full-replace:
         // null means "leave unchanged," not "clear it." This route has a
         // pre-existing caller -- the frontend's rename flow (ClassList.tsx
@@ -176,9 +197,12 @@ public class ClassManagementService {
             entity.setCasterProgression(request.getCasterProgression());
         }
         CharacterClass saved = characterClassRepository.save(entity);
-        return ResponseEntity.ok(toDto(saved));
+        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
     }
 
+    // @Transactional: this now performs multiple writes on the success path
+    // (deleteByCharacterClass_Id, then delete) -- both or neither.
+    @Transactional
     public ResponseEntity<?> deleteClass(Long campaignId, Long userId, Long classId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
@@ -199,6 +223,19 @@ public class ClassManagementService {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this class is still referenced by one or more spell lists; remove it from those lists first"));
         }
+        // A class still assigned to a character's class entry can't be
+        // deleted without violating that FK either (D6) -- 409 naming the
+        // count rather than letting Postgres throw a 500.
+        long users = characterClassEntryRepository.countByLinkedClass_Id(classId);
+        if (users > 0) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+                    users + (users == 1 ? " character class entry uses" : " character class entries use")
+                            + " this class; assign them to another class first"));
+        }
+        // class_spell_budgets has no ON DELETE CASCADE for this class -- and
+        // V28 gave renamed homebrew classes budget rows of their own -- so
+        // those must go before the class row or the delete violates the FK.
+        classSpellBudgetRepository.deleteByCharacterClass_Id(classId);
         // orphanRemoval=true on CharacterClass.features (and Feature.actions,
         // Action.damages) cascades this delete all the way down.
         characterClassRepository.delete(classOptional.get());
@@ -230,7 +267,8 @@ public class ClassManagementService {
         Feature saved = featureRepository.save(feature);
         characterClass.getFeatures().add(saved);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long classId, Long featureId, FeatureRequestDTO request) {
@@ -264,7 +302,8 @@ public class ClassManagementService {
         feature.setRegainAt(request.getRegainAt());
         featureRepository.save(feature);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long classId, Long featureId) {
@@ -292,7 +331,8 @@ public class ClassManagementService {
         characterClass.getFeatures().remove(featureOptional.get());
         characterClassRepository.save(characterClass);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> addAction(Long campaignId, Long userId, Long classId, Long featureId, ActionRequestDTO request) {
@@ -340,7 +380,8 @@ public class ClassManagementService {
         Action saved = actionRepository.save(action);
         feature.getActions().add(saved);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> editAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId, ActionRequestDTO request) {
@@ -389,7 +430,8 @@ public class ClassManagementService {
         actionPassiveRules.applyActionEdit(action, request, parent);
         actionRepository.save(action);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId) {
@@ -432,7 +474,8 @@ public class ClassManagementService {
         feature.getActions().remove(toRemove);
         featureRepository.save(feature);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long classId, Long featureId, PassiveRequestDTO request) {
@@ -467,7 +510,8 @@ public class ClassManagementService {
         Passive saved = passiveRepository.save(passive);
         feature.getPassives().add(saved);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, PassiveRequestDTO request) {
@@ -506,7 +550,8 @@ public class ClassManagementService {
         passive.setDescription(request.getDescription());
         passiveRepository.save(passive);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId) {
@@ -538,7 +583,8 @@ public class ClassManagementService {
         feature.getPassives().remove(passiveOptional.get());
         featureRepository.save(feature);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, EffectRequestDTO request) {
@@ -571,7 +617,8 @@ public class ClassManagementService {
             return error;
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
@@ -614,7 +661,8 @@ public class ClassManagementService {
             return error;
         }
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
@@ -655,7 +703,8 @@ public class ClassManagementService {
         }
         passiveRepository.save(passive);
 
-        return ResponseEntity.ok(toDto(characterClass));
+        return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
     private Optional<Feature> findFeatureInClass(CharacterClass characterClass, Long featureId) {
@@ -695,12 +744,54 @@ public class ClassManagementService {
         return null;
     }
 
+    // Mutations only ever find the campaign's own classes: a global class
+    // (campaignId null) never matches, so every edit/delete/feature route
+    // aimed at one is a 404, never a silent no-op. Null-safe on purpose --
+    // c.getCampaignId() is null for a global class, and flipping the
+    // comparison this way (rather than c.getCampaignId().equals(campaignId))
+    // avoids an NPE for exactly that case.
     Optional<CharacterClass> findInCampaign(Long campaignId, Long classId) {
         return characterClassRepository.findById(classId)
-                .filter(c -> c.getCampaignId().equals(campaignId));
+                .filter(c -> campaignId.equals(c.getCampaignId()));
     }
 
-    ClassDTO toDto(CharacterClass entity) {
+    // Reads also see global classes.
+    Optional<CharacterClass> findReadable(Long campaignId, Long classId) {
+        return characterClassRepository.findById(classId)
+                .filter(c -> c.isGlobal() || campaignId.equals(c.getCampaignId()));
+    }
+
+    // Empty when the name is usable for a class in this campaign (D1):
+    // never a global (SRD) name, never a same-campaign duplicate other than
+    // ownId itself (an update naming itself is not a clash). A global-name
+    // clash is 400 with a homebrew suggestion; a same-campaign duplicate
+    // stays the existing 409 contract.
+    Optional<ResponseEntity<?>> nameProblem(Long campaignId, String name, Long ownId) {
+        String normalized = ClassNames.normalize(name);
+        Optional<CharacterClass> global = characterClassRepository.findGlobalByNormalizedName(normalized);
+        if (global.isPresent()) {
+            String suggestion = ClassNames.homebrewName(global.get().getName(), n ->
+                    characterClassRepository.findInCampaignByNormalizedName(campaignId, n).isPresent());
+            return Optional.of(badRequest("'" + name.trim() + "' is the name of an SRD class. Pick another name, e.g. '"
+                    + suggestion + "'."));
+        }
+        Optional<CharacterClass> sameName = characterClassRepository.findInCampaignByNormalizedName(campaignId, normalized);
+        if (sameName.isPresent() && !sameName.get().getId().equals(ownId)) {
+            return Optional.of(ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a class named '" + name.trim() + "' already exists in this campaign")));
+        }
+        return Optional.empty();
+    }
+
+    // Every budget row for a set of classes, in one query rather than one
+    // per class -- listClasses maps a whole campaign's worth at once.
+    private Map<Long, List<ClassSpellBudget>> budgetsByClass(List<CharacterClass> classes) {
+        List<Long> ids = classes.stream().map(CharacterClass::getId).toList();
+        return classSpellBudgetRepository.findByCharacterClass_IdIn(ids).stream()
+                .collect(Collectors.groupingBy(b -> b.getCharacterClass().getId()));
+    }
+
+    ClassDTO toDto(CharacterClass entity, List<ClassSpellBudget> budgets) {
         List<FeatureDTO> features = entity.getFeatures() == null ? List.of() : entity.getFeatures().stream()
                 .map(this::toDto)
                 .toList();
@@ -711,6 +802,13 @@ public class ClassManagementService {
         // "never set" vs "explicitly NONE" distinction before it ever
         // reaches a caller.
         dto.setCasterProgression(entity.getCasterProgression());
+        dto.setHitDie(entity.getHitDie());
+        dto.setMainAbilities(new ArrayList<>(entity.getMainAbilities()));
+        dto.setReplacesClassId(entity.getReplacesClass() == null ? null : entity.getReplacesClass().getId());
+        dto.setBudgets(budgets.stream()
+                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
+                .map(b -> new ClassSpellBudgetRowDTO(b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
+                .toList());
         return dto;
     }
 

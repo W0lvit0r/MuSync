@@ -3,12 +3,15 @@ package org.wolvitor.Classes.services;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
@@ -33,6 +36,7 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
@@ -48,6 +52,7 @@ import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.Die;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
@@ -92,10 +97,13 @@ class ClassManagementServiceTest {
     private SpellRepository spellRepository;
     @Mock
     private CharacterClassEntryRepository characterClassEntryRepository;
+    @Mock
+    private ClassSpellBudgetRepository classSpellBudgetRepository;
 
     private ClassManagementService service() {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
+                classSpellBudgetRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
                         spellEffectRepository, skillDefinitionRepository, spellRepository));
     }
@@ -140,6 +148,23 @@ class ClassManagementServiceTest {
         assertThat(body.get(0).getName()).isEqualTo("Barbarian");
     }
 
+    @Test
+    void listReturnsGlobalClassesFirstThenTheCampaignsOwn() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        CharacterClass runeblade = new CharacterClass(20L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findGlobalClasses()).thenReturn(List.of(cleric));
+        when(characterClassRepository.findByCampaignId(1L)).thenReturn(List.of(runeblade));
+
+        ResponseEntity<?> response = service().listClasses(1L, 99L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @SuppressWarnings("unchecked")
+        List<ClassDTO> body = (List<ClassDTO>) response.getBody();
+        assertThat(body).extracting(ClassDTO::getName).containsExactly("Cleric", "Runeblade");
+        assertThat(body.get(0).getCampaignId()).isNull();
+    }
+
     // --- getClass ---
 
     @Test
@@ -151,6 +176,71 @@ class ClassManagementServiceTest {
         ResponseEntity<?> response = service().getClass(1L, 99L, 5L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void getReturnsAGlobalClass() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().getClass(1L, 99L, 10L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    // --- global classes are read-only in DM Space (class-model-merge Task 3) ---
+
+    @Test
+    void editingOrDeletingAGlobalClassIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+        FeatureRequestDTO featureRequest = new FeatureRequestDTO(1, "Rage", 2, RegainAt.LONG_REST);
+        featureRequest.setName("Rage");
+
+        ResponseEntity<?> updateResponse = service().updateClass(1L, 99L, 10L, new UpdateClassRequestDTO("Cleric Homebrew", null));
+        ResponseEntity<?> deleteResponse = service().deleteClass(1L, 99L, 10L);
+        ResponseEntity<?> featureResponse = service().addFeature(1L, 99L, 10L, featureRequest);
+
+        assertThat(updateResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(deleteResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(featureResponse.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(characterClassRepository, never()).save(any());
+        verify(characterClassRepository, never()).delete(any());
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void createRejectsAGlobalNameWithASuggestion() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findGlobalByNormalizedName("cleric"))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO(" CLERIC "));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).contains("Cleric (Homebrew)");
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void renameRejectsAGlobalName() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Wizard", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.findGlobalByNormalizedName("cleric"))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO(" Cleric ", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).contains("Cleric (Homebrew)");
+        verify(characterClassRepository, never()).save(any());
     }
 
     // --- createClass ---
@@ -167,7 +257,8 @@ class ClassManagementServiceTest {
     @Test
     void createClassDuplicateNameInSameCampaignIsConflict() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(true);
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian"))
+                .thenReturn(Optional.of(new CharacterClass(6L, 1L, "Barbarian", new ArrayList<>())));
 
         ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
 
@@ -186,7 +277,6 @@ class ClassManagementServiceTest {
     @Test
     void createClassSavesAndReturnsIt() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
@@ -209,7 +299,6 @@ class ClassManagementServiceTest {
     @Test
     void creatingAClassBackLinksMatchingUnlinkedEntries() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
@@ -235,7 +324,6 @@ class ClassManagementServiceTest {
     @Test
     void creatingAClassDoesNotTouchEntriesInAnotherCampaign() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
@@ -255,7 +343,6 @@ class ClassManagementServiceTest {
     @Test
     void creatingAClassMatchesTheNameCaseInsensitively() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class)))
                 .thenAnswer(inv -> {
                     CharacterClass c = inv.getArgument(0);
@@ -272,6 +359,38 @@ class ClassManagementServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         verify(characterClassEntryRepository).save(unlinkedEntry);
         assertThat(unlinkedEntry.getLinkedClass()).isNotNull();
+    }
+
+    @Test
+    void createStillRejectsASameCampaignDuplicateWith409() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "runeblade"))
+                .thenReturn(Optional.of(new CharacterClass(6L, 1L, "Runeblade", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Runeblade"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void createAcceptsANameUsedInAnotherCampaign() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.save(any(CharacterClass.class)))
+                .thenAnswer(inv -> {
+                    CharacterClass c = inv.getArgument(0);
+                    c.setId(10L);
+                    return c;
+                });
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("  Runeblade  "));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getName()).isEqualTo("Runeblade");
+        ArgumentCaptor<CharacterClass> captor = ArgumentCaptor.forClass(CharacterClass.class);
+        verify(characterClassRepository).save(captor.capture());
+        assertThat(captor.getValue().getName()).isEqualTo("Runeblade");
     }
 
     // --- updateClass ---
@@ -293,7 +412,6 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
@@ -307,9 +425,9 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        // No existsByCampaignIdAndNameIgnoreCase stub: the name is unchanged
-        // ("Barbarian" -> "Barbarian"), so the duplicate-name check
-        // short-circuits before calling it.
+        // No findGlobalByNormalizedName/findInCampaignByNormalizedName stubs:
+        // both default to an empty Optional via Mockito, so nameProblem finds
+        // no clash regardless of the unchanged name.
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L,
@@ -333,9 +451,9 @@ class ClassManagementServiceTest {
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         existing.setCasterProgression(CasterProgression.FULL);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        // No existsByCampaignIdAndNameIgnoreCase stub: the name is unchanged
-        // ("Barbarian" -> "Barbarian"), so the duplicate-name check
-        // short-circuits before calling it.
+        // No findGlobalByNormalizedName/findInCampaignByNormalizedName stubs:
+        // both default to an empty Optional via Mockito, so nameProblem finds
+        // no clash regardless of the unchanged name.
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Barbarian", null));
@@ -355,7 +473,6 @@ class ClassManagementServiceTest {
         CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
         existing.setCasterProgression(CasterProgression.HALF);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Berserker")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Berserker", null));
@@ -374,7 +491,7 @@ class ClassManagementServiceTest {
     void toDtoPassesThroughNullCasterProgressionWithoutCoercingToNone() {
         CharacterClass entity = new CharacterClass(5L, 1L, "Warlock", new ArrayList<>());
 
-        ClassDTO dto = service().toDto(entity);
+        ClassDTO dto = service().toDto(entity, List.of());
 
         assertThat(dto.getCasterProgression()).isNull();
     }
@@ -384,9 +501,39 @@ class ClassManagementServiceTest {
         CharacterClass entity = new CharacterClass(5L, 1L, "Warlock", new ArrayList<>());
         entity.setCasterProgression(CasterProgression.PACT);
 
-        ClassDTO dto = service().toDto(entity);
+        ClassDTO dto = service().toDto(entity, List.of());
 
         assertThat(dto.getCasterProgression()).isEqualTo(CasterProgression.PACT);
+    }
+
+    // --- toDto rules fields (class-model-merge Task 3) ---
+
+    @Test
+    void toDtoMapsRulesFieldsAndSortsBudgetsByLevel() {
+        CharacterClass replaces = new CharacterClass(1L, null, "Cleric", new ArrayList<>());
+        CharacterClass entity = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        entity.setHitDie(Die.D8);
+        entity.setMainAbilities(List.of(Ability.WIS));
+        entity.setReplacesClass(replaces);
+        ClassSpellBudget level3 = new ClassSpellBudget(null, entity, 3, 3, null);
+        ClassSpellBudget level1 = new ClassSpellBudget(null, entity, 1, 2, null);
+
+        ClassDTO dto = service().toDto(entity, List.of(level3, level1));
+
+        assertThat(dto.getHitDie()).isEqualTo(Die.D8);
+        assertThat(dto.getMainAbilities()).containsExactly(Ability.WIS);
+        assertThat(dto.getReplacesClassId()).isEqualTo(1L);
+        assertThat(dto.getBudgets()).extracting(ClassSpellBudgetRowDTO::getClassLevel).containsExactly(1, 3);
+        assertThat(dto.getBudgets().get(0).getCantripsKnown()).isEqualTo(2);
+    }
+
+    @Test
+    void toDtoLeavesReplacesClassIdNullWhenNotSet() {
+        CharacterClass entity = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+
+        ClassDTO dto = service().toDto(entity, List.of());
+
+        assertThat(dto.getReplacesClassId()).isNull();
     }
 
     // --- deleteClass ---
@@ -424,6 +571,37 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         verify(characterClassRepository, never()).delete(any());
+    }
+
+    @Test
+    void deletingAClassCharactersUseIs409WithTheCount() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassEntryRepository.countByLinkedClass_Id(5L)).thenReturn(2L);
+
+        ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "2 character class entries use this class; assign them to another class first"));
+        verify(characterClassRepository, never()).delete(any());
+        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_Id(any());
+    }
+
+    @Test
+    void deletingAnUnusedClassRemovesItsBudgetsToo() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassEntryRepository.countByLinkedClass_Id(5L)).thenReturn(0L);
+
+        ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        InOrder inOrder = inOrder(classSpellBudgetRepository, characterClassRepository);
+        inOrder.verify(classSpellBudgetRepository).deleteByCharacterClass_Id(5L);
+        inOrder.verify(characterClassRepository).delete(existing);
     }
 
     // --- addFeature ---

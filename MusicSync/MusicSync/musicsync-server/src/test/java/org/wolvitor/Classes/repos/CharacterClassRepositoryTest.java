@@ -25,13 +25,4 @@ class CharacterClassRepositoryTest {
         assertThat(found).hasSize(1);
         assertThat(found.get(0).getName()).isEqualTo("Barbarian");
     }
-
-    @Test
-    void existsByCampaignIdAndNameIgnoreCaseIsCaseInsensitive() {
-        characterClassRepository.save(new CharacterClass(null, 1L, "Barbarian", new java.util.ArrayList<>()));
-
-        assertThat(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "barbarian")).isTrue();
-        assertThat(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Wizard")).isFalse();
-        assertThat(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(2L, "Barbarian")).isFalse();
-    }
 }

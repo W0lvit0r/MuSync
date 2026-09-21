@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.CasterProgression;
@@ -51,6 +52,23 @@ class ClassControllerTest {
         mockMvc.perform(get("/api/1/classes").param("userId", "99"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Barbarian"));
+    }
+
+    // A global (SRD) class serialises with campaignId: null and its budget
+    // rows on the wire (class-model-merge Task 3) -- read-only in DM Space,
+    // but still visible in the class list.
+    @Test
+    void listClassesSerialisesAGlobalClassWithNullCampaignIdAndBudgets() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO global = new ClassDTO(1L, null, "Cleric", List.of());
+        global.setBudgets(List.of(new ClassSpellBudgetRowDTO(1, 3, null)));
+        doReturn(ResponseEntity.ok(List.of(global)))
+                .when(classManagementService).listClasses(eq(1L), eq(99L));
+
+        mockMvc.perform(get("/api/1/classes").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].campaignId").value(nullValue()))
+                .andExpect(jsonPath("$[0].budgets[0].classLevel").value(1));
     }
 
     @Test
