@@ -11,6 +11,9 @@ import {
   applyCondition,
   unapplyCondition,
   getConditionDefinitions,
+  getSpellbook,
+  prepareSpell,
+  unprepareSpell,
 } from "./characterSheetService";
 
 vi.mock("@/services/authService", () => ({
@@ -18,6 +21,7 @@ vi.mock("@/services/authService", () => ({
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -139,5 +143,61 @@ describe("characterSheetService", () => {
     await getConditionDefinitions();
 
     expect(mockedApi.get).toHaveBeenCalledWith("/conditions");
+  });
+
+  it("getSpellbook fetches the character-scoped spellbook projection", async () => {
+    const spellbook = { slots: {}, classes: [], prepared: [], available: [], caster: true };
+    mockedApi.get.mockResolvedValue({ data: spellbook });
+
+    const result = await getSpellbook(7, 1, 5);
+
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/characters/1/spellbook", {
+      params: { userId: 5 },
+    });
+    expect(result).toEqual(spellbook);
+  });
+
+  it("prepareSpell PUTs the classId in the body", async () => {
+    mockedApi.put.mockResolvedValue({ data: undefined });
+
+    await prepareSpell(7, 1, 42, 5, 2);
+
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/characters/1/spells/42",
+      { classId: 2 },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("unprepareSpell PATCHes prepared: false and the classId, never DELETE", async () => {
+    mockedApi.patch.mockResolvedValue({ data: undefined });
+
+    await unprepareSpell(7, 1, 42, 5, 2);
+
+    expect(mockedApi.patch).toHaveBeenCalledWith(
+      "/7/characters/1/spells/42",
+      { prepared: false, classId: 2 },
+      { params: { userId: 5 } },
+    );
+    expect(mockedApi.delete).not.toHaveBeenCalled();
+  });
+
+  // R2: the backend reads an explicit "classId": null as "the class-less
+  // row" and an absent key as "unspecified" (400 when the spell is held
+  // through two classes) -- so the key must always be sent, literally null,
+  // never omitted or coerced.
+  it("unprepareSpell sends classId: null verbatim for a legacy class-less row", async () => {
+    mockedApi.patch.mockResolvedValue({ data: undefined });
+
+    await unprepareSpell(7, 1, 42, 5, null);
+
+    expect(mockedApi.patch).toHaveBeenCalledWith(
+      "/7/characters/1/spells/42",
+      { prepared: false, classId: null },
+      { params: { userId: 5 } },
+    );
+    const [, body] = mockedApi.patch.mock.calls[0];
+    expect(body).toHaveProperty("classId");
+    expect((body as { classId: unknown }).classId).toBeNull();
   });
 });

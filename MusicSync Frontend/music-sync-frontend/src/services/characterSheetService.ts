@@ -6,6 +6,7 @@ import {
   CharacterConditionDTO,
   ConditionDefinitionDTO,
   Conditions,
+  Spellbook,
 } from "@/types/CharacterSheetTypes";
 import { SkillDefinitionDTO } from "@/types/ClassesTypes";
 
@@ -116,4 +117,56 @@ export async function unapplyCondition(
 export async function getConditionDefinitions(): Promise<ConditionDefinitionDTO[]> {
   const response = await api.get<ConditionDefinitionDTO[]>("/conditions");
   return response.data;
+}
+
+// spells-e3/e4. Everything the character sheet's Spells tab needs to render,
+// in one read: slots, per-class budgets, and every entry (see
+// CharacterSheetTypes.ts's Spellbook family for field docs).
+export async function getSpellbook(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+): Promise<Spellbook> {
+  const response = await api.get<Spellbook>(
+    `/${campaignId}/characters/${characterId}/spellbook`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// Prepares (or, for a Known-caster class, learns) a spell through `classId`.
+// `classId` is a real class the character casts through -- under Amendment
+// A4, preparing through no class or an unrecognised one is disabled in the
+// UI, and the backend rejects it too.
+export async function prepareSpell(
+  campaignId: number,
+  characterId: number,
+  spellId: number,
+  userId: number,
+  classId: number,
+): Promise<void> {
+  await api.put(
+    `/${campaignId}/characters/${characterId}/spells/${spellId}`,
+    { classId },
+    { params: { userId } },
+  );
+}
+
+// Unprepares a spell -- PATCH, never DELETE, which would discard the
+// `known` flag and is a different operation entirely. `classId` is sent even
+// when it's null: to the backend, an explicit `"classId": null` means "the
+// class-less row", while an absent key means "unspecified", which 400s when
+// the spell is held through two classes (Amendment A2).
+export async function unprepareSpell(
+  campaignId: number,
+  characterId: number,
+  spellId: number,
+  userId: number,
+  classId: number | null,
+): Promise<void> {
+  await api.patch(
+    `/${campaignId}/characters/${characterId}/spells/${spellId}`,
+    { prepared: false, classId },
+    { params: { userId } },
+  );
 }

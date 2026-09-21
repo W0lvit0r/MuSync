@@ -1,4 +1,17 @@
 // src/types/CharacterSheetTypes.ts
+// Type-only, so the circular import with SpellsTypes.ts/ClassesTypes.ts
+// (both of which reach back into this file) is harmless -- same precedent
+// as SpellsTypes.ts's own import of ClassesTypes' Die.
+//
+// `Die` below (this file's own) is a class's HIT die -- d6/d8/d10/d12, never
+// "NONE". `DamageDie` (aliased from ClassesTypes' `Die`) mirrors the
+// backend's separate `DamageDie` enum -- a damage die, which CAN be "NONE"
+// (flat damage only). They mean different things and are not the same type,
+// despite the shared backend-ish name; keep the alias rather than merging
+// them.
+import type { Die as DamageDie } from "./ClassesTypes";
+import type { SpellDTO, SpellDurationUnit } from "./SpellsTypes";
+
 export type Ability = "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";
 export type Die = "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
 export type SizeEnum =
@@ -368,4 +381,79 @@ export interface CharacterDTO {
 
   manualReview: boolean;
   manualReviewReason: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Spellbook (character-sheet Spells tab, spells-e3/e4). Mirrors the backend's
+// SpellbookDTO family field by field -- see SpellbookAssembler. GET
+// .../characters/{characterId}/spellbook returns one of these.
+// ---------------------------------------------------------------------------
+
+export interface SpellSlots {
+  slotsByLevel: number[];          // int[]; index 0 is 1st-level slots
+  pactSlots: number | null;
+  pactSlotLevel: number | null;
+}
+
+export interface SpellcastingValues {
+  saveDC: number | null;
+  attackBonus: number | null;
+  calculated: boolean;
+}
+
+export interface SpellBudget {
+  maxCantrips: number | null;
+  maxSpells: number | null;
+  prepared: boolean;               // this class prepares (vs knows) its spells
+}
+
+export interface SpellbookClass {
+  classId: number;
+  className: string;
+  spellcastingAbility: Ability | null;
+  spellcasting: SpellcastingValues | null;
+  budget: SpellBudget | null;
+  preparedCantrips: number;
+  preparedSpells: number;
+}
+
+// The spell's values in effect at `castLevel`. Only cantrips carry one; see
+// SpellbookAssembler. A null column means "the spell has no value here",
+// never zero.
+export interface ResolvedUpcast {
+  dieAmount: number | null;
+  dieType: DamageDie | null;
+  flatDamage: number | null;
+  quantityOfCasts: number | null;
+  targetCount: number | null;
+  duration: number | null;
+  durationUnit: SpellDurationUnit | null;
+  areaSize: number | null;
+  concentration: boolean | null;
+}
+
+// One spell as it sits in one class's book (spells-e4 Amendment A1). A
+// prepared spell appears in BOTH `Spellbook.available` (`prepared: true`)
+// AND `Spellbook.prepared` -- `available` never loses an entry when it's
+// prepared. Identify an entry by (spell.id, classId), never spell.id alone:
+// one spell held through two classes is two entries.
+export interface SpellbookEntry {
+  spell: SpellDTO;
+  classId: number | null;          // null for a legacy class-less row (A4)
+  className: string | null;
+  prepared: boolean;
+  castLevel: number;
+  resolved: ResolvedUpcast | null;
+  unlisted: boolean;               // on no reachable DM list (A3)
+  changedByNonOwner: boolean;      // change trail (A5)
+  changedByName: string | null;
+  changedAt: string | null;        // ISO-8601 instant
+}
+
+export interface Spellbook {
+  slots: SpellSlots;
+  classes: SpellbookClass[];
+  prepared: SpellbookEntry[];
+  available: SpellbookEntry[];
+  caster: boolean;                 // JSON key is "caster", NOT "isCaster"
 }
