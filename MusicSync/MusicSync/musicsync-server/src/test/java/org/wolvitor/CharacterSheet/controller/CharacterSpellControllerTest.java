@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -91,9 +92,23 @@ class CharacterSpellControllerTest {
     void removeCharacterSpellReturnsOk() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok().build())
-                .when(characterSpellService).removeCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L));
+                .when(characterSpellService).removeCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), isNull());
 
         mockMvc.perform(delete("/api/1/characters/1/spells/2").param("userId", "99"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void removeCharacterSpellPassesTheClassIdQueryParam() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok().build())
+                .when(characterSpellService).removeCharacterSpell(eq(1L), eq(1L), eq(2L), eq(99L), eq(30L));
+
+        mockMvc.perform(delete("/api/1/characters/1/spells/2")
+                        .param("userId", "99")
+                        .param("classId", "30"))
+                .andExpect(status().isOk());
+
+        verify(characterSpellService).removeCharacterSpell(1L, 1L, 2L, 99L, 30L);
     }
 }

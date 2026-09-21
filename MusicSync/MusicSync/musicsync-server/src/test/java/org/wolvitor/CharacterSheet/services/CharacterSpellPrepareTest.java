@@ -171,11 +171,11 @@ class CharacterSpellPrepareTest {
         Spell spell = fireBolt(2L, null);
         CharacterSpell existing = new CharacterSpell(10L, owner, spell, true, true);
         when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(List.of(existing));
         when(characterSpellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ResponseEntity<?> response = service().updateCharacterSpell(1L, 1L, 2L, 99L,
-                new CharacterSpellUpdateRequestDTO(null, false));
+                new CharacterSpellUpdateRequestDTO(null, false, null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         CharacterSpellDTO body = (CharacterSpellDTO) response.getBody();
@@ -198,5 +198,29 @@ class CharacterSpellPrepareTest {
         java.util.Map<String, String> body = (java.util.Map<String, String>) response.getBody();
         assertThat(body).containsKey("message");
         verify(characterSpellRepository, never()).save(any());
+    }
+
+    // task-4-brief.md asks, without asking for a fix, whether a null classId
+    // reaching prepareCharacterSpell could make the class-scoped repository
+    // lookup (findByCharacter_IdAndSpell_IdAndCharacterClass_Id) misbehave --
+    // Hibernate might render a null parameter on that nested path as an
+    // inner join that drops class-less rows rather than "IS NULL", which
+    // would find nothing for an existing class-less row and insert a second
+    // one. Factual answer, proven here: it can't happen. No class entry's id
+    // ever equals null, so the membership guard just above the repository
+    // call (`character.getClasses().stream().filter(entry ->
+    // entry.getId().equals(classId))`) always comes back empty for a null
+    // classId and 400s before the repository is ever touched -- classId
+    // simply cannot reach that lookup as null through this route.
+    @Test
+    void nullClassIdIsRejectedByTheMembershipGuardBeforeTheRepositoryIsEverCalled() {
+        Class wizard = classEntry(30L, "Wizard");
+        Character owner = character(1L, 1L, 99L, wizard);
+        when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
+
+        ResponseEntity<?> response = service().prepareCharacterSpell(1L, 1L, 2L, 99L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(spellRepository, characterSpellRepository);
     }
 }

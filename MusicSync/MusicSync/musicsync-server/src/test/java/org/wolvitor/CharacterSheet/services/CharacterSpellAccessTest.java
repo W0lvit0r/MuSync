@@ -37,6 +37,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -117,13 +118,13 @@ class CharacterSpellAccessTest {
                                 new CharacterSpellRequestDTO(SPELL_ID, true, true))),
                 new Route("update", true, CHANGE_REFUSAL,
                         (service, userId) -> service.updateCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID,
-                                userId, new CharacterSpellUpdateRequestDTO(null, false))),
+                                userId, new CharacterSpellUpdateRequestDTO(null, false, null))),
                 new Route("prepare", true, CHANGE_REFUSAL,
                         (service, userId) -> service.prepareCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID,
                                 userId, CLASS_ID)),
                 new Route("remove", true, CHANGE_REFUSAL,
                         (service, userId) -> service.removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID,
-                                userId)));
+                                userId, null)));
     }
 
     static Stream<Arguments> refusedUsers() {
@@ -203,13 +204,13 @@ class CharacterSpellAccessTest {
         CharacterSpell existing = new CharacterSpell(10L, character, fireBolt(), true, true);
         existing.setLastModifiedBy(OWNER_ID);
         existing.setLastModifiedAt(Instant.parse("2026-01-01T00:00:00Z"));
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
-                .thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
+                .thenReturn(List.of(existing));
         when(characterSpellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         Instant before = Instant.now();
         ResponseEntity<?> response = service().updateCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID,
-                new CharacterSpellUpdateRequestDTO(null, false));
+                new CharacterSpellUpdateRequestDTO(null, false, null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.isPrepared()).isFalse();
@@ -237,10 +238,10 @@ class CharacterSpellAccessTest {
     void theDmCanRemoveASpell() {
         Character character = givenCampaignAndCharacter(true);
         CharacterSpell existing = new CharacterSpell(10L, character, fireBolt(), true, true);
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
-                .thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
+                .thenReturn(List.of(existing));
 
-        ResponseEntity<?> response = service().removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID);
+        ResponseEntity<?> response = service().removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(characterSpellRepository).delete(existing);
@@ -281,13 +282,13 @@ class CharacterSpellAccessTest {
         when(spellRepository.findById(SPELL_ID)).thenReturn(Optional.of(fireBolt()));
         when(characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClass_Id(CHARACTER_ID, SPELL_ID,
                 CLASS_ID)).thenReturn(Optional.of(existing));
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
-                .thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
+                .thenReturn(List.of(existing));
         when(characterSpellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service().prepareCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID, CLASS_ID);
         service().updateCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID,
-                new CharacterSpellUpdateRequestDTO(true, true));
+                new CharacterSpellUpdateRequestDTO(true, true, null));
 
         assertThat(existing.getLastModifiedBy()).isEqualTo(OWNER_ID);
         assertThat(existing.getLastModifiedAt()).isEqualTo(earlier);
@@ -310,11 +311,40 @@ class CharacterSpellAccessTest {
         verifyNoInteractions(spellRepository, characterSpellRepository);
     }
 
+    // task-4-brief.md test 7: the new ambiguity check (findAllByCharacter_
+    // IdAndSpell_Id, added for the PATCH/DELETE classId fix) is itself a
+    // spell-row lookup, so it must run AFTER the owner-or-DM guard, not
+    // before or instead of it. Proven here by rigging the ambiguity check to
+    // find two rows -- if the guard were reordered after it, a stranger
+    // would see a 400 ("held through more than one class") instead of a
+    // 403, leaking that the character holds this spell twice. The
+    // verifyNoInteractions below additionally proves characterSpellRepository
+    // was never even touched: the guard short-circuits before any lookup.
+    @Test
+    void aStrangerOnASpellHeldThroughTwoClassesGetsForbiddenNotAmbiguous() {
+        givenCampaignAndCharacter(true);
+        CharacterSpell viaWizard = new CharacterSpell(10L, null, fireBolt(), true, true);
+        CharacterSpell viaCleric = new CharacterSpell(11L, null, fireBolt(), true, true);
+        lenient().when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(CHARACTER_ID, SPELL_ID))
+                .thenReturn(List.of(viaWizard, viaCleric));
+
+        ResponseEntity<?> patchResponse = service().updateCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID,
+                OTHER_PLAYER_ID, new CharacterSpellUpdateRequestDTO(null, false, null));
+        ResponseEntity<?> deleteResponse = service().removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID,
+                OTHER_PLAYER_ID, null);
+
+        assertThat(patchResponse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(patchResponse.getBody()).isEqualTo(Map.of("message", CHANGE_REFUSAL));
+        assertThat(deleteResponse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(deleteResponse.getBody()).isEqualTo(Map.of("message", CHANGE_REFUSAL));
+        verifyNoInteractions(spellRepository, characterSpellRepository);
+    }
+
     @Test
     void anUnknownCampaignIsNotFoundBeforeAnyGuard() {
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.empty());
 
-        assertThat(service().removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID).getStatusCode())
+        assertThat(service().removeCharacterSpell(CAMPAIGN_ID, CHARACTER_ID, SPELL_ID, DM_ID, null).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
         verify(characterSpellRepository, never()).delete(any());
     }

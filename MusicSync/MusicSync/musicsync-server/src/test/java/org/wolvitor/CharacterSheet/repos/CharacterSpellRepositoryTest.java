@@ -125,4 +125,89 @@ class CharacterSpellRepositoryTest {
 
         assertThat(characterSpellRepository.findByCharacter_Id(owner.getId())).hasSize(2);
     }
+
+    // task-4-brief.md: PATCH/DELETE must be able to address the class-less
+    // row (predates character_class_id) even when the same spell also has a
+    // classed row -- this is what CharacterSpellUpdateRequestDTO's
+    // Optional<Long> classId, when explicitly null, resolves to. Proven
+    // against a persisted class-less row sitting alongside a classed one for
+    // the same spell, not just in isolation.
+    @Test
+    void findsTheClasslessRowByExplicitClassIsNullEvenWhenAClassedRowExistsForTheSameSpell() {
+        Character owner = characterRepository.save(character(1L, 99L));
+        Spell fireBolt = spellRepository.save(spell("Fire Bolt"));
+        Class wizard = new Class();
+        wizard.setCharacter(owner);
+        wizard.setName("Wizard");
+        wizard = characterClassEntryRepository.save(wizard);
+
+        CharacterSpell classless = new CharacterSpell(null, owner, fireBolt, true, true);
+        characterSpellRepository.saveAndFlush(classless);
+        CharacterSpell viaWizard = new CharacterSpell(null, owner, fireBolt, false, true);
+        viaWizard.setCharacterClass(wizard);
+        characterSpellRepository.saveAndFlush(viaWizard);
+
+        Optional<CharacterSpell> found = characterSpellRepository
+                .findByCharacter_IdAndSpell_IdAndCharacterClassIsNull(owner.getId(), fireBolt.getId());
+
+        assertThat(found).isPresent();
+        assertThat(found.get().getId()).isEqualTo(classless.getId());
+        assertThat(found.get().getCharacterClass()).isNull();
+    }
+
+    @Test
+    void findAllByCharacterAndSpellReturnsEveryRowAcrossClasses() {
+        Character owner = characterRepository.save(character(1L, 99L));
+        Spell fireBolt = spellRepository.save(spell("Fire Bolt"));
+        Class wizard = new Class();
+        wizard.setCharacter(owner);
+        wizard.setName("Wizard");
+        wizard = characterClassEntryRepository.save(wizard);
+
+        CharacterSpell classless = new CharacterSpell(null, owner, fireBolt, true, true);
+        characterSpellRepository.saveAndFlush(classless);
+        CharacterSpell viaWizard = new CharacterSpell(null, owner, fireBolt, false, true);
+        viaWizard.setCharacterClass(wizard);
+        characterSpellRepository.saveAndFlush(viaWizard);
+
+        assertThat(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(owner.getId(), fireBolt.getId()))
+                .hasSize(2);
+    }
+
+    // task-4-brief.md's "check and report, do not fix" question: does
+    // passing a null classId into the EXISTING nested-path method
+    // (findByCharacter_IdAndSpell_IdAndCharacterClass_Id, used unchanged by
+    // the PUT/prepare route) find the class-less row, or does Hibernate
+    // compile "characterClass.id = :classId" as an inner join that drops
+    // every class-less row before the null comparison ever runs?
+    //
+    // Answered here against a persisted class-less row: it DOES find the
+    // row. The generated SQL (visible with spring.jpa.show-sql, captured
+    // running this test) is
+    //   ... left join character_classes cc1_0 on cc1_0.id = cs1_0.character_class_id
+    //   ... where ... and cc1_0.id is null
+    // -- a LEFT join with "is null" on the joined table's id, which is
+    // exactly "characterClass IS NULL" semantics, not an inner join that
+    // would silently drop the row. On this Hibernate/Spring Data JPA
+    // version, a null parameter on a single-valued-association path in a
+    // derived query method compiles to a left join, not an inner one.
+    //
+    // So the PUT route's null-classId double-insert the brief asked about is
+    // NOT real, for two independent reasons: this method itself handles null
+    // correctly (proven here), AND prepareCharacterSpell's own classId
+    // membership guard already 400s on a null classId before this method is
+    // ever called (proven in CharacterSpellPrepareTest.
+    // nullClassIdIsRejectedByTheMembershipGuardBeforeTheRepositoryIsEverCalled).
+    @Test
+    void nestedPathMethodFindsTheClasslessRowEvenWithANullClassIdParameter() {
+        Character owner = characterRepository.save(character(1L, 99L));
+        Spell fireBolt = spellRepository.save(spell("Fire Bolt"));
+        CharacterSpell classless = characterSpellRepository
+                .saveAndFlush(new CharacterSpell(null, owner, fireBolt, true, true));
+
+        Optional<CharacterSpell> found = characterSpellRepository
+                .findByCharacter_IdAndSpell_IdAndCharacterClass_Id(owner.getId(), fireBolt.getId(), null);
+
+        assertThat(found).contains(classless);
+    }
 }
