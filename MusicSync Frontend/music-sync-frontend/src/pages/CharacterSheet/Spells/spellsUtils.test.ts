@@ -7,11 +7,17 @@ import {
   budgetLabel,
   bucketByLevel,
   canPrepare,
+  cantripHeader,
+  entryKey,
   formatCastingTimeShort,
   formatDamage,
   formatMechanics,
+  formatSlotCount,
+  pactMagicLabel,
   selectionGroups,
+  spellcastingFor,
   SpellFilters,
+  spellLevelHeading,
   trailLabel,
 } from "./spellsUtils";
 
@@ -560,5 +566,135 @@ describe("formatCastingTimeShort", () => {
 
   it("renders HOUR with its amount", () => {
     expect(formatCastingTimeShort(makeSpell({ castingTime: "HOUR", castingTimeAmount: 8 }))).toBe("8 h");
+  });
+});
+
+// spells-e4 Task 4 (Spell View) rulings ------------------------------------
+
+describe("entryKey", () => {
+  it("combines spell id and classId", () => {
+    const entry = makeSpellbookEntry({ spell: makeSpell({ id: 7 }), classId: 2 });
+    expect(entryKey(entry)).toBe("7:2");
+  });
+
+  // R1: a classId of null (a legacy class-less row) still needs a stable,
+  // distinct key -- "null" as a literal string, not the JS value.
+  it("keys a null classId distinctly from a real one", () => {
+    const withClass = makeSpellbookEntry({ spell: makeSpell({ id: 7 }), classId: 2 });
+    const withoutClass = makeSpellbookEntry({ spell: makeSpell({ id: 7 }), classId: null });
+    expect(entryKey(withoutClass)).toBe("7:null");
+    expect(entryKey(withoutClass)).not.toBe(entryKey(withClass));
+  });
+
+  // R1: the case the Spell View exists to get right -- the same spell held
+  // through two classes must not collide.
+  it("gives two rows of the same spell under different classes different keys", () => {
+    const first = makeSpellbookEntry({ spell: makeSpell({ id: 9 }), classId: 1 });
+    const second = makeSpellbookEntry({ spell: makeSpell({ id: 9 }), classId: 2 });
+    expect(entryKey(first)).not.toBe(entryKey(second));
+  });
+});
+
+describe("spellcastingFor", () => {
+  it("returns the spellcasting block of the entry's own class", () => {
+    const spellcasting = { saveDC: 15, attackBonus: 7, calculated: true };
+    const book = makeSpellbook({ classes: [makeClass({ classId: 1, spellcasting })] });
+    const entry = makeSpellbookEntry({ classId: 1 });
+    expect(spellcastingFor(entry, book)).toBe(spellcasting);
+  });
+
+  // R2: two rows of the same spell under two classes read their OWN class's
+  // numbers, not each other's.
+  it("gives each of two classes its own spellcasting block", () => {
+    const wizard = { saveDC: 15, attackBonus: 7, calculated: true };
+    const sorcerer = { saveDC: 13, attackBonus: 5, calculated: true };
+    const book = makeSpellbook({
+      classes: [
+        makeClass({ classId: 1, spellcasting: wizard }),
+        makeClass({ classId: 2, spellcasting: sorcerer }),
+      ],
+    });
+    expect(spellcastingFor(makeSpellbookEntry({ classId: 1 }), book)).toBe(wizard);
+    expect(spellcastingFor(makeSpellbookEntry({ classId: 2 }), book)).toBe(sorcerer);
+  });
+
+  it("returns null for a null classId", () => {
+    const book = makeSpellbook();
+    expect(spellcastingFor(makeSpellbookEntry({ classId: null }), book)).toBeNull();
+  });
+
+  // A4: an entry's classId may not be one of book.classes at all.
+  it("returns null for a classId not in book.classes", () => {
+    const book = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(spellcastingFor(makeSpellbookEntry({ classId: 99 }), book)).toBeNull();
+  });
+});
+
+describe("cantripHeader", () => {
+  it("reads a single class's server-counted budget", () => {
+    const book = makeSpellbook({
+      classes: [makeClass({ preparedCantrips: 3, budget: { maxCantrips: 4, maxSpells: 9, prepared: true } })],
+    });
+    expect(cantripHeader(book)).toBe("Cantrips · 3 / 4");
+  });
+
+  // R3: sums the server's per-class counts, not the rendered rows.
+  it("sums across a multiclass character's classes", () => {
+    const book = makeSpellbook({
+      classes: [
+        makeClass({ classId: 1, preparedCantrips: 3, budget: { maxCantrips: 4, maxSpells: 9, prepared: true } }),
+        makeClass({ classId: 2, preparedCantrips: 2, budget: { maxCantrips: 2, maxSpells: 6, prepared: false } }),
+      ],
+    });
+    expect(cantripHeader(book)).toBe("Cantrips · 5 / 6");
+  });
+
+  it("sums only the classes with a non-null maxCantrips", () => {
+    const book = makeSpellbook({
+      classes: [
+        makeClass({ classId: 1, preparedCantrips: 3, budget: { maxCantrips: 4, maxSpells: 9, prepared: true } }),
+        makeClass({ classId: 2, preparedCantrips: 1, budget: null }),
+      ],
+    });
+    expect(cantripHeader(book)).toBe("Cantrips · 4 / 4");
+  });
+
+  it("renders the count alone when no class has a budget", () => {
+    const book = makeSpellbook({ classes: [makeClass({ preparedCantrips: 2, budget: null })] });
+    expect(cantripHeader(book)).toBe("Cantrips · 2");
+  });
+});
+
+describe("formatSlotCount", () => {
+  it("pluralises correctly", () => {
+    expect(formatSlotCount(1)).toBe("1 slot");
+    expect(formatSlotCount(2)).toBe("2 slots");
+    expect(formatSlotCount(0)).toBe("0 slots");
+  });
+});
+
+describe("spellLevelHeading", () => {
+  it("reads 'Cantrips' for level 0", () => {
+    expect(spellLevelHeading(0)).toBe("Cantrips");
+  });
+
+  it("reads 'Level N' for a levelled spell", () => {
+    expect(spellLevelHeading(3)).toBe("Level 3");
+  });
+});
+
+describe("pactMagicLabel", () => {
+  it("returns null when the character has no pact slots", () => {
+    expect(pactMagicLabel({ slotsByLevel: [], pactSlots: null, pactSlotLevel: null })).toBeNull();
+  });
+
+  it("formats the pool with its slot level", () => {
+    expect(pactMagicLabel({ slotsByLevel: [], pactSlots: 2, pactSlotLevel: 3 })).toBe(
+      "Pact Magic · 2 slots (Level 3)",
+    );
+  });
+
+  it("pluralises a single pact slot", () => {
+    expect(pactMagicLabel({ slotsByLevel: [], pactSlots: 1, pactSlotLevel: 1 })).toBe("Pact Magic · 1 slot (Level 1)");
   });
 });

@@ -4,6 +4,7 @@ import {
   SpellBudget,
   SpellbookEntry,
   SpellcastingValues,
+  SpellSlots,
 } from "@/types/CharacterSheetTypes";
 import { CastingTime, SpellDamage, SpellDTO, SpellSchool } from "@/types/SpellsTypes";
 
@@ -203,7 +204,12 @@ export interface SelectionGroups {
   other: SpellbookEntry[];
 }
 
-function entryKey(entry: SpellbookEntry): string {
+// Exported for the Spell View (spells-e4 Task 4 ruling R1): a spell prepared
+// through two classes is two rows (spec: "each with its own numbers"), so
+// React keys and expansion-state membership must be keyed by (spell.id,
+// classId), never by spell.id alone -- that would collide the two rows and
+// expand them together.
+export function entryKey(entry: SpellbookEntry): string {
   return `${entry.spell.id}:${entry.classId ?? "null"}`;
 }
 
@@ -276,4 +282,51 @@ export function trailLabel(
   const who = entry.changedByName ?? "someone else";
   const datePart = entry.changedAt !== null ? ` · ${formatDate(entry.changedAt)}` : "";
   return `Changed by ${who}${datePart}`;
+}
+
+// --- Spell View rules (spells-e4 Task 4) ----------------------------------------
+
+// R2: the DC/ToHit shown on a row are those of the class the spell was
+// prepared through, not a class selected elsewhere -- the Spell View has no
+// selected class. Null for a classId of null or one that isn't in
+// spellbook.classes (A4); formatMechanics already degrades gracefully for
+// that, same as it does for an unrecognised class in the Selection view.
+export function spellcastingFor(entry: SpellbookEntry, spellbook: Spellbook): SpellcastingValues | null {
+  return spellbook.classes.find((cls) => cls.classId === entry.classId)?.spellcasting ?? null;
+}
+
+// R3: the Spell View has no selected class, so the cantrip header sums every
+// class's budget from the server's counts (A8) -- never from the rendered
+// rows, since those are filtered and the budget isn't. When no class has a
+// non-null maxCantrips (all homebrew or unseeded), render the count alone:
+// no "/ null", no "/ 0".
+export function cantripHeader(spellbook: Spellbook): string {
+  const count = spellbook.classes.reduce((sum, cls) => sum + cls.preparedCantrips, 0);
+  const maxes = spellbook.classes
+    .map((cls) => cls.budget?.maxCantrips)
+    .filter((max): max is number => max !== null && max !== undefined);
+
+  if (maxes.length === 0) return `Cantrips · ${count}`;
+  const max = maxes.reduce((sum, m) => sum + m, 0);
+  return `Cantrips · ${count} / ${max}`;
+}
+
+// R5: pluralise a slot count -- "1 slot", "2 slots".
+export function formatSlotCount(n: number): string {
+  return `${n} slot${n === 1 ? "" : "s"}`;
+}
+
+// R7: level-segment headers read "Cantrips", "Level 1", "Level 2"... --
+// distinct from formatSpellLevel's "Cantrip"/"Lvl N", which serves the
+// filter dropdown instead.
+export function spellLevelHeading(level: number): string {
+  return level === 0 ? "Cantrips" : `Level ${level}`;
+}
+
+// R4/R5: Pact Magic is a slot-pool summary line, not a spell container --
+// Warlock spells stay in their ordinary level segments. Null when the
+// character has no pact slots, so the view renders no empty group for it.
+export function pactMagicLabel(slots: SpellSlots): string | null {
+  if (slots.pactSlots === null) return null;
+  return `Pact Magic · ${formatSlotCount(slots.pactSlots)} (Level ${slots.pactSlotLevel})`;
 }
