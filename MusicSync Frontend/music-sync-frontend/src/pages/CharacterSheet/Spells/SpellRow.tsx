@@ -25,6 +25,13 @@ interface SpellRowProps {
   // gracefully for that case.
   spellcasting: SpellcastingValues | null;
   action?: SpellRowAction;
+  // spells-e4 Task 4 ruling R6: the spec shows Cast only "when the spell is
+  // cast from a spell slot" (never for cantrips) and Use only for
+  // limited-use spells, which never appear in this payload. Both default to
+  // false so an inert button only appears where a parent explicitly asks for
+  // it -- the Selection view (Task 5) asks for neither.
+  showCast?: boolean;
+  showUse?: boolean;
 }
 
 // One expandable spell row, shared by the Spell View and the Selection view.
@@ -36,7 +43,15 @@ interface SpellRowProps {
 // ConditionsModal.tsx:28: a component declared in a render body is a new
 // type on every render and remounts its whole subtree, which with a spell
 // list's row count means tearing down every row on each keystroke.
-export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting, action }: SpellRowProps) {
+export default function SpellRow({
+  entry,
+  expanded,
+  onToggleExpand,
+  spellcasting,
+  action,
+  showCast = false,
+  showUse = false,
+}: SpellRowProps) {
   const { spell } = entry;
   const damage = formatDamage(entry.resolved, spell.damages);
   const mechanics = formatMechanics(spell, spellcasting);
@@ -166,31 +181,42 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
             </div>
           )}
 
-          <div className="flex gap-2">
-            {/* Cast and Use render inert -- no handler beyond stopPropagation,
-                per the epic. They follow the existing inert-button precedent
-                in ActionSegment.tsx:87. The guard protects against a click
-                handler on an ANCESTOR of this row, same as the arrow button
-                above -- it does not, and today cannot, collapse this row,
-                since only the name button toggles expansion and these
-                buttons are its siblings, not its ancestor. */}
-            <button
-              type="button"
-              onClick={(e) => e.stopPropagation()}
-              data-testid="spell-cast"
-              className="border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
-            >
-              Cast
-            </button>
-            <button
-              type="button"
-              onClick={(e) => e.stopPropagation()}
-              data-testid="spell-use"
-              className="border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
-            >
-              Use
-            </button>
-          </div>
+          {/* R6: neither button renders by default -- Cast only for a
+              parent that asks for it (the Spell View, for a levelled
+              spell), Use never in this payload (see spellsUtils/SpellView
+              comments on the known gap). No wrapper rendered at all when
+              both are withheld, per the plan's no-empty-scaffold rule. */}
+          {(showCast || showUse) && (
+            <div className="flex gap-2">
+              {/* Cast and Use render inert -- no handler beyond stopPropagation,
+                  per the epic. They follow the existing inert-button precedent
+                  in ActionSegment.tsx:87. The guard protects against a click
+                  handler on an ANCESTOR of this row, same as the arrow button
+                  above -- it does not, and today cannot, collapse this row,
+                  since only the name button toggles expansion and these
+                  buttons are its siblings, not its ancestor. */}
+              {showCast && (
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid="spell-cast"
+                  className="border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
+                >
+                  Cast
+                </button>
+              )}
+              {showUse && (
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid="spell-use"
+                  className="border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
+                >
+                  Use
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

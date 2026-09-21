@@ -231,10 +231,19 @@ describe("SpellRow", () => {
     );
   });
 
-  it("Cast and Use render in the expanded row and do nothing when clicked, and clicking one does not collapse the row", () => {
+  it("Cast and Use render in the expanded row when asked for, do nothing when clicked, and clicking one does not collapse the row", () => {
     const entry = makeSpellbookEntry();
     const onToggleExpand = vi.fn();
-    render(<SpellRow entry={entry} expanded={true} onToggleExpand={onToggleExpand} spellcasting={null} />);
+    render(
+      <SpellRow
+        entry={entry}
+        expanded={true}
+        onToggleExpand={onToggleExpand}
+        spellcasting={null}
+        showCast={true}
+        showUse={true}
+      />,
+    );
 
     expect(screen.getByText(entry.spell.description)).toBeInTheDocument();
 
@@ -243,6 +252,32 @@ describe("SpellRow", () => {
 
     expect(onToggleExpand).not.toHaveBeenCalled();
     expect(screen.getByText(entry.spell.description)).toBeInTheDocument();
+  });
+
+  // R6: both default to false -- an inert button only appears where a
+  // parent explicitly asks for it.
+  it("renders neither Cast nor Use when showCast/showUse are left unset", () => {
+    const entry = makeSpellbookEntry();
+    render(<SpellRow entry={entry} expanded={true} onToggleExpand={vi.fn()} spellcasting={null} />);
+
+    expect(screen.queryByTestId("spell-cast")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("spell-use")).not.toBeInTheDocument();
+  });
+
+  it("renders Cast without Use, and Use without Cast, independently", () => {
+    const entry = makeSpellbookEntry();
+    const { unmount } = render(
+      <SpellRow entry={entry} expanded={true} onToggleExpand={vi.fn()} spellcasting={null} showCast={true} />,
+    );
+    expect(screen.getByTestId("spell-cast")).toBeInTheDocument();
+    expect(screen.queryByTestId("spell-use")).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      <SpellRow entry={entry} expanded={true} onToggleExpand={vi.fn()} spellcasting={null} showUse={true} />,
+    );
+    expect(screen.getByTestId("spell-use")).toBeInTheDocument();
+    expect(screen.queryByTestId("spell-cast")).not.toBeInTheDocument();
   });
 
   // F2: the name button has to point at what it expands, not just say
@@ -277,6 +312,8 @@ describe("SpellRow", () => {
           onToggleExpand={vi.fn()}
           spellcasting={null}
           action={{ direction: "prepare", pending: false, onClick: vi.fn() }}
+          showCast={true}
+          showUse={true}
         />
       </div>,
     );
