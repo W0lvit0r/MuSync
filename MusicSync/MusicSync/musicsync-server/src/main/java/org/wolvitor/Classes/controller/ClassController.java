@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
@@ -60,6 +61,15 @@ public class ClassController {
             @RequestParam("userId") Long userId,
             @RequestBody ClassSpellBudgetsRequestDTO request) {
         return classManagementService.setBudgets(campaignId, userId, classId, request);
+    }
+
+    @PutMapping("/{campaignId}/classes/{classId}/replaces")
+    public ResponseEntity<?> setReplaces(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @RequestParam("userId") Long userId,
+            @RequestBody ClassReplacesRequestDTO request) {
+        return classManagementService.setReplaces(campaignId, userId, classId, request);
     }
 
     @DeleteMapping("/{campaignId}/classes/{classId}")

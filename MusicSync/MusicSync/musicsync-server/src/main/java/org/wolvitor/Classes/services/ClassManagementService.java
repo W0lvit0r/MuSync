@@ -23,6 +23,7 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
@@ -224,6 +225,47 @@ public class ClassManagementService {
         }
         CharacterClass saved = characterClassRepository.save(characterClass);
         return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
+    }
+
+    // D8: the global class this homebrew class stands in for. targetId ==
+    // null clears the link -- a real, reachable state (a fully custom
+    // class), not "leave unchanged" like UpdateClassRequestDTO's fields.
+    // This must run before save: V28's classes_campaign_replaces_key
+    // partial unique index (campaign_id, replaces_class_id) would otherwise
+    // let two campaign classes race to replace the same global class and
+    // have the DB, not this 400, be what stops the second one.
+    @Transactional
+    public ResponseEntity<?> setReplaces(Long campaignId, Long userId, Long classId, ClassReplacesRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can update classes");
+        }
+
+        Optional<CharacterClass> found = findInCampaign(campaignId, classId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass homebrew = found.get();
+        Long targetId = request == null ? null : request.getReplacesClassId();
+        if (targetId == null) {
+            homebrew.setReplacesClass(null);
+        } else {
+            Optional<CharacterClass> target = characterClassRepository.findById(targetId).filter(CharacterClass::isGlobal);
+            if (target.isEmpty()) {
+                return badRequest("replacesClassId must be a global class");
+            }
+            Optional<CharacterClass> existing = characterClassRepository.findByCampaignIdAndReplacesClass_Id(campaignId, targetId);
+            if (existing.isPresent() && !existing.get().getId().equals(classId)) {
+                return badRequest("'" + existing.get().getName() + "' already replaces " + target.get().getName()
+                        + " in this campaign");
+            }
+            homebrew.setReplacesClass(target.get());
+        }
+        CharacterClass saved = characterClassRepository.save(homebrew);
+        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(classId)));
     }
 
     // @Transactional: this performs multiple writes on the success path

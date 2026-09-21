@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
@@ -243,6 +244,56 @@ class ClassControllerTest {
                         .content("{\"rows\":[{\"classLevel\":1,\"cantripsKnown\":2}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.budgets[0].classLevel").value(1));
+    }
+
+    // --- setReplaces (class-model-merge Task 5, D8) ---
+
+    @Test
+    void setReplacesPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO returned = new ClassDTO(5L, 1L, "Cleric (Homebrew)", List.of());
+        returned.setReplacesClassId(10L);
+        doReturn(ResponseEntity.ok(returned))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.replacesClassId").value(10));
+
+        ArgumentCaptor<ClassReplacesRequestDTO> captor = ArgumentCaptor.forClass(ClassReplacesRequestDTO.class);
+        verify(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), captor.capture());
+        assertThat(captor.getValue().getReplacesClassId()).isEqualTo(10L);
+    }
+
+    @Test
+    void setReplacesWithNullClearsIt() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Cleric (Homebrew)", List.of())))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.replacesClassId").value(nullValue()));
+    }
+
+    @Test
+    void setReplacesReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "replacesClassId must be a global class")))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":999}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("replacesClassId must be a global class"));
     }
 
     @Test

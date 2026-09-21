@@ -35,6 +35,7 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
@@ -614,6 +615,155 @@ class ClassManagementServiceTest {
         ClassDTO dto = service().toDto(entity, List.of());
 
         assertThat(dto.getReplacesClassId()).isNull();
+    }
+
+    // --- setReplaces (class-model-merge Task 5, D8) ---
+
+    @Test
+    void setReplacesToAGlobalClassSucceeds() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        CharacterClass global = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(global));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 10L)).thenReturn(Optional.empty());
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(10L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getReplacesClassId()).isEqualTo(10L);
+        assertThat(homebrew.getReplacesClass()).isSameAs(global);
+    }
+
+    @Test
+    void setReplacesWithNullClearsIt() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass global = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        homebrew.setReplacesClass(global);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(homebrew.getReplacesClass()).isNull();
+        verify(characterClassRepository, never()).findByCampaignIdAndReplacesClass_Id(any(), any());
+    }
+
+    @Test
+    void setReplacesWithANullBodyClearsIt() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass global = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        homebrew.setReplacesClass(global);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(homebrew.getReplacesClass()).isNull();
+    }
+
+    @Test
+    void setReplacesTargetNotFoundIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.findById(999L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(999L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "replacesClassId must be a global class"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void setReplacesTargetHomebrewIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        CharacterClass otherHomebrew = new CharacterClass(11L, 1L, "Blood Hunter", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.findById(11L)).thenReturn(Optional.of(otherHomebrew));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(11L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "replacesClassId must be a global class"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void setReplacesAlreadyReplacedByAnotherClassInCampaignIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Custom Cleric", new ArrayList<>());
+        CharacterClass global = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        CharacterClass otherHomebrew = new CharacterClass(6L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        otherHomebrew.setReplacesClass(global);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(global));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 10L)).thenReturn(Optional.of(otherHomebrew));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(10L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "'Cleric (Homebrew)' already replaces Cleric in this campaign"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    // Re-saving the same class with the same target it already replaces is
+    // not a clash with itself -- existing.getId().equals(classId) lets a
+    // no-op update through instead of 400ing on its own prior state.
+    @Test
+    void setReplacesTargetAlreadyReplacedByThisSameClassIsAllowed() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass homebrew = new CharacterClass(5L, 1L, "Cleric (Homebrew)", new ArrayList<>());
+        CharacterClass global = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        homebrew.setReplacesClass(global);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.findById(10L)).thenReturn(Optional.of(global));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 10L)).thenReturn(Optional.of(homebrew));
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(10L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void setReplacesOnAGlobalClassIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.findById(10L))
+                .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 10L, new ClassReplacesRequestDTO(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    @Test
+    void setReplacesCampaignNotFoundIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.empty());
+
+        ResponseEntity<?> response = service().setReplaces(1L, 99L, 5L, new ClassReplacesRequestDTO(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void setReplacesByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().setReplaces(1L, 5L, 5L, new ClassReplacesRequestDTO(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(characterClassRepository, never()).save(any());
     }
 
     // --- setBudgets (class-model-merge Task 4) ---
