@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
 import { EMPTY_SPELL_FILTERS } from "./spellsUtils";
@@ -295,6 +295,39 @@ describe("SpellView", () => {
 
     expect(screen.getByTestId("spell-cast")).toBeInTheDocument();
     expect(screen.queryByTestId("spell-use")).not.toBeInTheDocument();
+  });
+
+  // A9 (Task 5 ruling R6): a class-less legacy row counts toward no budget,
+  // so "Cantrips · 1 / 4" can sit above two cantrip rows. That's correct --
+  // the marker is what makes it legible.
+  it("marks a class-less prepared entry 'Not linked to a class', and leaves a linked one unmarked", () => {
+    const linked = makeSpellbookEntry({ spell: makeSpell({ id: 1, name: "Light", level: 0 }), classId: 1 });
+    const legacy = makeSpellbookEntry({
+      spell: makeSpell({ id: 2, name: "Mage Hand", level: 0 }),
+      classId: null,
+      className: null,
+    });
+    const spellbook = makeSpellbook({
+      classes: [makeClass({ classId: 1, preparedCantrips: 1, budget: { maxCantrips: 4, maxSpells: 9, prepared: true } })],
+      prepared: [linked, legacy],
+    });
+
+    render(
+      <SpellView
+        spellbook={spellbook}
+        filters={EMPTY_SPELL_FILTERS}
+        expandedIds={new Set()}
+        onToggleExpand={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Cantrips · 1 / 4")).toBeInTheDocument();
+    const rows = screen.getAllByTestId("spell-row");
+    expect(rows).toHaveLength(2);
+    const legacyRow = rows.find((row) => within(row).queryByText("Mage Hand"));
+    const linkedRow = rows.find((row) => within(row).queryByText("Light"));
+    expect(within(legacyRow!).getByText("Not linked to a class")).toBeInTheDocument();
+    expect(within(linkedRow!).queryByText("Not linked to a class")).not.toBeInTheDocument();
   });
 
   it("does not show Cast for a cantrip", () => {

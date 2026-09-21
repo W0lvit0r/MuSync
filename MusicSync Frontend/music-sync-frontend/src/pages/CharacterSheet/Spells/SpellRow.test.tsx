@@ -381,4 +381,62 @@ describe("SpellRow", () => {
       expect(screen.queryByText(/Unknown/)).not.toBeInTheDocument();
     });
   });
+
+  // spells-e4 Task 5 ruling R4: the parent picks the arrow's accessible name
+  // so a known caster hears "Learn"/"Forget", never "Prepare".
+  describe("action label", () => {
+    it("uses the action's label as the button's accessible name when provided", () => {
+      const entry = makeSpellbookEntry();
+      render(
+        <SpellRow
+          entry={entry}
+          expanded={false}
+          onToggleExpand={vi.fn()}
+          spellcasting={null}
+          action={{ direction: "prepare", pending: false, onClick: vi.fn(), label: "Learn Fireball" }}
+        />,
+      );
+
+      expect(screen.getByTestId("spell-action")).toHaveAccessibleName("Learn Fireball");
+    });
+
+    it("keeps the default name when no label is provided", () => {
+      const entry = makeSpellbookEntry();
+      render(
+        <SpellRow
+          entry={entry}
+          expanded={false}
+          onToggleExpand={vi.fn()}
+          spellcasting={null}
+          action={{ direction: "unprepare", pending: false, onClick: vi.fn() }}
+        />,
+      );
+
+      expect(screen.getByTestId("spell-action")).toHaveAccessibleName("Unprepare");
+    });
+  });
+
+  // A9 / Task 5 ruling R6.
+  describe("unlinked marker", () => {
+    it("shows 'Not linked to a class' when unlinked is true", () => {
+      const entry = makeSpellbookEntry({ classId: null, className: null });
+      render(<SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} unlinked />);
+
+      expect(screen.getByTestId("spell-unlinked")).toHaveTextContent("Not linked to a class");
+    });
+
+    it("renders nothing when unlinked is false or unset", () => {
+      const entry = makeSpellbookEntry();
+      const { rerender } = render(
+        <SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} />,
+      );
+      expect(screen.queryByTestId("spell-unlinked")).not.toBeInTheDocument();
+
+      rerender(
+        <SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} unlinked={false} />,
+      );
+      expect(screen.queryByTestId("spell-unlinked")).not.toBeInTheDocument();
+      expect(screen.queryByText("Not linked to a class")).not.toBeInTheDocument();
+    });
+  });
 });

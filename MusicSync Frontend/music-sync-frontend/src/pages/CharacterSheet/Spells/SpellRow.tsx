@@ -14,6 +14,10 @@ export interface SpellRowAction {
   pending: boolean;
   onClick: () => void;
   disabledReason?: string;
+  // spells-e4 Task 5 ruling R4: the button's accessible name, chosen by the
+  // parent from the class kind ("Learn Shield" for a known caster, who must
+  // never hear "prepare"). Falls back to "Prepare"/"Unprepare" when unset.
+  label?: string;
 }
 
 interface SpellRowProps {
@@ -32,6 +36,10 @@ interface SpellRowProps {
   // it -- the Selection view (Task 5) asks for neither.
   showCast?: boolean;
   showUse?: boolean;
+  // A9 / Task 5 ruling R6: the entry isn't linked to one of the character's
+  // classes (spellsUtils.isLinkedToClass is false), so it counts toward no
+  // budget. The parent decides; this component only shows the marker.
+  unlinked?: boolean;
 }
 
 // One expandable spell row, shared by the Spell View and the Selection view.
@@ -51,6 +59,7 @@ export default function SpellRow({
   action,
   showCast = false,
   showUse = false,
+  unlinked = false,
 }: SpellRowProps) {
   const { spell } = entry;
   const damage = formatDamage(entry.resolved, spell.damages);
@@ -134,7 +143,7 @@ export default function SpellRow({
             // round caught.
             disabled={action.pending}
             aria-disabled={action.disabledReason ? "true" : undefined}
-            aria-label={action.direction === "prepare" ? "Prepare" : "Unprepare"}
+            aria-label={action.label ?? (action.direction === "prepare" ? "Prepare" : "Unprepare")}
             aria-describedby={action.disabledReason ? reasonId : undefined}
             title={action.disabledReason}
             data-testid="spell-action"
@@ -156,6 +165,14 @@ export default function SpellRow({
       {trail && (
         <p data-testid="spell-trail" className="text-xs text-gray-500">
           {trail}
+        </p>
+      )}
+
+      {/* A9: explains why a row can sit under a budget header without
+          counting toward it. Nothing rendered when the entry is linked. */}
+      {unlinked && (
+        <p data-testid="spell-unlinked" className="text-xs text-gray-500">
+          Not linked to a class
         </p>
       )}
 

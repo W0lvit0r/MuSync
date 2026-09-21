@@ -3,17 +3,23 @@ import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { ResolvedUpcast, Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
 import { SpellDamage } from "@/types/SpellsTypes";
 import {
+  actionLabel,
   applyFilters,
+  budgetCounters,
   budgetLabel,
   bucketByLevel,
   canPrepare,
   cantripHeader,
+  chosenHeading,
+  duplicatePrepareMessage,
   entryKey,
   formatCastingTimeShort,
   formatDamage,
   formatMechanics,
   formatSlotCount,
+  isLinkedToClass,
   pactMagicLabel,
+  preparedThroughOtherClass,
   selectionGroups,
   spellcastingFor,
   SpellFilters,
@@ -696,5 +702,204 @@ describe("pactMagicLabel", () => {
 
   it("pluralises a single pact slot", () => {
     expect(pactMagicLabel({ slotsByLevel: [], pactSlots: 1, pactSlotLevel: 1 })).toBe("Pact Magic · 1 slot (Level 1)");
+  });
+});
+
+// --- spells-e4 Task 5 (Selection view) rules ------------------------------------
+
+// R6 / A9: the single definition of "linked to one of the character's classes".
+describe("isLinkedToClass", () => {
+  it("is true when the entry's classId is one of the character's classes", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(isLinkedToClass(makeSpellbookEntry({ classId: 1 }), sb)).toBe(true);
+  });
+
+  it("is false for a legacy class-less row", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(isLinkedToClass(makeSpellbookEntry({ classId: null }), sb)).toBe(false);
+  });
+
+  it("is false for a classId the character doesn't have", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(isLinkedToClass(makeSpellbookEntry({ classId: 99 }), sb)).toBe(false);
+  });
+
+  // R6: a class with a null spellcasting block is still a class -- this is
+  // why the rule isn't `spellcastingFor(...) === null`.
+  it("is true for a class whose spellcasting block is null", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1, spellcasting: null })] });
+    expect(isLinkedToClass(makeSpellbookEntry({ classId: 1 }), sb)).toBe(true);
+  });
+
+  it("agrees with canPrepare for every case", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    for (const classId of [1, null, 99]) {
+      const entry = makeSpellbookEntry({ classId });
+      expect(canPrepare(entry, sb)).toBe(isLinkedToClass(entry, sb));
+    }
+  });
+});
+
+// R3: the counters read the server's per-class counts (A8), and a null
+// budget never guesses a number.
+describe("budgetCounters", () => {
+  it("formats count / max for a normal budget, with the class-kind caption", () => {
+    const cls = makeClass({
+      preparedCantrips: 3,
+      preparedSpells: 6,
+      budget: { maxCantrips: 4, maxSpells: 9, prepared: true },
+    });
+    expect(budgetCounters(cls)).toEqual({
+      caption: "Prepared",
+      cantrips: { value: "3 / 4", over: false },
+      spells: { value: "6 / 9", over: false },
+    });
+  });
+
+  it("reads '— / —' for both counters and has no caption when the budget is null", () => {
+    const cls = makeClass({ preparedCantrips: 2, preparedSpells: 5, budget: null });
+    expect(budgetCounters(cls)).toEqual({
+      caption: null,
+      cantrips: { value: "— / —", over: false },
+      spells: { value: "— / —", over: false },
+    });
+  });
+
+  it("reads '{count} / —' for a counter whose max alone is null", () => {
+    const cls = makeClass({
+      preparedCantrips: 2,
+      preparedSpells: 5,
+      budget: { maxCantrips: null, maxSpells: 6, prepared: false },
+    });
+    const counters = budgetCounters(cls);
+    expect(counters.caption).toBe("Known");
+    expect(counters.cantrips).toEqual({ value: "2 / —", over: false });
+    expect(counters.spells).toEqual({ value: "5 / 6", over: false });
+  });
+
+  it("flags a counter whose count exceeds its max, and only that one", () => {
+    const cls = makeClass({
+      preparedCantrips: 5,
+      preparedSpells: 9,
+      budget: { maxCantrips: 4, maxSpells: 9, prepared: true },
+    });
+    const counters = budgetCounters(cls);
+    expect(counters.cantrips).toEqual({ value: "5 / 4", over: true });
+    // At the max is not over it.
+    expect(counters.spells).toEqual({ value: "9 / 9", over: false });
+  });
+});
+
+// R4: a known caster never sees "prepared" -- not in the right column's
+// heading either.
+describe("chosenHeading", () => {
+  it("is 'Prepared' for a prepared caster", () => {
+    expect(chosenHeading({ maxCantrips: 4, maxSpells: 9, prepared: true })).toBe("Prepared");
+  });
+
+  it("is 'Known' for a known caster", () => {
+    expect(chosenHeading({ maxCantrips: 4, maxSpells: 6, prepared: false })).toBe("Known");
+  });
+
+  it("is the neutral 'Chosen spells' when the budget (and so the kind) is unknown", () => {
+    expect(chosenHeading(null)).toBe("Chosen spells");
+  });
+});
+
+// R4: the arrows' accessible names follow the class kind too.
+describe("actionLabel", () => {
+  const prepared = { maxCantrips: 4, maxSpells: 9, prepared: true };
+  const known = { maxCantrips: 4, maxSpells: 6, prepared: false };
+
+  it("says Prepare / Unprepare for a prepared caster", () => {
+    expect(actionLabel(prepared, "prepare", "Shield")).toBe("Prepare Shield");
+    expect(actionLabel(prepared, "unprepare", "Shield")).toBe("Unprepare Shield");
+  });
+
+  it("says Learn / Forget for a known caster", () => {
+    expect(actionLabel(known, "prepare", "Shield")).toBe("Learn Shield");
+    expect(actionLabel(known, "unprepare", "Shield")).toBe("Forget Shield");
+  });
+
+  it("uses neutral Add / Remove when the kind is unknown", () => {
+    expect(actionLabel(null, "prepare", "Shield")).toBe("Add Shield");
+    expect(actionLabel(null, "unprepare", "Shield")).toBe("Remove Shield");
+  });
+});
+
+// R5: the duplicate-class check runs against the payload already in memory.
+describe("preparedThroughOtherClass", () => {
+  const spell = makeSpell({ id: 7, name: "Shield", level: 1 });
+
+  it("returns the entry prepared through a different class", () => {
+    const other = makeSpellbookEntry({ spell, classId: 2, className: "Sorcerer", prepared: true });
+    const sb = makeSpellbook({ prepared: [other] });
+    expect(preparedThroughOtherClass(sb, 7, 1)).toBe(other);
+  });
+
+  it("returns null when the only prepared entry is through the same class", () => {
+    const same = makeSpellbookEntry({ spell, classId: 1, prepared: true });
+    const sb = makeSpellbook({ prepared: [same] });
+    expect(preparedThroughOtherClass(sb, 7, 1)).toBeNull();
+  });
+
+  it("returns null when the spell isn't prepared at all", () => {
+    const unrelated = makeSpellbookEntry({ spell: makeSpell({ id: 8 }), classId: 2, prepared: true });
+    const sb = makeSpellbook({ prepared: [unrelated] });
+    expect(preparedThroughOtherClass(sb, 7, 1)).toBeNull();
+  });
+
+  it("ignores `available` -- only `prepared` counts as held", () => {
+    const availableElsewhere = makeSpellbookEntry({ spell, classId: 2, prepared: false });
+    const sb = makeSpellbook({ available: [availableElsewhere] });
+    expect(preparedThroughOtherClass(sb, 7, 1)).toBeNull();
+  });
+
+  it("counts a class-less legacy row as a different class", () => {
+    const legacy = makeSpellbookEntry({ spell, classId: null, className: null, prepared: true });
+    const sb = makeSpellbook({ prepared: [legacy] });
+    expect(preparedThroughOtherClass(sb, 7, 1)).toBe(legacy);
+  });
+});
+
+// Review F1: the existing holding is described with the neutral "chosen" in
+// every case -- never in the other class's own vocabulary, which would put
+// "prepared" in front of a Sorcerer. Only the second sentence's verb varies,
+// following the SELECTED class.
+describe("duplicatePrepareMessage", () => {
+  const spell = makeSpell({ id: 7, name: "Shield", level: 1 });
+  const wizardBudget = { maxCantrips: 4, maxSpells: 9, prepared: true };
+  const sorcererBudget = { maxCantrips: 4, maxSpells: 6, prepared: false };
+
+  it("names the other class and says it spends a second slot (Wizard selected)", () => {
+    const other = makeSpellbookEntry({ spell, classId: 2, className: "Sorcerer", prepared: true });
+    expect(duplicatePrepareMessage(other, wizardBudget)).toBe(
+      "Shield is already chosen through Sorcerer. Preparing it again uses a second slot of your spell budget.",
+    );
+  });
+
+  it("never says 'prepared' to a known caster, even when the other class is a prepared caster", () => {
+    const other = makeSpellbookEntry({ spell, classId: 1, className: "Wizard", prepared: true });
+    const message = duplicatePrepareMessage(other, sorcererBudget);
+    expect(message).toBe(
+      "Shield is already chosen through Wizard. Learning it again uses a second slot of your spell budget.",
+    );
+    expect(message).not.toMatch(/prepared/i);
+  });
+
+  it("says 'without a class link' rather than printing null, and still never 'prepared'", () => {
+    const legacy = makeSpellbookEntry({ spell, classId: null, className: null, prepared: true });
+    const message = duplicatePrepareMessage(legacy, sorcererBudget);
+    expect(message).toBe(
+      "Shield is already chosen without a class link. Learning it again uses a second slot of your spell budget.",
+    );
+    expect(message).not.toMatch(/null|prepared/i);
+  });
+
+  it("uses the neutral 'Adding' when the selected class's budget is unknown", () => {
+    const other = makeSpellbookEntry({ spell, classId: 1, className: "Wizard", prepared: true });
+    expect(duplicatePrepareMessage(other, null)).toBe(
+      "Shield is already chosen through Wizard. Adding it again uses a second slot of your spell budget.",
+    );
   });
 });
