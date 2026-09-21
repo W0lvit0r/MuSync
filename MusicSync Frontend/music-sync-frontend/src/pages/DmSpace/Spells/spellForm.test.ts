@@ -127,4 +127,40 @@ describe("spellForm", () => {
       higherLevelDescription: "More.",
     });
   });
+
+  // Guards against a data-loss regression: buildSpellRequest must never gain
+  // an `upcastRows` key. It does not load a spell's existing upcast rows
+  // into form state, so sending `upcastRows: []` here would tell the
+  // backend "the DM deleted every row" and silently wipe the upcast table
+  // on every ordinary spell edit. Only the upcast table editor (Task 6),
+  // which does load the rows, is allowed to send that key.
+  it("sends exactly its 20 known keys, and never upcastRows", () => {
+    const request = buildSpellRequest({ ...EMPTY_SPELL_FORM, name: "Zap" });
+
+    expect(Object.keys(request).sort()).toEqual(
+      [
+        "name",
+        "level",
+        "school",
+        "castingTime",
+        "castingTimeAmount",
+        "rangeType",
+        "rangeFeet",
+        "areaOfEffectShape",
+        "areaOfEffectSize",
+        "areaOfEffectSize2",
+        "verbalComponent",
+        "somaticComponent",
+        "materialComponent",
+        "materialDescription",
+        "concentration",
+        "ritual",
+        "duration",
+        "durationUnit",
+        "description",
+        "higherLevelDescription",
+      ].sort(),
+    );
+    expect(request).not.toHaveProperty("upcastRows");
+  });
 });
