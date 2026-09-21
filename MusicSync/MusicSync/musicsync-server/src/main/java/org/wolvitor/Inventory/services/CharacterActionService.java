@@ -59,7 +59,7 @@ public class CharacterActionService {
                         .sorted(ACTION_ORDER)
                         .map(action -> itemRow(entry, action)));
         Stream<CharacterActionDTO> featureRows = characterClassEntryRepository
-                .findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(characterId).stream()
+                .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId).stream()
                 .flatMap(CharacterActionService::featureRowsFor);
         List<CharacterActionDTO> actions = Stream.concat(itemRows, featureRows).toList();
         return ResponseEntity.ok(actions);
@@ -74,7 +74,7 @@ public class CharacterActionService {
         if (classEntry.getLevel() == null) {
             return Stream.empty();
         }
-        return classEntry.getCampaignClass().getFeatures().stream()
+        return classEntry.getLinkedClass().getFeatures().stream()
                 .filter(feature -> feature.getLevel() <= classEntry.getLevel())
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
@@ -100,14 +100,14 @@ public class CharacterActionService {
         dto.setFeatureMaxUses(feature.getMaxUses());
         dto.setFeatureRegainAt(feature.getRegainAt());
         dto.setClassEntryId(classEntry.getId());
-        // The campaign class, not classEntry.getName() (the character's
-        // parsed class name): the campaign class is what actually owns the
+        // The linked class, not classEntry.getName() (the character's
+        // parsed class name): the linked class is what actually owns the
         // Features, its name is guaranteed non-null (ClassManagementService
         // rejects a blank name on create), and Class.name is null for every
-        // row imported before BE-3's migration. getCampaignClass() is never
+        // row imported before BE-3's migration. getLinkedClass() is never
         // null here -- the repository query above filters on
-        // CampaignClassIsNotNull.
-        dto.setClassName(classEntry.getCampaignClass().getName());
+        // LinkedClassIsNotNull.
+        dto.setClassName(classEntry.getLinkedClass().getName());
         dto.setAction(AbilityDtoMapper.toDto(action));
         return dto;
     }

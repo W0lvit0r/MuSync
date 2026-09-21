@@ -34,7 +34,10 @@ class CharacterClassLinkMigrationTest {
     @Test
     void deletingTheCampaignClassNullsTheLinkAndKeepsTheCharacterEntry() {
         DataSource db = PostgresTestContainer.newDatabase("character_class_link_delete");
-        MigrationTestSupport.flyway(db).load().migrate();
+        // This test covers V17's ON DELETE SET NULL behaviour on
+        // character_classes.class_id. V28 (D6) intentionally replaces that
+        // FK with ON DELETE RESTRICT, so it stops at V27.
+        MigrationTestSupport.flyway(db).target("27").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
         long characterId = insertMinimalCharacter(jdbc);
         long classId = jdbc.queryForObject(

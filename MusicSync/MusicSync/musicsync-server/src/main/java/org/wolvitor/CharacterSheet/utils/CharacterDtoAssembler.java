@@ -12,6 +12,7 @@ import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
 import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
 import org.wolvitor.CharacterSheet.services.SkillCalculator;
 import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
@@ -205,17 +206,10 @@ public class CharacterDtoAssembler {
     private ClassDTO toClassDto(Class characterClass) {
         ClassDTO dto = new ClassDTO();
         dto.setId(characterClass.getId());
-        if (characterClass.getClassDefinition() != null) {
-            dto.setClassDefinitionId(characterClass.getClassDefinition().getId());
-            dto.setClassName(characterClass.getClassDefinition().getName());
-            dto.setHitDie(characterClass.getClassDefinition().getHitDie());
-        } else {
-            // No ClassDefinition matched (a homebrew class) -- fall back to
-            // the name as parsed from the PDF (Task 1/BE-3) so the sheet
-            // still has something to show. classDefinitionId and hitDie
-            // genuinely require a definition and stay null here.
-            dto.setClassName(characterClass.getName());
-        }
+        CharacterClass linked = characterClass.getLinkedClass();
+        dto.setClassId(linked == null ? null : linked.getId());
+        dto.setClassName(characterClass.displayName());
+        dto.setHitDie(linked == null ? null : linked.getHitDie());
         dto.setLevel(characterClass.getLevel());
         dto.setSpellcasting(characterClass.getSpellcasting().stream().map(this::toSpellClassDto).toList());
         return dto;

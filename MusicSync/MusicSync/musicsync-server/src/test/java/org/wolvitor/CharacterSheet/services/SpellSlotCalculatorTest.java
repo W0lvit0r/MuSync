@@ -2,7 +2,7 @@ package org.wolvitor.CharacterSheet.services;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.dtos.CharacterSheet.SpellSlotsDTO;
 import org.wolvitor.enums.CasterProgression;
 
@@ -15,10 +15,10 @@ class SpellSlotCalculatorTest {
     private final SpellSlotCalculator calculator = new SpellSlotCalculator(new CasterProgressionResolver());
 
     private static Class classEntry(CasterProgression progression, int level) {
-        ClassDefinition definition = new ClassDefinition();
-        definition.setCasterProgression(progression);
+        CharacterClass linked = new CharacterClass();
+        linked.setCasterProgression(progression);
         Class entry = new Class();
-        entry.setClassDefinition(definition);
+        entry.setLinkedClass(linked);
         entry.setLevel(level);
         return entry;
     }

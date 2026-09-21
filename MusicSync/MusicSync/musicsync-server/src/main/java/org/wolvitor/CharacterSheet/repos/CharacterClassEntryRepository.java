@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.repos;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,25 +12,40 @@ import java.util.List;
 // Repository over character_classes -- one class entry a character has.
 // Named "...EntryRepository", NOT CharacterClassRepository: that name is
 // already taken by org.wolvitor.Classes.repos.CharacterClassRepository,
-// which reposes over the CAMPAIGN class (table `classes`). Confusing the
-// two produces code that compiles and is wrong.
+// which reposes over the class itself (table `classes`, global or
+// homebrew). Confusing the two produces code that compiles and is wrong.
 public interface CharacterClassEntryRepository extends JpaRepository<Class, Long> {
 
     // Unlinked entries in one campaign whose parsed name matches, reached
     // through the owning character's campaign. Used to repair links when a
     // campaign class is created after the characters were imported.
-    List<Class> findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(String name, Long campaignId);
+    List<Class> findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(String name, Long campaignId);
+
+    // How many character entries use a class (D6: deleting a used class is
+    // blocked, and the 409 names this count).
+    long countByLinkedClass_Id(Long classId);
+
+    // DM-Space class-entry assignment list (class-model-merge Task 5): every
+    // entry of a campaign's characters, with the display name each one
+    // needs (Class.displayName() reads linkedClass.getName()) and the
+    // character it belongs to. Both are plain @ManyToOne, so without this
+    // entity graph a derived query alone lazy-loads each one per row --
+    // confirmed by ClassEntryAssignmentServiceQueryCountTest, which fails
+    // without it (statement count grows with entry count) and passes with
+    // it (constant regardless of entry count).
+    @EntityGraph(attributePaths = {"character", "linkedClass"})
+    List<Class> findByCharacter_CampaignIdOrderByIdAsc(Long campaignId);
 
     // A character's linked class entries (BE-4, MUSYNC-231): only entries
-    // whose campaignClass is set contribute Feature actions -- an unlinked
-    // entry (the common case; campaign classes are homebrew) contributes
-    // nothing and is left out here rather than filtered later. Ordered by id
-    // so the feature rows built from these entries are deterministic.
-    List<Class> findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(Long characterId);
+    // whose linkedClass is set contribute Feature actions -- an unlinked
+    // entry contributes nothing and is left out here rather than filtered
+    // later. Ordered by id so the feature rows built from these entries are
+    // deterministic.
+    List<Class> findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(Long characterId);
 
     // BE-4 fetches features+actions for the Battle-View; MUSYNC-257 needs
     // features+passives+conditionEffects for the Conditions view. Fetch-
-    // joining campaignClass.features together with a second List collection
+    // joining linkedClass.features together with a second List collection
     // (feature.passives, or passive.conditionEffects) in the same query
     // throws MultipleBagFetchException -- confirmed empirically for both
     // combinations, since Feature.passives, CharacterClass.features and
@@ -41,10 +57,10 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // InventoryListQueryCountTest.
     @Query("""
             select distinct entry from Class entry
-              join fetch entry.campaignClass campaignClass
-              left join fetch campaignClass.features feature
+              join fetch entry.linkedClass linkedClass
+              left join fetch linkedClass.features feature
             where entry.character.id = :characterId
-              and entry.campaignClass is not null
+              and entry.linkedClass is not null
             order by entry.id asc
             """)
     List<Class> findLinkedEntriesWithConditionEffects(@Param("characterId") Long characterId);
@@ -64,22 +80,22 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     List<Passive> findPassivesWithConditionEffectsByFeatureIds(@Param("featureIds") List<Long> featureIds);
 
     // The spellbook read (SpellbookAssembler): every class entry a
-    // character has, with the three things the spellbook needs off each of
-    // them -- the spell_classes row (ability, imported DC/ToHit), the
-    // global class definition (caster progression, budget rows) and the
-    // campaign class (caster progression, spell lists).
+    // character has, with what the spellbook needs off each of them -- the
+    // spell_classes rows (ability, imported DC/ToHit) and the linked class
+    // (caster progression, budget rows, spell lists). replacesClass is
+    // fetched too because SpellBudgetCalculator reads rulesKey(), which
+    // touches it; leaving it lazy would add a query per replacing class.
     //
-    // Unfiltered, unlike findByCharacter_IdAndCampaignClassIsNotNull...:
-    // an entry with NO campaign class is the common case for a global
-    // class, and it is also what SpellSlotCalculator needs to see to tell a
-    // single-class caster from a multiclassed one. Only one bag is fetched
-    // (spellcasting); the other two are to-ones, so no
+    // Unfiltered, unlike findByCharacter_IdAndLinkedClassIsNotNull...: an
+    // unlinked entry is still what SpellSlotCalculator needs to see to tell
+    // a single-class caster from a multiclassed one. Only one bag is
+    // fetched (spellcasting); the others are to-ones, so no
     // MultipleBagFetchException.
     @Query("""
             select distinct entry from Class entry
               left join fetch entry.spellcasting
-              left join fetch entry.classDefinition
-              left join fetch entry.campaignClass
+              left join fetch entry.linkedClass linkedClass
+              left join fetch linkedClass.replacesClass
             where entry.character.id = :characterId
             order by entry.id asc
             """)

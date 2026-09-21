@@ -2,7 +2,6 @@ package org.wolvitor.CharacterSheet.services;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.enums.CasterProgression;
 
@@ -12,57 +11,35 @@ class CasterProgressionResolverTest {
 
     private final CasterProgressionResolver resolver = new CasterProgressionResolver();
 
-    @Test
-    void aMatchedSrdClassReadsItsSeededProgression() {
-        ClassDefinition wizard = new ClassDefinition();
-        wizard.setName("Wizard");
-        wizard.setCasterProgression(CasterProgression.FULL);
+    private static Class linkedTo(Long campaignId, String name, CasterProgression progression) {
+        CharacterClass linked = new CharacterClass();
+        linked.setCampaignId(campaignId);
+        linked.setName(name);
+        linked.setCasterProgression(progression);
         Class entry = new Class();
-        entry.setClassDefinition(wizard);
-
-        assertThat(resolver.resolve(entry)).isEqualTo(CasterProgression.FULL);
-    }
-
-    // Most characters' real class is the DM's homebrew campaign class,
-    // which the PDF import could not match to an SRD definition.
-    @Test
-    void anUnmatchedHomebrewClassReadsTheCampaignClassesProgression() {
-        CharacterClass homebrew = new CharacterClass();
-        homebrew.setName("Bloodbinder");
-        homebrew.setCasterProgression(CasterProgression.HALF);
-        Class entry = new Class();
-        entry.setCampaignClass(homebrew);
-
-        assertThat(resolver.resolve(entry)).isEqualTo(CasterProgression.HALF);
-    }
-
-    // The SRD definition wins when both are present: it is seeded data we
-    // control, the campaign class is whatever a DM typed.
-    @Test
-    void theSrdDefinitionTakesPrecedenceOverTheCampaignClass() {
-        ClassDefinition cleric = new ClassDefinition();
-        cleric.setCasterProgression(CasterProgression.FULL);
-        CharacterClass homebrew = new CharacterClass();
-        homebrew.setCasterProgression(CasterProgression.NONE);
-        Class entry = new Class();
-        entry.setClassDefinition(cleric);
-        entry.setCampaignClass(homebrew);
-
-        assertThat(resolver.resolve(entry)).isEqualTo(CasterProgression.FULL);
+        entry.setLinkedClass(linked);
+        return entry;
     }
 
     @Test
-    void aClassEntryWithNeitherLinkIsANonCaster() {
+    void aLinkedGlobalClassReadsItsSeededProgression() {
+        assertThat(resolver.resolve(linkedTo(null, "Wizard", CasterProgression.FULL)))
+                .isEqualTo(CasterProgression.FULL);
+    }
+
+    @Test
+    void aLinkedHomebrewClassReadsItsOwnProgression() {
+        assertThat(resolver.resolve(linkedTo(1L, "Bloodbinder", CasterProgression.HALF)))
+                .isEqualTo(CasterProgression.HALF);
+    }
+
+    @Test
+    void aNullProgressionOnTheLinkedClassIsANonCaster() {
+        assertThat(resolver.resolve(linkedTo(1L, "Unfinished", null))).isEqualTo(CasterProgression.NONE);
+    }
+
+    @Test
+    void aClassEntryWithNoLinkIsANonCaster() {
         assertThat(resolver.resolve(new Class())).isEqualTo(CasterProgression.NONE);
-    }
-
-    @Test
-    void aNullProgressionOnALinkedClassIsTreatedAsNonCaster() {
-        ClassDefinition unseeded = new ClassDefinition();
-        unseeded.setCasterProgression(null);
-        Class entry = new Class();
-        entry.setClassDefinition(unseeded);
-
-        assertThat(resolver.resolve(entry)).isEqualTo(CasterProgression.NONE);
     }
 }

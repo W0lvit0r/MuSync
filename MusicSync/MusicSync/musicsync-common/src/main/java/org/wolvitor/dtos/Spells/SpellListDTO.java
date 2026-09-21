@@ -15,7 +15,8 @@ public class SpellListDTO {
     private Long id;
     private Long campaignId;
     private String name;
-    private List<IdNameDTO> globalClasses;
-    private List<IdNameDTO> homebrewClasses;
+    // Global classes and this campaign's homebrew classes in one list since
+    // the class-model merge (D10).
+    private List<IdNameDTO> classes;
     private List<IdNameDTO> spells;
 }

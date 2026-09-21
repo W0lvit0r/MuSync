@@ -12,6 +12,7 @@ import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.ModificationEffectRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
@@ -22,13 +23,16 @@ import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
+import java.util.Optional;
 
 // Called from CampaignService.createCampaign for every newly created
 // campaign -- see this plan's Task 7 design note for why this isn't a
 // single ApplicationReadyEvent-time seed the way ConsentTopicSeeder is:
-// CharacterClass is per-campaign, not global, so there's no one place to
-// seed a single shared Barbarian at boot. Idempotent per campaign (checked
-// by name, not by "was this ever called") so a retried createCampaign call
+// Rage and its siblings are campaign content the DM may edit, so each
+// campaign gets its own homebrew copy (the global Barbarian from
+// GlobalClassSeeder carries no features yet). Idempotent per campaign (checked
+// by the class replacing the global Barbarian, or by name when there is no
+// global, not by "was this ever called") so a retried createCampaign call
 // never produces two Barbarians for the same campaign -- including its
 // Unarmored Defense Passive, seeded inside the same short-circuited block.
 @Component
@@ -44,12 +48,29 @@ public class BarbarianClassSeeder {
     private final ModificationEffectRepository modificationEffectRepository;
 
     public void seedForCampaign(Long campaignId) {
-        if (characterClassRepository.existsByCampaignIdAndNameIgnoreCase(campaignId, BARBARIAN)) {
+        // D1: a homebrew class may not use a global name, so the per-campaign
+        // Barbarian (the one with Rage) is "Barbarian (Homebrew)" and
+        // replaces the global Barbarian -- imports of "Barbarian" still link
+        // to it (D8). Without a seeded global (e.g. an H2 test), keep the
+        // plain name; GlobalClassSeeder renames it once the global appears.
+        Optional<CharacterClass> global = characterClassRepository.findBySourceKey("barbarian");
+        if (global.isPresent()
+                && characterClassRepository.findByCampaignIdAndReplacesClass_Id(campaignId, global.get().getId()).isPresent()) {
             return;
         }
-
-        CharacterClass newBarbarian = new CharacterClass(null, campaignId, BARBARIAN, new ArrayList<>());
+        String name = global.isPresent()
+                ? ClassNames.homebrewName(BARBARIAN, n -> characterClassRepository.findInCampaignByNormalizedName(campaignId, n).isPresent())
+                : BARBARIAN;
+        if (global.isEmpty() && characterClassRepository.findInCampaignByNormalizedName(campaignId, ClassNames.normalize(BARBARIAN)).isPresent()) {
+            return;
+        }
+        CharacterClass newBarbarian = new CharacterClass(null, campaignId, name, new ArrayList<>());
         newBarbarian.setCasterProgression(CasterProgression.NONE);
+        global.ifPresent(g -> {
+            newBarbarian.setReplacesClass(g);
+            newBarbarian.setHitDie(g.getHitDie());
+            newBarbarian.getMainAbilities().addAll(g.getMainAbilities());
+        });
         CharacterClass barbarian = characterClassRepository.save(newBarbarian);
 
         Feature rageFeature = new Feature(null, barbarian, 1,

@@ -3,8 +3,11 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.Die;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Getter
@@ -12,6 +15,7 @@ import java.util.List;
 @NoArgsConstructor
 public class ClassDTO {
     private Long id;
+    // Null means a global (SRD) class -- read-only in DM Space.
     private Long campaignId;
     private String name;
     private List<FeatureDTO> features;
@@ -21,6 +25,16 @@ public class ClassDTO {
     // never coerced to NONE here, so a caller can still tell "unset" from
     // "explicitly a non-caster" if it needs to.
     private CasterProgression casterProgression;
+
+    // Rules data (class-model-merge): on a global class these come from the
+    // SRD seed; on a homebrew class the DM edits them.
+    private Die hitDie;
+    private List<Ability> mainAbilities = new ArrayList<>();
+
+    // The global class this homebrew class stands in for, or null.
+    private Long replacesClassId;
+
+    private List<ClassSpellBudgetRowDTO> budgets = new ArrayList<>();
 
     // Hand-written rather than @AllArgsConstructor: this 4-arg shape is
     // relied on by many existing callers (ClassManagementService and its

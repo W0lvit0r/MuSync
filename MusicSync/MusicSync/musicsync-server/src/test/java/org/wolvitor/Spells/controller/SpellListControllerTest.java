@@ -13,6 +13,7 @@ import org.wolvitor.dtos.Spells.SpellListDTO;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
@@ -33,7 +34,7 @@ class SpellListControllerTest {
     private JwtInterceptor jwtInterceptor;
 
     private SpellListDTO listDto() {
-        return new SpellListDTO(10L, 1L, "Standard Wizard List", List.of(), List.of(), List.of());
+        return new SpellListDTO(10L, 1L, "Standard Wizard List", List.of(), List.of());
     }
 
     @Test
@@ -64,13 +65,15 @@ class SpellListControllerTest {
     void setClassesReturnsUpdatedList() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(listDto()))
-                .when(spellListManagementService).setClasses(eq(1L), eq(99L), eq(10L), any());
+                .when(spellListManagementService).setClasses(eq(1L), eq(99L), eq(10L),
+                        argThat(request -> List.of(3L, 7L).equals(request.getClassIds())));
 
         mockMvc.perform(put("/api/1/spelllists/10/classes")
                         .param("userId", "99")
                         .contentType("application/json")
-                        .content("{\"globalClassIds\":[3],\"homebrewClassIds\":[]}"))
-                .andExpect(status().isOk());
+                        .content("{\"classIds\":[3,7]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10));
     }
 
     @Test

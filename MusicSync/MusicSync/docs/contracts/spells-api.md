@@ -59,17 +59,17 @@ campaign) or homebrew (created by one campaign's DM, visible only there).
 }
 ```
 
-A `SpellList` groups spells for one or more classes -- either global
-`ClassDefinition`s (e.g. "Wizard") or a campaign's own homebrew
-`CharacterClass`es. Always belongs to exactly one campaign.
+A `SpellList` groups spells for one or more `Class`es -- global (SRD) or
+this campaign's own homebrew, both the same entity and the same wire
+shape since the class-model merge (D10; see `classes-api.md`'s Data
+shape section). Always belongs to exactly one campaign.
 
 ```json
 {
   "id": 7,
   "campaignId": 1,
   "name": "Standard Wizard List",
-  "globalClasses": [{ "id": 3, "name": "Wizard" }],
-  "homebrewClasses": [{ "id": 12, "name": "Runeblade" }],
+  "classes": [{ "id": 3, "name": "Wizard" }, { "id": 12, "name": "Runeblade" }],
   "spells": [{ "id": 42, "name": "Fireball" }]
 }
 ```
@@ -215,10 +215,20 @@ Renames the list. Same body/conflict rules as create.
 
 ### `PUT /api/{campaignId}/spelllists/{listId}/classes`
 
-Body: `{"globalClassIds": [<Long>], "homebrewClassIds": [<Long>]}`.
-Replaces the full set (not a merge/append). `400` if any
-`globalClassId` doesn't exist, or any `homebrewClassId` doesn't exist
-**or belongs to a different campaign**.
+Body: `{"classIds": [<Long>]}` -- one flat list of class ids, global or
+this campaign's own homebrew, since the class-model merge (D10).
+Replaces the full set (not a merge/append). `400 {"message": "classIds is
+required"}` if `classIds` is missing. `400 {"message": "one or more class
+ids are neither global classes nor classes of this campaign"}` if any id
+doesn't exist, or is a homebrew class belonging to a different campaign.
+
+**Pre-merge shape, verbatim `400`.** The old two-list body --
+`{"globalClassIds": [...], "homebrewClassIds": [...]}` -- is no longer
+accepted. If either key is present (non-`null`) in the request, that's
+read as an out-of-date client rather than "no classes", so it doesn't
+silently wipe the list: `400 {"message": "This app version is out of
+date. Update the app to edit spell-list classes."}`. This check runs
+before the `classIds` checks above.
 
 ### `PUT /api/{campaignId}/spelllists/{listId}/spells`
 

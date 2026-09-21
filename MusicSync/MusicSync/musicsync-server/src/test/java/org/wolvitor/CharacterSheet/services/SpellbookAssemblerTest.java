@@ -8,12 +8,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
@@ -41,6 +41,8 @@ import java.util.Objects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -95,6 +97,20 @@ class SpellbookAssemblerTest {
         assertThat(book.getClasses()).hasSize(1);
         assertThat(book.getClasses().get(0).getClassName()).isEqualTo("Wizard");
         assertThat(book.isCaster()).isTrue();
+    }
+
+    // D4: the class name shown is the linked class's, not the name the PDF
+    // import parsed -- "Cleric" linked to "Cleric (Homebrew)" shows the latter.
+    @Test
+    void theClassNameIsTheLinkedClassesName() {
+        Character character = character();
+        Class entry = homebrewClassEntry(10L, "Cleric (Homebrew)", CasterProgression.FULL, 3, Ability.WIS);
+        entry.setName("Cleric");
+        givenClasses(entry);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getClasses().get(0).getClassName()).isEqualTo("Cleric (Homebrew)");
     }
 
     // Pact Magic is a separate pool: the warlock's five levels must not
@@ -157,12 +173,12 @@ class SpellbookAssemblerTest {
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
         Spell shield = spell(101L, "Shield", 1);
-        // Two lists, both linked to the wizard class definition, both
+        // Two lists, both linked to the wizard class, both
         // carrying Fireball.
-        givenGlobalListSpells(
-                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
-                new ClassSpellRow(definitionIdOf(wizard), shield.getId()),
-                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenListSpells(
+                new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(linkedClassIdOf(wizard), shield.getId()),
+                new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()));
         givenSpells(fireball, shield);
 
         SpellbookDTO book = assembler().assemble(character, null);
@@ -186,9 +202,9 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(11L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
         givenClasses(cleric, wizard);
         Spell command = spell(100L, "Command", 1);
-        givenGlobalListSpells(
-                new ClassSpellRow(definitionIdOf(cleric), command.getId()),
-                new ClassSpellRow(definitionIdOf(wizard), command.getId()));
+        givenListSpells(
+                new ClassSpellRow(linkedClassIdOf(cleric), command.getId()),
+                new ClassSpellRow(linkedClassIdOf(wizard), command.getId()));
         givenSpells(command);
 
         SpellbookDTO book = assembler().assemble(character, null);
@@ -198,14 +214,14 @@ class SpellbookAssemblerTest {
                 .containsExactly(10L, 11L);
     }
 
-    // A homebrew class entry reaches its lists through spell_list_homebrew_classes.
+    // A homebrew class entry reaches its lists through spell_list_classes, like a global one.
     @Test
-    void aHomebrewClassEntryReadsItsListThroughTheHomebrewLink() {
+    void aHomebrewClassEntryReadsItsListThroughItsClassLink() {
         Character character = character();
         Class runeblade = homebrewClassEntry(10L, "Runeblade", CasterProgression.HALF, 4, Ability.CHA);
         givenClasses(runeblade);
         Spell blessing = spell(100L, "Blessing", 1);
-        givenHomebrewListSpells(new ClassSpellRow(campaignClassIdOf(runeblade), blessing.getId()));
+        givenListSpells(new ClassSpellRow(linkedClassIdOf(runeblade), blessing.getId()));
         givenSpells(blessing);
 
         SpellbookDTO book = assembler().assemble(character, null);
@@ -217,8 +233,50 @@ class SpellbookAssemblerTest {
         assertThat(book.getClasses().get(0).getBudget().getMaxSpells()).isNull();
     }
 
+    // D8: "Cleric (Homebrew)" replacing the global Cleric stands in for it
+    // in its campaign, so the campaign's lists naming the global Cleric
+    // reach it -- V28 moves dual-linked entries onto such a class and does
+    // not copy spell-list links. A list in another campaign still does not.
+    @Test
+    void aReplacingHomebrewClassReachesTheListsOfTheGlobalItReplaces() {
+        Character character = character();
+        CharacterClass globalCleric = new CharacterClass(500L, null, "Cleric", new ArrayList<>());
+        globalCleric.setSourceKey("cleric");
+        Class entry = homebrewClassEntry(10L, "Cleric (Homebrew)", CasterProgression.FULL, 3, Ability.WIS);
+        entry.getLinkedClass().setReplacesClass(globalCleric);
+        givenClasses(entry);
+        Spell bless = spell(100L, "Bless", 1);
+        Spell ownSpell = spell(101L, "Sacred Flame Variant", 0);
+        Spell theirs = spell(102L, "Other Campaign Spell", 1);
+        long otherCampaign = CAMPAIGN_ID + 1;
+        when(spellListRepository.findSpellIdsByClassIds(anyLong(), anyCollection())).thenAnswer(invocation -> {
+            long campaignId = invocation.getArgument(0);
+            Collection<Long> classIds = invocation.getArgument(1);
+            List<ClassSpellRow> rows = new ArrayList<>();
+            if (campaignId == CAMPAIGN_ID && classIds.contains(500L)) {
+                rows.add(new ClassSpellRow(500L, bless.getId()));
+            }
+            if (campaignId == CAMPAIGN_ID && classIds.contains(linkedClassIdOf(entry))) {
+                rows.add(new ClassSpellRow(linkedClassIdOf(entry), ownSpell.getId()));
+            }
+            if (campaignId == otherCampaign && classIds.contains(500L)) {
+                rows.add(new ClassSpellRow(500L, theirs.getId()));
+            }
+            return rows;
+        });
+        givenSpells(bless, ownSpell, theirs);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getAvailable()).extracting(e -> e.getSpell().getName())
+                .containsExactlyInAnyOrder("Bless", "Sacred Flame Variant");
+        assertThat(book.getAvailable()).allSatisfy(e -> assertThat(e.getClassId()).isEqualTo(10L));
+        verify(spellListRepository).findSpellIdsByClassIds(eq(CAMPAIGN_ID),
+                argThat((Collection<Long> ids) -> ids.containsAll(List.of(500L, linkedClassIdOf(entry))) && ids.size() == 2));
+    }
+
     // A spell list in another campaign that happens to reference the same
-    // global class definition is not this character's list.
+    // global class is not this character's list.
     @Test
     void theListLookupIsScopedToTheCharactersCampaign() {
         Character character = character();
@@ -227,7 +285,7 @@ class SpellbookAssemblerTest {
         assembler().assemble(character, null);
 
         ArgumentCaptor<Long> campaignId = ArgumentCaptor.forClass(Long.class);
-        verify(spellListRepository).findSpellIdsByGlobalClassIds(campaignId.capture(), anyCollection());
+        verify(spellListRepository).findSpellIdsByClassIds(campaignId.capture(), anyCollection());
         assertThat(campaignId.getValue()).isEqualTo(CAMPAIGN_ID);
     }
 
@@ -241,9 +299,9 @@ class SpellbookAssemblerTest {
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
         Spell shield = spell(101L, "Shield", 1);
-        givenGlobalListSpells(
-                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
-                new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
+        givenListSpells(
+                new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(linkedClassIdOf(wizard), shield.getId()));
         givenSpells(fireball, shield);
         givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
@@ -269,9 +327,9 @@ class SpellbookAssemblerTest {
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
         Spell shield = spell(101L, "Shield", 1);
-        givenGlobalListSpells(
-                new ClassSpellRow(definitionIdOf(wizard), fireball.getId()),
-                new ClassSpellRow(definitionIdOf(wizard), shield.getId()));
+        givenListSpells(
+                new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()),
+                new ClassSpellRow(linkedClassIdOf(wizard), shield.getId()));
         givenSpells(fireball, shield);
         givenCharacterSpells(preparedSpell(1L, character, fireball, null));
 
@@ -296,7 +354,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
-        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenListSpells(new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
 
         SpellbookDTO book = assembler().assemble(character, null);
@@ -341,7 +399,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
-        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenListSpells(new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
         givenCharacterSpells(preparedSpell(1L, character, fireball, wizard));
 
@@ -515,8 +573,8 @@ class SpellbookAssemblerTest {
         Class bard = classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA);
         givenClasses(cleric, bard);
         givenBudgets(
-                budgetRow(definitionIdOf(cleric), 3, 3, null),
-                budgetRow(definitionIdOf(bard), 2, 2, 5));
+                budgetRow(linkedClassIdOf(cleric), 3, 3, null),
+                budgetRow(linkedClassIdOf(bard), 2, 2, 5));
 
         SpellbookDTO book = assembler().assemble(character, null);
 
@@ -531,7 +589,7 @@ class SpellbookAssemblerTest {
     }
 
     // The budget rows of the whole character are read in one call keyed by
-    // (class definition, level) -- one query per class is exactly the N+1
+    // (class, level) -- one query per class is exactly the N+1
     // this read must not have.
     @Test
     void budgetRowsAreReadForEveryClassInOneCall() {
@@ -542,12 +600,12 @@ class SpellbookAssemblerTest {
 
         assembler().assemble(character, null);
 
-        verify(classSpellBudgetRepository).findByClassDefinition_IdInAndClassLevelIn(
+        verify(classSpellBudgetRepository).findByCharacterClass_IdInAndClassLevelIn(
                 anyCollection(), anyCollection());
     }
 
     // A budget row for the right class at the WRONG level must not be read
-    // as that class's budget: the bulk lookup asks for every (definition,
+    // as that class's budget: the bulk lookup asks for every (class,
     // level) the character has, and the database answers the cross product.
     @Test
     void aBudgetRowAtAnotherClassesLevelIsNotUsed() {
@@ -556,10 +614,10 @@ class SpellbookAssemblerTest {
         Class bard = classEntry(11L, "Bard", CasterProgression.FULL, 2, Ability.CHA);
         givenClasses(cleric, bard);
         givenBudgets(
-                budgetRow(definitionIdOf(cleric), 3, 3, null),
-                budgetRow(definitionIdOf(cleric), 2, 99, null),   // cleric at the bard's level
-                budgetRow(definitionIdOf(bard), 2, 2, 5),
-                budgetRow(definitionIdOf(bard), 3, 98, 98));      // bard at the cleric's level
+                budgetRow(linkedClassIdOf(cleric), 3, 3, null),
+                budgetRow(linkedClassIdOf(cleric), 2, 99, null),   // cleric at the bard's level
+                budgetRow(linkedClassIdOf(bard), 2, 2, 5),
+                budgetRow(linkedClassIdOf(bard), 3, 98, 98));      // bard at the cleric's level
 
         SpellbookDTO book = assembler().assemble(character, null);
 
@@ -705,7 +763,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
-        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenListSpells(new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
         givenCharacterSpells(changedBy(unpreparedSpell(1L, character, fireball, wizard), DM.getId(), Instant.now()));
 
@@ -745,7 +803,7 @@ class SpellbookAssemblerTest {
         Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
         givenClasses(wizard);
         Spell fireball = spell(100L, "Fireball", 3);
-        givenGlobalListSpells(new ClassSpellRow(definitionIdOf(wizard), fireball.getId()));
+        givenListSpells(new ClassSpellRow(linkedClassIdOf(wizard), fireball.getId()));
         givenSpells(fireball);
 
         SpellbookDTO book = assembler().assemble(character, DM);
@@ -774,23 +832,23 @@ class SpellbookAssemblerTest {
         return character;
     }
 
+    // An entry linked to a global class (source key = lower-cased name, as
+    // GlobalClassSeeder seeds it).
     private static Class classEntry(long id, String name, CasterProgression progression, int level, Ability ability) {
-        ClassDefinition definition = new ClassDefinition();
-        definition.setId(100 + id);
-        definition.setName(name);
-        definition.setCasterProgression(progression);
+        CharacterClass global = new CharacterClass(100 + id, null, name, new ArrayList<>());
+        global.setSourceKey(name.toLowerCase());
+        global.setCasterProgression(progression);
         Class entry = baseClassEntry(id, name, level, ability);
-        entry.setClassDefinition(definition);
+        entry.setLinkedClass(global);
         return entry;
     }
 
     private static Class homebrewClassEntry(long id, String name, CasterProgression progression, int level,
                                             Ability ability) {
-        org.wolvitor.Classes.entities.CharacterClass campaignClass =
-                new org.wolvitor.Classes.entities.CharacterClass(200 + id, CAMPAIGN_ID, name, new ArrayList<>());
+        CharacterClass campaignClass = new CharacterClass(200 + id, CAMPAIGN_ID, name, new ArrayList<>());
         campaignClass.setCasterProgression(progression);
         Class entry = baseClassEntry(id, name, level, ability);
-        entry.setCampaignClass(campaignClass);
+        entry.setLinkedClass(campaignClass);
         return entry;
     }
 
@@ -807,12 +865,8 @@ class SpellbookAssemblerTest {
         return entry;
     }
 
-    private static Long definitionIdOf(Class entry) {
-        return entry.getClassDefinition().getId();
-    }
-
-    private static Long campaignClassIdOf(Class entry) {
-        return entry.getCampaignClass().getId();
+    private static Long linkedClassIdOf(Class entry) {
+        return entry.getLinkedClass().getId();
     }
 
     private static Spell spell(long id, String name, int level) {
@@ -858,11 +912,11 @@ class SpellbookAssemblerTest {
         return row;
     }
 
-    private static ClassSpellBudget budgetRow(Long classDefinitionId, int level, Integer cantrips, Integer spells) {
-        ClassDefinition definition = new ClassDefinition();
-        definition.setId(classDefinitionId);
+    private static ClassSpellBudget budgetRow(Long classId, int level, Integer cantrips, Integer spells) {
+        CharacterClass characterClass = new CharacterClass();
+        characterClass.setId(classId);
         ClassSpellBudget row = new ClassSpellBudget();
-        row.setClassDefinition(definition);
+        row.setCharacterClass(characterClass);
         row.setClassLevel(level);
         row.setCantripsKnown(cantrips);
         row.setSpellsKnown(spells);
@@ -892,18 +946,13 @@ class SpellbookAssemblerTest {
         when(characterSpellRepository.findByCharacterIdWithSpells(CHARACTER_ID)).thenReturn(List.of(rows));
     }
 
-    private void givenGlobalListSpells(ClassSpellRow... rows) {
-        when(spellListRepository.findSpellIdsByGlobalClassIds(eq(CAMPAIGN_ID), anyCollection()))
-                .thenReturn(List.of(rows));
-    }
-
-    private void givenHomebrewListSpells(ClassSpellRow... rows) {
-        when(spellListRepository.findSpellIdsByHomebrewClassIds(eq(CAMPAIGN_ID), anyCollection()))
+    private void givenListSpells(ClassSpellRow... rows) {
+        when(spellListRepository.findSpellIdsByClassIds(eq(CAMPAIGN_ID), anyCollection()))
                 .thenReturn(List.of(rows));
     }
 
     private void givenBudgets(ClassSpellBudget... rows) {
-        when(classSpellBudgetRepository.findByClassDefinition_IdInAndClassLevelIn(anyCollection(), anyCollection()))
+        when(classSpellBudgetRepository.findByCharacterClass_IdInAndClassLevelIn(anyCollection(), anyCollection()))
                 .thenReturn(List.of(rows));
     }
 

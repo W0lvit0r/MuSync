@@ -8,7 +8,8 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
@@ -37,6 +38,7 @@ import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -52,7 +54,7 @@ class CharacterRepositoryTest {
     private SkillDefinitionRepository skillDefinitionRepository;
 
     @Autowired
-    private ClassDefinitionRepository classDefinitionRepository;
+    private CharacterClassRepository characterClassRepository;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -61,8 +63,12 @@ class CharacterRepositoryTest {
     void savesAndReloadsACharacterWithItsFullGraph() {
         SkillDefinition stealthDefinition = skillDefinitionRepository.save(
                 new SkillDefinition(null, "Stealth", Ability.DEX, Set.of(CharacterSheetView.COMBAT)));
-        ClassDefinition clericDefinition = classDefinitionRepository.save(
-                new ClassDefinition(null, "Cleric", List.of(Ability.WIS), Die.D8, CasterProgression.FULL));
+        CharacterClass cleric = new CharacterClass(null, null, "Cleric", new ArrayList<>());
+        cleric.setSourceKey("cleric");
+        cleric.setHitDie(Die.D8);
+        cleric.setCasterProgression(CasterProgression.FULL);
+        cleric.getMainAbilities().add(Ability.WIS);
+        CharacterClass clericGlobal = characterClassRepository.save(cleric);
 
         Character character = new Character();
         character.setCampaignId(1L);
@@ -91,7 +97,7 @@ class CharacterRepositoryTest {
 
         Class clericClass = new Class();
         clericClass.setCharacter(character);
-        clericClass.setClassDefinition(clericDefinition);
+        clericClass.setLinkedClass(clericGlobal);
         clericClass.setLevel(5);
         SpellClass spellClass = new SpellClass();
         spellClass.setCharacterClass(clericClass);

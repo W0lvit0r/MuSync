@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
@@ -138,8 +137,8 @@ public class SpellbookAssembler {
             dto.setClassName(nameOf(entry));
             dto.setSpellcastingAbility(spellClass == null ? null : spellClass.getSpellcastingAbility());
             dto.setSpellcasting(spellcastingCalculator.calculate(character, spellClass));
-            // Map.of().get(null) throws, so an entry with no class
-            // definition or no readable level never reaches the map -- its
+            // Map.of().get(null) throws, so an entry with no linked
+            // class or no readable level never reaches the map -- its
             // budget is simply unknown.
             BudgetKey budgetKey = budgetKeyOf(entry);
             dto.setBudget(spellBudgetCalculator.calculate(character, entry,
@@ -162,43 +161,46 @@ public class SpellbookAssembler {
                 .count();
     }
 
-    private record BudgetKey(Long classDefinitionId, int classLevel) {
+    private record BudgetKey(Long classId, int classLevel) {
     }
 
     private static BudgetKey budgetKeyOf(Class entry) {
-        if (entry.getClassDefinition() == null || entry.getLevel() == null) {
+        if (entry.getLinkedClass() == null || entry.getLevel() == null) {
             return null;
         }
-        return new BudgetKey(entry.getClassDefinition().getId(), entry.getLevel());
+        return new BudgetKey(entry.getLinkedClass().getId(), entry.getLevel());
     }
 
     // One query for every class entry's budget row. The repository returns
-    // the cross product of the definitions and the levels asked for, so the
-    // map is keyed by the PAIR -- keying by definition alone would let a
-    // Cleric 3 / Bard 2 read the cleric's level-2 row as the cleric's
-    // budget.
+    // the cross product of the classes and the levels asked for, so the map
+    // is keyed by the PAIR -- keying by class alone would let a Cleric 3 /
+    // Bard 2 read the cleric's level-2 row as the cleric's budget.
     private Map<BudgetKey, ClassSpellBudget> budgetRows(List<Class> casterEntries) {
-        Set<Long> definitionIds = casterEntries.stream()
-                .map(Class::getClassDefinition)
-                .filter(Objects::nonNull)
-                .map(ClassDefinition::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Long> classIds = linkedClassIds(casterEntries);
         Set<Integer> levels = casterEntries.stream()
                 .map(Class::getLevel)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (definitionIds.isEmpty() || levels.isEmpty()) {
+        if (classIds.isEmpty() || levels.isEmpty()) {
             return Map.of();
         }
         Map<BudgetKey, ClassSpellBudget> byKey = new LinkedHashMap<>();
         for (ClassSpellBudget row : classSpellBudgetRepository
-                .findByClassDefinition_IdInAndClassLevelIn(definitionIds, levels)) {
-            if (row.getClassDefinition() != null) {
-                byKey.put(new BudgetKey(row.getClassDefinition().getId(), row.getClassLevel()), row);
+                .findByCharacterClass_IdInAndClassLevelIn(classIds, levels)) {
+            if (row.getCharacterClass() != null) {
+                byKey.put(new BudgetKey(row.getCharacterClass().getId(), row.getClassLevel()), row);
             }
         }
         return byKey;
+    }
+
+    private static Set<Long> linkedClassIds(List<Class> entries) {
+        return entries.stream()
+                .map(Class::getLinkedClass)
+                .filter(Objects::nonNull)
+                .map(CharacterClass::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     // --- prepared --------------------------------------------------------
@@ -221,7 +223,7 @@ public class SpellbookAssembler {
     // --- available -------------------------------------------------------
 
     // The intersection of the campaign's spell lists with this character's
-    // classes, reached both ways a SpellList can name a class, PLUS a
+    // classes, reached through the lists naming its linked classes, PLUS a
     // second, separately-marked source: spells the character has a row for
     // -- prepared or not -- that no reachable list contains at all (an
     // import, a DM grant, a list the DM later deleted). That second source
@@ -245,17 +247,13 @@ public class SpellbookAssembler {
                                                      List<CharacterSpell> preparedRows,
                                                      List<CharacterSpell> allRows, int characterLevel,
                                                      TrailContext trail) {
-        Map<Long, Set<Long>> byDefinition = spellIdsByGlobalClass(character, casterEntries);
-        Map<Long, Set<Long>> byCampaignClass = spellIdsByHomebrewClass(character, casterEntries);
+        Map<Long, Set<Long>> byClass = spellIdsByClass(character, casterEntries);
 
         Map<Long, Set<Long>> spellIdsByEntry = new LinkedHashMap<>();
         for (Class entry : casterEntries) {
             Set<Long> spellIds = new LinkedHashSet<>();
-            if (entry.getClassDefinition() != null) {
-                spellIds.addAll(byDefinition.getOrDefault(entry.getClassDefinition().getId(), Set.of()));
-            }
-            if (entry.getCampaignClass() != null) {
-                spellIds.addAll(byCampaignClass.getOrDefault(entry.getCampaignClass().getId(), Set.of()));
+            for (Long classId : spellListClassIdsOf(entry)) {
+                spellIds.addAll(byClass.getOrDefault(classId, Set.of()));
             }
             if (!spellIds.isEmpty()) {
                 spellIdsByEntry.put(entry.getId(), spellIds);
@@ -372,30 +370,34 @@ public class SpellbookAssembler {
         return entries;
     }
 
-    private Map<Long, Set<Long>> spellIdsByGlobalClass(Character character, List<Class> casterEntries) {
-        Set<Long> definitionIds = casterEntries.stream()
-                .map(Class::getClassDefinition)
-                .filter(Objects::nonNull)
-                .map(ClassDefinition::getId)
-                .filter(Objects::nonNull)
+    // One query for every class whose spell lists the caster entries reach.
+    // A linked homebrew class that replaces a global class reaches the lists
+    // naming that global too (class-model-merge D8: the replacement stands
+    // in for the global in its campaign). Without this, V28 moving a
+    // dual-linked entry onto "Cleric (Homebrew)" would silently cut it off
+    // from every campaign list the DM built for the global Cleric.
+    // replacesClass is fetch-joined by findEntriesWithSpellcasting, so this
+    // costs no extra statement.
+    private Map<Long, Set<Long>> spellIdsByClass(Character character, List<Class> casterEntries) {
+        Set<Long> classIds = casterEntries.stream()
+                .flatMap(entry -> spellListClassIdsOf(entry).stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (definitionIds.isEmpty()) {
+        if (classIds.isEmpty()) {
             return Map.of();
         }
-        return group(spellListRepository.findSpellIdsByGlobalClassIds(character.getCampaignId(), definitionIds));
+        return group(spellListRepository.findSpellIdsByClassIds(character.getCampaignId(), classIds));
     }
 
-    private Map<Long, Set<Long>> spellIdsByHomebrewClass(Character character, List<Class> casterEntries) {
-        Set<Long> campaignClassIds = casterEntries.stream()
-                .map(Class::getCampaignClass)
-                .filter(Objects::nonNull)
-                .map(CharacterClass::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (campaignClassIds.isEmpty()) {
-            return Map.of();
+    // The linked class, plus the global class it replaces (if any).
+    private static List<Long> spellListClassIdsOf(Class entry) {
+        CharacterClass linked = entry.getLinkedClass();
+        if (linked == null || linked.getId() == null) {
+            return List.of();
         }
-        return group(spellListRepository.findSpellIdsByHomebrewClassIds(character.getCampaignId(), campaignClassIds));
+        CharacterClass replaced = linked.getReplacesClass();
+        return replaced == null || replaced.getId() == null
+                ? List.of(linked.getId())
+                : List.of(linked.getId(), replaced.getId());
     }
 
     private static Map<Long, Set<Long>> group(Collection<ClassSpellRow> rows) {
@@ -491,17 +493,9 @@ public class SpellbookAssembler {
         return entry.getSpellcasting().isEmpty() ? null : entry.getSpellcasting().get(0);
     }
 
-    // The entry's own imported name first: it is what the player sees on
-    // the sheet, and what CharacterSpellService already reports as a
-    // prepared spell's className. The linked classes are the fallback for
-    // an entry the importer left unnamed.
+    // D4: the linked class's name, the imported name only for an unlinked
+    // entry -- the same name the sheet and CharacterSpellService show.
     private static String nameOf(Class entry) {
-        if (entry.getName() != null && !entry.getName().isBlank()) {
-            return entry.getName();
-        }
-        if (entry.getClassDefinition() != null) {
-            return entry.getClassDefinition().getName();
-        }
-        return entry.getCampaignClass() == null ? null : entry.getCampaignClass().getName();
+        return entry.displayName();
     }
 }

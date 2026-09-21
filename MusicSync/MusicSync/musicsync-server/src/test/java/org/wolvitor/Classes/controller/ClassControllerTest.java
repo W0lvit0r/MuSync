@@ -10,9 +10,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.ClassManagementService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
+import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 
 import java.util.List;
@@ -22,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -51,6 +56,23 @@ class ClassControllerTest {
         mockMvc.perform(get("/api/1/classes").param("userId", "99"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].name").value("Barbarian"));
+    }
+
+    // A global (SRD) class serialises with campaignId: null and its budget
+    // rows on the wire (class-model-merge Task 3) -- read-only in DM Space,
+    // but still visible in the class list.
+    @Test
+    void listClassesSerialisesAGlobalClassWithNullCampaignIdAndBudgets() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO global = new ClassDTO(1L, null, "Cleric", List.of());
+        global.setBudgets(List.of(new ClassSpellBudgetRowDTO(1, 3, null)));
+        doReturn(ResponseEntity.ok(List.of(global)))
+                .when(classManagementService).listClasses(eq(1L), eq(99L));
+
+        mockMvc.perform(get("/api/1/classes").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].campaignId").value(nullValue()))
+                .andExpect(jsonPath("$[0].budgets[0].classLevel").value(1));
     }
 
     @Test
@@ -181,6 +203,145 @@ class ClassControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(classManagementService);
+    }
+
+    // Unlike an invalid enum string, a null array element is valid JSON --
+    // Jackson deserializes it into the List as-is rather than rejecting the
+    // request before the controller method runs, so this proves the null
+    // reaches the service's mainAbilities validation intact (the service
+    // itself, and its 400, are covered by
+    // ClassManagementServiceTest.updateRejectsMainAbilitiesContainingANullElement;
+    // this only pins the JSON path up to that point).
+    @Test
+    void updateClassWithANullMainAbilityElementReachesTheServiceAsIs() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "mainAbilities must not repeat or contain null")))
+                .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Runeblade\",\"mainAbilities\":[\"STR\",null]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("mainAbilities must not repeat or contain null"));
+
+        ArgumentCaptor<UpdateClassRequestDTO> captor = ArgumentCaptor.forClass(UpdateClassRequestDTO.class);
+        verify(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), captor.capture());
+        assertThat(captor.getValue().getMainAbilities()).containsExactly(Ability.STR, null);
+    }
+
+    // --- setBudgets ---
+
+    @Test
+    void setBudgetsPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO returned = new ClassDTO(5L, 1L, "Runeblade", List.of());
+        returned.setBudgets(List.of(new ClassSpellBudgetRowDTO(1, 2, null)));
+        doReturn(ResponseEntity.ok(returned))
+                .when(classManagementService).setBudgets(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/budgets")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"rows\":[{\"classLevel\":1,\"cantripsKnown\":2}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.budgets[0].classLevel").value(1));
+    }
+
+    // --- setReplaces (class-model-merge Task 5, D8) ---
+
+    @Test
+    void setReplacesPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO returned = new ClassDTO(5L, 1L, "Cleric (Homebrew)", List.of());
+        returned.setReplacesClassId(10L);
+        doReturn(ResponseEntity.ok(returned))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.replacesClassId").value(10));
+
+        ArgumentCaptor<ClassReplacesRequestDTO> captor = ArgumentCaptor.forClass(ClassReplacesRequestDTO.class);
+        verify(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), captor.capture());
+        assertThat(captor.getValue().getReplacesClassId()).isEqualTo(10L);
+    }
+
+    @Test
+    void setReplacesWithNullClearsIt() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassDTO(5L, 1L, "Cleric (Homebrew)", List.of())))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.replacesClassId").value(nullValue()));
+    }
+
+    @Test
+    void setReplacesReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "replacesClassId must be a global class")))
+                .when(classManagementService).setReplaces(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5/replaces")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"replacesClassId\":999}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("replacesClassId must be a global class"));
+    }
+
+    @Test
+    void copyClassPostsTheNameAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        ClassDTO copy = new ClassDTO(12L, 1L, "Battle Priest", List.of());
+        copy.setReplacesClassId(10L);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(copy))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
+
+        mockMvc.perform(post("/api/1/classes/10/copy")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Battle Priest\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Battle Priest"))
+                .andExpect(jsonPath("$.replacesClassId").value(10));
+
+        ArgumentCaptor<ClassCopyRequestDTO> captor = ArgumentCaptor.forClass(ClassCopyRequestDTO.class);
+        verify(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), captor.capture());
+        assertThat(captor.getValue().getName()).isEqualTo("Battle Priest");
+    }
+
+    // The body is optional: no body means "use the default homebrew name".
+    @Test
+    void copyClassWithoutABodyPassesNull() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(new ClassDTO(12L, 1L, "Cleric (Homebrew)", List.of())))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), any());
+
+        mockMvc.perform(post("/api/1/classes/10/copy").param("userId", "99"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Cleric (Homebrew)"));
+
+        verify(classManagementService).copyClass(eq(1L), eq(99L), eq(10L), isNull());
+    }
+
+    @Test
+    void copyClassReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "only global classes can be copied")))
+                .when(classManagementService).copyClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(post("/api/1/classes/5/copy").param("userId", "99"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("only global classes can be copied"));
     }
 
     @Test

@@ -12,7 +12,8 @@ import java.util.List;
 @NoArgsConstructor
 public class ClassDTO {
     private Long id;
-    private Long classDefinitionId;
+    // The linked class (global or homebrew); null when the import found no match.
+    private Long classId;
     private String className;
     private Die hitDie;
     private Integer level;

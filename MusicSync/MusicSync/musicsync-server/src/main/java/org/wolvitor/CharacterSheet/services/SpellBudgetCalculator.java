@@ -26,25 +26,26 @@ public class SpellBudgetCalculator {
 
     public SpellBudgetDTO calculate(Character character, Class classEntry, ClassSpellBudget budgetRow) {
         Integer cantrips = budgetRow == null ? null : budgetRow.getCantripsKnown();
-        String className = classEntry.getClassDefinition() == null
-                ? null
-                : classEntry.getClassDefinition().getName();
-        boolean prepared = className != null && PREPARED_CASTERS.contains(className.toLowerCase());
+        // Keyed on the SRD class the linked class follows (its own source
+        // key, or the one it replaces), not on its display name: "Cleric
+        // (Homebrew)" replacing Cleric prepares like a Cleric.
+        String rulesKey = classEntry.getLinkedClass() == null ? null : classEntry.getLinkedClass().rulesKey();
+        boolean prepared = rulesKey != null && PREPARED_CASTERS.contains(rulesKey);
 
         if (!prepared) {
             return new SpellBudgetDTO(cantrips, budgetRow == null ? null : budgetRow.getSpellsKnown(), false);
         }
 
-        // A homebrew class never reaches the formula branch (it has no
-        // ClassDefinition name to match), so an unknown budget stays
-        // unknown rather than becoming a guess.
+        // A fully custom homebrew class never reaches the formula branch (it
+        // has no rules key), so an unknown budget stays unknown rather than
+        // becoming a guess.
         Integer modifier = abilityModifier(character, castingAbility(classEntry));
         Integer level = classEntry.getLevel();
         if (modifier == null || level == null) {
             return new SpellBudgetDTO(cantrips, null, true);
         }
 
-        int effectiveLevel = switch (className.toLowerCase()) {
+        int effectiveLevel = switch (rulesKey) {
             // Half your paladin level, rounded DOWN -- note this is NOT
             // the rounding SpellSlotCalculator uses for a single-class
             // paladin's slots. Two different rules for two different

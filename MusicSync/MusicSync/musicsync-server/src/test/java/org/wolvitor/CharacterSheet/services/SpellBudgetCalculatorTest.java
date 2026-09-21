@@ -3,12 +3,14 @@ package org.wolvitor.CharacterSheet.services;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.dtos.CharacterSheet.SpellBudgetDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+
+import java.util.ArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,12 +18,18 @@ class SpellBudgetCalculatorTest {
 
     private final SpellBudgetCalculator calculator = new SpellBudgetCalculator();
 
+    // A global class: its source key is its lower-cased name, as seeded.
     private static Class classEntry(String name, CasterProgression progression, int level, Ability ability) {
-        ClassDefinition definition = new ClassDefinition();
-        definition.setName(name);
-        definition.setCasterProgression(progression);
+        CharacterClass global = new CharacterClass();
+        global.setName(name);
+        global.setSourceKey(name.toLowerCase());
+        global.setCasterProgression(progression);
+        return entryLinkedTo(global, level, ability);
+    }
+
+    private static Class entryLinkedTo(CharacterClass linked, int level, Ability ability) {
         Class entry = new Class();
-        entry.setClassDefinition(definition);
+        entry.setLinkedClass(linked);
         entry.setLevel(level);
         SpellClass spellcasting = new SpellClass();
         spellcasting.setSpellcastingAbility(ability);
@@ -101,12 +109,49 @@ class SpellBudgetCalculatorTest {
         assertThat(result.isPrepared()).isFalse();
     }
 
-    // A homebrew class has no seeded budget row. The view must render
-    // "- / -" rather than a guessed number.
+    // "Cleric (Homebrew)" replacing the global Cleric follows the Cleric's
+    // rules (rulesKey), so it prepares on the formula like a Cleric.
+    @Test
+    void aHomebrewClassReplacingClericIsAPreparedCaster() {
+        CharacterClass globalCleric = new CharacterClass(1L, null, "Cleric", new ArrayList<>());
+        globalCleric.setSourceKey("cleric");
+        CharacterClass replacement = new CharacterClass(2L, 7L, "Cleric (Homebrew)", new ArrayList<>());
+        replacement.setCasterProgression(CasterProgression.FULL);
+        replacement.setReplacesClass(globalCleric);
+        Character cleric = new Character();
+        cleric.setWisdom(16);         // +3
+
+        SpellBudgetDTO result = calculator.calculate(
+                cleric, entryLinkedTo(replacement, 4, Ability.WIS), budget(4, null));
+
+        assertThat(result.isPrepared()).isTrue();
+        assertThat(result.getMaxSpells()).isEqualTo(7);   // 3 + 4
+    }
+
+    // A fully custom homebrew class has no rules key, so it is never a
+    // prepared caster -- even one named like an SRD caster.
+    @Test
+    void aCustomHomebrewClassIsNotAPreparedCaster() {
+        CharacterClass custom = new CharacterClass(3L, 7L, "Wizard", new ArrayList<>());
+        custom.setCasterProgression(CasterProgression.FULL);
+        Character wizard = new Character();
+        wizard.setIntelligence(18);
+
+        SpellBudgetDTO result = calculator.calculate(
+                wizard, entryLinkedTo(custom, 5, Ability.INT), budget(4, 6));
+
+        assertThat(result.isPrepared()).isFalse();
+        assertThat(result.getMaxSpells()).isEqualTo(6);
+    }
+
+    // A homebrew class with no budget row. The view must render "- / -"
+    // rather than a guessed number.
     @Test
     void aHomebrewClassWithNoBudgetRowReportsUnknown() {
+        CharacterClass homebrew = new CharacterClass(4L, 7L, "Bloodbinder", new ArrayList<>());
+        homebrew.setCasterProgression(CasterProgression.HALF);
         SpellBudgetDTO result = calculator.calculate(
-                new Character(), classEntry("Bloodbinder", CasterProgression.HALF, 5, Ability.CHA), null);
+                new Character(), entryLinkedTo(homebrew, 5, Ability.CHA), null);
 
         assertThat(result.getMaxCantrips()).isNull();
         assertThat(result.getMaxSpells()).isNull();

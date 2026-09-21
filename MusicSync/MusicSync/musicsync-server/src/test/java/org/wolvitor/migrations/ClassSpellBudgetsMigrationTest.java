@@ -23,7 +23,9 @@ class ClassSpellBudgetsMigrationTest {
     @Test
     void tableExistsWithItsColumnsAndRejectsADuplicateClassAndLevel() {
         DataSource db = PostgresTestContainer.newDatabase("class_spell_budgets");
-        MigrationTestSupport.flyway(db).load().migrate();
+        // V28 merges class_definitions into classes; this test covers the V23/V24
+        // schema, so it stops at V27.
+        MigrationTestSupport.flyway(db).target("27").load().migrate();
         JdbcTemplate jdbc = new JdbcTemplate(db);
 
         // The migration test drives Flyway directly, not the Spring context,
