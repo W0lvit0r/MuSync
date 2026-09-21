@@ -11,7 +11,8 @@ vi.mock("@/hooks/useCharacterSheetData");
 // calls) -- none of that is this file's concern, so it's stubbed out and
 // exercised by BattleView's own tests instead.
 vi.mock("./BattleView/BattleView", () => ({
-  default: () => <div>Battle view</div>,
+  // Echoes userId so the tests below can check what CharacterSheetView passes.
+  default: ({ userId }: { userId: number }) => <div data-user-id={userId}>Battle view</div>,
 }));
 
 function renderAt(path: string) {
@@ -100,6 +101,20 @@ describe("CharacterSheetView", () => {
     mockHook({ character: buildCharacterDTO() });
     renderAt("/charactersheet/7/1");
     expect(screen.getByText("Battle view")).toBeInTheDocument();
+  });
+
+  // spells-e4 Task 6 R2: BattleView's spellbook read needs the user.
+  it("passes the user's id to the Battle-View", () => {
+    mockHook({ character: buildCharacterDTO(), userId: 5 });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByText("Battle view")).toHaveAttribute("data-user-id", "5");
+  });
+
+  // Same `userId ?? 0` fallback SkillPanels already gets from this view.
+  it("passes 0 to the Battle-View while the user id is unknown", () => {
+    mockHook({ character: buildCharacterDTO(), userId: null });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByText("Battle view")).toHaveAttribute("data-user-id", "0");
   });
 
   it("hides the Battle-View outside the Combat panel", () => {

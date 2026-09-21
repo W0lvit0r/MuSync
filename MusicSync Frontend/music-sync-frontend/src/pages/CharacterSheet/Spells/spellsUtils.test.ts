@@ -10,8 +10,10 @@ import {
   bucketByLevel,
   canPrepare,
   cantripHeader,
+  castingTimeFor,
   chosenHeading,
   duplicatePrepareMessage,
+  emptyClassMessage,
   entryKey,
   formatCastingTimeShort,
   formatDamage,
@@ -20,7 +22,9 @@ import {
   isLinkedToClass,
   pactMagicLabel,
   preparedThroughOtherClass,
+  resolveSelectedClassId,
   selectionGroups,
+  showSpellsButton,
   spellcastingFor,
   SpellFilters,
   spellLevelHeading,
@@ -901,5 +905,119 @@ describe("duplicatePrepareMessage", () => {
     expect(duplicatePrepareMessage(other, null)).toBe(
       "Shield is already chosen through Wizard. Adding it again uses a second slot of your spell budget.",
     );
+  });
+});
+
+// --- spells-e4 Task 6 -------------------------------------------------------------
+
+// Brief/R4: ActionType has FREE_ACTION but CastingTime doesn't, and MINUTE/HOUR
+// spells belong to no segment at all -- Free Action opens unfiltered, which is
+// the only entry point those spells have.
+describe("castingTimeFor", () => {
+  it("maps the three combat segments straight through", () => {
+    expect(castingTimeFor("ACTION")).toBe("ACTION");
+    expect(castingTimeFor("BONUS_ACTION")).toBe("BONUS_ACTION");
+    expect(castingTimeFor("REACTION")).toBe("REACTION");
+  });
+
+  it("maps Free Action to null (no casting-time filter)", () => {
+    expect(castingTimeFor("FREE_ACTION")).toBeNull();
+  });
+});
+
+// R3: the caster flag is the server's; while it's unknown, loading hides the
+// buttons and an error shows them (so the player can reach Retry).
+describe("showSpellsButton", () => {
+  it("hides the button while loading", () => {
+    expect(showSpellsButton(true, null, null)).toBe(false);
+  });
+
+  it("hides the button for a loaded non-caster", () => {
+    expect(showSpellsButton(false, null, makeSpellbook({ caster: false }))).toBe(false);
+  });
+
+  it("shows the button for a loaded caster", () => {
+    expect(showSpellsButton(false, null, makeSpellbook({ caster: true }))).toBe(true);
+  });
+
+  it("shows the button on error, even with no spellbook, so the error and Retry are reachable", () => {
+    expect(showSpellsButton(false, "Failed to load spellbook.", null)).toBe(true);
+  });
+});
+
+// R6: default to the first class; after a (re)load, an id that's no longer one
+// of the character's classes resets to the first, or null.
+describe("resolveSelectedClassId", () => {
+  const wizard = makeClass({ classId: 1, className: "Wizard" });
+  const cleric = makeClass({ classId: 2, className: "Cleric" });
+
+  it("defaults to the first class when nothing is selected", () => {
+    expect(resolveSelectedClassId(makeSpellbook({ classes: [wizard, cleric] }), null)).toBe(1);
+  });
+
+  it("keeps a selection that is still one of the classes", () => {
+    expect(resolveSelectedClassId(makeSpellbook({ classes: [wizard, cleric] }), 2)).toBe(2);
+  });
+
+  it("resets a selection that is no longer one of the classes to the first class", () => {
+    expect(resolveSelectedClassId(makeSpellbook({ classes: [cleric] }), 1)).toBe(2);
+  });
+
+  it("is null when the character has no classes", () => {
+    expect(resolveSelectedClassId(makeSpellbook({ classes: [] }), 1)).toBeNull();
+    expect(resolveSelectedClassId(makeSpellbook({ classes: [] }), null)).toBeNull();
+  });
+
+  it("keeps the current value while the spellbook hasn't loaded", () => {
+    expect(resolveSelectedClassId(null, 3)).toBe(3);
+    expect(resolveSelectedClassId(null, null)).toBeNull();
+  });
+});
+
+// R7: names the class, and only fires when the class has nothing at all --
+// checked against the unfiltered payload, never the filtered rows.
+describe("emptyClassMessage", () => {
+  const wizard = makeClass({ classId: 1, className: "Wizard" });
+
+  it("names the class when it has no entries on any list", () => {
+    expect(emptyClassMessage(makeSpellbook({ classes: [wizard] }), 1)).toBe(
+      "Your DM hasn't put any Wizard spells on a spell list yet.",
+    );
+  });
+
+  it("is null when the class has a listed entry", () => {
+    const listed = makeSpellbookEntry({ classId: 1 });
+    expect(emptyClassMessage(makeSpellbook({ classes: [wizard], available: [listed] }), 1)).toBeNull();
+  });
+
+  it("is null when the class only has an unlisted entry", () => {
+    const unlisted = makeSpellbookEntry({ classId: 1, unlisted: true });
+    expect(emptyClassMessage(makeSpellbook({ classes: [wizard], available: [unlisted] }), 1)).toBeNull();
+  });
+
+  // selectionGroups' listed/unlisted exclude prepared entries (A1), so a class
+  // whose every spell is already prepared has empty listed/unlisted groups --
+  // but the DM clearly did author spells for it.
+  it("is null when every one of the class's spells is already prepared", () => {
+    const held = makeSpellbookEntry({ classId: 1, prepared: true });
+    expect(
+      emptyClassMessage(makeSpellbook({ classes: [wizard], available: [held], prepared: [held] }), 1),
+    ).toBeNull();
+  });
+
+  it("ignores another class's entries and the not-linked group", () => {
+    const cleric = makeClass({ classId: 2, className: "Cleric" });
+    const clericSpell = makeSpellbookEntry({ classId: 2, className: "Cleric" });
+    const legacy = makeSpellbookEntry({ classId: null, className: null, prepared: true });
+    const spellbook = makeSpellbook({
+      classes: [wizard, cleric],
+      available: [clericSpell, legacy],
+      prepared: [legacy],
+    });
+    expect(emptyClassMessage(spellbook, 1)).toBe("Your DM hasn't put any Wizard spells on a spell list yet.");
+  });
+
+  it("is null when no class is selected", () => {
+    expect(emptyClassMessage(makeSpellbook({ classes: [] }), null)).toBeNull();
   });
 });
