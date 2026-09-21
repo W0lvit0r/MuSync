@@ -22,6 +22,17 @@ function cellsFrom(cls: ClassDTO): BudgetCells {
   return cells;
 }
 
+// A blank cell is always fine (it means "grants none of this kind" and
+// isn't sent at all) -- anything typed must be a whole number of 0 or more.
+// The `type="number"` input still lets a user type "1.5" or "-1" (the
+// browser only blocks non-numeric characters), so this has to be checked
+// explicitly rather than trusted from the input's own constraints.
+function isValidCount(raw: string): boolean {
+  if (raw.trim() === "") return true;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0;
+}
+
 // A blank cell means "grants none of this kind" (null on the wire, never a
 // real 0), and a level with both cells blank is not sent at all.
 function rowsFrom(cells: BudgetCells): ClassSpellBudgetRowDTO[] {
@@ -53,6 +64,13 @@ export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorPr
 
   async function handleSave() {
     setError(null);
+    const hasInvalidCount = LEVELS.some(
+      (level) => !isValidCount(cells[level].cantrips) || !isValidCount(cells[level].spells),
+    );
+    if (hasInvalidCount) {
+      setError("Budgets must be whole numbers of 0 or more.");
+      return;
+    }
     setSaving(true);
     try {
       await onSave(rowsFrom(cells));
@@ -82,6 +100,7 @@ export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorPr
                 <input
                   type="number"
                   min={0}
+                  step={1}
                   aria-label={`Level ${level} cantrips`}
                   value={cells[level].cantrips}
                   onChange={(e) => setCell(level, "cantrips", e.target.value)}
@@ -92,6 +111,7 @@ export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorPr
                 <input
                   type="number"
                   min={0}
+                  step={1}
                   aria-label={`Level ${level} spells`}
                   value={cells[level].spells}
                   onChange={(e) => setCell(level, "spells", e.target.value)}

@@ -64,4 +64,27 @@ describe("ClassBudgetsEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
     expect(await screen.findByText("Failed to save budgets.")).toBeInTheDocument();
   });
+
+  // The number inputs' own min/step only discourage bad input in a browser
+  // UI -- they don't stop a value like "1.5" or "-1" from reaching state
+  // (fireEvent.change bypasses the browser's own input validation entirely,
+  // the same way a user pasting text would), so this pins the app-level
+  // guard that actually rejects it.
+  it("rejects a fractional value on save instead of calling onSave", () => {
+    const onSave = vi.fn();
+    render(<ClassBudgetsEditor cls={cls()} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText("Level 5 cantrips"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+    expect(screen.getByText("Budgets must be whole numbers of 0 or more.")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("rejects a negative value on save instead of calling onSave", () => {
+    const onSave = vi.fn();
+    render(<ClassBudgetsEditor cls={cls()} onSave={onSave} />);
+    fireEvent.change(screen.getByLabelText("Level 5 spells"), { target: { value: "-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+    expect(screen.getByText("Budgets must be whole numbers of 0 or more.")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });
