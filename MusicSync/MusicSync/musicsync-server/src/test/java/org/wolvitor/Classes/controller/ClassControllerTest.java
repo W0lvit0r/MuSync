@@ -14,6 +14,7 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 
 import java.util.List;
@@ -199,6 +200,31 @@ class ClassControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(classManagementService);
+    }
+
+    // Unlike an invalid enum string, a null array element is valid JSON --
+    // Jackson deserializes it into the List as-is rather than rejecting the
+    // request before the controller method runs, so this proves the null
+    // reaches the service's mainAbilities validation intact (the service
+    // itself, and its 400, are covered by
+    // ClassManagementServiceTest.updateRejectsMainAbilitiesContainingANullElement;
+    // this only pins the JSON path up to that point).
+    @Test
+    void updateClassWithANullMainAbilityElementReachesTheServiceAsIs() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "mainAbilities must not repeat or contain null")))
+                .when(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), any());
+
+        mockMvc.perform(put("/api/1/classes/5")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Runeblade\",\"mainAbilities\":[\"STR\",null]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("mainAbilities must not repeat or contain null"));
+
+        ArgumentCaptor<UpdateClassRequestDTO> captor = ArgumentCaptor.forClass(UpdateClassRequestDTO.class);
+        verify(classManagementService).updateClass(eq(1L), eq(99L), eq(5L), captor.capture());
+        assertThat(captor.getValue().getMainAbilities()).containsExactly(Ability.STR, null);
     }
 
     // --- setBudgets ---

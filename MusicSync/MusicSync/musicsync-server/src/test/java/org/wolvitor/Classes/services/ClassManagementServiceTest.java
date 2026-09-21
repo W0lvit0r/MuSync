@@ -63,6 +63,7 @@ import org.wolvitor.enums.TimeUnit;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -536,6 +537,31 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(Map.of("message", "mainAbilities must not repeat or contain null"));
+        verify(characterClassRepository, never()).save(any());
+    }
+
+    // Regression test for the fix that replaced abilities.contains(null)
+    // with abilities.stream().anyMatch(Objects::isNull) in updateClass: a
+    // List.of(...)-backed list -- which is what the sibling test above uses
+    // for the duplicate case -- throws NPE from contains(null) instead of
+    // returning false, so that test alone can't prove the null-element path
+    // still returns a clean 400 rather than blowing up with an
+    // unhandled exception. Built with Arrays.asList, not List.of, because
+    // List.of(...) itself rejects a null element at construction time.
+    @Test
+    void updateRejectsMainAbilitiesContainingANullElement() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        existing.setMainAbilities(new ArrayList<>(List.of(Ability.WIS)));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setMainAbilities(new ArrayList<>(Arrays.asList(Ability.STR, null)));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "mainAbilities must not repeat or contain null"));
+        assertThat(existing.getMainAbilities()).containsExactly(Ability.WIS);
         verify(characterClassRepository, never()).save(any());
     }
 
