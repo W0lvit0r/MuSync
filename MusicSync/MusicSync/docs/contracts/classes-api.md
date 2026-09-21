@@ -35,19 +35,52 @@ Defense seed data) — backing the DM-Space story `MUSYNC-169` and its
 
 ## Data shape
 
-A `Class` is a DM-authored, **per-campaign** container of `Feature`s; each
-`Feature` has zero or more `Action`s; an `Action` that is an attack
-(`isAttack: true`) carries up to two `Damage`s plus targeting/timing
-fields. Every mutation below returns the **full, refreshed `Class`** (the
-whole tree, not just the piece you changed) — same "return the whole
-parent" convention as the consent-sheet save endpoint — so re-render your
-whole view from the response instead of patching state locally.
+A `Class` (table `classes`) is either **global** — one of the 13 SRD
+classes, seeded once by `GlobalClassSeeder`, `campaignId: null`, shared
+read-only across every campaign — or **homebrew**: DM-authored, scoped to
+one campaign (`campaignId` set), and freely editable. Both shapes are the
+same entity and the same wire format (class-model-merge D1/D2) — there is
+no separate "campaign class" type any more. Each is a container of
+`Feature`s; each `Feature` has zero or more `Action`s; an `Action` that is
+an attack (`isAttack: true`) carries up to two `Damage`s plus
+targeting/timing fields. Every mutation below returns the **full,
+refreshed `Class`** (the whole tree, not just the piece you changed) —
+same "return the whole parent" convention as the consent-sheet save
+endpoint — so re-render your whole view from the response instead of
+patching state locally.
+
+**Mutations only ever operate on a campaign's own classes — never a
+global one.** Every mutating endpoint below (update, `/budgets`,
+`/replaces`, delete, and every Feature/Action/Passive/Effect route) looks
+the class up scoped to `campaignId`, so a global class id is a plain `404`
+there, the same as an id that doesn't exist at all — never a silent
+no-op and never an edit of shared SRD data. The two read endpoints
+(1 and 2) and `/copy` (which by design only accepts a global class id) are
+the exceptions.
+
+Rules data — `casterProgression`, `hitDie`, `mainAbilities` — lives on the
+class itself now (class-model-merge): on a global class it comes from the
+SRD seed; on a homebrew class the DM sets it via endpoint 4.
+`casterProgression` is `null` until a DM (or a seeder) explicitly sets it
+— `null` means "never decided," not "does not cast"; `CasterProgressionResolver`,
+not this API, is what treats `null` as `NONE` for calculation purposes. A
+homebrew class also carries `replacesClassId` — the global class it
+stands in for (D8) — and `budgets`, its per-level spell budget rows (see
+endpoint 5).
+
+A homebrew class that replaces a global one (the seeded "Barbarian
+(Homebrew)" — see Seeded reference data below):
 
 ```json
 {
-  "id": 1,
+  "id": 2,
   "campaignId": 1,
-  "name": "Barbarian",
+  "name": "Barbarian (Homebrew)",
+  "casterProgression": "NONE",
+  "hitDie": "D12",
+  "mainAbilities": ["STR"],
+  "replacesClassId": 1,
+  "budgets": [],
   "features": [
     {
       "id": 10,
@@ -137,6 +170,27 @@ whole view from the response instead of patching state locally.
       ]
     }
   ]
+}
+```
+
+A global class looks the same, just with `campaignId: null`, no
+`replacesClassId` (global classes never replace anything), and — for the
+SRD seed — populated `budgets` if a DM has ever set them for it (nothing
+seeds these; see endpoint 5):
+
+```json
+{
+  "id": 1,
+  "campaignId": null,
+  "name": "Wizard",
+  "casterProgression": "FULL",
+  "hitDie": "D6",
+  "mainAbilities": ["INT"],
+  "replacesClassId": null,
+  "budgets": [
+    { "classLevel": 1, "cantripsKnown": 3, "spellsKnown": 6 }
+  ],
+  "features": []
 }
 ```
 
@@ -265,11 +319,12 @@ context.
 GET /api/{campaignId}/classes?userId={dmId}
 ```
 
-`200 OK` with an array of the full shape above (each entry's `features`
-fully populated, same as endpoint 2) — not paginated, not a summary. Given
-the expected number of homebrew classes per campaign, this returns
-everything in one call; flag it if a campaign ever needs enough classes
-that this becomes a problem.
+`200 OK` with an array of the full shape above — **every global class
+first, then this campaign's own homebrew classes** (each entry's
+`features` fully populated, same as endpoint 2) — not paginated, not a
+summary. Given the expected number of homebrew classes per campaign, this
+returns everything in one call; flag it if a campaign ever needs enough
+classes that this becomes a problem.
 
 ## 2. Get one class
 
@@ -277,48 +332,152 @@ that this becomes a problem.
 GET /api/{campaignId}/classes/{classId}?userId={dmId}
 ```
 
-`200 OK` with the full shape above. `404` if `classId` doesn't exist, or
-exists but belongs to a different campaign (never a cross-campaign leak).
+`200 OK` with the full shape above — `classId` may be a global class or
+one of this campaign's own (reads are not campaign-scoped the way
+mutations are). `404` if `classId` doesn't exist, or is a homebrew class
+belonging to a different campaign (never a cross-campaign leak).
 
 ## 3. Create a class
 
 ```
 POST /api/{campaignId}/classes?userId={dmId}
-body: { "name": "Barbarian" }
-```
-
-- `201 Created`: the new class (empty `features: []`).
-- `400` if `name` is missing/blank.
-- `409` if a class with that name (case-insensitive) already exists in
-  this campaign.
-- **Back-links matching character class entries (BE-3).** Any character
-  class entry in this campaign that has no campaign class linked yet
-  (the internal `class_id` back-link — separate from, and unrelated to,
-  the `classDefinitionId` seeded-lookup field on the character sheet;
-  not currently exposed on any character-facing wire format) whose
-  parsed name matches this new class's name, case-insensitively, is
-  linked to it now. This only repairs characters imported *before* the
-  class existed — re-uploading a PDF is not a recovery path (see
-  `character-sheet-api.md` open item 1).
-
-## 4. Rename a class
-
-```
-PUT /api/{campaignId}/classes/{classId}?userId={dmId}
 body: { "name": "Berserker" }
 ```
 
+Always creates a homebrew class in this campaign (`hitDie`,
+`mainAbilities`, `casterProgression` all unset — use endpoint 4 to set
+them after creating). There's no way to set rules fields on create itself.
+
+- `201 Created`: the new class (empty `features: []`, `budgets: []`).
+- `400 {"message": "name is required"}` if `name` is missing/blank.
+- `400` if `name` (case-insensitive, trimmed) is the name of a global
+  (SRD) class — a homebrew class may never reuse one (D1) — with a
+  ready-to-use suggestion:
+  `{"message": "'Cleric' is the name of an SRD class. Pick another name, e.g. 'Cleric (Homebrew)'."}`
+  (`'Cleric (Homebrew 2)'`, etc. if that's also taken).
+- `409 {"message": "a class named '...' already exists in this campaign"}`
+  if a **homebrew** class with that name (case-insensitive) already exists
+  in this campaign — the global-name check above runs first, so this only
+  fires for a same-campaign homebrew duplicate.
+- **Back-links matching character class entries (BE-3).** Any character
+  class entry in this campaign that has no class linked yet (`Class.
+  linkedClass` — exposed as `classes[].classId` on the character sheet,
+  see `character-sheet-api.md`) whose parsed name matches this new
+  class's name, case-insensitively, is linked to it now. This only
+  repairs characters imported *before* the class existed — re-uploading a
+  PDF is not a recovery path (see `character-sheet-api.md` open item 1).
+
+## 4. Update a class
+
+```
+PUT /api/{campaignId}/classes/{classId}?userId={dmId}
+body: { "name": "Berserker", "casterProgression": "NONE", "hitDie": "D12", "mainAbilities": ["STR"] }
+```
+
+Named "update", not "rename": besides `name`, this is also how a DM sets
+a homebrew class's rules fields (class-model-merge). `name` is required
+on every call; the other three fields are independently optional and use
+**partial-update ("null/absent = unchanged") semantics** — send only what
+you're changing:
+
+- `casterProgression` (nullable enum): `null`/absent leaves it unchanged.
+  There's no way to reset it back to `null` through this endpoint once
+  it's been set — send `"NONE"` for "does not cast," not `null`.
+- `hitDie` (nullable enum): same "null/absent = unchanged" rule.
+- `mainAbilities` (nullable list of `Ability`): `null`/absent leaves it
+  unchanged, but an **explicit `[]` clears it** — full-replace when
+  present, since (unlike `casterProgression`) there's no "unset" state
+  worth protecting here. `400 {"message": "mainAbilities must not repeat
+  or contain null"}` if the list has a duplicate or a `null` entry.
+
+Only a homebrew class can be targeted (see the Data shape note above) —
+these fields aren't editable on a global class through any endpoint.
+
 - `200 OK`: the refreshed class.
-- `400`/`409`/`404` same rules as create (the `409` check excludes the
-  class's own current name, so renaming to the same name is a no-op, not
-  a conflict).
-- **Does not re-run the back-link repair (BE-3).** Unlike create, a
-  rename never links or unlinks character class entries — even entries
-  that would now match the new name, or would no longer match the old
-  one. This is deliberate: releasing entries that no longer match would
+- `400`/`409`/`404` on `name` — same rules as create (the `409` check
+  excludes the class's own current name, so renaming to the same name is
+  a no-op, not a conflict). `404` if `classId` isn't a class of this
+  campaign (including a global class id — see the Data shape note above).
+- **Does not re-run the back-link repair (BE-3).** Unlike create, this
+  never links or unlinks character class entries — even entries that
+  would now match the new name, or would no longer match the old one.
+  This is deliberate: releasing entries that no longer match would
   silently strip a character's Features once BE-4 materialises them.
 
-## 5. Delete a class
+## 5. Set a class's spell budgets
+
+```
+PUT /api/{campaignId}/classes/{classId}/budgets?userId={dmId}
+body: { "rows": [{ "classLevel": 1, "cantripsKnown": 3, "spellsKnown": 6 }] }
+```
+
+Full-replace, not a merge — every existing budget row for this class is
+deleted and re-inserted from `rows` in one call. Only a homebrew class can
+be targeted (see the Data shape note above).
+
+- `200 OK`: the refreshed class, `budgets` sorted by `classLevel`
+  ascending.
+- `404` if `classId` isn't a class of this campaign.
+- `400 {"message": "rows is required"}` if the body or `rows` is missing.
+- `400 {"message": "each row needs a unique classLevel from 1 to 20"}` if
+  any row's `classLevel` is missing, out of `1..20`, or repeats another
+  row's.
+- `400 {"message": "counts must be 0 or more"}` if `cantripsKnown` or
+  `spellsKnown` is negative (both are optional — omit either for a class
+  level that grants none of that kind).
+
+## 6. Set the class a homebrew class replaces
+
+```
+PUT /api/{campaignId}/classes/{classId}/replaces?userId={dmId}
+body: { "replacesClassId": 1 }
+```
+
+D8: which global class this homebrew class stands in for — the PDF
+importer resolves that global's name to this homebrew class instead (see
+`character-sheet-api.md`'s D8 resolution order). `replacesClassId: null`
+clears the link, a real reachable state (a fully custom class), unlike
+`UpdateClassRequestDTO`'s fields where `null` means "leave unchanged."
+Only a homebrew class can be targeted.
+
+- `200 OK`: the refreshed class.
+- `404` if `classId` isn't a class of this campaign.
+- `400 {"message": "replacesClassId must be a global class"}` if
+  `replacesClassId` is set but doesn't resolve to a global class.
+- `400 {"message": "'<other class name>' already replaces <global name>
+  in this campaign"}` if another class in this campaign already replaces
+  that same global class — V28's unique index allows only one
+  replacement per global class per campaign.
+
+## 7. Copy a global class into the campaign
+
+```
+POST /api/{campaignId}/classes/{classId}/copy?userId={dmId}
+body: { "name": "My Cleric" }
+```
+
+Deep-copies a global class's entire feature tree (Features, Actions,
+Damages, Passives, Effects) and its spell budgets into this campaign as a
+new homebrew class (class-model-merge Task 6) — everything the DM would
+otherwise have to recreate by hand. `classId` must be a **global** class;
+this is the one endpoint that takes a global class id as its subject.
+
+The body is optional (a request with no body, or `{}`, is fine). Without
+a usable `name`, the copy is named `"<Global name> (Homebrew)"`
+(`"(Homebrew 2)"`, etc. if that collides) — the same suggestion algorithm
+as the create-name-collision `400` above. If no other class in this
+campaign already replaces the source global class, the copy is set to
+replace it (`replacesClassId` on the response points back at the
+source) — same as endpoint 6, but automatic here.
+
+- `201 Created`: the new homebrew class, full tree and budgets included.
+- `404` if `classId` doesn't exist at all.
+- `400 {"message": "only global classes can be copied"}` if `classId`
+  exists but is a homebrew class (this campaign's or another's).
+- `400`/`409` naming rules — same as create — apply to the resolved name,
+  whether it came from the request body or the auto-generated suggestion.
+
+## 8. Delete a class
 
 ```
 DELETE /api/{campaignId}/classes/{classId}?userId={dmId}
@@ -326,22 +485,96 @@ DELETE /api/{campaignId}/classes/{classId}?userId={dmId}
 
 `200 OK` with no body. Deletes every Feature/Action/Damage beneath it —
 this is a hard, cascading delete with no confirmation step server-side;
-put one in the UI.
+put one in the UI. Only a homebrew class can be targeted.
 
-`409 {"message": "..."}` if the class is still attached to one or more
-SpellLists (see `spells-api.md`). The cascade deliberately stops at the
-module boundary: the DM has to detach the class from those lists first
-rather than have them edited silently.
+`404` if `classId` isn't a class of this campaign.
 
-**Character class entries survive the delete (BE-3).** Any character
-class entry linked to this class (the internal `class_id` back-link —
-not currently exposed on any character-facing wire format) is left in
-place with that link cleared, not deleted or orphaned — the FK is
-`ON DELETE SET NULL` at the database level. The character keeps its
-level and its parsed `className`; it just stops resolving to this
-class's Features.
+`409 {"message": "this class is still referenced by one or more spell
+lists; remove it from those lists first"}` if the class is still attached
+to one or more SpellLists (see `spells-api.md`). The cascade deliberately
+stops at the module boundary: the DM has to detach the class from those
+lists first rather than have them edited silently.
 
-## 6. Add / edit / remove a Feature
+**A class still assigned to a character's class entry can't be deleted
+either (D6) — this is now a `409`, not a silent unlink.** Unlike the
+pre-merge behaviour, deleting a class no longer clears the link on the
+character's side:
+
+`409 {"message": "1 character class entry uses this class; assign them to
+another class first"}` (or `"N character class entries use this class;
+..."` for `N > 1`) if `characterClassEntryRepository.countByLinkedClass_Id`
+finds any character class entry (`classes[].classId` on the character
+sheet) still pointing at this class. The DM has to reassign those entries
+first — via `PUT /{campaignId}/class-entries/{entryId}` below — and retry.
+
+**The class's spell budget rows are deleted with the class.** `class_spell_budgets`
+has no `ON DELETE CASCADE` for this table, so the budget rows are deleted
+explicitly before the class row, inside the same transaction as the class
+delete itself.
+
+---
+
+## Class-entry assignment endpoints (DM Space)
+
+Separate `ClassEntryController`, not `ClassController`: these operate on
+`character_classes` rows (one of a character's class *entries*, e.g. "the
+Cleric entry on Gordon Tumbleweed's sheet"), not on `Class` rows
+themselves. Added so the DM can (re)point a character's class entry at a
+class — global or this campaign's own homebrew — from DM Space, without
+touching the character sheet page, which is the player's own view
+(class-model-merge Task 5). Same DM-only auth as every other endpoint on
+this page.
+
+### List a campaign's class entries
+
+```
+GET /api/{campaignId}/class-entries?userId={dmId}
+```
+
+`200 OK` with one row per class entry across every character in this
+campaign, ordered by `entryId` ascending:
+
+```json
+[
+  { "entryId": 4, "characterId": 1, "characterName": "Gordon Tumbleweed", "entryName": "Cleric", "level": 5, "classId": 2, "className": "Cleric (Homebrew)" }
+]
+```
+
+`ClassEntryDTO`. `entryName` is the class name exactly as parsed from the
+PDF (`Class.name`); `className` is the same display resolution as
+`Class.displayName()` — the linked class's name if `classId` is set,
+otherwise `entryName` again — so the DM sees exactly what the player's
+sheet shows, not just the raw linkage state. `classId`/`className` are
+`null`/`entryName` respectively when nothing is linked yet.
+
+`404` if `campaignId` doesn't exist. `403 {"message": "only the
+campaign's DM can access DM-Space"}` if the caller isn't that campaign's
+DM.
+
+### Assign a class entry to a class
+
+```
+PUT /api/{campaignId}/class-entries/{entryId}?userId={dmId}
+body: { "classId": 2 }
+```
+
+Points this class entry's link at `classId` — global or this campaign's
+own homebrew. The entry itself (and its id) is unchanged, so anything
+keyed to the entry (`character_spells.character_class_id`, prepared-caster
+counters) stays attached.
+
+- `200 OK`: the refreshed row, same shape as the list above.
+- `404` if `campaignId` doesn't exist, or `entryId` doesn't exist as a
+  class entry belonging to a character in this campaign (cross-campaign
+  entries never match).
+- `403` same DM-only rule as the list endpoint.
+- `400 {"message": "classId is required"}` if the body or `classId` is
+  missing.
+- `400 {"message": "classId must be a global class or a class of this
+  campaign"}` if `classId` doesn't resolve to a global class or a
+  homebrew class of this campaign.
+
+## 9. Add / edit / remove a Feature
 
 ```
 POST   /api/{campaignId}/classes/{classId}/features?userId={dmId}
@@ -361,7 +594,7 @@ Body (POST and PUT, same shape):
   the feature doesn't exist under it.
 - Deleting a Feature deletes every Action/Damage beneath it.
 
-## 7. Add / edit / remove an Action
+## 10. Add / edit / remove an Action
 
 ```
 POST   /api/{campaignId}/classes/{classId}/features/{featureId}/actions?userId={dmId}
@@ -402,7 +635,7 @@ example):
   `parentActionId: null` instead of being cascaded away. Re-parent or
   delete them explicitly if that's not what you want.
 
-## 8. Add / edit / remove a Passive
+## 11. Add / edit / remove a Passive
 
 ```
 POST   /api/{campaignId}/classes/{classId}/features/{featureId}/passives?userId={dmId}
@@ -419,7 +652,7 @@ Body (POST and PUT, same shape):
 A non-empty `effects` field in this request body is rejected with `400`
 — a Passive is always created/edited with its effect lists left as-is;
 add, edit, or remove individual Effects only through the endpoints in
-section 9 below. Sending `effects: []` or omitting it entirely is fine.
+section 12 below. Sending `effects: []` or omitting it entirely is fine.
 
 - `201 Created` (POST) / `200 OK` (PUT, DELETE): the class's full
   refreshed tree.
@@ -428,7 +661,7 @@ section 9 below. Sending `effects: []` or omitting it entirely is fine.
   doesn't exist under it.
 - Deleting a Passive deletes every Effect beneath it.
 
-## 9. Add / edit / remove an Effect
+## 12. Add / edit / remove an Effect
 
 ```
 POST   /api/{campaignId}/classes/{classId}/features/{featureId}/passives/{passiveId}/effects?userId={dmId}
@@ -485,11 +718,15 @@ Body (POST and PUT — one example per effect type):
 
 ## Seeded reference data (MUSYNC-133, MUSYNC-170)
 
-Every **newly created** campaign automatically gets a "Barbarian" class
-seeded with Features for levels 1-5 (Rage, Unarmored Defense, Danger
-Sense, Extra Attack, Fast Movement), matching the epic's seed-data table.
-This happens once, at campaign-creation time — it is not re-run or
-backfilled.
+Every **newly created** campaign automatically gets a "Barbarian
+(Homebrew)" class seeded with Features for levels 1-5 (Rage, Unarmored
+Defense, Danger Sense, Extra Attack, Fast Movement), matching the epic's
+seed-data table. Since class-model-merge, this homebrew class replaces
+the global "Barbarian" seeded by `GlobalClassSeeder` (`replacesClassId`
+points at it) — a global class can't be named "Barbarian" *and* carry
+campaign-editable Features, so the campaign gets its own copy the DM can
+edit, and PDF imports of "Barbarian" still resolve to it via D8. This
+happens once, at campaign-creation time — it is not re-run or backfilled.
 
 The "Unarmored Defense" Feature additionally carries one Passive (also
 named "Unarmored Defense") with the three `ModificationEffect`s shown in
@@ -525,20 +762,7 @@ all (see Open Items below and MUSYNC-166's own deferred-scope list).
 5. **No target/AoE modeling** (per the epic's explicit scope) — every
    Action is implicitly single-target. Don't build a target-picker against
    this API yet.
-6. **Two unrelated "class" concepts now exist in the backend.** The
-   `ClassDefinition` entity (Cleric/Wizard/etc., seeded for the
-   Character-Sheet PDF importer, exposed via `CharacterDTO.classes[]`) is
-   completely separate from this epic's `Class` — same word, no link
-   between them, and creating/renaming/deleting a `Class` here never
-   touches `ClassDefinition` or `classDefinitionId`. **Update (BE-3):** a
-   character's individual class *entry* (not `ClassDefinition` itself)
-   now can link to a `Class` here — see section 3's back-link note and
-   `character-sheet-api.md`. That link is metadata only: creating this
-   `Class` doesn't yet change anything a player sees, since nothing reads
-   the link back onto the character sheet or its abilities (that's
-   deferred, like item 7 below). Flag it if DM-Space content is expected
-   to drive character sheets more directly than that.
-7. **Passive/Effect is a template, not a live effect.** Nothing in this
+6. **Passive/Effect is a template, not a live effect.** Nothing in this
    epic writes a `Modification`, `DefenseEntry`, or `CharacterSpell` row
    onto an actual character — these routes only manage the DM-authored
    template that sits on a class Feature. Materialising a granted
@@ -546,14 +770,14 @@ all (see Open Items below and MUSYNC-166's own deferred-scope list).
    conditions, or unlock spells) is a separate, not-yet-built epic. Don't
    build character-facing UI against this data expecting it to already be
    "live".
-8. **No conditional activation, level scaling, or proficiency-level
+7. **No conditional activation, level scaling, or proficiency-level
    effects.** A Passive's Effects are always-on the moment the Feature's
    level is reached — there's no way to express "only while not wearing
    armor" (Unarmored Defense, Fast Movement) or "+1 per class level".
    Expertise/Jack-of-All-Trades-style proficiency changes aren't
    Modifications at all in this model (see the Modifications epic) and
    have no Effect type here either.
-9. **`ADVANTAGE_AGAINST` covers conditions only, not saving throws.**
+8. **`ADVANTAGE_AGAINST` covers conditions only, not saving throws.**
    Danger Sense (advantage on Dexterity saving throws) can't be expressed
    by any Effect type yet — flag it if DM-Space needs to seed or author
    that kind of Passive.

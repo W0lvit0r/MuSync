@@ -119,7 +119,7 @@ six fields in this project's history:
     { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "governingAbility": "DEX", "modifier": { "value": -2, "modifications": [] }, "views": ["COMBAT", "EXPLORATION"], "proficiency": "NONE", "disadvantage": false }
   ],
   "classes": [
-    { "id": 4, "classDefinitionId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "spellcasting": [
+    { "id": 4, "classId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "spellcasting": [
       { "id": 1, "name": "Cleric", "spellcastingAbility": "WIS", "spellSaveDC": 16, "spellAttackBonus": 8 }
     ] }
   ],
@@ -172,20 +172,58 @@ here — making them writable is MUSYNC-258, not this epic. `conditions` is
 **no longer never-written**: MUSYNC-257 added the write routes in section
 4 below, so a character's `conditions` array can now hold values a player
 or DM applied by hand, in addition to whatever it held at import (nothing
-imports it either). `classes[].
-classDefinitionId`/`hitDie` are `null` when the PDF's class name didn't
-match any seeded `ClassDefinition` (e.g. a homebrew class) — those two
-genuinely require a definition. `classes[].className` falls back to the
-class name exactly as parsed from the PDF (BE-3), so a homebrew class
-still has something to display — but only for characters imported from
-BE-3 onward. `V17` backfilled `name` as `NULL` for every pre-existing
-`character_classes` row (the value was never stored before BE-3, so
-there is nothing to recover), so a homebrew class entry imported before
-this feature shipped still returns `className: null`. Callers must
-null-check `className` rather than assume the fallback always fires.
-When a `ClassDefinition` does match, `className` is always the
-definition's name (the canonical spelling), even if it differs from
-what the PDF's own text said.
+imports it either).
+
+**`classes[].classId`/`hitDie`/`className` (class-model-merge).** Each
+class entry (one `character_classes`/`Class` row per multiclass level, `id`
+above) can link to one `Class` from `classes-api.md` — global (SRD) or
+this campaign's own homebrew, both the same entity since the merge.
+`classes[].classId` is that link's id, `null` when the importer found no
+match at all (see the D8 resolution order below) or when the entry hasn't
+been (re)linked since. `classes[].hitDie` always comes from the **linked**
+class — there is no separate stored `hitDie` on the character entry
+itself, so `hitDie` is `null` whenever `classId` is, and changes if the DM
+later relinks the entry to a different class (e.g. via `PUT
+/{campaignId}/class-entries/{entryId}` in `classes-api.md`).
+`classes[].className` is `Class.displayName()` — the **linked** class's
+name if `classId` is set, otherwise the class name exactly as parsed from
+the PDF (BE-3, kept on the entry for provenance regardless of whether
+anything matched), so an entry with no match still has something to
+display. `V17` backfilled that parsed name as `NULL` for every
+pre-existing `character_classes` row (the value was never stored before
+BE-3, so there is nothing to recover), so a homebrew class entry imported
+before BE-3 and never since relinked still returns `className: null`.
+Callers must null-check `className` rather than assume the fallback
+always fires. When a class *is* linked, `className` is always that
+class's current name (the canonical spelling, and it moves if the DM
+renames the class later), even if it differs from what the PDF's own text
+said.
+
+**D8 PDF-import resolution order (`ClassSpellcastingImporter`).** For each
+class segment parsed off the PDF's `CLASS  LEVEL` field (e.g. `"Cleric
+5"`), the importer tries to link it to a `Class` in the character's
+campaign, in this order, using the same case-insensitive/trimmed name
+comparison as everywhere else (`ClassNames.normalize`):
+
+1. **An exact-name homebrew class in this campaign.** Covers a fully
+   custom class (e.g. a DM-authored "Blood Hunter") as well as the literal
+   edge case of a homebrew class whose name matches verbatim, including
+   its suffix (e.g. one actually named "Cleric (Homebrew)" on the PDF
+   itself).
+2. **Otherwise, a global (SRD) class with this name** (e.g. "Cleric"
+   matches the seeded global Cleric) — but if a homebrew class in this
+   campaign **replaces** that global class (D8's `replacesClassId`, set
+   via `PUT /{campaignId}/classes/{classId}/replaces`), the entry links to
+   that homebrew replacement instead of the global class itself. This is
+   how the seeded "Barbarian (Homebrew)" (see `classes-api.md`'s Seeded
+   reference data) ends up linked from a PDF that just says "Barbarian".
+3. **No match at either step** — the entry's `classId` stays `null` and
+   `name` (so `className`) keeps the raw parsed text. This is never an
+   import failure; the character still imports, just unlinked. A DM
+   creating a matching class later can repair it via the back-link logic
+   on `POST /{campaignId}/classes` (`classes-api.md` section 3) or by
+   assigning the entry directly through `PUT
+   /{campaignId}/class-entries/{entryId}`.
 
 `skills[].views` is the `SkillDefinition`'s `CharacterSheetView` set —
 `"COMBAT"`/`"EXPLORATION"`/`"SOCIAL"`, zero or more. This is what
@@ -473,7 +511,7 @@ not the dictionary's):
 `ConditionDefinitionDTO`, served from a `condition_definitions` table
 seeded at `ApplicationReadyEvent` by `ConditionDefinitionSeeder`
 (`CharacterSheet/startup`), idempotent by "only insert when the table is
-empty" — same pattern as `SkillDefinitionSeeder`/`ClassDefinitionSeeder`.
+empty" — same pattern as `SkillDefinitionSeeder`.
 
 **Licensing note.** The fifteen descriptions are original prose written
 for this project, summarizing each condition's mechanical effect in our
