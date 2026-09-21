@@ -28,6 +28,10 @@ export function makeSpell(overrides: Partial<SpellDTO> = {}): SpellDTO {
     higherLevelDescription: "The damage increases by 1d6 for each slot level above 3rd.",
     upcastRows: [],
     targetCount: null,
+    attackRoll: false,
+    saveAbility: null,
+    classification: "OTHER",
+    damages: [],
     ...overrides,
   };
 }
