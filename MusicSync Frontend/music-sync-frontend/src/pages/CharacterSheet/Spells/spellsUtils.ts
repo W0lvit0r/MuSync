@@ -7,6 +7,7 @@ import {
   SpellcastingValues,
   SpellSlots,
 } from "@/types/CharacterSheetTypes";
+import { ActionType } from "@/types/ClassesTypes";
 import { CastingTime, SpellDamage, SpellDTO, SpellSchool } from "@/types/SpellsTypes";
 
 // Every pure rule behind the character-sheet Spells views (spells-e4 Task 2).
@@ -424,4 +425,51 @@ export function spellLevelHeading(level: number): string {
 export function pactMagicLabel(slots: SpellSlots): string | null {
   if (slots.pactSlots === null) return null;
   return `Pact Magic · ${formatSlotCount(slots.pactSlots)} (Level ${slots.pactSlotLevel})`;
+}
+
+// --- The modal and the four buttons (spells-e4 Task 6) ---------------------------
+
+// Each battle-view segment opens the modal pre-filtered to its casting time.
+// ActionType has FREE_ACTION but CastingTime doesn't, and MINUTE/HOUR spells
+// belong to no segment at all -- so Free Action opens unfiltered, which is the
+// only entry point those spells have.
+export function castingTimeFor(actionType: ActionType): CastingTime | null {
+  return actionType === "FREE_ACTION" ? null : actionType;
+}
+
+// R3: whether the four segments show their Spells button. The caster rule is
+// the server's (`spellbook.caster`) and is never re-derived here. While the
+// flag is unknown: loading hides the buttons (no flash in and out), but an
+// error SHOWS them -- the modal is where the error and its Retry live, and
+// hiding the buttons on a transient failure would silently remove spell
+// access.
+export function showSpellsButton(loading: boolean, error: string | null, spellbook: Spellbook | null): boolean {
+  if (loading) return false;
+  if (error !== null) return true;
+  return spellbook?.caster === true;
+}
+
+// R6: the Selection view's class. Defaults to the first of the character's
+// classes, and after every (re)load an id that's no longer one of them resets
+// to the first, or null when there are none. Before the spellbook has loaded
+// there's nothing to check against, so the current value is kept.
+export function resolveSelectedClassId(spellbook: Spellbook | null, current: number | null): number | null {
+  if (spellbook === null) return current;
+  if (current !== null && spellbook.classes.some((cls) => cls.classId === current)) return current;
+  return spellbook.classes[0]?.classId ?? null;
+}
+
+// R7: the Selection pane's empty state, naming the class. Only when the
+// selected class has nothing in the UNFILTERED payload -- a filter that hides
+// everything isn't "the DM authored nothing". Checked against selectionGroups'
+// listed, unlisted AND prepared groups: listed/unlisted exclude prepared
+// entries (A1), so a class whose every spell is already prepared would
+// otherwise be told its DM put nothing on a list. The not-linked `other`
+// group is deliberately ignored -- it belongs to no class.
+export function emptyClassMessage(spellbook: Spellbook, selectedClassId: number | null): string | null {
+  const selectedClass = spellbook.classes.find((cls) => cls.classId === selectedClassId);
+  if (!selectedClass) return null;
+  const groups = selectionGroups(spellbook, selectedClass.classId);
+  if (groups.listed.length > 0 || groups.unlisted.length > 0 || groups.prepared.length > 0) return null;
+  return `Your DM hasn't put any ${selectedClass.className} spells on a spell list yet.`;
 }
