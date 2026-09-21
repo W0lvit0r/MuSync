@@ -204,16 +204,26 @@ function isUnrecognisedClass(entry: SpellbookEntry, knownClassIds: Set<number>):
 // `prepared` instead, which is the authoritative copy. `other` merges both
 // source lists and de-duplicates by (spell.id, classId), since a prepared
 // other-class entry appears in both.
+//
+// `listed`/`unlisted`/`prepared` additionally require the entry's own class
+// to be recognised (not `isUnrecognisedClass`), not just that it matches
+// `selectedClassId`. Without that, a `classId: null` entry would match a
+// `selectedClassId` of `null` (the before-a-class-is-selected state) --
+// or an unrecognised `selectedClassId` would match an entry carrying that
+// same unrecognised id -- and appear in both a per-class group and `other`.
+// An unrecognised-class entry belongs to `other` and nowhere else.
 export function selectionGroups(spellbook: Spellbook, selectedClassId: number | null): SelectionGroups {
   const knownClassIds = new Set(spellbook.classes.map((cls) => cls.classId));
+  const isForSelectedClass = (entry: SpellbookEntry) =>
+    entry.classId === selectedClassId && !isUnrecognisedClass(entry, knownClassIds);
 
   const listed = spellbook.available.filter(
-    (entry) => entry.classId === selectedClassId && !entry.unlisted && !entry.prepared,
+    (entry) => isForSelectedClass(entry) && !entry.unlisted && !entry.prepared,
   );
   const unlisted = spellbook.available.filter(
-    (entry) => entry.classId === selectedClassId && entry.unlisted && !entry.prepared,
+    (entry) => isForSelectedClass(entry) && entry.unlisted && !entry.prepared,
   );
-  const prepared = spellbook.prepared.filter((entry) => entry.classId === selectedClassId);
+  const prepared = spellbook.prepared.filter(isForSelectedClass);
 
   const otherByKey = new Map<string, SpellbookEntry>();
   for (const entry of [...spellbook.available, ...spellbook.prepared]) {

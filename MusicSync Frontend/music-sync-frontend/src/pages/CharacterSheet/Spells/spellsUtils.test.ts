@@ -391,25 +391,132 @@ describe("selectionGroups", () => {
     expect(groups.other.map((e) => e.spell.id).sort()).toEqual([5, 6]);
   });
 
-  // The core guarantee: for any valid selected class, every input entry is
-  // represented somewhere -- none vanishes.
-  it("drops no entry: every entry appears in at least one group", () => {
-    const listed = makeEntry({ spell: makeSpell({ id: 1, name: "Listed" }), classId: 1, prepared: false, unlisted: false });
-    const unlisted = makeEntry({ spell: makeSpell({ id: 2, name: "Unlisted" }), classId: 1, prepared: false, unlisted: true });
-    const prepared = makeEntry({ spell: makeSpell({ id: 3, name: "Prepared" }), classId: 1, prepared: true });
-    const legacy = makeEntry({ spell: makeSpell({ id: 4, name: "Legacy" }), classId: null, prepared: false });
-    const unknownClass = makeEntry({ spell: makeSpell({ id: 5, name: "Homebrew Class" }), classId: 99, prepared: true });
+  // Bug fix: `listed`/`unlisted`/`prepared` match on `entry.classId ===
+  // selectedClassId`, but a `classId: null` entry would satisfy that
+  // against a `selectedClassId` of `null` (the before-a-class-is-selected
+  // state) -- and land in a per-class group AND in `other`, which also
+  // collects it because its class is unrecognised. `other` is the only
+  // group an unrecognised-class entry belongs to. Covered across all three
+  // source states an entry can be in.
+  it("with selectedClassId null, a classId: null entry appears only in `other` (unlisted: false)", () => {
+    const entry = makeEntry({ spell: makeSpell({ id: 10 }), classId: null, unlisted: false, prepared: false });
+    const sb = makeSpellbook({ available: [entry] });
+
+    const groups = selectionGroups(sb, null);
+    expect(groups.listed).toEqual([]);
+    expect(groups.other).toEqual([entry]);
+  });
+
+  it("with selectedClassId null, a classId: null entry appears only in `other` (unlisted: true)", () => {
+    const entry = makeEntry({ spell: makeSpell({ id: 11 }), classId: null, unlisted: true, prepared: false });
+    const sb = makeSpellbook({ available: [entry] });
+
+    const groups = selectionGroups(sb, null);
+    expect(groups.unlisted).toEqual([]);
+    expect(groups.other).toEqual([entry]);
+  });
+
+  it("with selectedClassId null, a classId: null prepared entry appears only in `other`", () => {
+    const entry = makeEntry({ spell: makeSpell({ id: 12 }), classId: null, prepared: true });
+    const sb = makeSpellbook({ available: [entry], prepared: [entry] });
+
+    const groups = selectionGroups(sb, null);
+    expect(groups.prepared).toEqual([]);
+    expect(groups.other).toEqual([entry]);
+  });
+
+  // Same bug, the other trigger: `selectedClassId` itself is an id the
+  // character doesn't have, and happens to equal an unrecognised entry's
+  // own `classId`.
+  it("with an unrecognised selectedClassId, an entry carrying that same id appears only in `other`", () => {
+    const entry = makeEntry({ spell: makeSpell({ id: 13 }), classId: 99, prepared: false });
+    const sb = makeSpellbook({ available: [entry] });
+
+    const groups = selectionGroups(sb, 99);
+    expect(groups.listed).toEqual([]);
+    expect(groups.other).toEqual([entry]);
+  });
+
+  // The core guarantee, strengthened from "at least once" to "exactly
+  // once": for any selectedClassId -- a valid class, null, or an id the
+  // character doesn't have -- every entry belonging to that class plus
+  // every unrecognised-class entry appears in exactly one of the four
+  // groups. An entry belonging to a *different* valid class correctly
+  // appears in none of them: that's A4's one-class-at-a-time view, not a
+  // drop, so it's asserted separately.
+  describe("exactly-once coverage", () => {
+    const classOneListed = makeEntry({
+      spell: makeSpell({ id: 1, name: "Listed" }),
+      classId: 1,
+      prepared: false,
+      unlisted: false,
+    });
+    const classOneUnlisted = makeEntry({
+      spell: makeSpell({ id: 2, name: "Unlisted" }),
+      classId: 1,
+      prepared: false,
+      unlisted: true,
+    });
+    const classOnePrepared = makeEntry({ spell: makeSpell({ id: 3, name: "Prepared" }), classId: 1, prepared: true });
+    const classTwoListed = makeEntry({
+      spell: makeSpell({ id: 4, name: "Other Class" }),
+      classId: 2,
+      className: "Cleric",
+      prepared: false,
+    });
+    const legacy = makeEntry({ spell: makeSpell({ id: 5, name: "Legacy" }), classId: null, prepared: false });
+    // classId 99 doubles as the "unrecognised selectedClassId" used below.
+    const unknownClass = makeEntry({ spell: makeSpell({ id: 6, name: "Homebrew Class" }), classId: 99, prepared: true });
 
     const sb = makeSpellbook({
-      available: [listed, unlisted, prepared, legacy, unknownClass],
-      prepared: [prepared, unknownClass],
+      classes: [makeClass({ classId: 1 }), makeClass({ classId: 2, className: "Cleric" })],
+      available: [classOneListed, classOneUnlisted, classOnePrepared, classTwoListed, legacy, unknownClass],
+      prepared: [classOnePrepared, unknownClass],
     });
 
-    const groups = selectionGroups(sb, 1);
-    const allIds = [...groups.listed, ...groups.unlisted, ...groups.prepared, ...groups.other].map(
-      (e) => e.spell.id,
-    );
-    expect(new Set(allIds)).toEqual(new Set([1, 2, 3, 4, 5]));
+    // Keyed by (spell.id, classId) per the rulings, even though this
+    // dataset happens to give every spell a unique id -- the two-class
+    // case is covered separately above.
+    function identityCounts(selectedClassId: number | null): Map<string, number> {
+      const groups = selectionGroups(sb, selectedClassId);
+      const all = [...groups.listed, ...groups.unlisted, ...groups.prepared, ...groups.other];
+      const counts = new Map<string, number>();
+      for (const entry of all) {
+        const key = `${entry.spell.id}:${entry.classId ?? "null"}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return counts;
+    }
+
+    it("for a valid selected class: its entries plus every unrecognised-class entry appear exactly once; the other class's entries appear in none", () => {
+      const counts = identityCounts(1);
+      expect(counts.get("1:1")).toBe(1);
+      expect(counts.get("2:1")).toBe(1);
+      expect(counts.get("3:1")).toBe(1);
+      expect(counts.get("5:null")).toBe(1);
+      expect(counts.get("6:99")).toBe(1);
+      expect(counts.get("4:2")).toBeUndefined();
+    });
+
+    it("for selectedClassId null: only the unrecognised-class entries appear, exactly once each", () => {
+      const counts = identityCounts(null);
+      expect(counts.get("5:null")).toBe(1);
+      expect(counts.get("6:99")).toBe(1);
+      expect(counts.get("1:1")).toBeUndefined();
+      expect(counts.get("2:1")).toBeUndefined();
+      expect(counts.get("3:1")).toBeUndefined();
+      expect(counts.get("4:2")).toBeUndefined();
+    });
+
+    it("for an unrecognised selectedClassId: only the unrecognised-class entries appear, exactly once each", () => {
+      const counts = identityCounts(99);
+      expect(counts.get("5:null")).toBe(1);
+      expect(counts.get("6:99")).toBe(1);
+      expect(counts.get("1:1")).toBeUndefined();
+      expect(counts.get("2:1")).toBeUndefined();
+      expect(counts.get("3:1")).toBeUndefined();
+      expect(counts.get("4:2")).toBeUndefined();
+    });
   });
 });
 
