@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SpellbookEntry, SpellcastingValues } from "@/types/CharacterSheetTypes";
 import { CASTING_TIME_LABELS, SPELL_SCHOOL_LABELS } from "@/types/SpellsTypes";
@@ -45,7 +46,16 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
   // render-nothing-where-there-is-nothing rule (R5).
   const hasUpcast = !!spell.higherLevelDescription;
 
-  const reasonId = action?.disabledReason ? `spell-action-reason-${spell.id}-${entry.classId ?? "none"}` : undefined;
+  // F4 (review round 2): ids built from spell.id/classId are unique only as
+  // long as no parent ever renders the same entry twice on one screen. A
+  // prepared spell sits in BOTH `available` and `prepared` (A1), and
+  // keeping the two apart on screen is the parent's job, not this
+  // component's -- so identity-derived ids aren't a safe bet. useId() gives
+  // every SpellRow instance its own namespace regardless of what entry it's
+  // showing.
+  const reactId = useId();
+  const detailsId = `spell-row-details-${reactId}`;
+  const reasonId = `spell-row-reason-${reactId}`;
 
   return (
     <div data-testid="spell-row" className="flex flex-col gap-1 rounded bg-[#151515] px-3 py-2 text-[#EDEDED]">
@@ -54,6 +64,7 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
           type="button"
           onClick={onToggleExpand}
           aria-expanded={expanded}
+          aria-controls={detailsId}
           className="flex-1 text-left text-sm text-[#EDEDED] transition hover:text-white"
         >
           {spell.name}
@@ -79,18 +90,40 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
         </span>
 
         {action && (
+          // stopPropagation guards against a click handler on an ANCESTOR of
+          // this row -- there isn't one yet (only the name button above
+          // toggles expansion today), but Tasks 5-6 put rows inside
+          // clickable containers, which is exactly the shape ActionSegment's
+          // own "Spells" button guards against (ActionSegment.tsx:87). It
+          // does not, and today cannot, stop this row's own name button from
+          // toggling, since the two are siblings, not nested.
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
+              // F1 (review round 2): a disabledReason'd button stays
+              // aria-disabled, not natively disabled, so it's still
+              // reachable by keyboard and its reason is still announced --
+              // see the comment below. The click has to be swallowed here
+              // instead.
+              if (action.disabledReason) return;
               action.onClick();
             }}
-            disabled={action.pending || !!action.disabledReason}
+            // Native `disabled` only for `pending`: that's a transient state
+            // (the row un-freezes itself on success or rollback), so
+            // dropping it from the tab order for a moment is fine.
+            // `disabledReason` is a standing state a screen-reader user
+            // needs to be able to tab onto and hear explained (R2) -- native
+            // `disabled` would remove it from the tab order entirely and
+            // silently skip past it, which is exactly the bug this review
+            // round caught.
+            disabled={action.pending}
+            aria-disabled={action.disabledReason ? "true" : undefined}
             aria-label={action.direction === "prepare" ? "Prepare" : "Unprepare"}
-            aria-describedby={reasonId}
+            aria-describedby={action.disabledReason ? reasonId : undefined}
             title={action.disabledReason}
             data-testid="spell-action"
-            className="shrink-0 border border-[#2A2A2A] p-1 text-gray-300 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 border border-[#2A2A2A] p-1 text-gray-300 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed aria-disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:opacity-50"
           >
             {action.direction === "prepare" ? (
               <ArrowRight className="size-4" />
@@ -118,7 +151,10 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
       )}
 
       {expanded && (
-        <div className="mt-1 flex flex-col gap-2 border-t border-[#1E1E1E] pt-2">
+        <div
+          id={detailsId}
+          className="mt-1 flex flex-col gap-2 border-t border-[#1E1E1E] pt-2"
+        >
           <p className="whitespace-pre-line text-xs leading-relaxed text-gray-300">{spell.description}</p>
 
           {hasUpcast && (
@@ -133,8 +169,11 @@ export default function SpellRow({ entry, expanded, onToggleExpand, spellcasting
           <div className="flex gap-2">
             {/* Cast and Use render inert -- no handler beyond stopPropagation,
                 per the epic. They follow the existing inert-button precedent
-                in ActionSegment.tsx:87, including the same guard so a click
-                doesn't also collapse the row. */}
+                in ActionSegment.tsx:87. The guard protects against a click
+                handler on an ANCESTOR of this row, same as the arrow button
+                above -- it does not, and today cannot, collapse this row,
+                since only the name button toggles expansion and these
+                buttons are its siblings, not its ancestor. */}
             <button
               type="button"
               onClick={(e) => e.stopPropagation()}

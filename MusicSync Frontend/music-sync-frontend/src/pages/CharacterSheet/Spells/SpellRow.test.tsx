@@ -190,7 +190,11 @@ describe("SpellRow", () => {
     expect(onToggleExpand).not.toHaveBeenCalled();
   });
 
-  it("R2: with disabledReason set, the button is disabled, clicking it does nothing, and the reason is reachable", () => {
+  // R2 / review round 2 (F1): a native `disabled` button drops out of the
+  // tab order, so a screen-reader user tabbing through the list would skip
+  // straight past it and never hear the reason. `aria-disabled` keeps it
+  // focusable while still blocking the click and still exposing the reason.
+  it("F1: with disabledReason set, the button is aria-disabled (not natively disabled), stays focusable, blocks the click, and exposes the reason as its accessible description", () => {
     const entry = makeSpellbookEntry();
     const onClick = vi.fn();
     render(
@@ -209,14 +213,20 @@ describe("SpellRow", () => {
     );
 
     const button = screen.getByTestId("spell-action");
-    expect(button).toBeDisabled();
+
+    expect(button).not.toHaveAttribute("disabled");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    button.focus();
+    expect(button).toBe(document.activeElement);
+
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
 
-    expect(screen.getByText("This spell has no recognised class to prepare it through.")).toBeInTheDocument();
-    const describedBy = button.getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy as string)).toHaveTextContent(
+    expect(
+      screen.getByText("This spell has no recognised class to prepare it through."),
+    ).toBeInTheDocument();
+    expect(button).toHaveAccessibleDescription(
       "This spell has no recognised class to prepare it through.",
     );
   });
@@ -233,6 +243,72 @@ describe("SpellRow", () => {
 
     expect(onToggleExpand).not.toHaveBeenCalled();
     expect(screen.getByText(entry.spell.description)).toBeInTheDocument();
+  });
+
+  // F2: the name button has to point at what it expands, not just say
+  // whether it's expanded.
+  it("F2: the name button's aria-controls points at the details region's id", () => {
+    const entry = makeSpellbookEntry();
+    render(<SpellRow entry={entry} expanded={true} onToggleExpand={vi.fn()} spellcasting={null} />);
+
+    const nameButton = screen.getByText(entry.spell.name);
+    const controlsId = nameButton.getAttribute("aria-controls");
+    expect(controlsId).toBeTruthy();
+
+    const details = document.getElementById(controlsId as string);
+    expect(details).not.toBeNull();
+    expect(details).toHaveTextContent(entry.spell.description);
+  });
+
+  // F3: today nothing inside SpellRow itself toggles on a bubbling click --
+  // only the name button does, and the arrow/Cast/Use buttons are its
+  // siblings, not nested inside it. The guards exist for when Tasks 5-6 put
+  // rows inside a clickable container (the same shape ActionSegment's own
+  // guard protects against). This proves the guards actually stop that
+  // bubble reaching an ancestor's handler, which no earlier test exercised.
+  it("F3: stopPropagation on the arrow, Cast and Use buttons keeps a click from reaching an ancestor's onClick", () => {
+    const entry = makeSpellbookEntry();
+    const ancestorClick = vi.fn();
+    render(
+      <div onClick={ancestorClick}>
+        <SpellRow
+          entry={entry}
+          expanded={true}
+          onToggleExpand={vi.fn()}
+          spellcasting={null}
+          action={{ direction: "prepare", pending: false, onClick: vi.fn() }}
+        />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByTestId("spell-action"));
+    fireEvent.click(screen.getByText("Cast"));
+    fireEvent.click(screen.getByText("Use"));
+
+    expect(ancestorClick).not.toHaveBeenCalled();
+  });
+
+  // F4: identity-derived ids (spell.id + classId) collide once the same
+  // entry is rendered twice on one screen, which A1 makes a real case (a
+  // prepared spell sits in both `available` and `prepared`). useId() keeps
+  // every instance's ids unique regardless.
+  it("F4: two SpellRows for the same entry get different aria-describedby ids", () => {
+    const entry = makeSpellbookEntry();
+    const action = { direction: "prepare" as const, pending: false, onClick: vi.fn(), disabledReason: "No class." };
+    render(
+      <>
+        <SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} action={action} />
+        <SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} action={action} />
+      </>,
+    );
+
+    const [firstButton, secondButton] = screen.getAllByTestId("spell-action");
+    const firstId = firstButton.getAttribute("aria-describedby");
+    const secondId = secondButton.getAttribute("aria-describedby");
+
+    expect(firstId).toBeTruthy();
+    expect(secondId).toBeTruthy();
+    expect(firstId).not.toBe(secondId);
   });
 
   describe("R1: the change trail in the collapsed row", () => {
