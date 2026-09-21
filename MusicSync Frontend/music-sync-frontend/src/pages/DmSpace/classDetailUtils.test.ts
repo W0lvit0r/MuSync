@@ -1,40 +1,55 @@
 import { describe, it, expect } from "vitest";
-import { buildUpdateClassPayload } from "./classDetailUtils";
+import { buildUpdateClassPayload, ClassRulesDraft } from "./classDetailUtils";
+
+function draft(overrides: Partial<ClassRulesDraft> = {}): ClassRulesDraft {
+  return { casterProgression: null, hitDie: null, mainAbilities: [], ...overrides };
+}
 
 describe("buildUpdateClassPayload", () => {
-  it("omits casterProgression when the dropdown hasn't been touched, preserving an unset value", () => {
-    // A class loaded with casterProgression: null means no DM has ever set
-    // it. The backend leaves the stored value unchanged when the field is
-    // omitted from the request -- an untouched dropdown must rely on that,
-    // never send an explicit NONE just because that's what the select shows.
-    expect(buildUpdateClassPayload("Barbarian", null, false)).toEqual({
+  it("sends only the name when the editor hasn't been touched, preserving unset values", () => {
+    // The backend leaves every omitted rules field unchanged -- an untouched
+    // editor must rely on that, never send the NONE the select displays.
+    expect(buildUpdateClassPayload("Barbarian", draft(), false)).toEqual({
       name: "Barbarian",
     });
   });
 
-  it("omits casterProgression when untouched even if the class already has a progression", () => {
-    expect(buildUpdateClassPayload("Wizard", "FULL", false)).toEqual({
-      name: "Wizard",
-    });
+  it("sends only the name when untouched even if the class already has rules", () => {
+    expect(
+      buildUpdateClassPayload(
+        "Wizard",
+        draft({ casterProgression: "FULL", hitDie: "D6", mainAbilities: ["INT"] }),
+        false,
+      ),
+    ).toEqual({ name: "Wizard" });
   });
 
-  it("sends the selected progression once the dropdown has been touched", () => {
-    expect(buildUpdateClassPayload("Barbarian", "FULL", true)).toEqual({
-      name: "Barbarian",
-      casterProgression: "FULL",
-    });
-  });
-
-  it("sends an explicit NONE when the DM deliberately picks non-caster", () => {
-    expect(buildUpdateClassPayload("Barbarian", "NONE", true)).toEqual({
+  it("sends every rules field once the editor has been touched", () => {
+    expect(
+      buildUpdateClassPayload(
+        "Barbarian",
+        draft({ casterProgression: "NONE", hitDie: "D12", mainAbilities: ["STR", "CON"] }),
+        true,
+      ),
+    ).toEqual({
       name: "Barbarian",
       casterProgression: "NONE",
+      hitDie: "D12",
+      mainAbilities: ["STR", "CON"],
     });
   });
 
-  it("always includes the class's current name", () => {
-    expect(buildUpdateClassPayload("Eldritch Knight", "THIRD", true).name).toBe(
-      "Eldritch Knight",
+  it("omits hitDie when it is still unset, since the backend cannot clear it", () => {
+    const payload = buildUpdateClassPayload(
+      "Blood Hunter",
+      draft({ casterProgression: "HALF", mainAbilities: [] }),
+      true,
     );
+    expect(payload).toEqual({
+      name: "Blood Hunter",
+      casterProgression: "HALF",
+      mainAbilities: [],
+    });
+    expect("hitDie" in payload).toBe(false);
   });
 });

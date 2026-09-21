@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ClassDetail from "./ClassDetail";
 import { ClassDTO } from "@/types/ClassesTypes";
 
@@ -77,6 +77,7 @@ function baseProps() {
     onUpdateEffect: vi.fn().mockResolvedValue(undefined),
     onDeleteEffect: vi.fn().mockResolvedValue(undefined),
     onUpdateClass: vi.fn().mockResolvedValue(undefined),
+    onUpdateBudgets: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -291,64 +292,71 @@ describe("ClassDetail", () => {
     });
   });
 
-  describe("caster progression", () => {
-    it("defaults a class with no progression to non-caster", () => {
-      render(<ClassDetail {...baseProps()} />);
-      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("NONE");
-    });
-
-    it("shows the caster progression of the class", () => {
-      const props = baseProps();
-      props.cls = { ...props.cls, casterProgression: "HALF" };
-      render(<ClassDetail {...props} />);
-      expect(screen.getByLabelText(/caster progression/i)).toHaveValue("HALF");
-    });
-
-    it("labels each progression option with its SRD exemplars", () => {
-      render(<ClassDetail {...baseProps()} />);
-      const options = within(screen.getByLabelText(/caster progression/i)).getAllByRole(
-        "option",
-      );
-      expect(options.map((o) => o.textContent)).toEqual([
-        "Non-caster",
-        "Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)",
-        "Half caster (Paladin, Ranger)",
-        "Half caster, rounded up (Artificer)",
-        "Third caster (Eldritch Knight, Arcane Trickster)",
-        "Pact Magic (Warlock)",
-      ]);
-    });
-
-    it("saves a changed caster progression along with the class's current name", () => {
+  describe("homebrew class rules", () => {
+    it("shows the rules editor and saves through onUpdateClass with the class id", () => {
       const props = baseProps();
       render(<ClassDetail {...props} />);
+      expect(screen.queryByText("Read-only SRD class")).toBeNull();
       fireEvent.change(screen.getByLabelText(/caster progression/i), {
         target: { value: "FULL" },
       });
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Save Rules" }));
       expect(props.onUpdateClass).toHaveBeenCalledWith(1, {
         name: "Barbarian",
         casterProgression: "FULL",
+        mainAbilities: [],
       });
     });
 
-    it("omits caster progression from the payload when the dropdown is untouched, preserving a null value", () => {
+    it("shows the budgets editor and saves through onUpdateBudgets with the class id", () => {
       const props = baseProps();
       render(<ClassDetail {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
-      expect(props.onUpdateClass).toHaveBeenCalledWith(1, { name: "Barbarian" });
+      fireEvent.change(screen.getByLabelText("Level 1 cantrips"), { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+      expect(props.onUpdateBudgets).toHaveBeenCalledWith(1, [
+        { classLevel: 1, cantripsKnown: 2, spellsKnown: null },
+      ]);
+    });
+  });
+
+  describe("global SRD class", () => {
+    function globalProps() {
+      const props = baseProps();
+      props.cls = {
+        ...props.cls,
+        campaignId: null,
+        name: "Cleric",
+        casterProgression: "FULL",
+        hitDie: "D8",
+        mainAbilities: ["WIS"],
+      };
+      return props;
+    }
+
+    it("is marked read-only and shows its rules as text", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.getByText("Read-only SRD class")).toBeInTheDocument();
+      expect(screen.getByText("Hit die: D8")).toBeInTheDocument();
+      expect(screen.getByText("Main abilities: WIS")).toBeInTheDocument();
+      expect(
+        screen.getByText("Caster progression: Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)"),
+      ).toBeInTheDocument();
     });
 
-    it("surfaces the error message inline when onUpdateClass rejects", async () => {
-      const props = baseProps();
-      props.onUpdateClass = vi
-        .fn()
-        .mockRejectedValue(new Error("Failed to save caster progression."));
-      render(<ClassDetail {...props} />);
-      fireEvent.click(screen.getByRole("button", { name: /save progression/i }));
-      expect(
-        await screen.findByText("Failed to save caster progression."),
-      ).toBeInTheDocument();
+    it("has no rules or budgets editor", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.queryByRole("button", { name: "Save Rules" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
+      expect(screen.queryByRole("combobox")).toBeNull();
+    });
+
+    it("shows its features without any add, edit or delete control", () => {
+      render(<ClassDetail {...globalProps()} />);
+      fireEvent.click(screen.getByText("Level 1 — Rage"));
+      fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+      expect(screen.getByText("BONUS_ACTION — Rage")).toBeInTheDocument();
+      expect(screen.getByText("Immune to POISONED")).toBeInTheDocument();
+      expect(screen.queryAllByRole("button", { name: /add|edit|delete/i })).toEqual([]);
     });
   });
 });

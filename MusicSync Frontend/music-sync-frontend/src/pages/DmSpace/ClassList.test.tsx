@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ClassList from "./ClassList";
 import { ClassDTO } from "@/types/ClassesTypes";
 
@@ -20,7 +20,11 @@ function cls(overrides: Partial<ClassDTO>): ClassDTO {
 
 function baseProps() {
   return {
-    classes: [cls({ id: 1, name: "Barbarian" }), cls({ id: 2, name: "Wizard" })],
+    classes: [
+      cls({ id: 1, name: "Barbarian" }),
+      cls({ id: 2, name: "Wizard" }),
+      cls({ id: 3, name: "Cleric", campaignId: null }),
+    ],
     selectedClassId: 1,
     onSelect: vi.fn(),
     onCreate: vi.fn().mockResolvedValue(undefined),
@@ -92,6 +96,47 @@ describe("ClassList", () => {
     fireEvent.keyDown(screen.getByDisplayValue("Wizard"), { key: "Enter" });
     expect(
       await screen.findByText("A class with that name already exists."),
+    ).toBeInTheDocument();
+  });
+
+  it("lists global classes under SRD classes without rename or delete", () => {
+    render(<ClassList {...baseProps()} />);
+    const srd = screen.getByRole("region", { name: "SRD classes" });
+    expect(within(srd).getByText("Cleric")).toBeInTheDocument();
+    expect(within(srd).queryByText("Barbarian")).toBeNull();
+    expect(screen.queryByRole("button", { name: /rename cleric/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /delete cleric/i })).toBeNull();
+  });
+
+  it("lists campaign classes under Campaign classes with rename and delete", () => {
+    render(<ClassList {...baseProps()} />);
+    const campaign = screen.getByRole("region", { name: "Campaign classes" });
+    expect(within(campaign).getByText("Barbarian")).toBeInTheDocument();
+    expect(within(campaign).getByText("Wizard")).toBeInTheDocument();
+    expect(within(campaign).queryByText("Cleric")).toBeNull();
+    expect(within(campaign).getByRole("button", { name: "Rename Barbarian" })).toBeInTheDocument();
+    expect(within(campaign).getByRole("button", { name: "Delete Wizard" })).toBeInTheDocument();
+  });
+
+  it("selects a global class when its row is clicked", () => {
+    const props = baseProps();
+    render(<ClassList {...props} />);
+    fireEvent.click(screen.getByText("Cleric"));
+    expect(props.onSelect).toHaveBeenCalledWith(3);
+  });
+
+  it("shows the backend's message when deleting a class characters still use", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const props = baseProps();
+    props.onDelete = vi.fn().mockRejectedValue(
+      new Error("2 character class entries use this class; assign them to another class first"),
+    );
+    render(<ClassList {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Barbarian" }));
+    expect(
+      await screen.findByText(
+        "2 character class entries use this class; assign them to another class first",
+      ),
     ).toBeInTheDocument();
   });
 });

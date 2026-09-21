@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
-import { ClassDTO } from "@/types/ClassesTypes";
+import { ClassDTO, isGlobalClass } from "@/types/ClassesTypes";
 
 export interface ClassListProps {
   classes: ClassDTO[];
@@ -53,70 +53,100 @@ export default function ClassList({
     }
   }
 
+  const globalClasses = classes.filter(isGlobalClass);
+  const campaignClasses = classes.filter((cls) => !isGlobalClass(cls));
+
+  // Global (SRD) classes are shared across campaigns and read-only: their
+  // rows are selectable but carry no rename/delete actions.
+  function renderRow(cls: ClassDTO, editable: boolean) {
+    return (
+      <div
+        key={cls.id}
+        data-class-id={cls.id}
+        data-selected={cls.id === selectedClassId}
+        onClick={() => onSelect(cls.id)}
+        className={cn(
+          "group flex cursor-pointer items-center gap-1 px-4 py-2 text-sm tracking-wide transition",
+          cls.id === selectedClassId
+            ? "bg-[#1E1E1E] text-[#EDEDED]"
+            : "text-gray-500 hover:bg-[#161616] hover:text-gray-300",
+        )}
+      >
+        {renamingId === cls.id ? (
+          <input
+            autoFocus
+            value={renameValue}
+            onChange={(e) => setRenameValue(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            onBlur={() => commitRename(cls.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitRename(cls.id);
+            }}
+            className="w-full border border-[#2A2A2A] bg-[#111111] px-1 text-sm text-[#EDEDED] focus:outline-none"
+          />
+        ) : (
+          <span className="flex-1 truncate">{cls.name}</span>
+        )}
+        {editable && (
+          <>
+            <button
+              aria-label={`Rename ${cls.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                startRename(cls);
+              }}
+              className="hidden shrink-0 group-hover:block"
+            >
+              <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
+            </button>
+            <button
+              aria-label={`Delete ${cls.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (
+                  window.confirm(
+                    `Delete "${cls.name}" and every Feature/Action/Damage under it?`,
+                  )
+                ) {
+                  handleDelete(cls.id);
+                }
+              }}
+              className="hidden shrink-0 group-hover:block"
+            >
+              <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="w-64 shrink-0 border-r border-[#1E1E1E] py-4">
-      <h2 className="px-4 pb-2 text-xs tracking-widest text-gray-500">
-        CLASSES
-      </h2>
       {actionError && (
         <p className="px-4 pb-2 text-xs text-red-500">{actionError}</p>
       )}
-      {classes.map((cls) => (
-        <div
-          key={cls.id}
-          data-class-id={cls.id}
-          data-selected={cls.id === selectedClassId}
-          onClick={() => onSelect(cls.id)}
-          className={cn(
-            "group flex cursor-pointer items-center gap-1 px-4 py-2 text-sm tracking-wide transition",
-            cls.id === selectedClassId
-              ? "bg-[#1E1E1E] text-[#EDEDED]"
-              : "text-gray-500 hover:bg-[#161616] hover:text-gray-300",
-          )}
+      {globalClasses.length > 0 && (
+        <section aria-labelledby="srd-classes-heading" className="mb-4">
+          <h2
+            id="srd-classes-heading"
+            className="px-4 pb-2 text-xs uppercase tracking-widest text-gray-500"
+          >
+            SRD classes
+          </h2>
+          {globalClasses.map((cls) => renderRow(cls, false))}
+        </section>
+      )}
+
+      <section aria-labelledby="campaign-classes-heading">
+        <h2
+          id="campaign-classes-heading"
+          className="px-4 pb-2 text-xs uppercase tracking-widest text-gray-500"
         >
-          {renamingId === cls.id ? (
-            <input
-              autoFocus
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onClick={(e) => e.stopPropagation()}
-              onBlur={() => commitRename(cls.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitRename(cls.id);
-              }}
-              className="w-full border border-[#2A2A2A] bg-[#111111] px-1 text-sm text-[#EDEDED] focus:outline-none"
-            />
-          ) : (
-            <span className="flex-1 truncate">{cls.name}</span>
-          )}
-          <button
-            aria-label={`Rename ${cls.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              startRename(cls);
-            }}
-            className="hidden shrink-0 group-hover:block"
-          >
-            <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
-          </button>
-          <button
-            aria-label={`Delete ${cls.name}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (
-                window.confirm(
-                  `Delete "${cls.name}" and every Feature/Action/Damage under it?`,
-                )
-              ) {
-                handleDelete(cls.id);
-              }
-            }}
-            className="hidden shrink-0 group-hover:block"
-          >
-            <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
-          </button>
-        </div>
-      ))}
+          Campaign classes
+        </h2>
+        {campaignClasses.map((cls) => renderRow(cls, true))}
+      </section>
 
       <button
         onClick={() => setShowCreateModal(true)}

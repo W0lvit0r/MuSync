@@ -15,6 +15,7 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     getClasses: vi.fn(),
     createClass: vi.fn(),
     renameClass: vi.fn(),
+    setClassBudgets: vi.fn(),
     deleteClass: vi.fn(),
     createFeature: vi.fn(),
     updateFeature: vi.fn(),
@@ -156,6 +157,45 @@ describe("useClassesData", () => {
       2, 7, 5, 1, { name: "Barbarian" },
     );
     expect(result.current.classes[0].casterProgression).toBeNull();
+  });
+
+  it("updateClass falls back to a class-rules message when the error has none", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
+    vi.mocked(classesService.renameClass).mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(
+      act(async () => result.current.updateClass(1, { name: "Barbarian" })),
+    ).rejects.toThrow("Failed to save class rules.");
+  });
+
+  it("updateBudgets sends the rows and replaces the class with the returned DTO", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 }), cls({ id: 2 })]);
+    const rows = [{ classLevel: 1, cantripsKnown: 2, spellsKnown: null }];
+    vi.mocked(classesService.setClassBudgets).mockResolvedValue(cls({ id: 1, budgets: rows }));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.updateBudgets(1, rows));
+
+    expect(classesService.setClassBudgets).toHaveBeenCalledWith(7, 5, 1, rows);
+    expect(result.current.classes[0].budgets).toEqual(rows);
+    expect(result.current.classes[1].budgets).toEqual([]);
+  });
+
+  it("updateBudgets surfaces the backend's message", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
+    vi.mocked(classesService.setClassBudgets).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: "classLevel must be between 1 and 20" } },
+    });
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(
+      act(async () => result.current.updateBudgets(1, [])),
+    ).rejects.toThrow("classLevel must be between 1 and 20");
   });
 
   it("deleteClass removes the class and clears selection if it was selected", async () => {

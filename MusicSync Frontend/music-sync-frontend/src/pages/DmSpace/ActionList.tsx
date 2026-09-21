@@ -8,6 +8,8 @@ export interface ActionListProps {
   onDelete: (action: ActionDTO) => void;
   // Rows for which this returns a hint are shown locked, without edit/delete.
   readOnlyHint?: (action: ActionDTO) => string | null;
+  // Hides every edit/delete control (a global SRD class's feature).
+  readOnly?: boolean;
 }
 
 // Top-level actions with their sub-actions indented below. A sub-action whose
@@ -19,6 +21,7 @@ export default function ActionList({
   onEdit,
   onDelete,
   readOnlyHint,
+  readOnly = false,
 }: ActionListProps) {
   if (actions.length === 0) {
     return <p className="py-1 text-xs text-gray-600">{emptyText}</p>;
@@ -35,6 +38,7 @@ export default function ActionList({
         action={action}
         indent={indent}
         hint={readOnlyHint?.(action) ?? null}
+        readOnly={readOnly}
         onEdit={() => onEdit(action)}
         onDelete={() => onDelete(action)}
       />
@@ -57,11 +61,12 @@ interface ActionRowProps {
   action: ActionDTO;
   indent: boolean;
   hint: string | null;
+  readOnly: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-function ActionRow({ action, indent, hint, onEdit, onDelete }: ActionRowProps) {
+function ActionRow({ action, indent, hint, readOnly, onEdit, onDelete }: ActionRowProps) {
   return (
     <div className={indent ? "py-1 pl-6" : "py-1"}>
       <div className="group flex items-center gap-2 text-sm text-gray-300">
@@ -71,7 +76,7 @@ function ActionRow({ action, indent, hint, onEdit, onDelete }: ActionRowProps) {
           <span aria-label={`${action.name} is read-only`} title={hint}>
             <Lock className="size-3 shrink-0 text-gray-500" />
           </span>
-        ) : (
+        ) : readOnly ? null : (
           <>
             <button
               aria-label={`Edit action ${action.name}`}
