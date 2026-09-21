@@ -1,0 +1,252 @@
+import {
+  ResolvedUpcast,
+  Spellbook,
+  SpellBudget,
+  SpellbookEntry,
+  SpellcastingValues,
+} from "@/types/CharacterSheetTypes";
+import { CastingTime, SpellDamage, SpellDTO, SpellSchool } from "@/types/SpellsTypes";
+
+// Every pure rule behind the character-sheet Spells views (spells-e4 Task 2).
+// No components read the DOM here -- see SpellRow/SpellView/SpellSelectionView
+// (Tasks 3-5) for the rendering side.
+
+// --- Filtering ---------------------------------------------------------------
+
+export interface SpellFilters {
+  name: string;
+  level: number | null;
+  castingTime: CastingTime | null;
+  school: SpellSchool | null;
+}
+
+export const EMPTY_SPELL_FILTERS: SpellFilters = {
+  name: "",
+  level: null,
+  castingTime: null,
+  school: null,
+};
+
+export function applyFilters(entries: SpellbookEntry[], filters: SpellFilters): SpellbookEntry[] {
+  const name = filters.name.trim().toLowerCase();
+  return entries.filter((entry) => {
+    if (name && !entry.spell.name.toLowerCase().includes(name)) return false;
+    // level 0 (Cantrip) is a real filter value, not an absent one -- check
+    // `!== null`, never truthiness.
+    if (filters.level !== null && entry.spell.level !== filters.level) return false;
+    if (filters.castingTime !== null && entry.spell.castingTime !== filters.castingTime) return false;
+    if (filters.school !== null && entry.spell.school !== filters.school) return false;
+    return true;
+  });
+}
+
+// --- Level bucketing ----------------------------------------------------------
+
+export interface SpellLevelBucket {
+  level: number;
+  entries: SpellbookEntry[];
+}
+
+export function bucketByLevel(entries: SpellbookEntry[]): SpellLevelBucket[] {
+  const byLevel = new Map<number, SpellbookEntry[]>();
+  for (const entry of entries) {
+    const bucket = byLevel.get(entry.spell.level);
+    if (bucket) {
+      bucket.push(entry);
+    } else {
+      byLevel.set(entry.spell.level, [entry]);
+    }
+  }
+
+  return Array.from(byLevel.entries())
+    .sort(([a], [b]) => a - b) // ascending, so cantrips (level 0) come first
+    .map(([level, levelEntries]) => ({
+      level,
+      entries: [...levelEntries].sort((a, b) => a.spell.name.localeCompare(b.spell.name)),
+    }));
+}
+
+// --- Damage formatting --------------------------------------------------------
+
+interface DamageBase {
+  dieAmount: number | null;
+  dieType: ResolvedUpcast["dieType"];
+  flatDamage: number | null;
+  quantityOfCasts: number | null;
+}
+
+// Mirrors the backend's SpellUpcastResolver.baseDamageOf: the first FLAT row
+// whose die isn't "NONE", falling back to the first FLAT row at all (for a
+// flat-only SRD spell like a bare "20"). Only used when `resolved` is null --
+// see formatDamage below.
+function baseFromDamages(damages: SpellDamage[]): DamageBase {
+  const flatRows = damages.filter((row) => row.valueSource === "FLAT");
+  const chosen = flatRows.find((row) => row.die !== "NONE") ?? flatRows[0] ?? null;
+  if (!chosen) return { dieAmount: null, dieType: null, flatDamage: null, quantityOfCasts: null };
+  return {
+    dieAmount: chosen.amount,
+    dieType: chosen.die,
+    flatDamage: chosen.baseDamage,
+    quantityOfCasts: chosen.castQuantity,
+  };
+}
+
+function formatBase(base: DamageBase): string | null {
+  let dicePart: string | null = null;
+  if (base.dieAmount !== null && base.dieAmount > 0 && base.dieType !== null && base.dieType !== "NONE") {
+    dicePart = `${base.dieAmount}${base.dieType.toLowerCase()}`;
+    if (base.flatDamage) {
+      dicePart += base.flatDamage > 0 ? `+${base.flatDamage}` : `${base.flatDamage}`;
+    }
+  }
+
+  let result = dicePart;
+  if (result === null && base.flatDamage !== null && base.flatDamage !== 0) {
+    result = `${base.flatDamage}`;
+  }
+  if (result !== null && base.quantityOfCasts !== null && base.quantityOfCasts > 1) {
+    result = `${base.quantityOfCasts} x ${result}`;
+  }
+  return result;
+}
+
+// Bonus rows are ABILITY_MODIFIER ("+ CHA") or PROFICIENCY_BONUS ("+ PB").
+// FLAT rows are never rendered as bonuses: when `resolved` is present it
+// already includes the base, and when it isn't, the base came from a FLAT
+// row -- rendering FLAT rows as bonuses would double-count it.
+function formatBonusRow(row: SpellDamage): string | null {
+  if (row.valueSource === "ABILITY_MODIFIER" && row.abilityRef) return `+ ${row.abilityRef}`;
+  if (row.valueSource === "PROFICIENCY_BONUS") return "+ PB";
+  return null;
+}
+
+// `resolved` (a spell's values in effect at its cast level) is populated
+// only for cantrips -- the backend sets it to null for every levelled spell.
+// For those, the base is derived from the spell's own damage rows the same
+// way the backend does (see baseFromDamages). Bonus rows are always read
+// from `damages` directly, regardless of where the base came from.
+export function formatDamage(resolved: ResolvedUpcast | null, damages: SpellDamage[]): string | null {
+  const base: DamageBase = resolved
+    ? {
+        dieAmount: resolved.dieAmount,
+        dieType: resolved.dieType,
+        flatDamage: resolved.flatDamage,
+        quantityOfCasts: resolved.quantityOfCasts,
+      }
+    : baseFromDamages(damages);
+
+  const basePart = formatBase(base);
+  const bonusParts = damages.map(formatBonusRow).filter((part): part is string => part !== null);
+  const parts = [basePart, ...bonusParts].filter((part): part is string => part !== null);
+
+  // No dice, no flat damage and no bonus: null, never "" or a placeholder
+  // dash -- mechanics data is absent for most spells until curation lands.
+  return parts.length > 0 ? parts.join(" ") : null;
+}
+
+// --- Mechanics formatting ------------------------------------------------------
+
+function formatSigned(value: number): string {
+  return value >= 0 ? `+${value}` : `${value}`;
+}
+
+// `spellcasting` is nullable: an entry whose class isn't in `book.classes`
+// (A4) has no spellcasting block at all. Derived from attackRoll/saveAbility,
+// not `classification` -- classification is a coarser summary of the same
+// two facts and isn't needed here.
+export function formatMechanics(spell: SpellDTO, spellcasting: SpellcastingValues | null): string[] {
+  const parts: string[] = [];
+
+  if (spell.attackRoll) {
+    const attackBonus = spellcasting?.attackBonus ?? null;
+    if (attackBonus !== null) parts.push(formatSigned(attackBonus));
+  }
+
+  if (spell.saveAbility) {
+    const saveDC = spellcasting?.saveDC ?? null;
+    parts.push(saveDC !== null ? `${spell.saveAbility} ${saveDC}` : spell.saveAbility);
+  }
+
+  return parts;
+}
+
+// --- Budget labels --------------------------------------------------------------
+
+// A Sorcerer (a known caster) must never see the word "Prepared".
+export function budgetLabel(budget: SpellBudget): string {
+  return budget.prepared ? "Prepared" : "Known";
+}
+
+// --- Selection view grouping (Amendments A1/A3/A4, rulings R5) -----------------
+
+export interface SelectionGroups {
+  listed: SpellbookEntry[];
+  unlisted: SpellbookEntry[];
+  prepared: SpellbookEntry[];
+  other: SpellbookEntry[];
+}
+
+function entryKey(entry: SpellbookEntry): string {
+  return `${entry.spell.id}:${entry.classId ?? "null"}`;
+}
+
+// An entry belongs to the "other" fallback group when its classId is null
+// (a legacy class-less row) or isn't one of the character's own classes (a
+// non-caster class entry) -- A4. Such an entry is never dropped just because
+// its class is unrecognised.
+function isUnrecognisedClass(entry: SpellbookEntry, knownClassIds: Set<number>): boolean {
+  return entry.classId === null || !knownClassIds.has(entry.classId);
+}
+
+// `available` is the union of every selectable entry for a class, prepared
+// ones included (A1) -- so the left list and the unlisted heading both
+// additionally exclude already-prepared entries; the prepared pane reads
+// `prepared` instead, which is the authoritative copy. `other` merges both
+// source lists and de-duplicates by (spell.id, classId), since a prepared
+// other-class entry appears in both.
+export function selectionGroups(spellbook: Spellbook, selectedClassId: number | null): SelectionGroups {
+  const knownClassIds = new Set(spellbook.classes.map((cls) => cls.classId));
+
+  const listed = spellbook.available.filter(
+    (entry) => entry.classId === selectedClassId && !entry.unlisted && !entry.prepared,
+  );
+  const unlisted = spellbook.available.filter(
+    (entry) => entry.classId === selectedClassId && entry.unlisted && !entry.prepared,
+  );
+  const prepared = spellbook.prepared.filter((entry) => entry.classId === selectedClassId);
+
+  const otherByKey = new Map<string, SpellbookEntry>();
+  for (const entry of [...spellbook.available, ...spellbook.prepared]) {
+    if (isUnrecognisedClass(entry, knownClassIds)) otherByKey.set(entryKey(entry), entry);
+  }
+
+  return { listed, unlisted, prepared, other: Array.from(otherByKey.values()) };
+}
+
+// The PUT route requires a class the character actually casts through (A4) --
+// an entry with no classId, or one not in `spellbook.classes`, can't be
+// prepared from here even though it must still be shown and unpreparable.
+export function canPrepare(entry: SpellbookEntry, spellbook: Spellbook): boolean {
+  return entry.classId !== null && spellbook.classes.some((cls) => cls.classId === entry.classId);
+}
+
+// --- Change trail (A5) -----------------------------------------------------------
+
+function defaultDateFormat(iso: string): string {
+  return new Date(iso).toLocaleDateString();
+}
+
+// Never "Unknown", never an empty placeholder: a null changedByName still
+// reads as "someone else", and a null changedAt just drops the date rather
+// than printing one. The owner is never told they changed their own spell --
+// that's `!changedByNonOwner`, which returns null here.
+export function trailLabel(
+  entry: SpellbookEntry,
+  formatDate: (iso: string) => string = defaultDateFormat,
+): string | null {
+  if (!entry.changedByNonOwner) return null;
+
+  const who = entry.changedByName ?? "someone else";
+  const datePart = entry.changedAt !== null ? ` · ${formatDate(entry.changedAt)}` : "";
+  return `Changed by ${who}${datePart}`;
+}

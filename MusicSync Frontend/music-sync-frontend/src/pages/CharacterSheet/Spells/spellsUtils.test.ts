@@ -1,0 +1,460 @@
+import { describe, expect, it } from "vitest";
+import { makeSpell } from "@/test/spellFixtures";
+import { ResolvedUpcast, Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { SpellDamage } from "@/types/SpellsTypes";
+import {
+  applyFilters,
+  budgetLabel,
+  bucketByLevel,
+  canPrepare,
+  formatDamage,
+  formatMechanics,
+  selectionGroups,
+  SpellFilters,
+  trailLabel,
+} from "./spellsUtils";
+
+// Typed fixtures per rulings R6/A6: makeSpell() plus a typed SpellbookEntry
+// factory, never `as never` -- an `as never` cast is exactly how the four
+// mechanics fields (R1) stayed missing from SpellDTO undetected.
+function makeEntry(overrides: Partial<SpellbookEntry> = {}): SpellbookEntry {
+  return {
+    spell: makeSpell({
+      id: 1,
+      name: "Fireball",
+      level: 3,
+      school: "EVOCATION",
+      castingTime: "ACTION",
+      attackRoll: false,
+      saveAbility: "DEX",
+      classification: "SAVE",
+    }),
+    classId: 1,
+    className: "Wizard",
+    prepared: false,
+    castLevel: 3,
+    resolved: null,
+    unlisted: false,
+    changedByNonOwner: false,
+    changedByName: null,
+    changedAt: null,
+    ...overrides,
+  };
+}
+
+function makeClass(overrides: Partial<SpellbookClass> = {}): SpellbookClass {
+  return {
+    classId: 1,
+    className: "Wizard",
+    spellcastingAbility: "INT",
+    spellcasting: null,
+    budget: null,
+    preparedCantrips: 0,
+    preparedSpells: 0,
+    ...overrides,
+  };
+}
+
+function makeSpellbook(overrides: Partial<Spellbook> = {}): Spellbook {
+  return {
+    slots: { slotsByLevel: [4, 3, 2, 0, 0, 0, 0, 0, 0], pactSlots: null, pactSlotLevel: null },
+    classes: [makeClass()],
+    prepared: [],
+    available: [],
+    caster: true,
+    ...overrides,
+  };
+}
+
+function makeDamage(overrides: Partial<SpellDamage> = {}): SpellDamage {
+  return {
+    id: null,
+    die: "NONE",
+    amount: 0,
+    baseDamage: null,
+    damageType: "FIRE",
+    valueSource: "FLAT",
+    abilityRef: null,
+    castQuantity: null,
+    ...overrides,
+  };
+}
+
+// resolved is populated only for cantrips (R2); this factory gives every
+// levelled-spell-irrelevant column its "no value" default so a test only
+// has to spell out the columns it actually exercises.
+function makeResolved(overrides: Partial<ResolvedUpcast> = {}): ResolvedUpcast {
+  return {
+    dieAmount: null,
+    dieType: null,
+    flatDamage: null,
+    quantityOfCasts: null,
+    targetCount: null,
+    duration: null,
+    durationUnit: null,
+    areaSize: null,
+    concentration: null,
+    ...overrides,
+  };
+}
+
+describe("applyFilters", () => {
+  const filters = (over: Partial<SpellFilters> = {}): SpellFilters => ({
+    name: "",
+    level: null,
+    castingTime: null,
+    school: null,
+    ...over,
+  });
+
+  it("matches a name case-insensitively on a substring", () => {
+    expect(applyFilters([makeEntry()], filters({ name: "fire" }))).toHaveLength(1);
+    expect(applyFilters([makeEntry()], filters({ name: "ice" }))).toHaveLength(0);
+  });
+
+  it("combines several filters as AND", () => {
+    const f = filters({ name: "fire", level: 3, castingTime: "ACTION", school: "EVOCATION" });
+    expect(applyFilters([makeEntry()], f)).toHaveLength(1);
+    expect(applyFilters([makeEntry()], { ...f, level: 4 })).toHaveLength(0);
+  });
+
+  it("treats level 0 as a real filter value, not as absent", () => {
+    const cantrip = makeEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
+    expect(applyFilters([cantrip, makeEntry()], filters({ level: 0 }))).toHaveLength(1);
+  });
+
+  it("returns everything when no filter is set", () => {
+    expect(applyFilters([makeEntry()], filters({ name: "  " }))).toHaveLength(1);
+  });
+});
+
+describe("bucketByLevel", () => {
+  it("groups by level ascending with cantrips first", () => {
+    const cantrip = makeEntry({ spell: makeSpell({ id: 2, name: "Light", level: 0 }) });
+    const buckets = bucketByLevel([makeEntry(), cantrip]);
+
+    expect(buckets.map((b) => b.level)).toEqual([0, 3]);
+    expect(buckets[0].entries).toHaveLength(1);
+  });
+
+  // A filtered-out level must not leave an empty segment behind.
+  it("omits levels with no entries", () => {
+    expect(bucketByLevel([]).length).toBe(0);
+  });
+
+  it("sorts entries within a level by name", () => {
+    const banishment = makeEntry({ spell: makeSpell({ id: 3, name: "Banishment", level: 3 }) });
+    expect(bucketByLevel([makeEntry(), banishment])[0].entries.map((e) => e.spell.name)).toEqual([
+      "Banishment",
+      "Fireball",
+    ]);
+  });
+});
+
+describe("formatDamage", () => {
+  it("formats dice with a flat bonus", () => {
+    expect(formatDamage(makeResolved({ dieAmount: 8, dieType: "D6", flatDamage: 3 }), [])).toBe("8d6+3");
+  });
+
+  it("formats dice with no flat bonus", () => {
+    expect(formatDamage(makeResolved({ dieAmount: 8, dieType: "D6" }), [])).toBe("8d6");
+  });
+
+  it("formats flat-only damage", () => {
+    expect(formatDamage(makeResolved({ dieAmount: 0, dieType: "NONE", flatDamage: 20 }), [])).toBe("20");
+  });
+
+  it("shows a cast quantity as a multiplier", () => {
+    expect(formatDamage(makeResolved({ dieAmount: 2, dieType: "D6", quantityOfCasts: 3 }), [])).toBe("3 x 2d6");
+  });
+
+  // The whole degradation rule in one assertion: no data means no output,
+  // never a placeholder.
+  it("returns null when there is no damage at all", () => {
+    expect(formatDamage(makeResolved(), [])).toBeNull();
+  });
+
+  it("appends bonus damage rows by their source", () => {
+    const bonus = [makeDamage({ valueSource: "ABILITY_MODIFIER", abilityRef: "CHA" })];
+    expect(formatDamage(makeResolved({ dieAmount: 1, dieType: "D10" }), bonus)).toBe("1d10 + CHA");
+  });
+
+  // R2 (Critical): `resolved` is populated only for cantrips -- every
+  // levelled spell has `resolved: null`, and the brief's tests never
+  // exercised that path. Without deriving the base from the spell's own
+  // damage rows, every levelled spell would show no damage at all.
+  describe("levelled spells (resolved: null)", () => {
+    it("derives dice from the first FLAT row", () => {
+      const damages = [makeDamage({ die: "D6", amount: 8, valueSource: "FLAT" })];
+      expect(formatDamage(null, damages)).toBe("8d6");
+    });
+
+    it("combines the FLAT base with an ABILITY_MODIFIER bonus exactly once", () => {
+      const damages = [
+        makeDamage({ die: "D6", amount: 8, valueSource: "FLAT" }),
+        makeDamage({ valueSource: "ABILITY_MODIFIER", abilityRef: "CHA" }),
+      ];
+      expect(formatDamage(null, damages)).toBe("8d6 + CHA");
+    });
+
+    it("falls back to a flat-only FLAT row with die NONE", () => {
+      const damages = [makeDamage({ die: "NONE", baseDamage: 20, valueSource: "FLAT" })];
+      expect(formatDamage(null, damages)).toBe("20");
+    });
+
+    it("renders a PROFICIENCY_BONUS row as '+ PB'", () => {
+      const damages = [
+        makeDamage({ die: "D10", amount: 1, valueSource: "FLAT" }),
+        makeDamage({ valueSource: "PROFICIENCY_BONUS" }),
+      ];
+      expect(formatDamage(null, damages)).toBe("1d10 + PB");
+    });
+
+    it("returns null for a levelled spell with no FLAT row and no bonus", () => {
+      expect(formatDamage(null, [])).toBeNull();
+    });
+  });
+});
+
+describe("formatMechanics", () => {
+  it("shows a save ability with its DC", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: false, saveAbility: "DEX" }), {
+        saveDC: 15,
+        attackBonus: 7,
+        calculated: true,
+      }),
+    ).toEqual(["DEX 15"]);
+  });
+
+  it("shows an attack bonus with a sign", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: true, saveAbility: null }), {
+        saveDC: 15,
+        attackBonus: 7,
+        calculated: true,
+      }),
+    ).toEqual(["+7"]);
+  });
+
+  // Contagion, Ray of Enfeeblement, Plane Shift, Dispel Evil and Good.
+  it("shows both for a spell that is attack and save", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: true, saveAbility: "CON" }), {
+        saveDC: 15,
+        attackBonus: 7,
+        calculated: true,
+      }),
+    ).toEqual(["+7", "CON 15"]);
+  });
+
+  it("shows nothing for a spell with neither", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: false, saveAbility: null }), {
+        saveDC: 15,
+        attackBonus: null,
+        calculated: true,
+      }),
+    ).toEqual([]);
+  });
+
+  // A character whose sheet gave no DC must show the ability alone rather
+  // than "DEX null".
+  it("shows the save ability alone when no DC is known", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: false, saveAbility: "DEX" }), {
+        saveDC: null,
+        attackBonus: null,
+        calculated: true,
+      }),
+    ).toEqual(["DEX"]);
+  });
+
+  // R3: an entry whose class isn't in `book.classes` (A4) has no
+  // spellcasting block at all -- not just a missing DC inside one.
+  it("shows nothing for the attack bonus when there is no spellcasting block at all", () => {
+    expect(formatMechanics(makeSpell({ attackRoll: true, saveAbility: null }), null)).toEqual([]);
+  });
+
+  it("shows the save ability alone when there is no spellcasting block at all", () => {
+    expect(formatMechanics(makeSpell({ attackRoll: false, saveAbility: "DEX" }), null)).toEqual(["DEX"]);
+  });
+
+  // R3: pin the sign for 0 and negative bonuses too.
+  it("pins the sign on a zero attack bonus", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: true, saveAbility: null }), {
+        saveDC: null,
+        attackBonus: 0,
+        calculated: true,
+      }),
+    ).toEqual(["+0"]);
+  });
+
+  it("pins the sign on a negative attack bonus", () => {
+    expect(
+      formatMechanics(makeSpell({ attackRoll: true, saveAbility: null }), {
+        saveDC: null,
+        attackBonus: -1,
+        calculated: true,
+      }),
+    ).toEqual(["-1"]);
+  });
+});
+
+// R4 (A8): `countPrepared` is dropped. Budget counters read
+// `SpellbookClass.preparedCantrips`/`preparedSpells` directly -- the
+// server's own counts, kept in step by useSpellbook -- so there's no second,
+// independently computed number to disagree with them. No tests here.
+
+describe("budgetLabel", () => {
+  it("labels a prepared caster's counter", () => {
+    expect(budgetLabel({ maxSpells: 9, maxCantrips: 4, prepared: true })).toBe("Prepared");
+  });
+
+  // A Sorcerer must never see the word "prepared".
+  it("labels a known caster's counter", () => {
+    expect(budgetLabel({ maxSpells: 6, maxCantrips: 5, prepared: false })).toBe("Known");
+  });
+});
+
+// R5: selectionGroups, canPrepare and trailLabel are new pure rules the
+// amendments need. What matters most is that no entry is ever dropped or
+// duplicated -- a spell vanishing because its class is unrecognised is the
+// original D2 bug wearing a different hat (A4).
+describe("selectionGroups", () => {
+  it("puts an unprepared, listed available entry for the selected class in `listed`", () => {
+    const listed = makeEntry({ classId: 1, prepared: false, unlisted: false });
+    const sb = makeSpellbook({ available: [listed] });
+
+    const groups = selectionGroups(sb, 1);
+    expect(groups.listed).toEqual([listed]);
+    expect(groups.unlisted).toEqual([]);
+  });
+
+  it("gives unlisted entries their own group, separate from listed", () => {
+    const unlisted = makeEntry({ classId: 1, prepared: false, unlisted: true });
+    const sb = makeSpellbook({ available: [unlisted] });
+
+    const groups = selectionGroups(sb, 1);
+    expect(groups.unlisted).toEqual([unlisted]);
+    expect(groups.listed).toEqual([]);
+  });
+
+  it("never shows a prepared spell in `listed` or `unlisted`", () => {
+    const prepared = makeEntry({ classId: 1, prepared: true, unlisted: false });
+    const sb = makeSpellbook({ available: [prepared], prepared: [prepared] });
+
+    const groups = selectionGroups(sb, 1);
+    expect(groups.listed).toEqual([]);
+    expect(groups.unlisted).toEqual([]);
+    expect(groups.prepared).toEqual([prepared]);
+  });
+
+  it("keeps a spell held through two classes in each class's own groups separately", () => {
+    const wizardEntry = makeEntry({ classId: 1, className: "Wizard", prepared: false });
+    const clericEntry = makeEntry({
+      spell: makeSpell({ id: 1, name: "Fireball" }),
+      classId: 2,
+      className: "Cleric",
+      prepared: false,
+    });
+    const sb = makeSpellbook({
+      classes: [makeClass({ classId: 1 }), makeClass({ classId: 2, className: "Cleric" })],
+      available: [wizardEntry, clericEntry],
+    });
+
+    expect(selectionGroups(sb, 1).listed).toEqual([wizardEntry]);
+    expect(selectionGroups(sb, 2).listed).toEqual([clericEntry]);
+  });
+
+  it("puts a classId: null entry and an unknown-class entry in `other`, deduplicated, even when present in both source lists", () => {
+    const legacyEntry = makeEntry({
+      spell: makeSpell({ id: 5, name: "Legacy Spell" }),
+      classId: null,
+      className: null,
+      prepared: true,
+    });
+    const unknownClassEntry = makeEntry({
+      spell: makeSpell({ id: 6, name: "Unknown Class Spell" }),
+      classId: 99,
+      className: "Non-Caster",
+      prepared: true,
+    });
+    const sb = makeSpellbook({
+      available: [legacyEntry, unknownClassEntry],
+      prepared: [legacyEntry, unknownClassEntry],
+    });
+
+    const groups = selectionGroups(sb, 1);
+    expect(groups.other).toHaveLength(2);
+    expect(groups.other.map((e) => e.spell.id).sort()).toEqual([5, 6]);
+  });
+
+  // The core guarantee: for any valid selected class, every input entry is
+  // represented somewhere -- none vanishes.
+  it("drops no entry: every entry appears in at least one group", () => {
+    const listed = makeEntry({ spell: makeSpell({ id: 1, name: "Listed" }), classId: 1, prepared: false, unlisted: false });
+    const unlisted = makeEntry({ spell: makeSpell({ id: 2, name: "Unlisted" }), classId: 1, prepared: false, unlisted: true });
+    const prepared = makeEntry({ spell: makeSpell({ id: 3, name: "Prepared" }), classId: 1, prepared: true });
+    const legacy = makeEntry({ spell: makeSpell({ id: 4, name: "Legacy" }), classId: null, prepared: false });
+    const unknownClass = makeEntry({ spell: makeSpell({ id: 5, name: "Homebrew Class" }), classId: 99, prepared: true });
+
+    const sb = makeSpellbook({
+      available: [listed, unlisted, prepared, legacy, unknownClass],
+      prepared: [prepared, unknownClass],
+    });
+
+    const groups = selectionGroups(sb, 1);
+    const allIds = [...groups.listed, ...groups.unlisted, ...groups.prepared, ...groups.other].map(
+      (e) => e.spell.id,
+    );
+    expect(new Set(allIds)).toEqual(new Set([1, 2, 3, 4, 5]));
+  });
+});
+
+describe("canPrepare", () => {
+  it("is true when the entry's classId is one of the character's classes", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(canPrepare(makeEntry({ classId: 1 }), sb)).toBe(true);
+  });
+
+  it("is false when the entry has no classId (a legacy row)", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(canPrepare(makeEntry({ classId: null }), sb)).toBe(false);
+  });
+
+  it("is false when the entry's classId isn't one of the character's classes", () => {
+    const sb = makeSpellbook({ classes: [makeClass({ classId: 1 })] });
+    expect(canPrepare(makeEntry({ classId: 99 }), sb)).toBe(false);
+  });
+});
+
+describe("trailLabel", () => {
+  const fixedDate = (iso: string) => `on ${iso}`;
+
+  it("is null when the owner made the change", () => {
+    expect(trailLabel(makeEntry({ changedByNonOwner: false }), fixedDate)).toBeNull();
+  });
+
+  it("names the non-owner and the date", () => {
+    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
+    expect(trailLabel(entry, fixedDate)).toBe("Changed by Alice · on 2026-09-20T00:00:00Z");
+  });
+
+  // Never "Unknown".
+  it("falls back to 'someone else' when the name is null", () => {
+    const entry = makeEntry({ changedByNonOwner: true, changedByName: null, changedAt: "2026-09-20T00:00:00Z" });
+    expect(trailLabel(entry, fixedDate)).toBe("Changed by someone else · on 2026-09-20T00:00:00Z");
+  });
+
+  it("drops the date entirely when changedAt is null", () => {
+    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: null });
+    expect(trailLabel(entry, fixedDate)).toBe("Changed by Alice");
+  });
+
+  it("uses a locale date by default", () => {
+    const entry = makeEntry({ changedByNonOwner: true, changedByName: "Alice", changedAt: "2026-09-20T00:00:00Z" });
+    expect(trailLabel(entry)).toMatch(/^Changed by Alice · /);
+  });
+});

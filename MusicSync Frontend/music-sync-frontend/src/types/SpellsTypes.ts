@@ -1,8 +1,13 @@
 // Type-only import: the backend's DamageDie enum (NONE, D4, D6, D8, D10,
 // D12, D20) is exactly ClassesTypes' Die, so it's reused rather than
 // redeclared as a fourth die type. Type-only, so the circular import
-// between the two type files is harmless.
-import type { Die } from "./ClassesTypes";
+// between the two type files is harmless. DamageType and ValueSource are
+// reused the same way for SpellDamage below.
+import type { Die, DamageType, ValueSource } from "./ClassesTypes";
+// Type-only, and circular the same way (CharacterSheetTypes imports SpellDTO
+// from this file) -- both files already document that this is harmless for
+// type-only imports.
+import type { Ability } from "./CharacterSheetTypes";
 
 export type SpellSchool =
   | "ABJURATION"
@@ -151,6 +156,26 @@ export interface SpellRequestDTO {
   targetCount?: number | null;
 }
 
+export type SpellClassification = "ATTACK" | "SAVE" | "BOTH" | "OTHER";
+
+// Spells can heal; ClassesTypes' DamageType (used by Actions) has no HEALING.
+export type SpellDamageType = DamageType | "HEALING";
+
+// Mirrors the backend's SpellDamageDTO. One row of a spell's damage --
+// either the base (a FLAT row) or a bonus added on top (ABILITY_MODIFIER or
+// PROFICIENCY_BONUS). See spellsUtils.ts's formatDamage for how the two are
+// told apart.
+export interface SpellDamage {
+  id: number | null;
+  die: Die; // includes "NONE" for flat-only damage
+  amount: number;
+  baseDamage: number | null;
+  damageType: SpellDamageType;
+  valueSource: ValueSource; // FLAT | ABILITY_MODIFIER | PROFICIENCY_BONUS
+  abilityRef: Ability | null;
+  castQuantity: number | null;
+}
+
 export interface SpellDTO extends SpellRequestDTO {
   id: number;
   // null = global SRD spell (read-only); a number = this campaign's homebrew.
@@ -159,6 +184,14 @@ export interface SpellDTO extends SpellRequestDTO {
   // required in a subinterface is legal TypeScript.
   upcastRows: SpellUpcastRow[];
   targetCount: number | null;
+  // Response-only mechanics fields (spells-e4). Never add these to
+  // SpellRequestDTO -- buildSpellRequest (spellForm.ts) is pinned to exactly
+  // 20 keys by a test in spellForm.test.ts, and the backend reads an
+  // explicit "damages": [] as "delete every damage row".
+  attackRoll: boolean;
+  saveAbility: Ability | null;
+  classification: SpellClassification;
+  damages: SpellDamage[];
 }
 
 export interface IdNameDTO {
