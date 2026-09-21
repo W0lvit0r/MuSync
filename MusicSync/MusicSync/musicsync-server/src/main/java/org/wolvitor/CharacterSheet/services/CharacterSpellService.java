@@ -42,6 +42,8 @@ public class CharacterSpellService {
             "only the character's owner or the campaign's DM can view this character's spells";
     static final String FORBIDDEN_CHANGE =
             "only the character's owner or the campaign's DM can change this character's spells";
+    static final String AMBIGUOUS_SPELL_ROW =
+            "this spell is held through more than one class; say which with classId";
 
     private final CharacterInventoryService characterInventoryService;
     private final SpellRepository spellRepository;
@@ -111,11 +113,14 @@ public class CharacterSpellService {
             return forbidden(FORBIDDEN_CHANGE);
         }
 
-        Optional<CharacterSpell> existingOptional = characterSpellRepository.findByCharacter_IdAndSpell_Id(characterId, spellId);
-        if (existingOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        // The guard above must run before this: it's a spell-row lookup, and
+        // a stranger has to get 403, never a 400 that reveals the character
+        // holds this spell through more than one class.
+        Object rowOrError = resolveRowForPatch(characterId, spellId, request.getClassId());
+        if (rowOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        CharacterSpell existing = existingOptional.get();
+        CharacterSpell existing = (CharacterSpell) rowOrError;
         boolean changed = false;
         if (request.getKnown() != null && request.getKnown() != existing.isKnown()) {
             existing.setKnown(request.getKnown());
@@ -194,7 +199,8 @@ public class CharacterSpellService {
     // outlives the row it describes, which does not exist yet -- a DM's
     // removal is therefore still invisible on the sheet.
     @Transactional
-    public ResponseEntity<?> removeCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId) {
+    public ResponseEntity<?> removeCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId,
+                                                   Long classId) {
         Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
         if (accessOrError instanceof ResponseEntity<?> error) {
             return error;
@@ -204,12 +210,65 @@ public class CharacterSpellService {
             return forbidden(FORBIDDEN_CHANGE);
         }
 
-        Optional<CharacterSpell> existingOptional = characterSpellRepository.findByCharacter_IdAndSpell_Id(characterId, spellId);
-        if (existingOptional.isEmpty()) {
+        // The guard above must run before this: it's a spell-row lookup, and
+        // a stranger has to get 403, never a 400 that reveals the character
+        // holds this spell through more than one class.
+        CharacterSpell existing;
+        if (classId == null) {
+            Object rowOrError = resolveUnspecifiedRow(characterId, spellId);
+            if (rowOrError instanceof ResponseEntity<?> error) {
+                return error;
+            }
+            existing = (CharacterSpell) rowOrError;
+        } else {
+            Optional<CharacterSpell> found = characterSpellRepository
+                    .findByCharacter_IdAndSpell_IdAndCharacterClass_Id(characterId, spellId, classId);
+            if (found.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            existing = found.get();
+        }
+        characterSpellRepository.delete(existing);
+        return ResponseEntity.ok().build();
+    }
+
+    // PATCH's three-state resolution (see CharacterSpellUpdateRequestDTO.classId):
+    //   - null (key absent)      -> the unique row for (character, spell),
+    //                                or 404/400 via resolveUnspecifiedRow.
+    //   - Optional.empty()       -> the row with no class link.
+    //   - Optional.of(classId)   -> exactly that class's row.
+    // Returns either the resolved CharacterSpell or a ResponseEntity error,
+    // same "Object accessOrError" idiom CharacterInventoryService uses.
+    private Object resolveRowForPatch(Long characterId, Long spellId, Optional<Long> classId) {
+        if (classId == null) {
+            return resolveUnspecifiedRow(characterId, spellId);
+        }
+        Optional<CharacterSpell> found = classId.isEmpty()
+                ? characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClassIsNull(characterId, spellId)
+                : characterSpellRepository.findByCharacter_IdAndSpell_IdAndCharacterClass_Id(
+                        characterId, spellId, classId.get());
+        if (found.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        characterSpellRepository.delete(existingOptional.get());
-        return ResponseEntity.ok().build();
+        return found.get();
+    }
+
+    // Shared by PATCH and DELETE's "classId not specified" case: exactly one
+    // row for (character, spell) -> that row; none -> 404 as before this
+    // fix; more than one -> 400, never a silent pick (that could unprepare
+    // or delete the wrong class's spell). This replaces the plain
+    // findByCharacter_IdAndSpell_Id lookup that used to throw
+    // IncorrectResultSizeDataAccessException (a 500) the moment a spell was
+    // held through two classes.
+    private Object resolveUnspecifiedRow(Long characterId, Long spellId) {
+        List<CharacterSpell> rows = characterSpellRepository.findAllByCharacter_IdAndSpell_Id(characterId, spellId);
+        if (rows.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (rows.size() > 1) {
+            return badRequest(AMBIGUOUS_SPELL_ROW);
+        }
+        return rows.get(0);
     }
 
     // Plain Instant.now(), the codebase's only timestamp pattern (no Clock

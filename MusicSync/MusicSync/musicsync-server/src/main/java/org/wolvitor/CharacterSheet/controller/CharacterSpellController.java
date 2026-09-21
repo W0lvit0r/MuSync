@@ -57,12 +57,18 @@ public class CharacterSpellController {
                 campaignId, characterId, spellId, userId, request.getClassId());
     }
 
+    // No body: a query parameter can't express "explicitly null", so this
+    // route supports only absent (unique row, or 400 if ambiguous) and a
+    // value (exact row) -- unlike PATCH's Optional<Long>, which also
+    // addresses the class-less row. See CharacterSpellUpdateRequestDTO and
+    // task-4-brief.md.
     @DeleteMapping("/{campaignId}/characters/{characterId}/spells/{spellId}")
     public ResponseEntity<?> removeCharacterSpell(
             @PathVariable("campaignId") Long campaignId,
             @PathVariable("characterId") Long characterId,
             @PathVariable("spellId") Long spellId,
-            @RequestParam("userId") Long userId) {
-        return characterSpellService.removeCharacterSpell(campaignId, characterId, spellId, userId);
+            @RequestParam("userId") Long userId,
+            @RequestParam(value = "classId", required = false) Long classId) {
+        return characterSpellService.removeCharacterSpell(campaignId, characterId, spellId, userId, classId);
     }
 }

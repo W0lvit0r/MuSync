@@ -163,11 +163,11 @@ class CharacterSpellServiceTest {
         Spell spell = fireBolt(2L, null);
         CharacterSpell existing = new CharacterSpell(10L, owner, spell, true, true);
         when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(List.of(existing));
         when(characterSpellRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         ResponseEntity<?> response = service().updateCharacterSpell(1L, 1L, 2L, 99L,
-                new CharacterSpellUpdateRequestDTO(null, false));
+                new CharacterSpellUpdateRequestDTO(null, false, null));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         CharacterSpellDTO body = (CharacterSpellDTO) response.getBody();
@@ -181,9 +181,9 @@ class CharacterSpellServiceTest {
         Spell spell = fireBolt(2L, null);
         CharacterSpell existing = new CharacterSpell(10L, owner, spell, true, true);
         when(characterRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(owner));
-        when(characterSpellRepository.findByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(Optional.of(existing));
+        when(characterSpellRepository.findAllByCharacter_IdAndSpell_Id(1L, 2L)).thenReturn(List.of(existing));
 
-        ResponseEntity<?> response = service().removeCharacterSpell(1L, 1L, 2L, 99L);
+        ResponseEntity<?> response = service().removeCharacterSpell(1L, 1L, 2L, 99L, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         verify(characterSpellRepository).delete(existing);

@@ -22,6 +22,27 @@ public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, 
     Optional<CharacterSpell> findByCharacter_IdAndSpell_IdAndCharacterClass_Id(
             Long characterId, Long spellId, Long characterClassId);
 
+    // The class-less counterpart of the method above, for PATCH/DELETE
+    // addressing the legacy row that predates character_class_id ("classId":
+    // null on the wire -- Optional.empty() on CharacterSpellUpdateRequestDTO).
+    // Deliberately its own derived method rather than passing a null
+    // characterClassId into the nested path above: whether Hibernate renders
+    // a null there as "characterClass.id IS NULL" or as an inner join that
+    // drops every class-less row depends on how it compiles that path, and
+    // getting it wrong would return empty for a row that exists. This method
+    // name states the intent explicitly instead of relying on that.
+    Optional<CharacterSpell> findByCharacter_IdAndSpell_IdAndCharacterClassIsNull(
+            Long characterId, Long spellId);
+
+    // Every row for (character, spell), across however many classes it's
+    // been prepared through. Used by PATCH/DELETE when the caller doesn't
+    // say classId: 0 rows -> 404, 1 row -> unambiguous, >1 row -> 400 (never
+    // pick one silently -- that could unprepare or delete the wrong class's
+    // spell). Replaces relying on findByCharacter_IdAndSpell_Id's Optional
+    // return, which throws IncorrectResultSizeDataAccessException (a 500)
+    // the moment a spell is held through two classes.
+    List<CharacterSpell> findAllByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
+
     // The spellbook read (SpellbookAssembler): EVERY one of a character's
     // rows -- prepared or not -- with their spell and their class entry
     // already attached, so mapping them costs no further query. Spell.
