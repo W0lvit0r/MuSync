@@ -12,7 +12,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.services.CasterProgressionResolver;
@@ -21,6 +20,7 @@ import org.wolvitor.CharacterSheet.services.SpellSlotCalculator;
 import org.wolvitor.CharacterSheet.services.SpellbookAssembler;
 import org.wolvitor.CharacterSheet.services.SpellbookService;
 import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
@@ -102,9 +102,13 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // for every one of the four fixtures above and below (10 before
     // spells-views D1; the +1 is SpellbookService's campaign lookup through
     // CharacterInventoryService.findCharacter, which brings the DM with it
-    // on the same statement -- constant, not per entry). This equality can
+    // on the same statement -- constant, not per entry). Still 11 after the
+    // class-model merge: the one spell-list query replaced the global-class
+    // one (the homebrew-class query was already skipped here, since no
+    // fixture entry had a campaign class), and fetch-joining the linked
+    // class's replacesClass costs no statement. This equality can
     // really fail -- rewriting SpellbookAssembler's global-class lookup as
-    // one query per class definition moved the two-class fixture up by one
+    // one query per class moved the two-class fixture up by one
     // and failed exactly this assertion; resolving the trail's editor name
     // with a per-entry userRepository.findById moved small/large from 11/11
     // to 14/26 (the unmatched "grant" editors, see seed) and failed both.
@@ -120,7 +124,7 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         assertThat(multi).isEqualTo(single);
     }
 
-    // ClassDefinitions are GLOBAL: two campaigns' DMs both build a list for
+    // Global classes are shared: two campaigns' DMs both build a list for
     // the same "Wizard", and one character must not see the other
     // campaign's spells. Behavioural, against the real schema, because the
     // only thing standing between these two lists is the campaignId filter
@@ -129,12 +133,11 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // null`) would leave passing everywhere else.
     @Test
     void aSpellListInAnotherCampaignIsNotThisCharactersSpellList() {
-        ClassDefinition shared = new ClassDefinition();
-        shared.setName("Shared Wizard");
+        CharacterClass shared = new CharacterClass(null, null, "Shared Wizard", new ArrayList<>());
         shared.setCasterProgression(CasterProgression.FULL);
         entityManager.persist(shared);
         ClassSpellBudget budget = new ClassSpellBudget();
-        budget.setClassDefinition(shared);
+        budget.setCharacterClass(shared);
         budget.setClassLevel(5);
         budget.setCantripsKnown(3);
         entityManager.persist(budget);
@@ -271,10 +274,10 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         return seed(name, classCount, spellsPerList, null);
     }
 
-    // `sharedDefinition`, when given, is used for the first class instead of
+    // `sharedClass`, when given, is used for the first class instead of
     // a fresh one -- that is what lets two campaigns hang their lists off
-    // ONE global ClassDefinition. Its budget row belongs to whoever created
-    // it (the same definition at the same level is the same row), so it is
+    // ONE global class. Its budget row belongs to whoever created
+    // it (the same class at the same level is the same row), so it is
     // not created again here.
     //
     // The character's owner is a PLAYER, and the campaign is owned by a
@@ -282,7 +285,7 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // resolves an editor's name -- for a row last changed by someone other
     // than the character's owner. A fixture where the two are one user
     // would never exercise it.
-    private Fixture seed(String name, int classCount, int spellsPerList, ClassDefinition sharedDefinition) {
+    private Fixture seed(String name, int classCount, int spellsPerList, CharacterClass sharedClass) {
         User owner = entityManager.persist(new User(null, "Owner " + name, "owner-" + name + "@spellbook.invalid",
                 null, null, true, null));
         User dm = entityManager.persist(new User(null, "DM " + name, "dm-" + name + "@spellbook.invalid",
@@ -304,17 +307,16 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
         for (int i = 0; i < classCount; i++) {
             String className = (i == 0 ? "Wizard " : "Cleric ") + name;
             int level = i == 0 ? 5 : 3;
-            ClassDefinition definition;
-            if (i == 0 && sharedDefinition != null) {
-                definition = sharedDefinition;
+            CharacterClass linked;
+            if (i == 0 && sharedClass != null) {
+                linked = sharedClass;
             } else {
-                definition = new ClassDefinition();
-                definition.setName(className);
-                definition.setCasterProgression(CasterProgression.FULL);
-                entityManager.persist(definition);
+                linked = new CharacterClass(null, null, className, new ArrayList<>());
+                linked.setCasterProgression(CasterProgression.FULL);
+                entityManager.persist(linked);
 
                 ClassSpellBudget budget = new ClassSpellBudget();
-                budget.setClassDefinition(definition);
+                budget.setCharacterClass(linked);
                 budget.setClassLevel(level);
                 budget.setCantripsKnown(3);
                 entityManager.persist(budget);
@@ -323,7 +325,7 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             Class entry = new Class();
             entry.setCharacter(character);
             entry.setName(className);
-            entry.setClassDefinition(definition);
+            entry.setLinkedClass(linked);
             entry.setLevel(level);
             entityManager.persist(entry);
             entries.add(entry);
@@ -343,7 +345,7 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 spells.add(spell(campaign.getId(), className + " spell " + s, s == 0 ? 0 : 1 + (s % 3)));
             }
             entityManager.persist(new SpellList(null, campaign.getId(), className + " list",
-                    List.of(definition), List.of(), spells));
+                    List.of(linked), spells));
 
             // Every EVEN-indexed spell on this list is prepared through this
             // class BY THE DM, so each of those rows carries a trail naming

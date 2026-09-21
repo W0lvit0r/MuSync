@@ -1,68 +1,71 @@
 package org.wolvitor.CharacterSheet.startup;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.startup.GlobalClassSeeder;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+// Runs against H2 with the real global classes (GlobalClassSeeder), since
+// the seeder is now an upsert keyed on the global class's source key.
+@DataJpaTest
+@Import({GlobalClassSeeder.class, ClassSpellBudgetSeeder.class})
 class ClassSpellBudgetSeederTest {
 
-    @Mock
+    @Autowired
+    private GlobalClassSeeder globalClassSeeder;
+    @Autowired
+    private ClassSpellBudgetSeeder seeder;
+    @Autowired
     private ClassSpellBudgetRepository classSpellBudgetRepository;
+    @Autowired
+    private CharacterClassRepository characterClassRepository;
 
-    @Mock
-    private ClassDefinitionRepository classDefinitionRepository;
+    // Both imported seeders already ran once when the test context started
+    // (Spring Boot tests publish ApplicationReadyEvent), outside any test
+    // transaction. Start every test from empty tables so each one really
+    // seeds; the deletes roll back.
+    @BeforeEach
+    void startEmpty() {
+        classSpellBudgetRepository.deleteAll();
+        characterClassRepository.deleteAll();
+    }
+
+    private List<ClassSpellBudget> seedAll() {
+        globalClassSeeder.onStartup();
+        seeder.onStartup();
+        return classSpellBudgetRepository.findAll();
+    }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void seedsTwentyRowsPerCasterClassWhenTableIsEmpty() {
-        when(classSpellBudgetRepository.count()).thenReturn(0L);
-        when(classDefinitionRepository.findByNameIgnoreCase(anyString()))
-                .thenAnswer(invocation -> {
-                    String name = invocation.getArgument(0);
-                    ClassDefinition definition = new ClassDefinition();
-                    definition.setName(name);
-                    return Optional.of(definition);
-                });
-
-        new ClassSpellBudgetSeeder(classSpellBudgetRepository, classDefinitionRepository).onStartup();
-
-        ArgumentCaptor<List<ClassSpellBudget>> captor = ArgumentCaptor.forClass(List.class);
-        verify(classSpellBudgetRepository).saveAll(captor.capture());
-        List<ClassSpellBudget> saved = captor.getValue();
+    void seedsTwentyRowsPerCasterGlobalClass() {
+        List<ClassSpellBudget> saved = seedAll();
 
         // Nine caster classes (Bard, Cleric, Druid, Sorcerer, Warlock,
         // Wizard, Paladin, Ranger, Artificer) * 20 levels each. Barbarian,
         // Fighter, Monk and Rogue get no rows at all.
         assertThat(saved).hasSize(180);
+        assertThat(saved).allMatch(row -> row.getCharacterClass().isGlobal());
 
         // Bard level 10 -- PHB Bard table: cantripsKnown steps to 4 at
         // level 10, and spellsKnown jumps from 12 (level 9) to 14 here,
-        // then to 15 at level 11. (The task brief's own step-5 prose says
-        // 15 for level 10 -- that's level 11's value; the seeded array
-        // itself, and this assertion, use the verified PHB value of 14.)
+        // then to 15 at level 11.
         ClassSpellBudget bardTen = row(saved, "Bard", 10);
         assertThat(bardTen.getCantripsKnown()).isEqualTo(4);
         assertThat(bardTen.getSpellsKnown()).isEqualTo(14);
-
-        ClassSpellBudget bardEleven = row(saved, "Bard", 11);
-        assertThat(bardEleven.getSpellsKnown()).isEqualTo(15);
+        assertThat(row(saved, "Bard", 11).getSpellsKnown()).isEqualTo(15);
 
         // Wizard level 10: prepared caster -- cantripsKnown from the table,
         // spellsKnown always null (computed by SpellBudgetCalculator).
@@ -81,8 +84,51 @@ class ClassSpellBudgetSeederTest {
         ClassSpellBudget rangerOne = row(saved, "Ranger", 1);
         assertThat(rangerOne.getCantripsKnown()).isEqualTo(0);
         assertThat(rangerOne.getSpellsKnown()).isEqualTo(0);
-        ClassSpellBudget rangerTwo = row(saved, "Ranger", 2);
-        assertThat(rangerTwo.getSpellsKnown()).isEqualTo(2);
+        assertThat(row(saved, "Ranger", 2).getSpellsKnown()).isEqualTo(2);
+    }
+
+    @Test
+    void aSecondRunKeepsTheSameRows() {
+        seedAll();
+
+        seeder.onStartup();
+
+        assertThat(classSpellBudgetRepository.findAll()).hasSize(180);
+    }
+
+    @Test
+    void aHandChangedGlobalRowIsRestored() {
+        ClassSpellBudget bardTen = row(seedAll(), "Bard", 10);
+        bardTen.setCantripsKnown(99);
+        bardTen.setSpellsKnown(null);
+        classSpellBudgetRepository.save(bardTen);
+
+        seeder.onStartup();
+
+        ClassSpellBudget restored = classSpellBudgetRepository.findById(bardTen.getId()).orElseThrow();
+        assertThat(restored.getCantripsKnown()).isEqualTo(4);
+        assertThat(restored.getSpellsKnown()).isEqualTo(14);
+        assertThat(classSpellBudgetRepository.findAll()).hasSize(180);
+    }
+
+    // Homebrew budgets belong to the DM: the seeder never touches them,
+    // even for a homebrew class that replaces a seeded global.
+    @Test
+    void aHomebrewClassesRowsAreLeftAlone() {
+        globalClassSeeder.onStartup();
+        CharacterClass homebrew = new CharacterClass(null, 7L, "Cleric (Homebrew)", new ArrayList<>());
+        homebrew.setReplacesClass(characterClassRepository.findBySourceKey("cleric").orElseThrow());
+        homebrew = characterClassRepository.save(homebrew);
+        ClassSpellBudget own = classSpellBudgetRepository.save(new ClassSpellBudget(null, homebrew, 1, 9, null));
+
+        seeder.onStartup();
+
+        assertThat(classSpellBudgetRepository.findByCharacterClass_Id(homebrew.getId()))
+                .singleElement()
+                .satisfies(row -> {
+                    assertThat(row.getId()).isEqualTo(own.getId());
+                    assertThat(row.getCantripsKnown()).isEqualTo(9);
+                });
     }
 
     // The spot checks above only sample a handful of the 180 seeded rows.
@@ -111,22 +157,8 @@ class ClassSpellBudgetSeederTest {
     // running this test. Treat a green run as "no drift between seeder
     // and test," not as "verified against the rulebook."
     @Test
-    @SuppressWarnings("unchecked")
     void everySeededCellMatchesTheVerifiedPhbAndTcoeTables() {
-        when(classSpellBudgetRepository.count()).thenReturn(0L);
-        when(classDefinitionRepository.findByNameIgnoreCase(anyString()))
-                .thenAnswer(invocation -> {
-                    String name = invocation.getArgument(0);
-                    ClassDefinition definition = new ClassDefinition();
-                    definition.setName(name);
-                    return Optional.of(definition);
-                });
-
-        new ClassSpellBudgetSeeder(classSpellBudgetRepository, classDefinitionRepository).onStartup();
-
-        ArgumentCaptor<List<ClassSpellBudget>> captor = ArgumentCaptor.forClass(List.class);
-        verify(classSpellBudgetRepository).saveAll(captor.capture());
-        List<ClassSpellBudget> saved = captor.getValue();
+        List<ClassSpellBudget> saved = seedAll();
 
         assertThat(cantrips(saved, "Bard")).containsExactly(
                 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4);
@@ -177,40 +209,29 @@ class ClassSpellBudgetSeederTest {
                 0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11);
 
         // Barbarian, Fighter, Monk, Rogue get no rows at all.
-        assertThat(saved.stream().map(r -> r.getClassDefinition().getName()).distinct())
+        assertThat(saved.stream().map(r -> r.getCharacterClass().getName()).distinct())
                 .containsExactlyInAnyOrder(
                         "Bard", "Cleric", "Druid", "Wizard", "Sorcerer", "Warlock", "Artificer", "Paladin", "Ranger");
     }
 
     private static List<Integer> cantrips(List<ClassSpellBudget> saved, String className) {
-        return saved.stream()
-                .filter(r -> r.getClassDefinition().getName().equals(className))
-                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
-                .map(ClassSpellBudget::getCantripsKnown)
-                .collect(Collectors.toList());
+        return rowsOf(saved, className).stream().map(ClassSpellBudget::getCantripsKnown).collect(Collectors.toList());
     }
 
     private static List<Integer> spells(List<ClassSpellBudget> saved, String className) {
-        return saved.stream()
-                .filter(r -> r.getClassDefinition().getName().equals(className))
-                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
-                .map(ClassSpellBudget::getSpellsKnown)
-                .collect(Collectors.toList());
+        return rowsOf(saved, className).stream().map(ClassSpellBudget::getSpellsKnown).collect(Collectors.toList());
     }
 
-    @Test
-    void doesNothingWhenTableAlreadyHasRows() {
-        when(classSpellBudgetRepository.count()).thenReturn(180L);
-
-        new ClassSpellBudgetSeeder(classSpellBudgetRepository, classDefinitionRepository).onStartup();
-
-        verify(classSpellBudgetRepository, never()).saveAll(any());
-        verifyNoInteractions(classDefinitionRepository);
+    private static List<ClassSpellBudget> rowsOf(List<ClassSpellBudget> saved, String className) {
+        return saved.stream()
+                .filter(r -> r.getCharacterClass().getName().equals(className))
+                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
+                .toList();
     }
 
     private static ClassSpellBudget row(List<ClassSpellBudget> saved, String className, int level) {
         return saved.stream()
-                .filter(r -> r.getClassDefinition().getName().equals(className) && r.getClassLevel() == level)
+                .filter(r -> r.getCharacterClass().getName().equals(className) && r.getClassLevel() == level)
                 .findFirst()
                 .orElseThrow();
     }

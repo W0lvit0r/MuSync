@@ -5,8 +5,6 @@ import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -32,8 +30,6 @@ class SpellListRepositoryTest {
     @Autowired
     private SpellRepository spellRepository;
     @Autowired
-    private ClassDefinitionRepository classDefinitionRepository;
-    @Autowired
     private CharacterClassRepository characterClassRepository;
 
     @PersistenceContext
@@ -41,37 +37,67 @@ class SpellListRepositoryTest {
 
     @Test
     void savesAndReloadsClassAndSpellAssociations() {
-        ClassDefinition wizard = classDefinitionRepository.save(
-                new ClassDefinition(null, "Wizard", new ArrayList<>(), null, CasterProgression.FULL));
+        CharacterClass wizard = characterClassRepository.save(globalWizard());
         CharacterClass homebrewCaster = characterClassRepository.save(
                 new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
-        Spell fireball = spellRepository.save(new Spell(null, null, "Fireball", 3,
-                SpellSchool.EVOCATION, CastingTime.ACTION, 1, RangeType.RANGED, 150,
-                AreaOfEffectShape.SPHERE, 20, null, true, true, true,
-                "A tiny ball of bat guano and sulfur.", false, false, 0,
-                DurationUnit.INSTANTANEOUS, "A bright streak...", ""));
+        Spell fireball = spellRepository.save(fireball());
 
         SpellList list = new SpellList(null, 1L, "Standard Wizard List",
-                List.of(wizard), List.of(homebrewCaster), List.of(fireball));
+                List.of(wizard, homebrewCaster), List.of(fireball));
         SpellList saved = spellListRepository.save(list);
 
         Optional<SpellList> reloaded = spellListRepository.findById(saved.getId());
 
         assertThat(reloaded).isPresent();
-        assertThat(reloaded.get().getGlobalClasses()).extracting(ClassDefinition::getName)
-                .containsExactly("Wizard");
-        assertThat(reloaded.get().getHomebrewClasses()).extracting(CharacterClass::getName)
-                .containsExactly("Runeblade");
+        assertThat(reloaded.get().getClasses()).extracting(CharacterClass::getName)
+                .containsExactly("Wizard", "Runeblade");
         assertThat(reloaded.get().getSpells()).extracting(Spell::getName)
                 .containsExactly("Fireball");
+        assertThat(spellListRepository.existsByClasses_Id(homebrewCaster.getId())).isTrue();
+        assertThat(spellListRepository.existsByClasses_Id(wizard.getId())).isTrue();
+    }
+
+    // The spellbook's reachability query: one row per (class, spell), only
+    // for lists of the character's campaign and only for the classes asked.
+    @Test
+    void findSpellIdsByClassIdsIsScopedToTheCampaignAndTheClassesAsked() {
+        CharacterClass wizard = characterClassRepository.save(globalWizard());
+        CharacterClass runeblade = characterClassRepository.save(
+                new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
+        Spell fireball = spellRepository.save(fireball());
+        spellListRepository.save(new SpellList(null, 1L, "Ours",
+                new ArrayList<>(List.of(wizard, runeblade)), new ArrayList<>(List.of(fireball))));
+        spellListRepository.save(new SpellList(null, 1L, "Also ours",
+                new ArrayList<>(List.of(wizard)), new ArrayList<>(List.of(fireball))));
+        spellListRepository.save(new SpellList(null, 2L, "Theirs",
+                new ArrayList<>(List.of(wizard)), new ArrayList<>(List.of(fireball))));
+
+        List<ClassSpellRow> rows = spellListRepository.findSpellIdsByClassIds(1L, List.of(wizard.getId()));
+
+        assertThat(rows).containsExactly(new ClassSpellRow(wizard.getId(), fireball.getId()));
+    }
+
+    private static CharacterClass globalWizard() {
+        CharacterClass wizard = new CharacterClass(null, null, "Wizard", new ArrayList<>());
+        wizard.setSourceKey("wizard");
+        wizard.setCasterProgression(CasterProgression.FULL);
+        return wizard;
+    }
+
+    private static Spell fireball() {
+        return new Spell(null, null, "Fireball", 3,
+                SpellSchool.EVOCATION, CastingTime.ACTION, 1, RangeType.RANGED, 150,
+                AreaOfEffectShape.SPHERE, 20, null, true, true, true,
+                "A tiny ball of bat guano and sulfur.", false, false, 0,
+                DurationUnit.INSTANTANEOUS, "A bright streak...", "");
     }
 
     @Test
     void findByCampaignIdAndExistsByNameWork() {
         spellListRepository.save(new SpellList(null, 1L, "Standard Wizard List",
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+                new ArrayList<>(), new ArrayList<>()));
         spellListRepository.save(new SpellList(null, 2L, "Other Campaign List",
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+                new ArrayList<>(), new ArrayList<>()));
 
         List<SpellList> campaignOneLists = spellListRepository.findByCampaignId(1L);
 
@@ -99,7 +125,7 @@ class SpellListRepositoryTest {
                 DurationUnit.INSTANTANEOUS, "Three glowing darts...", ""));
 
         SpellList list = spellListRepository.save(new SpellList(null, 1L, "Test List",
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(List.of(fireball))));
+                new ArrayList<>(), new ArrayList<>(List.of(fireball))));
         spellListRepository.flush();
         entityManager.clear();
 
@@ -113,24 +139,25 @@ class SpellListRepositoryTest {
     }
 
     @Test
-    void replacingHomebrewClassesCollectionReplacesJoinTableRows() {
+    void replacingClassesCollectionReplacesJoinTableRows() {
         CharacterClass runeblade = characterClassRepository.save(
                 new CharacterClass(null, 1L, "Runeblade", new ArrayList<>()));
         CharacterClass stormcaller = characterClassRepository.save(
                 new CharacterClass(null, 1L, "Stormcaller", new ArrayList<>()));
 
         SpellList list = spellListRepository.save(new SpellList(null, 1L, "Homebrew List",
-                new ArrayList<>(), new ArrayList<>(List.of(runeblade)), new ArrayList<>()));
+                new ArrayList<>(List.of(runeblade)), new ArrayList<>()));
         spellListRepository.flush();
         entityManager.clear();
 
         SpellList reloaded = spellListRepository.findById(list.getId()).orElseThrow();
-        reloaded.setHomebrewClasses(new ArrayList<>(List.of(stormcaller)));
+        reloaded.setClasses(new ArrayList<>(List.of(stormcaller)));
         spellListRepository.saveAndFlush(reloaded);
         entityManager.clear();
 
         SpellList reReloaded = spellListRepository.findById(list.getId()).orElseThrow();
-        assertThat(reReloaded.getHomebrewClasses()).extracting(CharacterClass::getName)
+        assertThat(reReloaded.getClasses()).extracting(CharacterClass::getName)
                 .containsExactly("Stormcaller");
+        assertThat(spellListRepository.existsByClasses_Id(runeblade.getId())).isFalse();
     }
 }

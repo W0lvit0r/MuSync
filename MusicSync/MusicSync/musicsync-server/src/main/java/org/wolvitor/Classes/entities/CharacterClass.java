@@ -6,9 +6,12 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.Die;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 // Named CharacterClass, not Class, to avoid shadowing java.lang.Class in
@@ -39,6 +42,30 @@ public class CharacterClass implements Serializable {
     @Enumerated(EnumType.STRING)
     private CasterProgression casterProgression;
 
+    // Rules data. On a global class (campaignId == null) these come from the
+    // SRD seed; on a homebrew class the DM edits them (class-model-merge).
+    @Enumerated(EnumType.STRING)
+    private Die hitDie;
+
+    @ElementCollection
+    @CollectionTable(name = "class_main_abilities", joinColumns = @JoinColumn(name = "class_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ability")
+    @OrderColumn(name = "ability_order")
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Ability> mainAbilities = new ArrayList<>();
+
+    // Stable seed identity of a global class ("cleric"); null on homebrew.
+    // GlobalClassSeeder upserts by it, so renaming a seed never duplicates.
+    @Column(name = "source_key", length = 64)
+    private String sourceKey;
+
+    // D8: the global class this homebrew class stands in for in its
+    // campaign. PDF import resolves the global's name to this class.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "replaces_class_id")
+    private CharacterClass replacesClass;
+
     // Hand-written rather than @AllArgsConstructor: the previous all-args
     // constructor's 4-arg shape is relied on by existing callers and tests
     // -- including a live controller path in ClassManagementService, not
@@ -49,5 +76,19 @@ public class CharacterClass implements Serializable {
         this.campaignId = campaignId;
         this.name = name;
         this.features = features;
+    }
+
+    public boolean isGlobal() {
+        return campaignId == null;
+    }
+
+    // The SRD class whose rules this class follows: its own source key, or
+    // the one it replaces. Null for a fully custom class. Used where rules
+    // depend on which SRD class this is (prepared casters, rounding).
+    public String rulesKey() {
+        if (sourceKey != null) {
+            return sourceKey;
+        }
+        return replacesClass == null ? null : replacesClass.getSourceKey();
     }
 }

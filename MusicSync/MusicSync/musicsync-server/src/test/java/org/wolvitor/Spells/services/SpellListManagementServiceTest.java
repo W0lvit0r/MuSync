@@ -6,8 +6,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -31,6 +29,7 @@ import org.wolvitor.enums.SpellSchool;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,8 +41,6 @@ class SpellListManagementServiceTest {
     @Mock
     private SpellListRepository spellListRepository;
     @Mock
-    private ClassDefinitionRepository classDefinitionRepository;
-    @Mock
     private CharacterClassRepository characterClassRepository;
     @Mock
     private SpellRepository spellRepository;
@@ -51,7 +48,7 @@ class SpellListManagementServiceTest {
     private CampaignRepository campaignRepository;
 
     private SpellListManagementService service() {
-        return new SpellListManagementService(spellListRepository, classDefinitionRepository,
+        return new SpellListManagementService(spellListRepository,
                 characterClassRepository, spellRepository, campaignRepository);
     }
 
@@ -61,7 +58,7 @@ class SpellListManagementServiceTest {
     }
 
     private SpellList emptyList(Long id, Long campaignId, String name) {
-        return new SpellList(id, campaignId, name, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        return new SpellList(id, campaignId, name, new ArrayList<>(), new ArrayList<>());
     }
 
     @Test
@@ -94,52 +91,121 @@ class SpellListManagementServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         SpellListDTO body = (SpellListDTO) response.getBody();
         assertThat(body.getName()).isEqualTo("Standard Wizard List");
-        assertThat(body.getGlobalClasses()).isEmpty();
+        assertThat(body.getClasses()).isEmpty();
+    }
+
+    // --- setClasses (D10: one class list, old shape rejected) -----------
+
+    private static SpellListClassesRequestDTO classIds(List<Long> ids) {
+        return new SpellListClassesRequestDTO(ids, null, null);
+    }
+
+    private static CharacterClass globalWizard() {
+        CharacterClass wizard = new CharacterClass(3L, null, "Wizard", new ArrayList<>());
+        wizard.setSourceKey("wizard");
+        wizard.setCasterProgression(CasterProgression.FULL);
+        return wizard;
+    }
+
+    private SpellList listWithClasses(CharacterClass... classes) {
+        return new SpellList(10L, 1L, "Standard Wizard List", new ArrayList<>(List.of(classes)), new ArrayList<>());
     }
 
     @Test
-    void setClassesRejectsUnknownGlobalClassId() {
+    void setClassesRejectsUnknownClassId() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
-        when(classDefinitionRepository.findAllById(List.of(999L))).thenReturn(List.of());
+        when(characterClassRepository.findAllById(List.of(999L))).thenReturn(List.of());
 
-        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
-                new SpellListClassesRequestDTO(List.of(999L), List.of()));
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L, classIds(List.of(999L)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellListRepository, never()).save(any());
     }
 
     @Test
-    void setClassesRejectsHomebrewClassFromAnotherCampaign() {
+    void setClassesRejectsAClassFromAnotherCampaign() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
-        when(classDefinitionRepository.findAllById(List.of())).thenReturn(List.of());
         CharacterClass otherCampaignClass = new CharacterClass(7L, 2L, "Runeblade", new ArrayList<>());
         when(characterClassRepository.findAllById(List.of(7L))).thenReturn(List.of(otherCampaignClass));
 
-        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
-                new SpellListClassesRequestDTO(List.of(), List.of(7L)));
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L, classIds(List.of(7L)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "one or more class ids are neither global classes nor classes of this campaign"));
+        verify(spellListRepository, never()).save(any());
     }
 
     @Test
-    void setClassesSavesValidAssociations() {
+    void setClassesSavesAGlobalAndAnOwnHomebrewClass() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(emptyList(10L, 1L, "Standard Wizard List")));
-        ClassDefinition wizard = new ClassDefinition(3L, "Wizard", new ArrayList<>(), null, CasterProgression.FULL);
-        when(classDefinitionRepository.findAllById(List.of(3L))).thenReturn(List.of(wizard));
         CharacterClass runeblade = new CharacterClass(7L, 1L, "Runeblade", new ArrayList<>());
-        when(characterClassRepository.findAllById(List.of(7L))).thenReturn(List.of(runeblade));
+        when(characterClassRepository.findAllById(List.of(3L, 7L))).thenReturn(List.of(globalWizard(), runeblade));
         when(spellListRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
-                new SpellListClassesRequestDTO(List.of(3L), List.of(7L)));
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L, classIds(List.of(3L, 7L)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         SpellListDTO body = (SpellListDTO) response.getBody();
-        assertThat(body.getGlobalClasses()).extracting(dto -> dto.getName()).containsExactly("Wizard");
-        assertThat(body.getHomebrewClasses()).extracting(dto -> dto.getName()).containsExactly("Runeblade");
+        assertThat(body.getClasses()).extracting(dto -> dto.getName()).containsExactly("Wizard", "Runeblade");
+    }
+
+    // D10: an old app still sends {globalClassIds, homebrewClassIds}. Read as
+    // "no classIds", that would wipe the list; it must get a 400 instead
+    // and leave the list's classes as they were.
+    @Test
+    void theOldRequestShapeIsRejectedAndTheListIsUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellList list = listWithClasses(globalWizard());
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(list));
+
+        ResponseEntity<?> oldBoth = service().setClasses(1L, 99L, 10L,
+                new SpellListClassesRequestDTO(null, List.of(), List.of()));
+        ResponseEntity<?> oldGlobalOnly = service().setClasses(1L, 99L, 10L,
+                new SpellListClassesRequestDTO(null, List.of(3L), null));
+        ResponseEntity<?> oldHomebrewOnly = service().setClasses(1L, 99L, 10L,
+                new SpellListClassesRequestDTO(null, null, List.of()));
+
+        for (ResponseEntity<?> response : List.of(oldBoth, oldGlobalOnly, oldHomebrewOnly)) {
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getBody()).isEqualTo(Map.of("message",
+                    "This app version is out of date. Update the app to edit spell-list classes."));
+        }
+        assertThat(list.getClasses()).extracting(CharacterClass::getName).containsExactly("Wizard");
+        verify(spellListRepository, never()).save(any());
+        verify(characterClassRepository, never()).findAllById(any());
+    }
+
+    @Test
+    void missingClassIdsIsABadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellList list = listWithClasses(globalWizard());
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(list));
+
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L, new SpellListClassesRequestDTO());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "classIds is required"));
+        assertThat(list.getClasses()).hasSize(1);
+        verify(spellListRepository, never()).save(any());
+    }
+
+    // An explicit empty list is the new client clearing the classes -- the
+    // one legitimate way to end up with none.
+    @Test
+    void anEmptyClassIdsListClearsTheClasses() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellListRepository.findById(10L)).thenReturn(Optional.of(listWithClasses(globalWizard())));
+        when(characterClassRepository.findAllById(List.of())).thenReturn(List.of());
+        when(spellListRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ResponseEntity<?> response = service().setClasses(1L, 99L, 10L, classIds(List.of()));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SpellListDTO) response.getBody()).getClasses()).isEmpty();
     }
 
     @Test
@@ -203,25 +269,23 @@ class SpellListManagementServiceTest {
         idsWithNull.add(null);
 
         ResponseEntity<?> response = service().setClasses(1L, 99L, 10L,
-                new SpellListClassesRequestDTO(idsWithNull, List.of()));
+                classIds(idsWithNull));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        verify(classDefinitionRepository, never()).findAllById(any());
         verify(characterClassRepository, never()).findAllById(any());
     }
 
     @Test
     void toDtoToleratesNullCollectionsOnTheEntity() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
-        SpellList nullCollections = new SpellList(10L, 1L, "Standard Wizard List", null, null, null);
+        SpellList nullCollections = new SpellList(10L, 1L, "Standard Wizard List", null, null);
         when(spellListRepository.findById(10L)).thenReturn(Optional.of(nullCollections));
 
         ResponseEntity<?> response = service().getSpellList(1L, 99L, 10L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         SpellListDTO body = (SpellListDTO) response.getBody();
-        assertThat(body.getGlobalClasses()).isEmpty();
-        assertThat(body.getHomebrewClasses()).isEmpty();
+        assertThat(body.getClasses()).isEmpty();
         assertThat(body.getSpells()).isEmpty();
     }
 

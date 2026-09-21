@@ -68,7 +68,7 @@ class CharacterActionServiceTest {
     // No linked classes by default; tests that exercise feature rows override
     // this stub with real class entries.
     private void givenNoLinkedClasses() {
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of());
     }
 
@@ -224,7 +224,7 @@ class CharacterActionServiceTest {
         Class entry = new Class();
         entry.setId(id);
         entry.setCharacter(null);
-        entry.setCampaignClass(campaignClass);
+        entry.setLinkedClass(campaignClass);
         entry.setLevel(level);
         return entry;
     }
@@ -263,7 +263,7 @@ class CharacterActionServiceTest {
         Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
         Feature reckless = feature(41L, "Reckless Attack", 3, null, null, featureAction(401L, "Reckless Attack"));
         CharacterClass barbarian = campaignClass(50L, "Barbarian", rage, reckless);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, barbarian, 5)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -284,7 +284,7 @@ class CharacterActionServiceTest {
         Feature low = feature(40L, "Low Feature", 1, null, null, featureAction(400L, "Low Action"));
         Feature high = feature(41L, "High Feature", 5, null, null, featureAction(401L, "High Action"));
         CharacterClass wizard = campaignClass(50L, "Wizard", low, high);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, wizard, 2)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -297,8 +297,8 @@ class CharacterActionServiceTest {
         givenCampaignAndCharacter();
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(
                 entry(30L, dagger(), 5, false)));
-        // An entry whose campaignClass is null never comes back from the
-        // repository's findByCharacter_IdAndCampaignClassIsNotNull query --
+        // An entry whose linkedClass is null never comes back from the
+        // repository's findByCharacter_IdAndLinkedClassIsNotNull query --
         // simulated here by an empty result, exactly as production sees it.
         givenNoLinkedClasses();
 
@@ -314,7 +314,7 @@ class CharacterActionServiceTest {
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
         Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
         CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, barbarian, null)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -332,7 +332,7 @@ class CharacterActionServiceTest {
         Feature rogueLow = feature(42L, "Sneak Attack", 1, null, null, featureAction(402L, "Sneak Attack"));
         Feature rogueHigh = feature(43L, "Cunning Action", 3, null, null, featureAction(403L, "Cunning Action"));
         CharacterClass rogue = campaignClass(51L, "Rogue", rogueLow, rogueHigh);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, barbarian, 5), classEntry(61L, rogue, 2)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -359,7 +359,7 @@ class CharacterActionServiceTest {
         Feature limited = feature(40L, "Rage", 1, 2, RegainAt.LONG_REST, featureAction(400L, "Rage"));
         Feature plain = feature(41L, "Unarmored Defense", 1, null, null, featureAction(401L, "Unarmored Defense"));
         CharacterClass barbarian = campaignClass(50L, "Barbarian", limited, plain);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, barbarian, 5)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -382,7 +382,7 @@ class CharacterActionServiceTest {
                 entry(31L, flameTongue(), 1, true)));
         Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
         CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, barbarian, 5)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
@@ -407,7 +407,7 @@ class CharacterActionServiceTest {
         child.setParentAction(parent);
         Feature wildShape = feature(40L, "Wild Shape", 1, null, null, parent, child);
         CharacterClass druid = campaignClass(50L, "Druid", wildShape);
-        when(characterClassEntryRepository.findByCharacter_IdAndCampaignClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
                 .thenReturn(List.of(classEntry(60L, druid, 2)));
 
         List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));

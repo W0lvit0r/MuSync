@@ -4,8 +4,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -32,8 +30,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SpellListManagementService {
 
+    static final String OUTDATED_CLIENT_MESSAGE = "This app version is out of date. Update the app to edit spell-list classes.";
+
     private final SpellListRepository spellListRepository;
-    private final ClassDefinitionRepository classDefinitionRepository;
     private final CharacterClassRepository characterClassRepository;
     private final SpellRepository spellRepository;
     private final CampaignRepository campaignRepository;
@@ -85,7 +84,7 @@ public class SpellListManagementService {
                     .body(Map.of("message", "a spell list named '" + request.getName() + "' already exists in this campaign"));
         }
 
-        SpellList entity = new SpellList(null, campaignId, request.getName(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        SpellList entity = new SpellList(null, campaignId, request.getName(), new ArrayList<>(), new ArrayList<>());
         SpellList saved = spellListRepository.save(entity);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
@@ -148,29 +147,28 @@ public class SpellListManagementService {
             return ResponseEntity.notFound().build();
         }
 
-        List<Long> globalClassIds = request.getGlobalClassIds() == null ? List.of() : request.getGlobalClassIds();
-        List<Long> homebrewClassIds = request.getHomebrewClassIds() == null ? List.of() : request.getHomebrewClassIds();
+        SpellList entity = listOptional.get();
+        // D10: the pre-merge shape must never be read as "no classes" --
+        // that would wipe the list for anyone on an old app version.
+        if (request.getGlobalClassIds() != null || request.getHomebrewClassIds() != null) {
+            return badRequest(OUTDATED_CLIENT_MESSAGE);
+        }
+        if (request.getClassIds() == null) {
+            return badRequest("classIds is required");
+        }
+        List<Long> classIds = request.getClassIds();
         // findAllById throws InvalidDataAccessApiUsageException (a 500) on a
-        // null element, so a body like {"globalClassIds": [3, null]} gets a
-        // clean 400 here instead.
-        if (containsNull(globalClassIds) || containsNull(homebrewClassIds)) {
+        // null element, so a body like {"classIds": [3, null]} gets a clean
+        // 400 here instead.
+        if (containsNull(classIds)) {
             return badRequest("one or more ids are null");
         }
-
-        List<ClassDefinition> globalClasses = classDefinitionRepository.findAllById(globalClassIds);
-        if (globalClasses.size() != new HashSet<>(globalClassIds).size()) {
-            return badRequest("one or more global class ids do not exist");
+        List<CharacterClass> classes = characterClassRepository.findAllById(classIds);
+        boolean allUsable = classes.stream().allMatch(c -> c.isGlobal() || campaignId.equals(c.getCampaignId()));
+        if (classes.size() != new HashSet<>(classIds).size() || !allUsable) {
+            return badRequest("one or more class ids are neither global classes nor classes of this campaign");
         }
-
-        List<CharacterClass> homebrewClasses = characterClassRepository.findAllById(homebrewClassIds);
-        boolean allOwnedByCampaign = homebrewClasses.stream().allMatch(cc -> campaignId.equals(cc.getCampaignId()));
-        if (homebrewClasses.size() != new HashSet<>(homebrewClassIds).size() || !allOwnedByCampaign) {
-            return badRequest("one or more homebrew class ids do not belong to this campaign");
-        }
-
-        SpellList entity = listOptional.get();
-        entity.setGlobalClasses(globalClasses);
-        entity.setHomebrewClasses(homebrewClasses);
+        entity.setClasses(new ArrayList<>(classes));
         SpellList saved = spellListRepository.save(entity);
         return ResponseEntity.ok(toDto(saved));
     }
@@ -217,16 +215,13 @@ public class SpellListManagementService {
     SpellListDTO toDto(SpellList entity) {
         // Null-guarded for consistency with ClassManagementService.toDto,
         // even though creation always initializes empty ArrayLists.
-        List<IdNameDTO> globalClasses = entity.getGlobalClasses() == null ? List.of() : entity.getGlobalClasses().stream()
-                .map(cd -> new IdNameDTO(cd.getId(), cd.getName()))
-                .toList();
-        List<IdNameDTO> homebrewClasses = entity.getHomebrewClasses() == null ? List.of() : entity.getHomebrewClasses().stream()
+        List<IdNameDTO> classes = entity.getClasses() == null ? List.of() : entity.getClasses().stream()
                 .map(cc -> new IdNameDTO(cc.getId(), cc.getName()))
                 .toList();
         List<IdNameDTO> spells = entity.getSpells() == null ? List.of() : entity.getSpells().stream()
                 .map(spell -> new IdNameDTO(spell.getId(), spell.getName()))
                 .toList();
-        return new SpellListDTO(entity.getId(), entity.getCampaignId(), entity.getName(), globalClasses, homebrewClasses, spells);
+        return new SpellListDTO(entity.getId(), entity.getCampaignId(), entity.getName(), classes, spells);
     }
 
     private ResponseEntity<?> badRequest(String message) {

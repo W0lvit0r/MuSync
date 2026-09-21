@@ -205,7 +205,7 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         Class classEntry = new Class();
         classEntry.setCharacter(character);
         classEntry.setName(secondClass.getName());
-        classEntry.setCampaignClass(secondClass);
+        classEntry.setLinkedClass(secondClass);
         classEntry.setLevel(3);
         entityManager.persist(classEntry);
 
@@ -319,7 +319,7 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         Class classEntry = new Class();
         classEntry.setCharacter(character);
         classEntry.setName(campaignClass.getName());
-        classEntry.setCampaignClass(campaignClass);
+        classEntry.setLinkedClass(campaignClass);
         classEntry.setLevel(5);
         entityManager.persist(classEntry);
 

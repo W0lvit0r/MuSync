@@ -4,15 +4,16 @@ import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.enums.Ability;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,20 +30,17 @@ public class ClassSpellcastingImporter {
     // aborting the whole import.
     private static final int NAME_MAX_LENGTH = 120;
 
-    private final ClassDefinitionRepository classDefinitionRepository;
     private final CharacterClassRepository characterClassRepository;
 
-    public ClassSpellcastingImporter(ClassDefinitionRepository classDefinitionRepository,
-                                      CharacterClassRepository characterClassRepository) {
-        this.classDefinitionRepository = classDefinitionRepository;
+    public ClassSpellcastingImporter(CharacterClassRepository characterClassRepository) {
         this.characterClassRepository = characterClassRepository;
     }
 
     public List<Class> importClasses(Map<String, String> fields, Character character) {
         List<Class> classes = new ArrayList<>();
         // Case-insensitive lookup from the *parsed* class name (not the
-        // resolved ClassDefinition's name, which may be absent for an
-        // unmatched homebrew class) to its Class entry -- this is what
+        // linked class's name, which differs for a replacing homebrew class
+        // and is absent for an unmatched one) to its Class entry -- this is what
         // ties a spellcasting header token back to the right entry.
         Map<String, Class> classesByParsedName = new LinkedHashMap<>();
 
@@ -67,12 +65,11 @@ public class ClassSpellcastingImporter {
             Class characterClass = new Class();
             characterClass.setCharacter(character);
             characterClass.setLevel(level);
-            // Kept whether or not a ClassDefinition or campaign class below
-            // ends up matching -- an unrecognised homebrew class still has
-            // a name worth keeping (Task 4 surfaces it).
+            // Kept whether or not a class below ends up matching -- an
+            // unrecognised homebrew class still has a name worth keeping
+            // (D4: provenance and later re-resolution).
             characterClass.setName(name);
-            classDefinitionRepository.findByNameIgnoreCase(name).ifPresent(characterClass::setClassDefinition);
-            linkCampaignClass(character, name, characterClass);
+            linkClass(character, name, characterClass);
             classes.add(characterClass);
             classesByParsedName.put(name.toUpperCase(), characterClass);
         }
@@ -81,30 +78,27 @@ public class ClassSpellcastingImporter {
         return classes;
     }
 
-    // Resolves the campaign's homebrew class (if any) that owns this parsed
-    // class name, so a later read can reach its Features. Uses
-    // character.getCampaignId() -- set by CharacterImportService on this
-    // same Character before importClasses runs, the same way
-    // InventoryImportService reads it rather than taking it as a separate
-    // parameter. No match is the normal case (most campaigns have no
-    // homebrew class by that name yet, or none at all) and is never an
-    // import failure.
-    private void linkCampaignClass(Character character, String name, Class characterClass) {
-        List<CharacterClass> matches = characterClassRepository.findByCampaignIdAndNameIgnoreCase(character.getCampaignId(), name);
-        if (matches.size() == 1) {
-            characterClass.setCampaignClass(matches.get(0));
-        } else if (matches.size() > 1) {
-            // Not reachable through a single API call -- ClassManagementService
-            // rejects a duplicate class name per campaign with 409 on both
-            // create and rename. But existsByCampaignIdAndNameIgnoreCase
-            // followed by save is check-then-act with no transaction and no
-            // unique constraint backing it, so two concurrent creates can
-            // both pass the check and both insert. This guard is therefore
-            // genuinely load-bearing against that race, not just legacy or
-            // hand-inserted rows. Link neither and flag for manual review,
-            // matching this class's existing manual-review pattern below.
-            ManualReviewNotes.flag(character, matches.size() + " campaign classes are named '" + name + "'; linked neither.");
+    // D8 import resolution, in the character's campaign: a homebrew class
+    // with this exact name first (custom classes like "Blood Hunter"), then
+    // the global class -- or the campaign's homebrew class that replaces it.
+    // Uses character.getCampaignId(), set by CharacterImportService on this
+    // same Character before importClasses runs. No match is never an import
+    // failure; the entry just stays unlinked. V28's unique indexes make each
+    // lookup return at most one row.
+    private void linkClass(Character character, String name, Class entry) {
+        String normalized = ClassNames.normalize(name);
+        Long campaignId = character.getCampaignId();
+        if (campaignId != null) {
+            Optional<CharacterClass> homebrew = characterClassRepository.findInCampaignByNormalizedName(campaignId, normalized);
+            if (homebrew.isPresent()) {
+                entry.setLinkedClass(homebrew.get());
+                return;
+            }
         }
+        characterClassRepository.findGlobalByNormalizedName(normalized).ifPresent(global -> entry.setLinkedClass(
+                campaignId == null
+                        ? global
+                        : characterClassRepository.findByCampaignIdAndReplacesClass_Id(campaignId, global.getId()).orElse(global)));
     }
 
     private void applySpellcasting(Map<String, String> fields, Map<String, Class> classesByParsedName, Character character) {

@@ -31,28 +31,31 @@ public class Class {
     @JoinColumn(name = "character_id")
     private Character character;
 
-    @ManyToOne
-    @JoinColumn(name = "class_definition_id")
-    private ClassDefinition classDefinition;
-
-    // The class name exactly as parsed from the imported PDF. Kept even when
-    // no ClassDefinition matched, so a homebrew class still has a name to
-    // show and to resolve the campaign class by later. Matches Action.name
+    // The class name exactly as parsed from the imported PDF (D4: kept for
+    // provenance and later re-resolution). Kept even when no class matched,
+    // so an unlinked entry still has a name to show and to resolve a class
+    // by later. Matches Action.name
     // and Feature.name's length bound; the importer truncates to this same
     // 120 before it ever reaches here (ClassSpellcastingImporter), since the
     // source is an unbounded external PDF form field.
     @Column(length = 120)
     private String name;
 
-    // The campaign's homebrew class whose Features this entry grants, or null
-    // when no class of that name exists in the campaign yet. Set at import,
-    // and back-filled when the DM later creates a class of that name.
+    // The one class this entry uses: global or the campaign's homebrew
+    // (class-model-merge D2). Null when no class matched at import; back-
+    // filled when the DM later creates a class of that name.
     @ManyToOne
     @JoinColumn(name = "class_id")
-    private CharacterClass campaignClass;
+    private CharacterClass linkedClass;
 
     private Integer level;
 
     @OneToMany(mappedBy = "characterClass", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SpellClass> spellcasting = new ArrayList<>();
+
+    // D4: the sheet shows the linked class's name; the imported name is
+    // only a fallback for an unlinked entry.
+    public String displayName() {
+        return linkedClass != null ? linkedClass.getName() : name;
+    }
 }

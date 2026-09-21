@@ -120,9 +120,9 @@ public class ClassManagementService {
         // any unlinked entry in this campaign whose parsed name matches is
         // back-filled now that the class it was waiting for exists.
         characterClassEntryRepository
-                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(request.getName(), campaignId)
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(request.getName(), campaignId)
                 .forEach(unlinkedEntry -> {
-                    unlinkedEntry.setCampaignClass(saved);
+                    unlinkedEntry.setLinkedClass(saved);
                     characterClassEntryRepository.save(unlinkedEntry);
                 });
 
@@ -195,7 +195,7 @@ public class ClassManagementService {
         // A class still attached to a SpellList can't be deleted without
         // violating the join table's FK -- 409 rather than silently editing
         // the DM's spell lists out from under them.
-        if (spellListRepository.existsByHomebrewClasses_Id(classOptional.get().getId())) {
+        if (spellListRepository.existsByClasses_Id(classOptional.get().getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this class is still referenced by one or more spell lists; remove it from those lists first"));
         }

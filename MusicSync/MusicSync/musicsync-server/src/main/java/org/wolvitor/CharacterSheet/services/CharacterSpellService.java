@@ -283,7 +283,7 @@ public class CharacterSpellService {
                 entity.getSpell().getName(), entity.isKnown(), entity.isPrepared());
         if (entity.getCharacterClass() != null) {
             dto.setClassId(entity.getCharacterClass().getId());
-            dto.setClassName(entity.getCharacterClass().getName());
+            dto.setClassName(entity.getCharacterClass().displayName());
         }
         dto.setLastModifiedBy(entity.getLastModifiedBy());
         dto.setLastModifiedAt(entity.getLastModifiedAt());

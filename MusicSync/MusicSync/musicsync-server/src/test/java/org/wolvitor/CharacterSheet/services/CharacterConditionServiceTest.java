@@ -121,7 +121,7 @@ class CharacterConditionServiceTest {
         Class entry = new Class();
         entry.setId(id);
         entry.setName(className);
-        entry.setCampaignClass(campaignClass);
+        entry.setLinkedClass(campaignClass);
         entry.setLevel(level);
         return entry;
     }
@@ -135,8 +135,8 @@ class CharacterConditionServiceTest {
         // test with no features never stubs a call the service can't make
         // (STRICT_STUBS would flag it as unnecessary).
         List<Feature> allFeatures = Arrays.stream(entries)
-                .filter(entry -> entry.getCampaignClass() != null && entry.getCampaignClass().getFeatures() != null)
-                .flatMap(entry -> entry.getCampaignClass().getFeatures().stream())
+                .filter(entry -> entry.getLinkedClass() != null && entry.getLinkedClass().getFeatures() != null)
+                .flatMap(entry -> entry.getLinkedClass().getFeatures().stream())
                 .toList();
         if (allFeatures.isEmpty()) {
             return;

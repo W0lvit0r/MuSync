@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -39,6 +39,7 @@ import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -142,14 +143,18 @@ class CharacterDtoAssemblerTest {
         skill.setDisadvantage(true);
         character.getSkills().add(skill);
 
-        // --- Classes: one with a ClassDefinition, one homebrew (null) ---
-        ClassDefinition classDefinition = new ClassDefinition(301L, "Rogue", List.of(Ability.DEX), Die.D8, CasterProgression.NONE);
+        // --- Classes: one linked to a global class, one unlinked homebrew ---
+        CharacterClass rogueGlobal = new CharacterClass(301L, null, "Rogue", new ArrayList<>());
+        rogueGlobal.setSourceKey("rogue");
+        rogueGlobal.setHitDie(Die.D8);
+        rogueGlobal.setCasterProgression(CasterProgression.NONE);
+        rogueGlobal.getMainAbilities().add(Ability.DEX);
         Class rogueClass = new Class();
         rogueClass.setId(401L);
         rogueClass.setCharacter(character);
-        rogueClass.setClassDefinition(classDefinition);
-        // Stored parsed name deliberately differs from the definition's name,
-        // to prove the definition wins when both are present.
+        rogueClass.setLinkedClass(rogueGlobal);
+        // Stored parsed name deliberately differs from the linked class's
+        // name, to prove the linked class wins when both are present (D4).
         rogueClass.setName("Rogueish Scoundrel");
         rogueClass.setLevel(5);
 
@@ -165,8 +170,8 @@ class CharacterDtoAssemblerTest {
         Class homebrewClass = new Class();
         homebrewClass.setId(402L);
         homebrewClass.setCharacter(character);
-        homebrewClass.setClassDefinition(null);
-        // No ClassDefinition matched at import, but the parsed name was kept
+        homebrewClass.setLinkedClass(null);
+        // No class matched at import, but the parsed name was kept
         // (Task 1/BE-3) -- toClassDto should fall back to it.
         homebrewClass.setName("Blade Singer");
         homebrewClass.setLevel(3);
@@ -247,7 +252,7 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getClasses()).hasSize(2);
         ClassDTO rogueDto = dto.getClasses().stream()
                 .filter(c -> Long.valueOf(401L).equals(c.getId())).findFirst().orElseThrow();
-        assertThat(rogueDto.getClassDefinitionId()).isEqualTo(301L);
+        assertThat(rogueDto.getClassId()).isEqualTo(301L);
         assertThat(rogueDto.getClassName()).isEqualTo("Rogue");
         assertThat(rogueDto.getHitDie()).isEqualTo(Die.D8);
         assertThat(rogueDto.getLevel()).isEqualTo(5);
@@ -259,9 +264,9 @@ class CharacterDtoAssemblerTest {
 
         ClassDTO homebrewDto = dto.getClasses().stream()
                 .filter(c -> Long.valueOf(402L).equals(c.getId())).findFirst().orElseThrow();
-        assertThat(homebrewDto.getClassDefinitionId()).isNull();
+        assertThat(homebrewDto.getClassId()).isNull();
         // Falls back to the entry's stored parsed name when there's no
-        // ClassDefinition to take the canonical spelling from.
+        // linked class to take the canonical spelling from.
         assertThat(homebrewDto.getClassName()).isEqualTo("Blade Singer");
         assertThat(homebrewDto.getHitDie()).isNull();
         assertThat(homebrewDto.getLevel()).isEqualTo(3);

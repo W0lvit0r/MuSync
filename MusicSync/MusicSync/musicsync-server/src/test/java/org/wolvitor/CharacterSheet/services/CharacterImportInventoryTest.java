@@ -12,11 +12,10 @@ import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
-import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.CatalogItem;
@@ -42,8 +41,6 @@ class CharacterImportInventoryTest {
     @Autowired
     private CharacterRepository characterRepository;
     @Autowired
-    private ClassDefinitionRepository classDefinitionRepository;
-    @Autowired
     private CharacterClassRepository characterClassRepository;
     @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
@@ -56,12 +53,12 @@ class CharacterImportInventoryTest {
 
     @BeforeEach
     void setUp() {
-        new ClassDefinitionSeeder(classDefinitionRepository).onStartup();
+        new GlobalClassSeeder(characterClassRepository).onStartup();
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
-                new ClassSpellcastingImporter(classDefinitionRepository, characterClassRepository),
+                new ClassSpellcastingImporter(characterClassRepository),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),

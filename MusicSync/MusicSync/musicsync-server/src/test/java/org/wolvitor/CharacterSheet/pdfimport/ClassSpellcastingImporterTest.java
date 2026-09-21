@@ -6,12 +6,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.repos.ClassDefinitionRepository;
-import org.wolvitor.CharacterSheet.startup.ClassDefinitionSeeder;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.enums.Ability;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,16 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ClassSpellcastingImporterTest {
 
     @Autowired
-    private ClassDefinitionRepository classDefinitionRepository;
-    @Autowired
     private CharacterClassRepository characterClassRepository;
 
     private ClassSpellcastingImporter importer;
 
     @BeforeEach
-    void seedClassDefinitions() {
-        new ClassDefinitionSeeder(classDefinitionRepository).onStartup();
-        importer = new ClassSpellcastingImporter(classDefinitionRepository, characterClassRepository);
+    void seedGlobalClasses() {
+        new GlobalClassSeeder(characterClassRepository).onStartup();
+        importer = new ClassSpellcastingImporter(characterClassRepository);
     }
 
     @Test
@@ -47,14 +45,14 @@ class ClassSpellcastingImporterTest {
         List<Class> classes = importer.importClasses(fields, character);
 
         assertThat(classes).hasSize(2);
-        Class cleric = classes.stream().filter(c -> c.getClassDefinition().getName().equals("Cleric")).findFirst().orElseThrow();
+        Class cleric = classes.stream().filter(c -> c.getLinkedClass().getName().equals("Cleric")).findFirst().orElseThrow();
         assertThat(cleric.getLevel()).isEqualTo(5);
         assertThat(cleric.getSpellcasting()).hasSize(1);
         assertThat(cleric.getSpellcasting().get(0).getSpellcastingAbility()).isEqualTo(Ability.WIS);
         assertThat(cleric.getSpellcasting().get(0).getSpellSaveDC()).isEqualTo(16);
         assertThat(cleric.getSpellcasting().get(0).getSpellAttackBonus()).isEqualTo(8);
 
-        Class warlock = classes.stream().filter(c -> c.getClassDefinition().getName().equals("Warlock")).findFirst().orElseThrow();
+        Class warlock = classes.stream().filter(c -> c.getLinkedClass().getName().equals("Warlock")).findFirst().orElseThrow();
         assertThat(warlock.getLevel()).isEqualTo(5);
         assertThat(warlock.getSpellcasting()).hasSize(1);
         assertThat(warlock.getSpellcasting().get(0).getSpellcastingAbility()).isEqualTo(Ability.CHA);
@@ -75,7 +73,7 @@ class ClassSpellcastingImporterTest {
         List<Class> classes = importer.importClasses(fields, character);
 
         assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getClassDefinition().getName()).isEqualTo("Barbarian");
+        assertThat(classes.get(0).getLinkedClass().getName()).isEqualTo("Barbarian");
         assertThat(classes.get(0).getLevel()).isEqualTo(1);
         assertThat(classes.get(0).getSpellcasting()).isEmpty();
         assertThat(character.isManualReview()).isFalse();
@@ -95,7 +93,7 @@ class ClassSpellcastingImporterTest {
 
         assertThat(classes).hasSize(1);
         Class wizard = classes.get(0);
-        assertThat(wizard.getClassDefinition().getName()).isEqualTo("Wizard");
+        assertThat(wizard.getLinkedClass().getName()).isEqualTo("Wizard");
         assertThat(wizard.getSpellcasting()).hasSize(1);
         assertThat(wizard.getSpellcasting().get(0).getSpellcastingAbility()).isEqualTo(Ability.INT);
         assertThat(wizard.getSpellcasting().get(0).getSpellSaveDC()).isEqualTo(14);
@@ -122,7 +120,7 @@ class ClassSpellcastingImporterTest {
     }
 
     @Test
-    void anUnmatchedHomebrewClassNameStillCreatesAClassEntryWithNoDefinitionLink() {
+    void anUnmatchedHomebrewClassNameStillCreatesAClassEntryWithNoClassLink() {
         Map<String, String> fields = new HashMap<>();
         fields.put("CLASS  LEVEL", "HomebrewClass 3");
         Character character = new Character();
@@ -130,7 +128,7 @@ class ClassSpellcastingImporterTest {
         List<Class> classes = importer.importClasses(fields, character);
 
         assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getClassDefinition()).isNull();
+        assertThat(classes.get(0).getLinkedClass()).isNull();
         assertThat(classes.get(0).getLevel()).isEqualTo(3);
     }
 
@@ -141,27 +139,6 @@ class ClassSpellcastingImporterTest {
         List<Class> classes = importer.importClasses(new HashMap<>(), character);
 
         assertThat(classes).isEmpty();
-    }
-
-    @Test
-    void theParsedNameIsStoredEvenWhenNoDefinitionMatches() {
-        Map<String, String> fields = new HashMap<>();
-        fields.put("CLASS  LEVEL", "Bloodhunter 5");
-        Character character = new Character();
-
-        List<Class> classes = importer.importClasses(fields, character);
-
-        assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getName()).isEqualTo("Bloodhunter");
-        assertThat(classes.get(0).getClassDefinition()).isNull();
-        // Pins the real behaviour, not an assumed one: character has no
-        // campaignId here, and Spring Data JPA translates a null argument on
-        // a derived query into "IS NULL", not a guaranteed no-match -- so a
-        // null campaignId would match `classes` rows that also have a null
-        // campaign_id. No such rows exist today (campaignId is required to
-        // create a class), so this is inert, but it must stay null on
-        // purpose rather than by accident.
-        assertThat(classes.get(0).getCampaignClass()).isNull();
     }
 
     @Test
@@ -179,79 +156,97 @@ class ClassSpellcastingImporterTest {
         assertThat(classes.get(0).getLevel()).isEqualTo(5);
     }
 
+    // --- D8 resolution ---------------------------------------------------
+
     @Test
-    void theCampaignClassIsLinkedWhenOneMatchesByName() {
-        CharacterClass campaignClass = new CharacterClass();
-        campaignClass.setCampaignId(1L);
-        campaignClass.setName("barbarian");
-        characterClassRepository.save(campaignClass);
+    void aCustomHomebrewNameLinksTheCampaignsHomebrewClass() {
+        CharacterClass bloodHunter = characterClassRepository.save(new CharacterClass(null, 1L, "Blood Hunter", new ArrayList<>()));
 
-        Map<String, String> fields = new HashMap<>();
-        fields.put("CLASS  LEVEL", "Barbarian 5");
-        Character character = new Character();
-        character.setCampaignId(1L);
-
-        List<Class> classes = importer.importClasses(fields, character);
+        List<Class> classes = importer.importClasses(classLevel("blood hunter 5"), characterIn(1L));
 
         assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getCampaignClass()).isEqualTo(campaignClass);
-        assertThat(character.isManualReview()).isFalse();
+        assertThat(classes.get(0).getLinkedClass()).isEqualTo(bloodHunter);
+        assertThat(classes.get(0).getName()).isEqualTo("blood hunter");
     }
 
     @Test
-    void doesNotLinkACampaignClassOfTheSameNameFromAnotherCampaign() {
-        CharacterClass classInAnotherCampaign = new CharacterClass();
-        classInAnotherCampaign.setCampaignId(2L);
-        classInAnotherCampaign.setName("Barbarian");
-        characterClassRepository.save(classInAnotherCampaign);
+    void aGlobalNameLinksTheGlobalClass() {
+        List<Class> classes = importer.importClasses(classLevel("Cleric 5"), characterIn(1L));
 
-        Map<String, String> fields = new HashMap<>();
-        fields.put("CLASS  LEVEL", "Barbarian 5");
-        Character character = new Character();
-        character.setCampaignId(1L);
-
-        List<Class> classes = importer.importClasses(fields, character);
-
-        assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getCampaignClass()).isNull();
-        assertThat(character.isManualReview()).isFalse();
+        assertThat(classes.get(0).getLinkedClass().getSourceKey()).isEqualTo("cleric");
+        assertThat(classes.get(0).getLinkedClass().isGlobal()).isTrue();
     }
 
     @Test
-    void theLinkStaysNullWhenNoCampaignClassMatches() {
-        Map<String, String> fields = new HashMap<>();
-        fields.put("CLASS  LEVEL", "Barbarian 5");
-        Character character = new Character();
-        character.setCampaignId(1L);
+    void aGlobalNameLinksTheHomebrewClassThatReplacesItInThisCampaign() {
+        CharacterClass replacement = replacementOfClericIn(1L);
 
-        List<Class> classes = importer.importClasses(fields, character);
+        List<Class> classes = importer.importClasses(classLevel("Cleric 5"), characterIn(1L));
 
-        assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getCampaignClass()).isNull();
-        assertThat(character.isManualReview()).isFalse();
+        assertThat(classes.get(0).getLinkedClass()).isEqualTo(replacement);
+        // D4: the imported name is kept for provenance.
+        assertThat(classes.get(0).getName()).isEqualTo("Cleric");
     }
 
     @Test
-    void multipleMatchesLinkNeitherAndFlagManualReview() {
-        CharacterClass first = new CharacterClass();
-        first.setCampaignId(1L);
-        first.setName("Barbarian");
-        characterClassRepository.save(first);
-        CharacterClass second = new CharacterClass();
-        second.setCampaignId(1L);
-        second.setName("Barbarian");
-        characterClassRepository.save(second);
+    void aReplacementInAnotherCampaignDoesNotApplyHere() {
+        replacementOfClericIn(2L);
 
-        Map<String, String> fields = new HashMap<>();
-        fields.put("CLASS  LEVEL", "Barbarian 5");
-        Character character = new Character();
-        character.setCampaignId(1L);
+        List<Class> classes = importer.importClasses(classLevel("Cleric 5"), characterIn(1L));
 
-        List<Class> classes = importer.importClasses(fields, character);
+        assertThat(classes.get(0).getLinkedClass().getSourceKey()).isEqualTo("cleric");
+    }
+
+    @Test
+    void doesNotLinkAHomebrewClassOfTheSameNameFromAnotherCampaign() {
+        characterClassRepository.save(new CharacterClass(null, 2L, "Blood Hunter", new ArrayList<>()));
+
+        List<Class> classes = importer.importClasses(classLevel("Blood Hunter 5"), characterIn(1L));
+
+        assertThat(classes.get(0).getLinkedClass()).isNull();
+        assertThat(classes.get(0).getName()).isEqualTo("Blood Hunter");
+        assertThat(classes.get(0).getLevel()).isEqualTo(5);
+    }
+
+    @Test
+    void anUnknownNameStaysUnlinkedWithItsNameKept() {
+        List<Class> classes = importer.importClasses(classLevel("Bloodhunter 5"), characterIn(1L));
 
         assertThat(classes).hasSize(1);
-        assertThat(classes.get(0).getCampaignClass()).isNull();
-        assertThat(character.isManualReview()).isTrue();
-        assertThat(character.getManualReviewReason()).contains("Barbarian");
+        assertThat(classes.get(0).getLinkedClass()).isNull();
+        assertThat(classes.get(0).getName()).isEqualTo("Bloodhunter");
+        assertThat(character(classes).isManualReview()).isFalse();
+    }
+
+    @Test
+    void aCharacterWithoutCampaignLinksOnlyGlobals() {
+        characterClassRepository.save(new CharacterClass(null, 1L, "Blood Hunter", new ArrayList<>()));
+
+        List<Class> classes = importer.importClasses(classLevel("Blood Hunter 3 / Wizard 2"), new Character());
+
+        assertThat(classes.get(0).getLinkedClass()).isNull();
+        assertThat(classes.get(1).getLinkedClass().getSourceKey()).isEqualTo("wizard");
+    }
+
+    private CharacterClass replacementOfClericIn(Long campaignId) {
+        CharacterClass homebrew = new CharacterClass(null, campaignId, "Cleric (Homebrew)", new ArrayList<>());
+        homebrew.setReplacesClass(characterClassRepository.findBySourceKey("cleric").orElseThrow());
+        return characterClassRepository.save(homebrew);
+    }
+
+    private static Map<String, String> classLevel(String value) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", value);
+        return fields;
+    }
+
+    private static Character characterIn(Long campaignId) {
+        Character character = new Character();
+        character.setCampaignId(campaignId);
+        return character;
+    }
+
+    private static Character character(List<Class> classes) {
+        return classes.get(0).getCharacter();
     }
 }

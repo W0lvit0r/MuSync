@@ -5,10 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Classes.entities.CharacterClass;
 
-// A seeded PHB row: how many cantrips/spells a class knows at a given
-// class level. One row per (classDefinition, classLevel) -- Task 3's
-// V24__class_spell_budgets.sql enforces that pairing unique.
+// How many cantrips/spells a class knows at a given class level. One row
+// per (class, classLevel) -- V28 enforces that pairing unique. Global
+// classes get seeded PHB rows (ClassSpellBudgetSeeder); a homebrew class's
+// rows belong to the DM (V28/D3 copied them from the global it renamed).
 //
 // Both count columns are nullable, and null means something different on
 // each: cantripsKnown is null only for a class that has no seeded row at
@@ -22,7 +24,7 @@ import lombok.Setter;
 @AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "class_spell_budgets",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"class_definition_id", "class_level"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"class_id", "class_level"}))
 public class ClassSpellBudget {
 
     @Id
@@ -30,8 +32,8 @@ public class ClassSpellBudget {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "class_definition_id")
-    private ClassDefinition classDefinition;
+    @JoinColumn(name = "class_id")
+    private CharacterClass characterClass;
 
     @Column(name = "class_level")
     private int classLevel;

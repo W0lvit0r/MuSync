@@ -12,7 +12,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.wolvitor.CharacterSheet.entities.ClassDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 
 import java.util.ArrayList;
@@ -37,21 +36,15 @@ public class SpellList {
 
     private String name;
 
+    // Global classes and this campaign's homebrew classes in one join table
+    // since the class-model merge (V28, D10).
     @ManyToMany
     @JoinTable(
-            name = "spell_list_global_classes",
+            name = "spell_list_classes",
             joinColumns = @JoinColumn(name = "spell_list_id"),
-            inverseJoinColumns = @JoinColumn(name = "class_definition_id")
+            inverseJoinColumns = @JoinColumn(name = "class_id")
     )
-    private List<ClassDefinition> globalClasses = new ArrayList<>();
-
-    @ManyToMany
-    @JoinTable(
-            name = "spell_list_homebrew_classes",
-            joinColumns = @JoinColumn(name = "spell_list_id"),
-            inverseJoinColumns = @JoinColumn(name = "character_class_id")
-    )
-    private List<CharacterClass> homebrewClasses = new ArrayList<>();
+    private List<CharacterClass> classes = new ArrayList<>();
 
     @ManyToMany
     @JoinTable(

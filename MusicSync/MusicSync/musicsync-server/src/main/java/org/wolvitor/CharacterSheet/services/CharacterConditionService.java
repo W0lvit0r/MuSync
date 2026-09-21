@@ -34,7 +34,7 @@ import java.util.stream.Stream;
 // The conditions a character has, and why (MUSYNC-257). A character-scoped
 // projection of data that lives in three places: character_conditions (what
 // someone toggled), character_defenses (immunity from the sheet) and the
-// campaign class tree reached through Class.campaignClass (features that grant
+// class tree reached through Class.linkedClass (features that grant
 // or confer immunity to a condition).
 //
 // Deliberately mirrors CharacterActionService, which projects the same class
@@ -60,7 +60,7 @@ public class CharacterConditionService {
                     Comparator.nullsLast(Comparator.naturalOrder()));
 
     // A Feature that grants or confers immunity to a condition, paired with the
-    // class entry it came through -- the entry is what knows the campaign class
+    // class entry it came through -- the entry is what knows the linked class
     // name to report.
     private record FeatureGrant(Class classEntry, Feature feature) {
     }
@@ -192,10 +192,10 @@ public class CharacterConditionService {
     }
 
     private static Stream<Feature> allFeaturesOf(Class classEntry) {
-        if (classEntry.getCampaignClass() == null || classEntry.getCampaignClass().getFeatures() == null) {
+        if (classEntry.getLinkedClass() == null || classEntry.getLinkedClass().getFeatures() == null) {
             return Stream.empty();
         }
-        return classEntry.getCampaignClass().getFeatures().stream();
+        return classEntry.getLinkedClass().getFeatures().stream();
     }
 
     // One pass over the character's linked classes per mode, keeping the
@@ -220,10 +220,10 @@ public class CharacterConditionService {
     // text won't parse, and guessing 1 would silently grant conditions the
     // character may not have.
     private static Stream<FeatureGrant> featuresOf(Class classEntry) {
-        if (classEntry.getLevel() == null || classEntry.getCampaignClass() == null) {
+        if (classEntry.getLevel() == null || classEntry.getLinkedClass() == null) {
             return Stream.empty();
         }
-        List<Feature> features = classEntry.getCampaignClass().getFeatures();
+        List<Feature> features = classEntry.getLinkedClass().getFeatures();
         if (features == null) {
             return Stream.empty();
         }
@@ -248,7 +248,7 @@ public class CharacterConditionService {
             row.setSource(ConditionSource.FEATURE);
             row.setSourceFeatureId(granted.feature().getId());
             row.setSourceFeatureName(granted.feature().getName());
-            row.setSourceClassName(granted.classEntry().getCampaignClass().getName());
+            row.setSourceClassName(granted.classEntry().getLinkedClass().getName());
         } else if (character.getConditions().contains(condition)) {
             row.setApplied(true);
             row.setSource(ConditionSource.MANUAL);

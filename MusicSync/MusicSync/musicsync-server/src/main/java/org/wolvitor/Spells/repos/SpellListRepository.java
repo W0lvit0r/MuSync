@@ -19,41 +19,25 @@ public interface SpellListRepository extends JpaRepository<SpellList, Long> {
     // deleted without a FK violation, so the services check first and
     // answer 409 instead of letting Postgres throw.
     boolean existsBySpells_Id(Long spellId);
-    boolean existsByHomebrewClasses_Id(Long characterClassId);
+    boolean existsByClasses_Id(Long classId);
 
     // The spellbook read (SpellbookAssembler): which of a character's
-    // classes can reach which spells, in a query whose count does not grow
-    // with the number of classes or the number of spells.
+    // classes can reach which spells, in one query whose count does not
+    // grow with the number of classes or the number of spells. The caller
+    // skips it when its id set is empty, which also keeps an empty IN list
+    // out of the SQL.
     //
-    // Two queries rather than one because SpellList links to classes two
-    // ways: joining both join tables in one query would multiply every
-    // list's spells by its global class count TIMES its homebrew class
-    // count. Two IN-clause queries have the same (constant) statement count
-    // and no cross product. Both are skipped entirely by the caller when
-    // its id set is empty, which also keeps an empty IN list out of the SQL.
-    //
-    // Scoped to the character's campaign: ClassDefinitions are global, so a
+    // Scoped to the character's campaign: global classes are shared, so a
     // spell list another campaign's DM built for "Wizard" would otherwise
     // land in this character's available spells.
     @Query("""
-            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(globalClass.id, spell.id)
+            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(cls.id, spell.id)
             from SpellList list
-              join list.globalClasses globalClass
+              join list.classes cls
               join list.spells spell
             where list.campaignId = :campaignId
-              and globalClass.id in :classDefinitionIds
+              and cls.id in :classIds
             """)
-    List<ClassSpellRow> findSpellIdsByGlobalClassIds(@Param("campaignId") Long campaignId,
-                                                     @Param("classDefinitionIds") Collection<Long> classDefinitionIds);
-
-    @Query("""
-            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(homebrewClass.id, spell.id)
-            from SpellList list
-              join list.homebrewClasses homebrewClass
-              join list.spells spell
-            where list.campaignId = :campaignId
-              and homebrewClass.id in :characterClassIds
-            """)
-    List<ClassSpellRow> findSpellIdsByHomebrewClassIds(@Param("campaignId") Long campaignId,
-                                                       @Param("characterClassIds") Collection<Long> characterClassIds);
+    List<ClassSpellRow> findSpellIdsByClassIds(@Param("campaignId") Long campaignId,
+                                               @Param("classIds") Collection<Long> classIds);
 }

@@ -17,11 +17,14 @@ import org.wolvitor.Classes.repos.ModificationEffectRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.Die;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.ValueSource;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,7 +51,7 @@ class BarbarianClassSeederTest {
 
     @Test
     void skipsSeedingIfCampaignAlreadyHasABarbarian() {
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(true);
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian")).thenReturn(Optional.of(new CharacterClass()));
 
         seeder().seedForCampaign(1L);
 
@@ -57,7 +60,6 @@ class BarbarianClassSeederTest {
 
     @Test
     void seedsFiveFeaturesAcrossLevelsOneThroughFive() {
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
             CharacterClass c = inv.getArgument(0);
             c.setId(1L);
@@ -83,7 +85,6 @@ class BarbarianClassSeederTest {
 
     @Test
     void seedsExactlyOneActionForRageAndNoActionsForThePassiveFeatures() {
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
             CharacterClass c = inv.getArgument(0);
             c.setId(1L);
@@ -107,7 +108,6 @@ class BarbarianClassSeederTest {
 
     @Test
     void seedsOnePassiveWithThreeModificationEffectsForUnarmoredDefense() {
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(false);
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
             CharacterClass c = inv.getArgument(0);
             c.setId(1L);
@@ -140,11 +140,56 @@ class BarbarianClassSeederTest {
 
     @Test
     void seedingTwiceDoesNotDuplicateThePassiveOrItsEffects() {
-        when(characterClassRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Barbarian")).thenReturn(true);
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian")).thenReturn(Optional.of(new CharacterClass()));
 
         seeder().seedForCampaign(1L);
 
         verify(passiveRepository, never()).save(any(Passive.class));
         verify(modificationEffectRepository, never()).save(any(ModificationEffect.class));
+    }
+
+    // D1/D8: with the global Barbarian seeded, the per-campaign class may
+    // not reuse its name -- it becomes "Barbarian (Homebrew)", replaces the
+    // global and copies its rules.
+    @Test
+    void withASeededGlobalTheClassIsBarbarianHomebrewAndReplacesTheGlobal() {
+        CharacterClass global = globalBarbarian();
+        when(characterClassRepository.findBySourceKey("barbarian")).thenReturn(Optional.of(global));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 99L)).thenReturn(Optional.empty());
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian (homebrew)")).thenReturn(Optional.empty());
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        seeder().seedForCampaign(1L);
+
+        ArgumentCaptor<CharacterClass> captor = ArgumentCaptor.forClass(CharacterClass.class);
+        verify(characterClassRepository).save(captor.capture());
+        CharacterClass saved = captor.getValue();
+        assertThat(saved.getName()).isEqualTo("Barbarian (Homebrew)");
+        assertThat(saved.getCampaignId()).isEqualTo(1L);
+        assertThat(saved.getReplacesClass()).isSameAs(global);
+        assertThat(saved.getHitDie()).isEqualTo(Die.D12);
+        assertThat(saved.getMainAbilities()).containsExactly(Ability.STR);
+    }
+
+    @Test
+    void withASeededGlobalASecondCallAddsNothing() {
+        when(characterClassRepository.findBySourceKey("barbarian")).thenReturn(Optional.of(globalBarbarian()));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 99L))
+                .thenReturn(Optional.of(new CharacterClass(5L, 1L, "Barbarian (Homebrew)", new ArrayList<>())));
+
+        seeder().seedForCampaign(1L);
+
+        verify(characterClassRepository, never()).save(any(CharacterClass.class));
+        verifyNoInteractions(featureRepository, passiveRepository, modificationEffectRepository);
+    }
+
+    private static CharacterClass globalBarbarian() {
+        CharacterClass global = new CharacterClass(99L, null, "Barbarian", new ArrayList<>());
+        global.setSourceKey("barbarian");
+        global.setHitDie(Die.D12);
+        global.getMainAbilities().add(Ability.STR);
+        return global;
     }
 }

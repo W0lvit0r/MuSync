@@ -13,7 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Proves findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId
+// Proves findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId
 // against a real database. This is the layer a Mockito-based
 // ClassManagementServiceTest can never exercise: a mock returns whatever
 // it's told to regardless of what the derived query method actually says,
@@ -52,7 +52,7 @@ class CharacterClassEntryRepositoryTest {
         characterRepository.flush();
 
         List<Class> found = characterClassEntryRepository
-                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).getName()).isEqualTo("Barbarian");
@@ -76,7 +76,7 @@ class CharacterClassEntryRepositoryTest {
         characterRepository.flush();
 
         List<Class> found = characterClassEntryRepository
-                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).getCharacter().getCampaignId()).isEqualTo(1L);
@@ -93,13 +93,13 @@ class CharacterClassEntryRepositoryTest {
         characterRepository.flush();
 
         List<Class> found = characterClassEntryRepository
-                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
 
         assertThat(found).hasSize(1);
     }
 
     @Test
-    void excludesAnEntryThatAlreadyHasACampaignClassLinked() {
+    void excludesAnEntryThatAlreadyHasAClassLinked() {
         CharacterClass campaignClass = characterClassRepository.save(
                 new CharacterClass(null, 1L, "Barbarian", new ArrayList<>()));
 
@@ -107,13 +107,13 @@ class CharacterClassEntryRepositoryTest {
         Class linkedEntry = new Class();
         linkedEntry.setCharacter(character);
         linkedEntry.setName("Barbarian");
-        linkedEntry.setCampaignClass(campaignClass);
+        linkedEntry.setLinkedClass(campaignClass);
         character.getClasses().add(linkedEntry);
         characterRepository.save(character);
         characterRepository.flush();
 
         List<Class> found = characterClassEntryRepository
-                .findByCampaignClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
+                .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L);
 
         assertThat(found).isEmpty();
     }

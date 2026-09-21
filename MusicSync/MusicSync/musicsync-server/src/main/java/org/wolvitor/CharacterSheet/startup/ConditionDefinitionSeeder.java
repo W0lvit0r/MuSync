@@ -13,7 +13,7 @@ import java.util.List;
 
 // Real application data the Conditions view needs to say anything useful --
 // runs unconditionally at boot, same as SkillDefinitionSeeder and
-// ClassDefinitionSeeder. Idempotent: only inserts when the table is empty.
+// GlobalClassSeeder. Idempotent: only inserts when the table is empty.
 //
 // LICENCE NOTE: the descriptions below are original summaries of each
 // condition's mechanical effects, written for this project in our own
