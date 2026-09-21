@@ -106,7 +106,9 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // class-model merge: the one spell-list query replaced the global-class
     // one (the homebrew-class query was already skipped here, since no
     // fixture entry had a campaign class), and fetch-joining the linked
-    // class's replacesClass costs no statement. This equality can
+    // class's replacesClass costs no statement -- the two-class fixture's
+    // second entry is a homebrew class replacing a global (its list names
+    // the global), and still measures 11. This equality can
     // really fail -- rewriting SpellbookAssembler's global-class lookup as
     // one query per class moved the two-class fixture up by one
     // and failed exactly this assertion; resolving the trail's editor name
@@ -308,12 +310,40 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             String className = (i == 0 ? "Wizard " : "Cleric ") + name;
             int level = i == 0 ? 5 : 3;
             CharacterClass linked;
+            // The class the spell list names: the linked class, except for
+            // the second entry (below), whose list names the global it
+            // replaces.
+            CharacterClass listClass;
             if (i == 0 && sharedClass != null) {
                 linked = sharedClass;
+                listClass = linked;
+            } else if (i == 1) {
+                // The second entry is what V28 leaves a dual-linked Cleric
+                // with: a homebrew class replacing a global with a source
+                // key, while the DM's spell list still names the global.
+                // Reaching that list (D8) and reading rulesKey() must both
+                // come from the fetch-joined replacesClass, not a lazy load
+                // per entry -- the one/two-class equality below catches it.
+                CharacterClass global = new CharacterClass(null, null, className, new ArrayList<>());
+                global.setSourceKey("cleric");
+                global.setCasterProgression(CasterProgression.FULL);
+                entityManager.persist(global);
+                linked = new CharacterClass(null, campaign.getId(), className + " (Homebrew)", new ArrayList<>());
+                linked.setCasterProgression(CasterProgression.FULL);
+                linked.setReplacesClass(global);
+                entityManager.persist(linked);
+                listClass = global;
+
+                ClassSpellBudget budget = new ClassSpellBudget();
+                budget.setCharacterClass(linked);
+                budget.setClassLevel(level);
+                budget.setCantripsKnown(3);
+                entityManager.persist(budget);
             } else {
                 linked = new CharacterClass(null, null, className, new ArrayList<>());
                 linked.setCasterProgression(CasterProgression.FULL);
                 entityManager.persist(linked);
+                listClass = linked;
 
                 ClassSpellBudget budget = new ClassSpellBudget();
                 budget.setCharacterClass(linked);
@@ -345,7 +375,7 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 spells.add(spell(campaign.getId(), className + " spell " + s, s == 0 ? 0 : 1 + (s % 3)));
             }
             entityManager.persist(new SpellList(null, campaign.getId(), className + " list",
-                    List.of(linked), spells));
+                    List.of(listClass), spells));
 
             // Every EVEN-indexed spell on this list is prepared through this
             // class BY THE DM, so each of those rows carries a trail naming

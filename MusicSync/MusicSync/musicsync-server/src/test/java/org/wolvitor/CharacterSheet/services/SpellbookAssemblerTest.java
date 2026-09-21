@@ -41,6 +41,8 @@ import java.util.Objects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -229,6 +231,48 @@ class SpellbookAssemblerTest {
         // No seeded budget row for a homebrew class: unknown, never zero.
         assertThat(book.getClasses().get(0).getBudget().getMaxCantrips()).isNull();
         assertThat(book.getClasses().get(0).getBudget().getMaxSpells()).isNull();
+    }
+
+    // D8: "Cleric (Homebrew)" replacing the global Cleric stands in for it
+    // in its campaign, so the campaign's lists naming the global Cleric
+    // reach it -- V28 moves dual-linked entries onto such a class and does
+    // not copy spell-list links. A list in another campaign still does not.
+    @Test
+    void aReplacingHomebrewClassReachesTheListsOfTheGlobalItReplaces() {
+        Character character = character();
+        CharacterClass globalCleric = new CharacterClass(500L, null, "Cleric", new ArrayList<>());
+        globalCleric.setSourceKey("cleric");
+        Class entry = homebrewClassEntry(10L, "Cleric (Homebrew)", CasterProgression.FULL, 3, Ability.WIS);
+        entry.getLinkedClass().setReplacesClass(globalCleric);
+        givenClasses(entry);
+        Spell bless = spell(100L, "Bless", 1);
+        Spell ownSpell = spell(101L, "Sacred Flame Variant", 0);
+        Spell theirs = spell(102L, "Other Campaign Spell", 1);
+        long otherCampaign = CAMPAIGN_ID + 1;
+        when(spellListRepository.findSpellIdsByClassIds(anyLong(), anyCollection())).thenAnswer(invocation -> {
+            long campaignId = invocation.getArgument(0);
+            Collection<Long> classIds = invocation.getArgument(1);
+            List<ClassSpellRow> rows = new ArrayList<>();
+            if (campaignId == CAMPAIGN_ID && classIds.contains(500L)) {
+                rows.add(new ClassSpellRow(500L, bless.getId()));
+            }
+            if (campaignId == CAMPAIGN_ID && classIds.contains(linkedClassIdOf(entry))) {
+                rows.add(new ClassSpellRow(linkedClassIdOf(entry), ownSpell.getId()));
+            }
+            if (campaignId == otherCampaign && classIds.contains(500L)) {
+                rows.add(new ClassSpellRow(500L, theirs.getId()));
+            }
+            return rows;
+        });
+        givenSpells(bless, ownSpell, theirs);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getAvailable()).extracting(e -> e.getSpell().getName())
+                .containsExactlyInAnyOrder("Bless", "Sacred Flame Variant");
+        assertThat(book.getAvailable()).allSatisfy(e -> assertThat(e.getClassId()).isEqualTo(10L));
+        verify(spellListRepository).findSpellIdsByClassIds(eq(CAMPAIGN_ID),
+                argThat((Collection<Long> ids) -> ids.containsAll(List.of(500L, linkedClassIdOf(entry))) && ids.size() == 2));
     }
 
     // A spell list in another campaign that happens to reference the same

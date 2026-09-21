@@ -252,8 +252,8 @@ public class SpellbookAssembler {
         Map<Long, Set<Long>> spellIdsByEntry = new LinkedHashMap<>();
         for (Class entry : casterEntries) {
             Set<Long> spellIds = new LinkedHashSet<>();
-            if (entry.getLinkedClass() != null) {
-                spellIds.addAll(byClass.getOrDefault(entry.getLinkedClass().getId(), Set.of()));
+            for (Long classId : spellListClassIdsOf(entry)) {
+                spellIds.addAll(byClass.getOrDefault(classId, Set.of()));
             }
             if (!spellIds.isEmpty()) {
                 spellIdsByEntry.put(entry.getId(), spellIds);
@@ -370,12 +370,34 @@ public class SpellbookAssembler {
         return entries;
     }
 
+    // One query for every class whose spell lists the caster entries reach.
+    // A linked homebrew class that replaces a global class reaches the lists
+    // naming that global too (class-model-merge D8: the replacement stands
+    // in for the global in its campaign). Without this, V28 moving a
+    // dual-linked entry onto "Cleric (Homebrew)" would silently cut it off
+    // from every campaign list the DM built for the global Cleric.
+    // replacesClass is fetch-joined by findEntriesWithSpellcasting, so this
+    // costs no extra statement.
     private Map<Long, Set<Long>> spellIdsByClass(Character character, List<Class> casterEntries) {
-        Set<Long> linkedClassIds = linkedClassIds(casterEntries);
-        if (linkedClassIds.isEmpty()) {
+        Set<Long> classIds = casterEntries.stream()
+                .flatMap(entry -> spellListClassIdsOf(entry).stream())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (classIds.isEmpty()) {
             return Map.of();
         }
-        return group(spellListRepository.findSpellIdsByClassIds(character.getCampaignId(), linkedClassIds));
+        return group(spellListRepository.findSpellIdsByClassIds(character.getCampaignId(), classIds));
+    }
+
+    // The linked class, plus the global class it replaces (if any).
+    private static List<Long> spellListClassIdsOf(Class entry) {
+        CharacterClass linked = entry.getLinkedClass();
+        if (linked == null || linked.getId() == null) {
+            return List.of();
+        }
+        CharacterClass replaced = linked.getReplacesClass();
+        return replaced == null || replaced.getId() == null
+                ? List.of(linked.getId())
+                : List.of(linked.getId(), replaced.getId());
     }
 
     private static Map<Long, Set<Long>> group(Collection<ClassSpellRow> rows) {
