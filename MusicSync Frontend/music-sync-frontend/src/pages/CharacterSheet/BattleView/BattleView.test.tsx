@@ -287,6 +287,44 @@ describe("BattleView", () => {
     });
   });
 
+  // Review fix: the actions error replaces all four segments, but the
+  // spellbook loads independently -- a failed actions read mustn't take
+  // spell access with it.
+  describe("Spells access when the actions fail to load", () => {
+    it("shows a standalone Spells button for a caster, opening the modal unfiltered", async () => {
+      mockHook({ error: "Failed to load actions." });
+      vi.mocked(characterSheetService.getSpellbook).mockResolvedValue(makeSpellbook({ caster: true }));
+      renderBattleView();
+      await settle();
+
+      expect(screen.getByText("Failed to load actions.")).toBeInTheDocument();
+      const buttons = screen.getAllByRole("button", { name: "Spells" });
+      expect(buttons).toHaveLength(1);
+
+      fireEvent.click(buttons[0]);
+      expect(screen.getAllByRole("heading", { name: "Spells" })).toHaveLength(1);
+      expect(screen.getByLabelText(/casting time/i)).toHaveValue("");
+    });
+
+    it("shows no Spells button for a non-caster", async () => {
+      mockHook({ error: "Failed to load actions." });
+      vi.mocked(characterSheetService.getSpellbook).mockResolvedValue(makeSpellbook({ caster: false }));
+      renderBattleView();
+      await settle();
+
+      expect(screen.getByText("Failed to load actions.")).toBeInTheDocument();
+      expect(screen.queryAllByRole("button", { name: "Spells" })).toHaveLength(0);
+    });
+
+    it("shows no Spells button while the spellbook is still loading", () => {
+      mockHook({ error: "Failed to load actions." });
+      renderBattleView();
+
+      expect(screen.getByText("Failed to load actions.")).toBeInTheDocument();
+      expect(screen.queryAllByRole("button", { name: "Spells" })).toHaveLength(0);
+    });
+  });
+
   describe("the Spells modal (R1, R11)", () => {
     const sacredFlame = makeSpellbookEntry({
       spell: makeSpell({ id: 11, name: "Sacred Flame", level: 0, castingTime: "ACTION" }),

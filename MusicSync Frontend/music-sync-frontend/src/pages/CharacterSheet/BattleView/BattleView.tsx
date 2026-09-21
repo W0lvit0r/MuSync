@@ -52,7 +52,21 @@ export default function BattleView({ campaignId, characterId, userId, classes }:
   return (
     <section aria-label="Battle View" className="flex w-full max-w-2xl flex-col gap-2">
       {error ? (
-        <p className="text-sm text-red-500">{error}</p>
+        // Review fix: the spellbook loads independently of the actions, so a
+        // failed actions read keeps spell access. With no segment to take a
+        // casting time from, this button opens the same modal unfiltered.
+        <div className="flex items-center gap-3">
+          <p className="flex-1 text-sm text-red-500">{error}</p>
+          {showSpells && (
+            <button
+              type="button"
+              onClick={() => setOpenSpells({ castingTime: null })}
+              className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
+            >
+              Spells
+            </button>
+          )}
+        </div>
       ) : loading && actions.length === 0 ? (
         <p className="text-sm text-gray-500">Loading actions...</p>
       ) : (
