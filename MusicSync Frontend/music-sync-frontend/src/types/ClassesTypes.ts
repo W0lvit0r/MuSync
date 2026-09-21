@@ -10,6 +10,12 @@ export type RegainAt = "LONG_REST" | "SHORT_REST" | "DAWN" | "NEVER";
 export type TimeUnit = "SECONDS" | "MINUTES" | "HOURS" | "DAYS" | "ROUNDS";
 export type Die = "NONE" | "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
 export type MainAbility = "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";
+// A class's HIT die -- unlike Die (a damage die), this never has "NONE".
+// Separate from CharacterSheetTypes' own Die (D4-D20, no NONE either) --
+// that one describes a character-sheet class entry's hitDie; this one is
+// the wire enum for ClassDTO.hitDie. Kept as two types rather than merged,
+// same precedent as Die/DamageDie in CharacterSheetTypes.
+export type HitDie = "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
 export type DamageType =
   | "ACID" | "BLUDGEONING" | "COLD" | "FIRE" | "FORCE" | "LIGHTNING"
   | "NECROTIC" | "PIERCING" | "POISON" | "PSYCHIC" | "RADIANT"
@@ -20,6 +26,7 @@ export const REGAIN_AT_OPTIONS: RegainAt[] = ["LONG_REST", "SHORT_REST", "DAWN",
 export const TIME_UNITS: TimeUnit[] = ["SECONDS", "MINUTES", "HOURS", "DAYS", "ROUNDS"];
 export const DICE: Die[] = ["NONE", "D4", "D6", "D8", "D10", "D12", "D20"];
 export const MAIN_ABILITIES: MainAbility[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+export const HIT_DICE: HitDie[] = ["D4", "D6", "D8", "D10", "D12", "D20"];
 export const DAMAGE_TYPES: DamageType[] = [
   "ACID", "BLUDGEONING", "COLD", "FIRE", "FORCE", "LIGHTNING",
   "NECROTIC", "PIERCING", "POISON", "PSYCHIC", "RADIANT",
@@ -88,11 +95,30 @@ export const CASTER_PROGRESSION_LABELS: Record<CasterProgression, string> = {
   PACT: "Pact Magic (Warlock)",
 };
 
+// One row of a class's per-level spell budget (classes-api.md endpoint 5).
+// cantripsKnown/spellsKnown are independently optional -- a class level
+// that grants none of one kind omits it -- and null is never a real 0.
+export interface ClassSpellBudgetRowDTO {
+  classLevel: number;
+  cantripsKnown: number | null;
+  spellsKnown: number | null;
+}
+
+// class-model-merge (D1/D2): global (SRD) and homebrew classes are now the
+// same entity and the same wire shape. campaignId is null for a global
+// class (read-only, shared across every campaign) and set for a
+// campaign's own homebrew class -- see isGlobalClass below.
 export interface ClassDTO {
   id: number;
-  campaignId: number;
+  campaignId: number | null;
   name: string;
   casterProgression: CasterProgression | null;
+  hitDie: HitDie | null;
+  mainAbilities: MainAbility[];
+  // D8: the global class this homebrew class stands in for, or null for a
+  // fully custom class. Always null on a global class.
+  replacesClassId: number | null;
+  budgets: ClassSpellBudgetRowDTO[];
   features: FeatureDTO[];
 }
 
@@ -101,14 +127,34 @@ export interface CreateClassRequestDTO {
 }
 
 // PUT /{campaignId}/classes/{classId}. name is required (the backend
-// rejects null/blank with 400). casterProgression is a partial update:
-// omitting it (or sending null) leaves the stored value unchanged rather
-// than clearing it -- the rename flow relies on that by sending only
-// { name }. Was RenameClassRequestDTO before the backend widened the PUT
-// contract to also carry casterProgression.
+// rejects null/blank with 400). casterProgression/hitDie/mainAbilities are
+// partial updates: omitting a field (or sending null, except
+// mainAbilities' explicit [] -- see the backend contract) leaves the
+// stored value unchanged rather than clearing it -- the rename flow relies
+// on that by sending only { name }. Was RenameClassRequestDTO before the
+// backend widened the PUT contract to also carry rules fields.
 export interface UpdateClassRequestDTO {
   name: string;
   casterProgression?: CasterProgression | null;
+  hitDie?: HitDie;
+  mainAbilities?: MainAbility[];
+}
+
+// DM Space's class-entry assignment panel (classes-api.md's Class-entry
+// assignment endpoints). One row per character class entry across the
+// campaign; classId/className are null when nothing is linked yet.
+export interface ClassEntryDTO {
+  entryId: number;
+  characterId: number;
+  characterName: string | null;
+  entryName: string | null;
+  level: number | null;
+  classId: number | null;
+  className: string | null;
+}
+
+export function isGlobalClass(cls: Pick<ClassDTO, "campaignId">): boolean {
+  return cls.campaignId === null;
 }
 
 export interface FeatureRequestDTO {

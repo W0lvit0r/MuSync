@@ -1,12 +1,13 @@
 import { X } from "lucide-react";
+import { ClassOption } from "@/hooks/useSpellLists";
 import { SpellListDraftChanges, UseSpellListDraftResult } from "@/hooks/useSpellListDraft";
 import { UseSpellSearchResult } from "@/hooks/useSpellSearch";
-import { IdNameDTO, SpellListDTO } from "@/types/SpellsTypes";
+import { SpellListDTO } from "@/types/SpellsTypes";
 import SpellSearchPanel from "./SpellSearchPanel";
 
 export interface SpellListDetailProps {
   list: SpellListDTO;
-  homebrewClasses: IdNameDTO[];
+  classOptions: ClassOption[];
   draft: UseSpellListDraftResult;
   search: UseSpellSearchResult;
   onSaveContents: (changes: SpellListDraftChanges) => Promise<void>;
@@ -20,13 +21,15 @@ const barButtonClass =
 
 export default function SpellListDetail({
   list,
-  homebrewClasses,
+  classOptions,
   draft,
   search,
   onSaveContents,
 }: SpellListDetailProps) {
   const sortedSpells = [...draft.spells].sort((a, b) => a.name.localeCompare(b.name));
   const inList = new Set(draft.spells.map((s) => s.id));
+  const srdClasses = classOptions.filter((c) => c.global);
+  const campaignClasses = classOptions.filter((c) => !c.global);
 
   return (
     <div className="flex h-full flex-col">
@@ -35,23 +38,46 @@ export default function SpellListDetail({
 
         <section>
           <h3 className={sectionTitleClass}>Classes</h3>
-          {homebrewClasses.length === 0 ? (
-            <p className="mt-2 text-sm text-gray-500">
-              No homebrew classes yet. Create one under Classes.
-            </p>
+          {classOptions.length === 0 ? (
+            <p className="mt-2 text-sm text-gray-500">No classes yet.</p>
           ) : (
-            <div className="mt-2 flex flex-wrap gap-4">
-              {homebrewClasses.map((cls) => (
-                <label key={cls.id} className="flex items-center gap-2 text-sm text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={draft.homebrewClassIds.has(cls.id)}
-                    onChange={() => draft.toggleClass(cls.id)}
-                    disabled={draft.saving}
-                  />
-                  {cls.name}
-                </label>
-              ))}
+            <div className="mt-2 space-y-3">
+              {srdClasses.length > 0 && (
+                <div>
+                  <p className="text-xs text-gray-500">SRD classes</p>
+                  <div className="mt-1 flex flex-wrap gap-4">
+                    {srdClasses.map((cls) => (
+                      <label key={cls.id} className="flex items-center gap-2 text-sm text-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={draft.classIds.has(cls.id)}
+                          onChange={() => draft.toggleClass(cls.id)}
+                          disabled={draft.saving}
+                        />
+                        {cls.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {campaignClasses.length > 0 && (
+                <div>
+                  <p className="text-xs text-gray-500">Campaign classes</p>
+                  <div className="mt-1 flex flex-wrap gap-4">
+                    {campaignClasses.map((cls) => (
+                      <label key={cls.id} className="flex items-center gap-2 text-sm text-gray-300">
+                        <input
+                          type="checkbox"
+                          checked={draft.classIds.has(cls.id)}
+                          onChange={() => draft.toggleClass(cls.id)}
+                          disabled={draft.saving}
+                        />
+                        {cls.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>

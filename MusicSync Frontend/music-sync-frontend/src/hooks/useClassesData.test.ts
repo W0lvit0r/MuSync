@@ -44,6 +44,10 @@ function cls(overrides: Partial<ClassDTO>): ClassDTO {
     campaignId: 7,
     name: "Barbarian",
     casterProgression: null,
+    hitDie: null,
+    mainAbilities: [],
+    replacesClassId: null,
+    budgets: [],
     features: [],
     ...overrides,
   };

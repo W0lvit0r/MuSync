@@ -123,18 +123,35 @@ describe("spellsService", () => {
   it("setSpellListClasses and setSpellListSpells replace the sets", async () => {
     mockedApi.put.mockResolvedValue({ data: { id: 1 } });
 
-    await setSpellListClasses(7, 5, 1, [3], [12, 13]);
+    await setSpellListClasses(7, 5, 1, [3, 12]);
     await setSpellListSpells(7, 5, 1, [42]);
 
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/spelllists/1/classes",
-      { globalClassIds: [3], homebrewClassIds: [12, 13] },
+      { classIds: [3, 12] },
       { params: { userId: 5 } },
     );
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/spelllists/1/spells",
       { spellIds: [42] },
       { params: { userId: 5 } },
+    );
+  });
+
+  // Pins the real caller's key set: the backend rejects the pre-merge
+  // globalClassIds/homebrewClassIds body with a 400 ("This app version is
+  // out of date"), so the request body must carry classIds and nothing else.
+  it("setSpellListClasses sends only classIds, never the old globalClassIds/homebrewClassIds keys", async () => {
+    mockedApi.put.mockResolvedValue({ data: { id: 1 } });
+
+    await setSpellListClasses(7, 99, 4, [3, 12]);
+
+    const body = mockedApi.put.mock.calls[0][1] as Record<string, unknown>;
+    expect(Object.keys(body)).toEqual(["classIds"]);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/spelllists/4/classes",
+      { classIds: [3, 12] },
+      { params: { userId: 99 } },
     );
   });
 });

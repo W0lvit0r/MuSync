@@ -8,17 +8,23 @@ import {
   setSpellListSpells,
 } from "@/services/spellsService";
 import { getClasses, getErrorMessage } from "@/services/classesService";
-import { IdNameDTO, SpellListDTO } from "@/types/SpellsTypes";
+import { isGlobalClass } from "@/types/ClassesTypes";
+import { SpellListDTO } from "@/types/SpellsTypes";
 import { loadAuthData } from "@/utils/storage";
 
 export interface SpellListClassesUpdate {
-  globalClassIds: number[];
-  homebrewClassIds: number[];
+  classIds: number[];
+}
+
+export interface ClassOption {
+  id: number;
+  name: string;
+  global: boolean;
 }
 
 export interface UseSpellListsResult {
   lists: SpellListDTO[];
-  homebrewClasses: IdNameDTO[];
+  classOptions: ClassOption[];
   loading: boolean;
   error: string | null;
   selectedListId: number | null;
@@ -37,7 +43,7 @@ export interface UseSpellListsResult {
 export function useSpellLists(campaignId: number): UseSpellListsResult {
   const [userId, setUserId] = useState<number | null>(null);
   const [lists, setLists] = useState<SpellListDTO[]>([]);
-  const [homebrewClasses, setHomebrewClasses] = useState<IdNameDTO[]>([]);
+  const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedListId, setSelectedListId] = useState<number | null>(null);
@@ -61,7 +67,7 @@ export function useSpellLists(campaignId: number): UseSpellListsResult {
         ]);
         if (cancelled) return;
         setLists(loadedLists);
-        setHomebrewClasses(classes.map((c) => ({ id: c.id, name: c.name })));
+        setClassOptions(classes.map((c) => ({ id: c.id, name: c.name, global: isGlobalClass(c) })));
       } catch (err) {
         if (cancelled) return;
         console.error("Failed to load spell lists:", err);
@@ -144,13 +150,7 @@ export function useSpellLists(campaignId: number): UseSpellListsResult {
       if (userId === null) return;
       try {
         if (classes) {
-          await setSpellListClasses(
-            campaignId,
-            userId,
-            listId,
-            classes.globalClassIds,
-            classes.homebrewClassIds,
-          );
+          await setSpellListClasses(campaignId, userId, listId, classes.classIds);
         }
         if (spellIds) {
           await setSpellListSpells(campaignId, userId, listId, spellIds);
@@ -170,7 +170,7 @@ export function useSpellLists(campaignId: number): UseSpellListsResult {
 
   return {
     lists,
-    homebrewClasses,
+    classOptions,
     loading,
     error,
     selectedListId,

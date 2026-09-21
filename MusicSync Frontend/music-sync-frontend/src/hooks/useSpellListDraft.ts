@@ -10,7 +10,7 @@ export interface SpellListDraftChanges {
 }
 
 export interface UseSpellListDraftResult {
-  homebrewClassIds: ReadonlySet<number>;
+  classIds: ReadonlySet<number>;
   spells: IdNameDTO[];
   toggleClass: (classId: number) => void;
   addSpell: (spell: IdNameDTO) => void;
@@ -36,7 +36,7 @@ function sameIds(a: Iterable<number>, b: Iterable<number>): boolean {
 
 export function useSpellListDraft(list: SpellListDTO | null): UseSpellListDraftResult {
   const listId = list?.id ?? null;
-  const savedClasses = list?.homebrewClasses ?? NO_ITEMS;
+  const savedClasses = list?.classes ?? NO_ITEMS;
   const savedSpells = list?.spells ?? NO_ITEMS;
   const savedClassIds = savedClasses.map((c) => c.id);
   const savedSpellIds = savedSpells.map((s) => s.id);
@@ -101,14 +101,7 @@ export function useSpellListDraft(list: SpellListDTO | null): UseSpellListDraftR
     setSaveError(null);
     try {
       await saveFn({
-        classes: classesDirty
-          ? {
-              // The UI can't show global classes, so send the saved ones
-              // back unchanged -- the PUT replaces both sets.
-              globalClassIds: list.globalClasses.map((c) => c.id),
-              homebrewClassIds: sortedIds(classIds),
-            }
-          : null,
+        classes: classesDirty ? { classIds: sortedIds(classIds) } : null,
         spellIds: spellsDirty ? spells.map((s) => s.id) : null,
       });
     } catch (err) {
@@ -119,7 +112,7 @@ export function useSpellListDraft(list: SpellListDTO | null): UseSpellListDraftR
   }
 
   return {
-    homebrewClassIds: classIds,
+    classIds,
     spells,
     toggleClass,
     addSpell,

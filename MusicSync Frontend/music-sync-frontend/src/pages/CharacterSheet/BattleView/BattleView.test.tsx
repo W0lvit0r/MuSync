@@ -47,7 +47,7 @@ function mockHook(overrides: Partial<ReturnType<typeof characterActionsModule.us
 function linkedClass(overrides: Partial<ClassDTO> = {}): ClassDTO {
   return {
     id: 4,
-    classDefinitionId: 4,
+    classId: 4,
     className: "Cleric",
     hitDie: "D8",
     level: 5,
@@ -160,7 +160,7 @@ describe("BattleView", () => {
         campaignId={1}
         characterId={7}
         userId={3}
-        classes={[linkedClass({ classDefinitionId: null })]}
+        classes={[linkedClass({ classId: null })]}
       />,
     );
     const action = within(screen.getByTestId("action-segment-ACTION"));

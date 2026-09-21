@@ -57,7 +57,7 @@ export function buildCharacterDTO(overrides: Partial<CharacterDTO> = {}): Charac
     proficiencyBonus: 3,
     skills: [],
     classes: [
-      { id: 4, classDefinitionId: 4, className: "Cleric", hitDie: "D8", level: 5, spellcasting: [] },
+      { id: 4, classId: 4, className: "Cleric", hitDie: "D8", level: 5, spellcasting: [] },
     ],
     maxHp: 83,
     currentHp: 83,

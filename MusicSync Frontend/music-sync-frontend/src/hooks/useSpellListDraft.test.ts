@@ -8,8 +8,7 @@ function list(overrides: Partial<SpellListDTO> = {}): SpellListDTO {
     id: 1,
     campaignId: 7,
     name: "Wizard List",
-    globalClasses: [{ id: 3, name: "Wizard" }],
-    homebrewClasses: [{ id: 12, name: "Runeblade" }],
+    classes: [{ id: 3, name: "Wizard" }, { id: 12, name: "Runeblade" }],
     spells: [{ id: 42, name: "Fireball" }],
     ...overrides,
   };
@@ -25,7 +24,7 @@ describe("useSpellListDraft", () => {
   it("starts from the saved list and is not dirty", () => {
     const { result } = renderDraft(list());
 
-    expect([...result.current.homebrewClassIds]).toEqual([12]);
+    expect([...result.current.classIds]).toEqual([3, 12]);
     expect(result.current.spells).toEqual([{ id: 42, name: "Fireball" }]);
     expect(result.current.isDirty).toBe(false);
   });
@@ -78,14 +77,14 @@ describe("useSpellListDraft", () => {
       result.current.removeSpell(42);
     });
 
-    rerender({ current: list({ id: 2, homebrewClasses: [], spells: [{ id: 50, name: "Bless" }] }) });
+    rerender({ current: list({ id: 2, classes: [], spells: [{ id: 50, name: "Bless" }] }) });
 
     expect(result.current.spells).toEqual([{ id: 50, name: "Bless" }]);
-    expect([...result.current.homebrewClassIds]).toEqual([]);
+    expect([...result.current.classIds]).toEqual([]);
     expect(result.current.isDirty).toBe(false);
   });
 
-  it("save sends only the changed parts and keeps global class ids", async () => {
+  it("save sends only the changed parts, both global and campaign class ids together", async () => {
     const { result } = renderDraft(list());
     const saveFn = vi.fn().mockResolvedValue(undefined);
     act(() => {
@@ -97,7 +96,7 @@ describe("useSpellListDraft", () => {
     });
 
     expect(saveFn).toHaveBeenCalledWith({
-      classes: { globalClassIds: [3], homebrewClassIds: [12, 13] },
+      classes: { classIds: [3, 12, 13] },
       spellIds: null,
     });
     expect(result.current.saving).toBe(false);
@@ -166,7 +165,9 @@ describe("useSpellListDraft", () => {
 
     // The classes PUT landed, the spells PUT failed.
     rerender({
-      current: list({ homebrewClasses: [{ id: 12, name: "Runeblade" }, { id: 13, name: "Hexblade" }] }),
+      current: list({
+        classes: [{ id: 3, name: "Wizard" }, { id: 12, name: "Runeblade" }, { id: 13, name: "Hexblade" }],
+      }),
     });
 
     expect(result.current.classesDirty).toBe(false);
@@ -185,7 +186,7 @@ describe("useSpellListDraft", () => {
       result.current.discard();
     });
 
-    expect([...result.current.homebrewClassIds]).toEqual([12]);
+    expect([...result.current.classIds]).toEqual([3, 12]);
     expect(result.current.spells).toEqual([{ id: 42, name: "Fireball" }]);
     expect(result.current.isDirty).toBe(false);
   });

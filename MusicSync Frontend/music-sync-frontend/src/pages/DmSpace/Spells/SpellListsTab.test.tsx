@@ -18,8 +18,7 @@ const WIZARD: SpellListDTO = {
   id: 1,
   campaignId: 7,
   name: "Wizard List",
-  globalClasses: [],
-  homebrewClasses: [],
+  classes: [],
   spells: [{ id: 42, name: "Fireball" }],
 };
 const CLERIC: SpellListDTO = { ...WIZARD, id: 2, name: "Cleric List", spells: [] };

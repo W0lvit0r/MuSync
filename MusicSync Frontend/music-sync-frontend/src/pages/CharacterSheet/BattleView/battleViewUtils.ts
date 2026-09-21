@@ -207,15 +207,10 @@ export function resolveWeaponForAttackRow(
 
 // --- The "no class abilities yet" hint -----------------------------------------
 
-// True when the character has class entries at all, but none of them
-// resolved to a linked campaign class (classDefinitionId set) -- campaign
-// classes are homebrew, so most characters land here. The Abilities
-// subsection uses this to show one explanatory line instead of a bare
-// blank when it has nothing to show.
-export function hasClassesWithoutCampaignLink(
-  classes: { classDefinitionId: number | null }[],
-): boolean {
-  return classes.length > 0 && classes.every((c) => c.classDefinitionId === null);
+// True when the character has classes but none is linked to a class
+// (global or campaign) -- then no class can supply abilities.
+export function hasClassesWithoutClassLink(classes: { classId: number | null }[]): boolean {
+  return classes.length > 0 && classes.every((c) => c.classId === null);
 }
 
 // --- Putting it together -----------------------------------------------------

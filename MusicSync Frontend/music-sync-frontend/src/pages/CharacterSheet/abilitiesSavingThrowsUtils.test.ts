@@ -9,7 +9,7 @@ import { ClassDTO } from "@/types/CharacterSheetTypes";
 function classEntry(overrides: Partial<ClassDTO> = {}): ClassDTO {
   return {
     id: 1,
-    classDefinitionId: 4,
+    classId: 4,
     className: "Cleric",
     hitDie: "D8",
     level: 5,
