@@ -44,6 +44,15 @@ function applyOptimisticPrepared(
     matchesEntry(entry, spellId, classId),
   );
   if (!matched) return spellbook;
+  // Idempotent: `inFlight` only stops *concurrent* clicks, not a second
+  // click on stale UI after the first write (and its reconcile) already
+  // finished. If the entry already reflects the target state, skip the
+  // optimistic change entirely -- no duplicate `prepared` copy, no
+  // double-counted budget. The request and reconcile still run below: the
+  // backend PUT/PATCH are idempotent and the reconcile stays authoritative,
+  // so there's nothing lost by not re-applying a change that already
+  // happened.
+  if (matched.prepared === prepared) return spellbook;
 
   const available = spellbook.available.map((entry) =>
     matchesEntry(entry, spellId, classId) ? { ...entry, prepared } : entry,
@@ -57,9 +66,12 @@ function applyOptimisticPrepared(
   const delta = prepared ? 1 : -1;
   const classes = spellbook.classes.map((cls) => {
     if (cls.classId !== classId) return cls;
+    // The idempotency check above should make a negative count unreachable,
+    // but a prepared count can never legitimately go below zero -- clamped
+    // as a second line of defence, since it costs nothing.
     return isCantrip
-      ? { ...cls, preparedCantrips: cls.preparedCantrips + delta }
-      : { ...cls, preparedSpells: cls.preparedSpells + delta };
+      ? { ...cls, preparedCantrips: Math.max(0, cls.preparedCantrips + delta) }
+      : { ...cls, preparedSpells: Math.max(0, cls.preparedSpells + delta) };
   });
 
   return { ...spellbook, available, prepared: prepared_, classes };
@@ -156,7 +168,11 @@ export function useSpellbook(
         await request();
         // Silent reconcile: no loading spinner, no flicker. The optimistic
         // update is the immediate feedback; this re-fetch makes the server
-        // authoritative (rulings R3).
+        // authoritative (rulings R3). Deliberately unguarded by `cancelled`
+        // here, matching useCharacterConditions's write path: a late
+        // resolution after unmount just calls setState on an unmounted
+        // component, which React 18 treats as a silent no-op, so there's no
+        // bug to guard against here, only the mount effect above needs it.
         await load(true);
       } catch (err) {
         console.error("Failed to change prepared spell:", err);

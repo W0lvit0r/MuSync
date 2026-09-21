@@ -212,6 +212,58 @@ describe("useSpellbook", () => {
     expect(result.current.pendingSpellId).toBeNull();
   });
 
+  // Reviewer-flagged bug: applyOptimisticPrepared must be idempotent.
+  // `inFlight` only stops *concurrent* clicks -- a second click on stale UI
+  // after the first write (and its reconcile) has already finished must not
+  // double-apply the transition: no duplicate `prepared` entry, no
+  // double-counted budget.
+  it("does not duplicate a prepared entry when preparing an already-prepared spell again", async () => {
+    const preparedEntry = entry({ prepared: true });
+    vi.mocked(service.getSpellbook).mockResolvedValue(
+      spellbook({
+        classes: [wizardClass({ preparedSpells: 1 })],
+        available: [preparedEntry],
+        prepared: [preparedEntry],
+      }),
+    );
+    // Never resolves: keeps the optimistic (non-)update observable.
+    vi.mocked(service.prepareSpell).mockReturnValue(new Promise<void>(() => {}));
+
+    const { result } = renderHook(() => useSpellbook(1, 2, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      void result.current.prepareSpell(7, 1);
+    });
+    await waitFor(() => expect(service.prepareSpell).toHaveBeenCalledTimes(1));
+
+    expect(result.current.spellbook?.prepared).toHaveLength(1);
+    expect(result.current.spellbook?.classes[0].preparedSpells).toBe(1);
+  });
+
+  it("does not decrement the budget below zero when unpreparing a spell that isn't prepared", async () => {
+    vi.mocked(service.getSpellbook).mockResolvedValue(
+      spellbook({
+        classes: [wizardClass({ preparedSpells: 0 })],
+        available: [entry({ prepared: false })],
+        prepared: [],
+      }),
+    );
+    // Never resolves: keeps the optimistic (non-)update observable.
+    vi.mocked(service.unprepareSpell).mockReturnValue(new Promise<void>(() => {}));
+
+    const { result } = renderHook(() => useSpellbook(1, 2, 3));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      void result.current.unprepareSpell(7, 1);
+    });
+    await waitFor(() => expect(service.unprepareSpell).toHaveBeenCalledTimes(1));
+
+    expect(result.current.spellbook?.classes[0].preparedSpells).toBe(0);
+    expect(result.current.spellbook?.prepared).toHaveLength(0);
+  });
+
   it("does not set state after unmount", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(service.getSpellbook).mockImplementation(
