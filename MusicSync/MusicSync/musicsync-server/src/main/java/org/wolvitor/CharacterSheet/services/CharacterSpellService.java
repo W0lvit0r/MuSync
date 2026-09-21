@@ -4,36 +4,57 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Inventory.services.CharacterInventoryService.CharacterAccess;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.dtos.CharacterSheet.CharacterSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSpellRequestDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSpellUpdateRequestDTO;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+// A character's own spell rows. Readable and writable by the character's
+// owner OR the campaign's DM (spells-views D1) -- the same rule, and the same
+// CharacterAccess check, as CharacterConditionService. "DM" means the
+// campaign's owner (CampaignAuthUtils.isDungeonMaster): a co-owner is NOT a
+// DM here, and neither is an ordinary campaign member. Never widen this to
+// CampaignAuthUtils.isMember -- that would let every player edit every other
+// player's spells.
+//
+// Every route that changes a row records who changed it and when
+// (CharacterSpell.lastModifiedBy/At), because a player's prepared list can
+// now change without the player acting. SpellbookAssembler surfaces that
+// trail on the sheet whenever the last editor was not the character's owner.
 @Service
 @RequiredArgsConstructor
 public class CharacterSpellService {
 
-    private final CharacterRepository characterRepository;
+    static final String FORBIDDEN_VIEW =
+            "only the character's owner or the campaign's DM can view this character's spells";
+    static final String FORBIDDEN_CHANGE =
+            "only the character's owner or the campaign's DM can change this character's spells";
+
+    private final CharacterInventoryService characterInventoryService;
     private final SpellRepository spellRepository;
     private final CharacterSpellRepository characterSpellRepository;
 
     public ResponseEntity<?> listCharacterSpells(Long campaignId, Long characterId, Long userId) {
-        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
-        if (characterOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        if (!characterOptional.get().getOwnerId().equals(userId)) {
-            return forbidden("only the character's owner can manage its spells");
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden(FORBIDDEN_VIEW);
         }
 
         List<CharacterSpellDTO> dtos = characterSpellRepository.findByCharacter_Id(characterId).stream()
@@ -42,15 +63,21 @@ public class CharacterSpellService {
         return ResponseEntity.ok(dtos);
     }
 
+    // The write routes take the character row lock (findCharacterForUpdate),
+    // as CharacterConditionService.setCondition does: now that two people
+    // can edit one spellbook, the owner's and the DM's writes to the same
+    // character run one after another rather than interleaving.
+    @Transactional
     public ResponseEntity<?> addCharacterSpell(Long campaignId, Long characterId, Long userId, CharacterSpellRequestDTO request) {
-        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
-        if (characterOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        Character character = characterOptional.get();
-        if (!character.getOwnerId().equals(userId)) {
-            return forbidden("only the character's owner can manage its spells");
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden(FORBIDDEN_CHANGE);
         }
+        Character character = access.character();
         if (request.getSpellId() == null || request.getKnown() == null || request.getPrepared() == null) {
             return badRequest("spellId, known, and prepared are required");
         }
@@ -65,19 +92,23 @@ public class CharacterSpellService {
                     .body(Map.of("message", "this character already has that spell"));
         }
 
-        CharacterSpell saved = characterSpellRepository.save(
-                new CharacterSpell(null, character, spellOptional.get(), request.getPrepared(), request.getKnown()));
+        CharacterSpell row = new CharacterSpell(null, character, spellOptional.get(),
+                request.getPrepared(), request.getKnown());
+        recordChange(row, userId);
+        CharacterSpell saved = characterSpellRepository.save(row);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
+    @Transactional
     public ResponseEntity<?> updateCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId,
                                                    CharacterSpellUpdateRequestDTO request) {
-        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
-        if (characterOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        if (!characterOptional.get().getOwnerId().equals(userId)) {
-            return forbidden("only the character's owner can manage its spells");
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden(FORBIDDEN_CHANGE);
         }
 
         Optional<CharacterSpell> existingOptional = characterSpellRepository.findByCharacter_IdAndSpell_Id(characterId, spellId);
@@ -85,11 +116,19 @@ public class CharacterSpellService {
             return ResponseEntity.notFound().build();
         }
         CharacterSpell existing = existingOptional.get();
-        if (request.getKnown() != null) {
+        boolean changed = false;
+        if (request.getKnown() != null && request.getKnown() != existing.isKnown()) {
             existing.setKnown(request.getKnown());
+            changed = true;
         }
-        if (request.getPrepared() != null) {
+        if (request.getPrepared() != null && request.getPrepared() != existing.isPrepared()) {
             existing.setPrepared(request.getPrepared());
+            changed = true;
+        }
+        // Only a real change moves the trail: a PATCH that restates the
+        // current values must not claim someone "changed" the row.
+        if (changed) {
+            recordChange(existing, userId);
         }
         CharacterSpell saved = characterSpellRepository.save(existing);
         return ResponseEntity.ok(toDto(saved));
@@ -101,16 +140,18 @@ public class CharacterSpellService {
     // has -- so the frontend never has to know which case it's in. A
     // second class entry for the same spell is a second row, not a
     // conflict: see CharacterSpell's widened unique constraint.
+    @Transactional
     public ResponseEntity<?> prepareCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId,
                                                     Long classId) {
-        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
-        if (characterOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        Character character = characterOptional.get();
-        if (!character.getOwnerId().equals(userId)) {
-            return forbidden("only the character's owner can manage its spells");
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden(FORBIDDEN_CHANGE);
         }
+        Character character = access.character();
 
         Optional<Class> classEntry = character.getClasses().stream()
                 .filter(entry -> entry.getId().equals(classId))
@@ -131,24 +172,36 @@ public class CharacterSpellService {
         HttpStatus status;
         if (existingOptional.isPresent()) {
             toSave = existingOptional.get();
-            toSave.setPrepared(true);
+            // Idempotent: re-preparing a prepared row changes nothing, so it
+            // leaves the trail where it was.
+            if (!toSave.isPrepared()) {
+                toSave.setPrepared(true);
+                recordChange(toSave, userId);
+            }
             status = HttpStatus.OK;
         } else {
             toSave = new CharacterSpell(null, character, spellOptional.get(), true, true);
             toSave.setCharacterClass(classEntry.get());
+            recordChange(toSave, userId);
             status = HttpStatus.CREATED;
         }
         CharacterSpell saved = characterSpellRepository.save(toSave);
         return ResponseEntity.status(status).body(toDto(saved));
     }
 
+    // No trail is written here: the trail lives ON the row, and this route
+    // deletes the row. Recording who removed a spell needs a record that
+    // outlives the row it describes, which does not exist yet -- a DM's
+    // removal is therefore still invisible on the sheet.
+    @Transactional
     public ResponseEntity<?> removeCharacterSpell(Long campaignId, Long characterId, Long spellId, Long userId) {
-        Optional<Character> characterOptional = findInCampaign(campaignId, characterId);
-        if (characterOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
         }
-        if (!characterOptional.get().getOwnerId().equals(userId)) {
-            return forbidden("only the character's owner can manage its spells");
+        CharacterAccess access = (CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return forbidden(FORBIDDEN_CHANGE);
         }
 
         Optional<CharacterSpell> existingOptional = characterSpellRepository.findByCharacter_IdAndSpell_Id(characterId, spellId);
@@ -159,9 +212,11 @@ public class CharacterSpellService {
         return ResponseEntity.ok().build();
     }
 
-    private Optional<Character> findInCampaign(Long campaignId, Long characterId) {
-        return characterRepository.findById(characterId)
-                .filter(character -> campaignId.equals(character.getCampaignId()));
+    // Plain Instant.now(), the codebase's only timestamp pattern (no Clock
+    // bean, no @UpdateTimestamp anywhere).
+    private static void recordChange(CharacterSpell row, Long userId) {
+        row.setLastModifiedBy(userId);
+        row.setLastModifiedAt(Instant.now());
     }
 
     CharacterSpellDTO toDto(CharacterSpell entity) {
@@ -171,6 +226,8 @@ public class CharacterSpellService {
             dto.setClassId(entity.getCharacterClass().getId());
             dto.setClassName(entity.getCharacterClass().getName());
         }
+        dto.setLastModifiedBy(entity.getLastModifiedBy());
+        dto.setLastModifiedAt(entity.getLastModifiedAt());
         return dto;
     }
 
