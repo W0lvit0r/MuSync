@@ -67,6 +67,26 @@ describe("fillDown", () => {
   it("returns nothing when the range is inverted", () => {
     expect(fillDown({ fromLevel: 9, toLevel: 4, startDieAmount: 1, dieAmountStep: 1, interval: 1 })).toEqual([]);
   });
+
+  // A row can carry forward the die amount and change only the die type
+  // (d6 becoming d8 at some level) -- dieType must not be gated on
+  // startDieAmount being set too.
+  it("fills the die type on its own, independent of startDieAmount", () => {
+    const rows = fillDown({ fromLevel: 5, toLevel: 5, interval: 1, dieType: "D8" });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].dieType).toBe("D8");
+    expect(rows[0].dieAmount).toBeNull();
+  });
+
+  // The reverse must also hold: filling a die amount without a die type
+  // must not invent a die type from somewhere.
+  it("leaves die type null when only the die amount is filled", () => {
+    const rows = fillDown({ fromLevel: 5, toLevel: 5, startDieAmount: 3, dieAmountStep: 1, interval: 1 });
+
+    expect(rows[0].dieAmount).toBe(3);
+    expect(rows[0].dieType).toBeNull();
+  });
 });
 
 describe("sortRowsByLevel", () => {

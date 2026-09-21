@@ -1,4 +1,4 @@
-import { Die } from "@/types/ClassesTypes";
+import type { Die } from "@/types/ClassesTypes";
 import { EMPTY_UPCAST_ROW, SpellUpcastRow } from "@/types/SpellsTypes";
 
 export interface FillDownOptions {
@@ -33,7 +33,7 @@ export function fillDown(options: FillDownOptions): SpellUpcastRow[] {
     rows.push({
       ...EMPTY_UPCAST_ROW,
       level,
-      dieType: options.startDieAmount === undefined ? null : (options.dieType ?? null),
+      dieType: options.dieType ?? null,
       dieAmount:
         options.startDieAmount === undefined
           ? null
