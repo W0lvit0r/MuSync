@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fillDown, sortRowsByLevel } from "./upcastUtils";
+import { EMPTY_UPCAST_ROW, SpellDTO, SpellUpcastRow } from "@/types/SpellsTypes";
+import { makeSpell } from "@/test/spellFixtures";
+import { fillDown, initialUpcastRows, nextUpcastLevel, parseUpcastNumber, sortRowsByLevel } from "./upcastUtils";
 
 describe("fillDown", () => {
   // The DM enters "Fireball: +1d6 per level from 4 to 9" and gets the six
@@ -98,5 +100,67 @@ describe("sortRowsByLevel", () => {
 
     expect(sortRowsByLevel(input).map((r) => r.level)).toEqual([4, 9]);
     expect(input.map((r: { level: number }) => r.level)).toEqual([9, 4]);
+  });
+});
+
+describe("parseUpcastNumber", () => {
+  it("parses a numeric string", () => {
+    expect(parseUpcastNumber("9")).toBe(9);
+    expect(parseUpcastNumber("  3  ")).toBe(3);
+  });
+
+  it("returns null for a blank input, never 0", () => {
+    expect(parseUpcastNumber("")).toBeNull();
+    expect(parseUpcastNumber("   ")).toBeNull();
+  });
+
+  it("returns null for a non-numeric input", () => {
+    expect(parseUpcastNumber("abc")).toBeNull();
+  });
+});
+
+describe("nextUpcastLevel", () => {
+  it("proposes one above the highest existing row", () => {
+    const rows = [
+      { ...EMPTY_UPCAST_ROW, level: 4 },
+      { ...EMPTY_UPCAST_ROW, level: 9 },
+    ];
+    expect(nextUpcastLevel(rows, 3)).toBe(10);
+  });
+
+  it("proposes spellLevel + 1 for an empty table on a levelled spell", () => {
+    expect(nextUpcastLevel([], 3)).toBe(4);
+  });
+
+  it("proposes 2 for an empty table on a cantrip", () => {
+    expect(nextUpcastLevel([], 0)).toBe(2);
+  });
+});
+
+describe("initialUpcastRows", () => {
+  const rows: SpellUpcastRow[] = [
+    { ...EMPTY_UPCAST_ROW, id: 1, level: 4 },
+    { ...EMPTY_UPCAST_ROW, id: 2, level: 5 },
+  ];
+
+  it("returns an empty array for create -- a new spell has no stored rows", () => {
+    expect(initialUpcastRows("create")).toEqual([]);
+  });
+
+  it("returns the spell's real rows unchanged for edit", () => {
+    expect(initialUpcastRows("edit", makeSpell({ upcastRows: rows }))).toEqual(rows);
+  });
+
+  it("nulls every row id for copy", () => {
+    const result = initialUpcastRows("copy", makeSpell({ upcastRows: rows }));
+    expect(result).toHaveLength(2);
+    expect(result?.every((row) => row.id === null)).toBe(true);
+    expect(result?.map((row) => row.level)).toEqual([4, 5]);
+  });
+
+  it("returns null, never [], when the spell object has no rows array", () => {
+    const broken = { ...makeSpell(), upcastRows: undefined } as unknown as SpellDTO;
+    expect(initialUpcastRows("edit", broken)).toBeNull();
+    expect(initialUpcastRows("copy", broken)).toBeNull();
   });
 });
