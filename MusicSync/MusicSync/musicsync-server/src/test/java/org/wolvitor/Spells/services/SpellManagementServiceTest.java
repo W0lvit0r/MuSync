@@ -641,4 +641,148 @@ class SpellManagementServiceTest {
         verify(spellRepository, never()).findById(any());
         verify(spellRepository, never()).save(any());
     }
+
+    // --- upcast row range -------------------------------------------------
+    //
+    // fireballRequest() is level 3, a levelled spell, so its legal slot
+    // range is spellLevel + 1 .. 9, i.e. 4-9.
+
+    // Test 1: the legal slot range's own endpoints are legal, not
+    // off-by-one excluded.
+    @Test
+    void createSpellWithUpcastRowAtMinimumAndMaximumOfSlotRangeIsAccepted() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(4), upcastRow(9)));
+
+        ResponseEntity<?> response = service().createSpell(1L, 99L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    // Test 2: a row at the spell's own level (3) is not a valid upcast slot
+    // -- the spell already uses its base there -- and a row above 9 exceeds
+    // the highest spell slot in the game.
+    @Test
+    void createSpellWithUpcastRowAtOwnLevelOrAboveNineIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        SpellRequestDTO ownLevelRequest = fireballRequest();
+        ownLevelRequest.setUpcastRows(List.of(upcastRow(3)));
+
+        assertThat(service().createSpell(1L, 99L, ownLevelRequest).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        SpellRequestDTO aboveNineRequest = fireballRequest();
+        aboveNineRequest.setUpcastRows(List.of(upcastRow(10)));
+
+        assertThat(service().createSpell(1L, 99L, aboveNineRequest).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(spellRepository, never()).save(any());
+    }
+
+    // Test 3: a cantrip's rows are keyed by CHARACTER level (2-20), a
+    // different range than a levelled spell's slot-level rows entirely.
+    @Test
+    void createSpellCantripUpcastRowBoundsAreTwoToTwenty() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+
+        SpellRequestDTO acceptedRequest = fireballRequest();
+        acceptedRequest.setLevel(0);
+        acceptedRequest.setUpcastRows(List.of(upcastRow(2), upcastRow(20)));
+        assertThat(service().createSpell(1L, 99L, acceptedRequest).getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+
+        SpellRequestDTO belowRangeRequest = fireballRequest();
+        belowRangeRequest.setLevel(0);
+        belowRangeRequest.setUpcastRows(List.of(upcastRow(1)));
+        assertThat(service().createSpell(1L, 99L, belowRangeRequest).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        SpellRequestDTO aboveRangeRequest = fireballRequest();
+        aboveRangeRequest.setLevel(0);
+        aboveRangeRequest.setUpcastRows(List.of(upcastRow(21)));
+        assertThat(service().createSpell(1L, 99L, aboveRangeRequest).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    // Test 4: a 9th-level spell's legal range (10..9) is empty -- it can't
+    // be upcast at all -- so ANY row is rejected, but an empty list, which
+    // means "no rows", is still legal and must not be confused with "any
+    // row is illegal".
+    @Test
+    void createSpellNinthLevelWithAnyUpcastRowIsBadRequestButEmptyListIsAccepted() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.existsByCampaignIdAndNameIgnoreCase(1L, "Fireball")).thenReturn(false);
+        when(spellRepository.save(any())).thenReturn(savedFireball(1L));
+
+        SpellRequestDTO withRowRequest = fireballRequest();
+        withRowRequest.setLevel(9);
+        withRowRequest.setUpcastRows(List.of(upcastRow(9)));
+        assertThat(service().createSpell(1L, 99L, withRowRequest).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+
+        SpellRequestDTO emptyRowsRequest = fireballRequest();
+        emptyRowsRequest.setLevel(9);
+        emptyRowsRequest.setUpcastRows(List.of());
+        assertThat(service().createSpell(1L, 99L, emptyRowsRequest).getStatusCode())
+                .isEqualTo(HttpStatus.CREATED);
+    }
+
+    // Test 5: same shape as
+    // updateSpellWithDuplicateUpcastRowLevelsIsBadRequestAndLeavesStoredRowsUnchanged
+    // -- the repository stub must be reachable (lenient(), not omitted) so
+    // the "rows unchanged" assertion actually exercises the object
+    // updateSpell would have mutated had validation not short-circuited
+    // first.
+    @Test
+    void updateSpellWithOutOfRangeUpcastRowIsBadRequestAndLeavesStoredRowsUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        SpellUpcastRow keeper = new SpellUpcastRow();
+        keeper.setSpell(existing);
+        keeper.setLevel(4);
+        keeper.setDieAmount(9);
+        existing.getUpcastRows().add(keeper);
+        lenient().when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        SpellRequestDTO request = fireballRequest();
+        request.setUpcastRows(List.of(upcastRow(12)));
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(existing.getUpcastRows()).containsExactly(keeper);
+        verify(spellRepository, never()).findById(any());
+        verify(spellRepository, never()).save(any());
+    }
+
+    // Test 6: absent means unchanged. The request raises the spell from
+    // level 3 to level 5, which would shrink the legal slot range to 6-9
+    // and strand the stored level-4 row below it -- but upcastRows isn't in
+    // this request at all, so nothing is validated and the update must
+    // still succeed, leaving the (now out-of-range) stored row exactly as
+    // it was. This is the out-of-scope gap the brief calls out: no
+    // cross-check against stored rows happens here.
+    @Test
+    void updateSpellWithAbsentUpcastRowsIsAcceptedEvenWhenStoredRowsWouldBeOutOfRangeForTheNewLevel() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Spell existing = savedFireball(1L);
+        SpellUpcastRow strandable = new SpellUpcastRow();
+        strandable.setSpell(existing);
+        strandable.setLevel(4);
+        strandable.setDieAmount(9);
+        existing.getUpcastRows().add(strandable);
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(spellRepository.save(existing)).thenReturn(existing);
+        SpellRequestDTO request = fireballRequest();
+        request.setLevel(5);
+
+        ResponseEntity<?> response = service().updateSpell(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getUpcastRows()).containsExactly(strandable);
+    }
 }

@@ -108,7 +108,7 @@ public class SpellManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
-        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        String upcastRowsError = upcastRowsError(request.getLevel(), request.getUpcastRows());
         if (upcastRowsError != null) {
             return badRequest(upcastRowsError);
         }
@@ -132,7 +132,7 @@ public class SpellManagementService {
         if (request.getName() == null || request.getName().isBlank()) {
             return badRequest("name is required");
         }
-        String upcastRowsError = upcastRowsError(request.getUpcastRows());
+        String upcastRowsError = upcastRowsError(request.getLevel(), request.getUpcastRows());
         if (upcastRowsError != null) {
             return badRequest(upcastRowsError);
         }
@@ -283,30 +283,81 @@ public class SpellManagementService {
 
     // Runs BEFORE createSpell/updateSpell touch the spell at all, so a
     // rejected request never leaves it half-updated (see
-    // upcastRowsError's callers). Two client-input errors are checked here
-    // rather than left to blow up later: a null level would NPE unboxing
-    // into SpellUpcastRow.level (a primitive int, unlike the boxed
-    // SpellUpcastRowDTO.level), and a duplicate level would violate the
-    // spell_upcast_rows (spell_id, level) unique constraint. Both used to
-    // surface as an uncaught exception -- a 500 -- because this codebase's
-    // only @RestControllerAdvice (NoteImageExceptionHandler) is scoped to
-    // MaxUploadSizeExceededException and isn't a general handler. Returns
-    // the message rather than throwing so callers can badRequest(...) it,
-    // the same shape as the "name is required" checks above.
-    private String upcastRowsError(List<SpellUpcastRowDTO> requested) {
+    // upcastRowsError's callers). spellLevel is the level the spell WILL
+    // have after this request (request.getLevel(), a primitive int) --
+    // not whatever it was stored as before an update -- since rows must be
+    // legal under the level they're about to sit under.
+    //
+    // Three client-input errors are checked here rather than left to blow
+    // up later or silently pass: a null level would NPE unboxing into
+    // SpellUpcastRow.level (a primitive int, unlike the boxed
+    // SpellUpcastRowDTO.level); a row outside the spell's legal range would
+    // otherwise be stored and misread as real upcast data; and a duplicate
+    // level would violate the spell_upcast_rows (spell_id, level) unique
+    // constraint. All three used to surface as an uncaught exception -- a
+    // 500 -- because this codebase's only @RestControllerAdvice
+    // (NoteImageExceptionHandler) is scoped to MaxUploadSizeExceededException
+    // and isn't a general handler. Returns the message rather than throwing
+    // so callers can badRequest(...) it, the same shape as the "name is
+    // required" checks above.
+    //
+    // The legal range depends on spellLevel: a cantrip's rows are keyed by
+    // CHARACTER level (2-20, matching Open5e's player_level_2..20), while a
+    // levelled spell's rows are keyed by SLOT level (spellLevel + 1 .. 9).
+    // A 9th-level spell's range is therefore empty -- it can't be upcast at
+    // all -- which the range check below reaches naturally: minLevel (10)
+    // is never <= maxLevel (9), so any row fails the bounds test and an
+    // empty list is simply never iterated.
+    //
+    // Only rows actually present in the request are validated -- requested
+    // == null (the key was absent) short-circuits above, before spellLevel
+    // is even consulted, preserving the absent-means-unchanged contract
+    // applyUpcastRows relies on.
+    //
+    // Out of scope, by design: a DM who changes a spell's level WITHOUT
+    // sending upcastRows can strand previously-legal rows outside the new
+    // range. Nothing here cross-checks stored rows against a new level,
+    // because unsent rows are never seen by this method at all.
+    private String upcastRowsError(int spellLevel, List<SpellUpcastRowDTO> requested) {
         if (requested == null) {
             return null;
         }
+        boolean cantrip = spellLevel == 0;
+        int minLevel = cantrip ? 2 : spellLevel + 1;
+        int maxLevel = cantrip ? 20 : 9;
         Set<Integer> seenLevels = new HashSet<>();
         for (SpellUpcastRowDTO row : requested) {
             if (row.getLevel() == null) {
                 return "every upcast row must have a level";
+            }
+            if (row.getLevel() < minLevel || row.getLevel() > maxLevel) {
+                if (minLevel > maxLevel) {
+                    return "a " + ordinal(spellLevel) + "-level spell cannot have upcast rows";
+                }
+                return "upcast row level " + row.getLevel() + " is outside " + minLevel + "-" + maxLevel
+                        + " for a " + (cantrip ? "cantrip" : ordinal(spellLevel) + "-level spell");
             }
             if (!seenLevels.add(row.getLevel())) {
                 return "duplicate upcast row for level " + row.getLevel();
             }
         }
         return null;
+    }
+
+    // 1st/2nd/3rd/4th... only ever called with a spell's own level (0-9 in
+    // practice), so the 11th-13th "always th" exception is dead code today,
+    // but it's cheap to keep correct rather than leave a landmine for the
+    // day spellLevel's domain grows.
+    private static String ordinal(int n) {
+        if (n % 100 >= 11 && n % 100 <= 13) {
+            return n + "th";
+        }
+        return switch (n % 10) {
+            case 1 -> n + "st";
+            case 2 -> n + "nd";
+            case 3 -> n + "rd";
+            default -> n + "th";
+        };
     }
 
     // Same null-vs-empty shape as applyDamages, for the same reason:
@@ -321,7 +372,8 @@ public class SpellManagementService {
     // Trusts its input completely, same as applyDamages: createSpell and
     // updateSpell both call upcastRowsError(...) and bail out with a 400
     // before either of them reaches this method, so by the time we're here
-    // every row already has a non-null, unique level.
+    // every row already has a non-null, unique level that's in range for
+    // the level this same request is about to save the spell at.
     private void applyUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
         if (requested == null) {
             return;
