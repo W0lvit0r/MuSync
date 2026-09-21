@@ -16,6 +16,8 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     createClass: vi.fn(),
     renameClass: vi.fn(),
     setClassBudgets: vi.fn(),
+    setClassReplaces: vi.fn(),
+    copyClass: vi.fn(),
     deleteClass: vi.fn(),
     createFeature: vi.fn(),
     updateFeature: vi.fn(),
@@ -196,6 +198,72 @@ describe("useClassesData", () => {
     await expect(
       act(async () => result.current.updateBudgets(1, [])),
     ).rejects.toThrow("classLevel must be between 1 and 20");
+  });
+
+  it("setReplaces sends the link and replaces the class with the returned DTO", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 }), cls({ id: 3, campaignId: null })]);
+    vi.mocked(classesService.setClassReplaces).mockResolvedValue(cls({ id: 1, replacesClassId: 3 }));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setReplaces(1, 3));
+
+    expect(classesService.setClassReplaces).toHaveBeenCalledWith(7, 5, 1, 3);
+    expect(result.current.classes[0].replacesClassId).toBe(3);
+  });
+
+  it("setReplaces passes null through to clear the link", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1, replacesClassId: 3 })]);
+    vi.mocked(classesService.setClassReplaces).mockResolvedValue(cls({ id: 1, replacesClassId: null }));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setReplaces(1, null));
+
+    expect(classesService.setClassReplaces).toHaveBeenCalledWith(7, 5, 1, null);
+    expect(result.current.classes[0].replacesClassId).toBeNull();
+  });
+
+  it("setReplaces surfaces the backend's message", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
+    vi.mocked(classesService.setClassReplaces).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: "'Priest' already replaces Cleric in this campaign" } },
+    });
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(act(async () => result.current.setReplaces(1, 3))).rejects.toThrow(
+      "'Priest' already replaces Cleric in this campaign",
+    );
+  });
+
+  it("copyClass appends the copy and returns it", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 3, campaignId: null, name: "Cleric" })]);
+    const copy = cls({ id: 9, name: "Cleric (Homebrew)", replacesClassId: 3 });
+    vi.mocked(classesService.copyClass).mockResolvedValue(copy);
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let returned: ClassDTO | undefined;
+    await act(async () => {
+      returned = await result.current.copyClass(3);
+    });
+
+    expect(classesService.copyClass).toHaveBeenCalledWith(7, 5, 3);
+    expect(returned).toEqual(copy);
+    expect(result.current.classes.map((c) => c.id)).toEqual([3, 9]);
+  });
+
+  it("copyClass falls back to a generic message", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 3, campaignId: null })]);
+    vi.mocked(classesService.copyClass).mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(act(async () => result.current.copyClass(3))).rejects.toThrow(
+      "Failed to copy class.",
+    );
   });
 
   it("deleteClass removes the class and clears selection if it was selected", async () => {

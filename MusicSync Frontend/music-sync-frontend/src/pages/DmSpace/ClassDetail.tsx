@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
   ActionDTO,
   ActionRequestDTO,
   CASTER_PROGRESSION_LABELS,
   ClassDTO,
+  ClassEntryDTO,
   ClassSpellBudgetRowDTO,
   EffectRequestDTO,
   EffectType,
@@ -22,6 +23,8 @@ import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
 import ClassRulesEditor from "./ClassRulesEditor";
 import ClassBudgetsEditor from "./ClassBudgetsEditor";
+import ClassReplacesPicker from "./ClassReplacesPicker";
+import ClassEntryAssignment from "./ClassEntryAssignment";
 
 export interface ClassDetailProps {
   cls: ClassDTO;
@@ -90,6 +93,15 @@ export interface ClassDetailProps {
     effectType: EffectType,
     effectId: number,
   ) => Promise<void>;
+  // Every global class, for the replaces picker.
+  globals: ClassDTO[];
+  onSetReplaces: (classId: number, replacesClassId: number | null) => Promise<void>;
+  onCopy: (classId: number) => Promise<ClassDTO>;
+  // Every class (global and homebrew), for class-entry assignment.
+  allClasses: ClassDTO[];
+  classEntries: ClassEntryDTO[];
+  classEntriesError: string | null;
+  onAssignClassEntry: (entryId: number, classId: number) => Promise<void>;
 }
 
 export default function ClassDetail({
@@ -111,6 +123,13 @@ export default function ClassDetail({
   onCreateEffect,
   onUpdateEffect,
   onDeleteEffect,
+  globals,
+  onSetReplaces,
+  onCopy,
+  allClasses,
+  classEntries,
+  classEntriesError,
+  onAssignClassEntry,
 }: ClassDetailProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -118,6 +137,16 @@ export default function ClassDetail({
   const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
   const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  // Set when a copy came back without replacing its source. Remembers both
+  // ids so the notice stays visible after the view selects the copy, and
+  // disappears once the DM moves on to any other class.
+  const [copyNotice, setCopyNotice] = useState<{
+    sourceId: number;
+    copyId: number;
+    text: string;
+  } | null>(null);
 
   // A global (SRD) class is shared by every campaign; the backend 404s any
   // edit to it, so every add/edit/delete control is hidden.
@@ -131,6 +160,36 @@ export default function ClassDetail({
       return next;
     });
   }
+
+  useEffect(() => {
+    setCopyError(null);
+  }, [cls.id]);
+
+  async function handleCopy() {
+    setCopyError(null);
+    setCopyNotice(null);
+    setCopying(true);
+    const source = cls;
+    try {
+      const copy = await onCopy(source.id);
+      if (copy.replacesClassId === null) {
+        setCopyNotice({
+          sourceId: source.id,
+          copyId: copy.id,
+          text: `Another class in this campaign already replaces ${source.name}, so the copy doesn't replace it.`,
+        });
+      }
+    } catch (err) {
+      setCopyError((err as Error).message);
+    } finally {
+      setCopying(false);
+    }
+  }
+
+  const visibleCopyNotice =
+    copyNotice && (cls.id === copyNotice.sourceId || cls.id === copyNotice.copyId)
+      ? copyNotice.text
+      : null;
 
   async function handleDeleteFeature(classId: number, featureId: number) {
     setActionError(null);
@@ -165,7 +224,15 @@ export default function ClassDetail({
             </span>
           )}
         </div>
-        {!readOnly && (
+        {readOnly ? (
+          <button
+            onClick={handleCopy}
+            disabled={copying}
+            className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {copying ? "Copying..." : "Copy as homebrew"}
+          </button>
+        ) : (
           <button
             onClick={() => setShowCreateModal(true)}
             className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
@@ -174,6 +241,11 @@ export default function ClassDetail({
           </button>
         )}
       </div>
+
+      {copyError && <p className="mb-4 text-xs text-red-500">{copyError}</p>}
+      {visibleCopyNotice && (
+        <p className="mb-4 text-xs tracking-wide text-gray-400">{visibleCopyNotice}</p>
+      )}
 
       {readOnly ? (
         <div className="mb-4 flex flex-col gap-1 text-xs tracking-wide text-gray-500">
@@ -187,9 +259,24 @@ export default function ClassDetail({
         </div>
       ) : (
         <>
+          <ClassReplacesPicker
+            cls={cls}
+            globals={globals}
+            onSave={(replacesClassId) => onSetReplaces(cls.id, replacesClassId)}
+          />
           <ClassRulesEditor cls={cls} onSave={(dto) => onUpdateClass(cls.id, dto)} />
           <ClassBudgetsEditor cls={cls} onSave={(rows) => onUpdateBudgets(cls.id, rows)} />
         </>
+      )}
+
+      {classEntriesError ? (
+        <p className="mb-4 text-xs text-red-500">{classEntriesError}</p>
+      ) : (
+        <ClassEntryAssignment
+          entries={classEntries}
+          classes={allClasses}
+          onAssign={onAssignClassEntry}
+        />
       )}
 
       {actionError && <p className="mb-4 text-xs text-red-500">{actionError}</p>}

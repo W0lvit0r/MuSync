@@ -1,5 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useClassesData } from "@/hooks/useClassesData";
+import { useClassEntries } from "@/hooks/useClassEntries";
+import { ClassDTO, isGlobalClass } from "@/types/ClassesTypes";
 import ClassList from "./ClassList";
 import ClassDetail from "./ClassDetail";
 
@@ -36,7 +38,16 @@ export default function DmSpaceClassesView() {
     createEffect,
     updateEffect,
     deleteEffect,
+    setReplaces,
+    copyClass,
   } = useClassesData(Number(campaignId));
+  const classEntries = useClassEntries(Number(campaignId));
+
+  async function handleCopy(classId: number): Promise<ClassDTO> {
+    const copy = await copyClass(classId);
+    selectClass(copy.id);
+    return copy;
+  }
 
   if (isOwner !== "1") {
     return <Navigate to={`/homepage/${campaignId}/${isOwner}`} replace />;
@@ -98,6 +109,13 @@ export default function DmSpaceClassesView() {
                 onCreateEffect={createEffect}
                 onUpdateEffect={updateEffect}
                 onDeleteEffect={deleteEffect}
+                globals={classes.filter(isGlobalClass)}
+                onSetReplaces={setReplaces}
+                onCopy={handleCopy}
+                allClasses={classes}
+                classEntries={classEntries.entries}
+                classEntriesError={classEntries.error}
+                onAssignClassEntry={classEntries.assign}
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">

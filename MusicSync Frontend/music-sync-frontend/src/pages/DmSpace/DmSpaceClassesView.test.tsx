@@ -10,7 +10,13 @@ vi.mock("@/utils/storage");
 vi.mock("@/services/classesService", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/services/classesService")>();
-  return { ...actual, getClasses: vi.fn(), setClassBudgets: vi.fn() };
+  return {
+    ...actual,
+    getClasses: vi.fn(),
+    setClassBudgets: vi.fn(),
+    copyClass: vi.fn(),
+    getClassEntries: vi.fn(),
+  };
 });
 
 function cls(overrides: Partial<ClassDTO>): ClassDTO {
@@ -34,6 +40,12 @@ beforeEach(() => {
   vi.mocked(classesService.getClasses).mockResolvedValue([
     cls({ id: 1, name: "Barbarian" }),
     cls({ id: 2, name: "Cleric", campaignId: null, hitDie: "D8" }),
+  ]);
+  vi.mocked(classesService.getClassEntries).mockResolvedValue([
+    {
+      entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric",
+      level: 3, classId: 2, className: "Cleric",
+    },
   ]);
 });
 
@@ -76,6 +88,30 @@ describe("DmSpaceClassesView", () => {
     await waitFor(() =>
       expect(classesService.setClassBudgets).toHaveBeenCalledWith(7, 5, 1, rows),
     );
+  });
+
+  it("selects the copy after copying a global class as homebrew", async () => {
+    vi.mocked(classesService.copyClass).mockResolvedValue(
+      cls({ id: 9, name: "Cleric (Homebrew)", hitDie: "D8", replacesClassId: 2 }),
+    );
+    renderView();
+    fireEvent.click(await screen.findByText("Cleric"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Cleric (Homebrew)" }),
+    ).toBeInTheDocument();
+    expect(classesService.copyClass).toHaveBeenCalledWith(7, 5, 2);
+    expect(screen.queryByText("Read-only SRD class")).toBeNull();
+    expect(screen.getByLabelText("Replaces SRD class")).toHaveValue("2");
+  });
+
+  it("lists the campaign's class entries on the class detail", async () => {
+    renderView();
+    fireEvent.click(await screen.findByText("Barbarian"));
+
+    expect(await screen.findByText("Tess — Cleric 3 (now: Cleric)")).toBeInTheDocument();
+    expect(classesService.getClassEntries).toHaveBeenCalledWith(7, 5);
   });
 
   it("redirects a non-owner to the Homepage", () => {

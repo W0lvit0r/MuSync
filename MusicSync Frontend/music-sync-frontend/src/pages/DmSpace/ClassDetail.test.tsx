@@ -1,7 +1,19 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ClassDetail from "./ClassDetail";
-import { ClassDTO } from "@/types/ClassesTypes";
+import { ClassDTO, ClassEntryDTO } from "@/types/ClassesTypes";
+
+const CLERIC: ClassDTO = {
+  id: 3,
+  campaignId: null,
+  name: "Cleric",
+  casterProgression: "FULL",
+  hitDie: "D8",
+  mainAbilities: ["WIS"],
+  replacesClassId: null,
+  budgets: [],
+  features: [],
+};
 
 function baseClass(): ClassDTO {
   return {
@@ -78,6 +90,13 @@ function baseProps() {
     onDeleteEffect: vi.fn().mockResolvedValue(undefined),
     onUpdateClass: vi.fn().mockResolvedValue(undefined),
     onUpdateBudgets: vi.fn().mockResolvedValue(undefined),
+    globals: [CLERIC],
+    allClasses: [CLERIC],
+    onSetReplaces: vi.fn().mockResolvedValue(undefined),
+    onCopy: vi.fn(),
+    classEntries: [] as ClassEntryDTO[],
+    classEntriesError: null as string | null,
+    onAssignClassEntry: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -308,6 +327,18 @@ describe("ClassDetail", () => {
       });
     });
 
+    it("shows the replaces picker and saves through onSetReplaces with the class id", async () => {
+      const props = baseProps();
+      render(<ClassDetail {...props} />);
+      fireEvent.change(screen.getByLabelText("Replaces SRD class"), { target: { value: "3" } });
+      await waitFor(() => expect(props.onSetReplaces).toHaveBeenCalledWith(1, 3));
+    });
+
+    it("has no copy button", () => {
+      render(<ClassDetail {...baseProps()} />);
+      expect(screen.queryByRole("button", { name: "Copy as homebrew" })).toBeNull();
+    });
+
     it("shows the budgets editor and saves through onUpdateBudgets with the class id", () => {
       const props = baseProps();
       render(<ClassDetail {...props} />);
@@ -317,6 +348,23 @@ describe("ClassDetail", () => {
         { classLevel: 1, cantripsKnown: 2, spellsKnown: null },
       ]);
     });
+  });
+
+  it("shows the class-entry assignment panel and assigns through onAssignClassEntry", async () => {
+    const props = baseProps();
+    props.classEntries = [
+      { entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric", level: 3, classId: null, className: null },
+    ];
+    render(<ClassDetail {...props} />);
+    fireEvent.change(screen.getByLabelText("Class for Tess Cleric"), { target: { value: "3" } });
+    await waitFor(() => expect(props.onAssignClassEntry).toHaveBeenCalledWith(40, 3));
+  });
+
+  it("shows a class-entry load error inline", () => {
+    const props = baseProps();
+    props.classEntriesError = "Failed to load class entries.";
+    render(<ClassDetail {...props} />);
+    expect(screen.getByText("Failed to load class entries.")).toBeInTheDocument();
   });
 
   describe("global SRD class", () => {
@@ -348,6 +396,44 @@ describe("ClassDetail", () => {
       expect(screen.queryByRole("button", { name: "Save Rules" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
       expect(screen.queryByRole("combobox")).toBeNull();
+    });
+
+    it("copies itself as homebrew through onCopy", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockResolvedValue({
+        ...props.cls, id: 9, campaignId: 7, name: "Cleric (Homebrew)", replacesClassId: 1,
+      });
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      await waitFor(() => expect(props.onCopy).toHaveBeenCalledWith(1));
+      expect(screen.queryByText(/already replaces/)).toBeNull();
+    });
+
+    it("explains when the copy could not replace the class", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockResolvedValue({
+        ...props.cls, id: 9, campaignId: 7, name: "Cleric (Homebrew)", replacesClassId: null,
+      });
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      expect(
+        await screen.findByText(
+          "Another class in this campaign already replaces Cleric, so the copy doesn't replace it.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a failed copy's message inline", async () => {
+      const props = globalProps();
+      props.onCopy = vi.fn().mockRejectedValue(new Error("Failed to copy class."));
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+      expect(await screen.findByText("Failed to copy class.")).toBeInTheDocument();
+    });
+
+    it("has no replaces picker", () => {
+      render(<ClassDetail {...globalProps()} />);
+      expect(screen.queryByLabelText("Replaces SRD class")).toBeNull();
     });
 
     it("shows its features without any add, edit or delete control", () => {
