@@ -2,6 +2,7 @@ import {
   ResolvedUpcast,
   Spellbook,
   SpellBudget,
+  SpellbookClass,
   SpellbookEntry,
   SpellcastingValues,
   SpellSlots,
@@ -256,11 +257,108 @@ export function selectionGroups(spellbook: Spellbook, selectedClassId: number | 
   return { listed, unlisted, prepared, other: Array.from(otherByKey.values()) };
 }
 
+// A9 / Task 5 ruling R6: true when the entry's classId is non-null AND one of
+// the character's own classes. Deliberately NOT `spellcastingFor(...) ===
+// null` -- a class can exist with a null spellcasting block, and that isn't
+// "unlinked". This is the one definition both the "Not linked to a class"
+// row marker and canPrepare read, so the two can never disagree.
+export function isLinkedToClass(entry: SpellbookEntry, spellbook: Spellbook): boolean {
+  return entry.classId !== null && spellbook.classes.some((cls) => cls.classId === entry.classId);
+}
+
 // The PUT route requires a class the character actually casts through (A4) --
 // an entry with no classId, or one not in `spellbook.classes`, can't be
 // prepared from here even though it must still be shown and unpreparable.
 export function canPrepare(entry: SpellbookEntry, spellbook: Spellbook): boolean {
-  return entry.classId !== null && spellbook.classes.some((cls) => cls.classId === entry.classId);
+  return isLinkedToClass(entry, spellbook);
+}
+
+// --- Selection view counters and wording (spells-e4 Task 5) ----------------------
+
+export interface BudgetCounterValue {
+  value: string;
+  over: boolean;
+}
+
+export interface BudgetCounters {
+  // "Prepared"/"Known" from budgetLabel; null when the budget -- and so the
+  // class kind -- is unknown.
+  caption: string | null;
+  cantrips: BudgetCounterValue;
+  spells: BudgetCounterValue;
+}
+
+function counterValue(count: number, max: number | null): BudgetCounterValue {
+  if (max === null) return { value: `${count} / —`, over: false };
+  return { value: `${count} / ${max}`, over: count > max };
+}
+
+// R3: the counts are the server's own (A8) -- never the rendered rows. A null
+// budget (homebrew, no seeded rows) reads "— / —" for both counters: the spec
+// says the counter "never guesses a number", and that includes the count
+// half, which would sit above a "—" it can't be compared to. This is a
+// deliberate exception to the plan's general no-placeholder-dash rule.
+// Counters inform, they don't enforce: `over` only drives a warning colour.
+export function budgetCounters(cls: SpellbookClass): BudgetCounters {
+  const { budget } = cls;
+  if (budget === null) {
+    const unknown = { value: "— / —", over: false };
+    return { caption: null, cantrips: unknown, spells: unknown };
+  }
+  return {
+    caption: budgetLabel(budget),
+    cantrips: counterValue(cls.preparedCantrips, budget.maxCantrips),
+    spells: counterValue(cls.preparedSpells, budget.maxSpells),
+  };
+}
+
+// R4: the right column's heading follows the class kind -- a hard-coded
+// "Prepared" would break the Sorcerer rule on every known caster's screen.
+// Neutral when the kind is unknown.
+export function chosenHeading(budget: SpellBudget | null): string {
+  return budget ? budgetLabel(budget) : "Chosen spells";
+}
+
+// R4: screen-reader users hear the arrows' names, so those follow the class
+// kind too. Neutral Add/Remove when the kind is unknown (null budget), for
+// the same reason chosenHeading is neutral there.
+export function actionLabel(
+  budget: SpellBudget | null,
+  direction: "prepare" | "unprepare",
+  spellName: string,
+): string {
+  const verbs = budget === null ? ["Add", "Remove"] : budget.prepared ? ["Prepare", "Unprepare"] : ["Learn", "Forget"];
+  return `${direction === "prepare" ? verbs[0] : verbs[1]} ${spellName}`;
+}
+
+// R5: another `prepared` entry for the same spell through a DIFFERENT class
+// (a class-less legacy row counts as different). Runs against the payload
+// already in memory -- no extra request. `available` is ignored: an
+// unprepared entry holds no budget slot.
+export function preparedThroughOtherClass(
+  spellbook: Spellbook,
+  spellId: number,
+  classId: number,
+): SpellbookEntry | null {
+  return spellbook.prepared.find((entry) => entry.spell.id === spellId && entry.classId !== classId) ?? null;
+}
+
+// R5: the confirmation names the other class -- or says "without a class
+// link", never "null" -- and says a second slot is spent (spec). The other
+// holding is described by ITS class's kind ("known through Sorcerer"),
+// falling back to "prepared" when that class or its budget is unknown; the
+// verb for the new holding follows the selected class's kind, so a known
+// caster reads "Learning", not "Preparing".
+export function duplicatePrepareMessage(
+  other: SpellbookEntry,
+  spellbook: Spellbook,
+  selectedBudget: SpellBudget | null,
+): string {
+  const otherBudget = spellbook.classes.find((cls) => cls.classId === other.classId)?.budget ?? null;
+  const held = otherBudget ? budgetLabel(otherBudget).toLowerCase() : "prepared";
+  const where = other.className !== null ? `through ${other.className}` : "without a class link";
+  const verb = selectedBudget === null ? "Adding" : selectedBudget.prepared ? "Preparing" : "Learning";
+  return `${other.spell.name} is already ${held} ${where}. ${verb} it again uses a second slot of your spell budget.`;
 }
 
 // --- Change trail (A5) -----------------------------------------------------------

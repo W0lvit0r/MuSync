@@ -6,6 +6,7 @@ import {
   cantripHeader,
   entryKey,
   formatSlotCount,
+  isLinkedToClass,
   pactMagicLabel,
   spellcastingFor,
   SpellFilters as SpellFiltersValue,
@@ -74,6 +75,10 @@ export default function SpellView({ spellbook, filters, expandedIds, onToggleExp
                     // aren't. Use is left unset: nothing in this payload is
                     // a limited-use spell (see spellsUtils' comment).
                     showCast={entry.spell.level > 0}
+                    // A9: a row linked to none of the character's classes
+                    // counts toward no budget -- the marker says why the
+                    // cantrip header's count can be below the row count.
+                    unlinked={!isLinkedToClass(entry, spellbook)}
                   />
                 );
               })}
