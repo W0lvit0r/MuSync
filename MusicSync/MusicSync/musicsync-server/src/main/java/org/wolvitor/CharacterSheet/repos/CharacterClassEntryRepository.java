@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.repos;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +25,15 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // blocked, and the 409 names this count).
     long countByLinkedClass_Id(Long classId);
 
+    // DM-Space class-entry assignment list (class-model-merge Task 5): every
+    // entry of a campaign's characters, with the display name each one
+    // needs (Class.displayName() reads linkedClass.getName()) and the
+    // character it belongs to. Both are plain @ManyToOne, so without this
+    // entity graph a derived query alone lazy-loads each one per row --
+    // confirmed by ClassEntryAssignmentServiceQueryCountTest, which fails
+    // without it (statement count grows with entry count) and passes with
+    // it (constant regardless of entry count).
+    @EntityGraph(attributePaths = {"character", "linkedClass"})
     List<Class> findByCharacter_CampaignIdOrderByIdAsc(Long campaignId);
 
     // A character's linked class entries (BE-4, MUSYNC-231): only entries

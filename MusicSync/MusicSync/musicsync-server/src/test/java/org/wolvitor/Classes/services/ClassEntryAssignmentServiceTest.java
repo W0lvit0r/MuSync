@@ -150,6 +150,22 @@ class ClassEntryAssignmentServiceTest {
         verify(entryRepository, never()).save(any());
     }
 
+    // A defensive null-safety case, not a reachable production state (every
+    // persisted Class row has a character via its NOT NULL FK) -- but the
+    // filter predicate explicitly short-circuits on it (e.getCharacter() !=
+    // null && ...), so this pins that down as a 404 rather than an NPE.
+    @Test
+    void assignEntryWithNoCharacterIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Class entry = new Class(20L, null, "Cleric", null, 3, new ArrayList<>());
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+
+        ResponseEntity<?> response = service().assign(1L, 99L, 20L, new ClassEntryAssignmentRequestDTO(10L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(entryRepository, never()).save(any());
+    }
+
     @Test
     void assignWithNullClassIdIsBadRequest() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
