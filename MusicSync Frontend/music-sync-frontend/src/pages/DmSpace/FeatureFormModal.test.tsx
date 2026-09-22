@@ -4,6 +4,11 @@ import FeatureFormModal from "./FeatureFormModal";
 import { FeatureDTO } from "@/types/ClassesTypes";
 
 describe("FeatureFormModal", () => {
+  it("labels the level field with levelLabel", () => {
+    render(<FeatureFormModal levelLabel="Character level" onClose={() => {}} onSubmit={async () => {}} />);
+    expect(screen.getByText("Character level")).toBeInTheDocument();
+  });
+
   it("submits level/description with no maxUses/regainAt when Limited use is unchecked", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);

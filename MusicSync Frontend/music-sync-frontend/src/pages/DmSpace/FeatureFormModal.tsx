@@ -19,6 +19,7 @@ export interface FeatureFormModalProps {
   // Create only; the kind is fixed once a feature exists.
   allowedKinds?: FeatureKind[];
   minLevel?: number;
+  levelLabel?: string;
   onClose: () => void;
   onSubmit: (dto: FeatureRequestDTO) => Promise<void>;
 }
@@ -28,6 +29,7 @@ export default function FeatureFormModal({
   variant = "feature",
   allowedKinds,
   minLevel,
+  levelLabel = "Level",
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
@@ -166,7 +168,7 @@ export default function FeatureFormModal({
 
         {!isOption && (
           <label className="text-xs tracking-wide text-gray-500">
-            Level
+            {levelLabel}
             <input
               type="number"
               min={minLevel ?? 1}

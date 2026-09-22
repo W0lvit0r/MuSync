@@ -57,6 +57,8 @@ export interface FeatureTreeProps {
   // Lowest level a (non-option) feature edit may use, e.g. a subclass's
   // selection level.
   minLevel?: number;
+  // The level field's label, e.g. "Character level" for a species (species D8).
+  levelLabel?: string;
 }
 
 export default function FeatureTree({
@@ -68,6 +70,7 @@ export default function FeatureTree({
   referenceError,
   onOpenSubclasses,
   minLevel,
+  levelLabel,
 }: FeatureTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
@@ -136,6 +139,7 @@ export default function FeatureTree({
           initial={editingFeature}
           variant={editingFeature.kind === "OPTION" ? "option" : "feature"}
           minLevel={editingFeature.kind === "OPTION" ? undefined : minLevel}
+          levelLabel={levelLabel}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
         />
