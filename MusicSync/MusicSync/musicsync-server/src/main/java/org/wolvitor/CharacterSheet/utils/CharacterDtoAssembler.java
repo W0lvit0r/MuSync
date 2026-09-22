@@ -13,6 +13,7 @@ import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
 import org.wolvitor.CharacterSheet.services.SkillCalculator;
 import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
@@ -63,6 +64,11 @@ public class CharacterDtoAssembler {
 
         dto.setName(entity.getName());
         dto.setSpecies(entity.getSpecies());
+        Species linkedSpecies = entity.getLinkedSpecies();
+        dto.setSpeciesId(linkedSpecies == null ? null : linkedSpecies.getId());
+        dto.setLinkedSpeciesName(linkedSpecies == null ? null : linkedSpecies.getName());
+        dto.setCreatureType(linkedSpecies == null ? null : linkedSpecies.getCreatureType());
+        dto.setSpeciesSpellcastingAbility(entity.getSpeciesSpellcastingAbility());
         dto.setBackground(entity.getBackground());
         dto.setGender(entity.getGender());
         dto.setAge(entity.getAge());

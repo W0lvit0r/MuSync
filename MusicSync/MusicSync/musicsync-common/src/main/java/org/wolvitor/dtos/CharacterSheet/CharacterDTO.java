@@ -3,9 +3,11 @@ package org.wolvitor.dtos.CharacterSheet;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.CreatureType;
 import org.wolvitor.enums.Language;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.ToolProficiency;
@@ -27,6 +29,12 @@ public class CharacterDTO {
 
     private String name;
     private String species;
+    // Species D9/D11: the linked species (species above is the raw PDF text),
+    // its creature type read through, and the ability chosen at link time.
+    private Long speciesId;
+    private String linkedSpeciesName;
+    private CreatureType creatureType;
+    private Ability speciesSpellcastingAbility;
     private String background;
     private String gender;
     private String age;

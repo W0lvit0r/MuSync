@@ -9,6 +9,7 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -30,6 +31,7 @@ import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CharacterSheetView;
+import org.wolvitor.enums.CreatureType;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
@@ -310,6 +312,30 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getStrength()).isNull();
         assertThat(dto.getArmorClass()).isNull();
         assertThat(dto.getInitiative()).isNull();
+    }
+
+    @Test
+    void mapsTheLinkedSpecies() {
+        Character entity = new Character();
+        Species species = new Species(4L, 7L, null, "Lightfoot (Nox)");
+        species.setCreatureType(CreatureType.HUMANOID);
+        entity.setLinkedSpecies(species);
+        entity.setSpeciesSpellcastingAbility(Ability.CHA);
+
+        CharacterDTO dto = assembler.toDto(entity);
+
+        assertThat(dto.getSpeciesId()).isEqualTo(4L);
+        assertThat(dto.getLinkedSpeciesName()).isEqualTo("Lightfoot (Nox)");
+        assertThat(dto.getCreatureType()).isEqualTo(CreatureType.HUMANOID);
+        assertThat(dto.getSpeciesSpellcastingAbility()).isEqualTo(Ability.CHA);
+    }
+
+    @Test
+    void anUnlinkedCharacterHasNoSpeciesFields() {
+        CharacterDTO dto = assembler.toDto(new Character());
+
+        assertThat(dto.getSpeciesId()).isNull();
+        assertThat(dto.getCreatureType()).isNull();
     }
 
     @Test
