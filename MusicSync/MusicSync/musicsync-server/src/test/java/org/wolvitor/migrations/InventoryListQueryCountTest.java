@@ -192,11 +192,37 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
 
         long actionsSmall = statementsFor(() -> speciesActionsOf(small, 5));
         long actionsLarge = statementsFor(() -> speciesActionsOf(large, 30));
-        long conditionsSmall = statementsFor(() -> conditionsOf(small, true));
-        long conditionsLarge = statementsFor(() -> conditionsOf(large, true));
+        long conditionsSmall = statementsFor(() -> speciesConditionsOf(small));
+        long conditionsLarge = statementsFor(() -> speciesConditionsOf(large));
 
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // Like conditionsOf(fixture, true), but also asserts that the level-20
+    // Capstone feature's condition (POISONED, distinct from the level-1
+    // features' GRAPPLED) never shows up as immune -- the level-5 character
+    // in this test must not receive it. A shared GRAPPLED/IMMUNE on every
+    // species feature (Capstone included) would pass conditionsOf's plain
+    // GRAPPLED check even with the level gate in
+    // CharacterConditionService.speciesGrants removed entirely, since every
+    // other level-1 feature already grants that same immunity.
+    private int speciesConditionsOf(Fixture fixture) {
+        List<CharacterConditionDTO> rows = body(conditionService.listCharacterConditions(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        assertThat(rows).hasSize(Conditions.values().length - 1);
+        CharacterConditionDTO grappled = rows.stream()
+                .filter(row -> row.getCondition() == Conditions.GRAPPLED)
+                .findFirst()
+                .orElseThrow();
+        assertThat(grappled.isImmune()).isTrue();
+        assertThat(grappled.getImmuneSource()).isEqualTo(ConditionImmunitySource.FEATURE);
+        CharacterConditionDTO poisoned = rows.stream()
+                .filter(row -> row.getCondition() == Conditions.POISONED)
+                .findFirst()
+                .orElseThrow();
+        assertThat(poisoned.isImmune()).isFalse();
+        return rows.size();
     }
 
     // Species rows carry the species' name and id and no class entry (A1).
@@ -238,7 +264,12 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
             entityManager.persist(passive);
             ConditionEffect effect = new ConditionEffect();
             effect.setPassive(passive);
-            effect.setCondition(Conditions.GRAPPLED);
+            // The Capstone (level 20, above the level-5 character) carries a
+            // distinct condition (POISONED) from every level-1 feature's
+            // GRAPPLED, so the level gate below can actually be caught by
+            // asserting POISONED is not immune -- a shared condition would
+            // let a removed/broken gate go unnoticed (D-2026-09-22 review).
+            effect.setCondition(tooHigh ? Conditions.POISONED : Conditions.GRAPPLED);
             effect.setMode(ConditionEffectMode.IMMUNE);
             entityManager.persist(effect);
         }
