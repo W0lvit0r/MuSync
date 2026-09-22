@@ -109,6 +109,8 @@ class ClassManagementServiceTest {
     private CharacterClassEntryRepository characterClassEntryRepository;
     @Mock
     private ClassSpellBudgetRepository classSpellBudgetRepository;
+    @Mock
+    private org.wolvitor.Classes.repos.SubclassRepository subclassRepository;
 
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
@@ -116,7 +118,8 @@ class ClassManagementServiceTest {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
-                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules));
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules),
+                subclassRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -927,6 +930,26 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         verify(characterClassRepository, never()).delete(any());
+    }
+
+    // Subclasses Task 4: a class with subclasses can't be deleted without
+    // orphaning them (subclasses.class_id has no ON DELETE CASCADE) --
+    // 409 rather than letting Postgres throw a 500. Checked before the
+    // class-entry-usage guard below, so this fires even when the class also
+    // has entries using it.
+    @Test
+    void deletingAClassWithSubclassesIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Cleric", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(subclassRepository.existsByParentClass_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "this class has subclasses; delete them first"));
+        verify(characterClassRepository, never()).delete(any());
+        verify(characterClassEntryRepository, never()).countByLinkedClass_Id(any());
     }
 
     @Test

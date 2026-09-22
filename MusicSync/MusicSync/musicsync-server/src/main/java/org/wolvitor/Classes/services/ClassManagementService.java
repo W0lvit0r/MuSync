@@ -15,6 +15,7 @@ import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
 import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -78,6 +79,10 @@ public class ClassManagementService {
     // The post-lookup half of every feature/action/passive/effect mutation,
     // shared with the subclass tree (Task 5).
     private final FeatureTreeOperations featureTree;
+    // Subclasses Task 4: deleteClass's subclasses guard below -- a class
+    // with subclasses can't be deleted without orphaning them
+    // (subclasses.class_id has no ON DELETE CASCADE).
+    private final SubclassRepository subclassRepository;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -428,6 +433,13 @@ public class ClassManagementService {
         if (spellListRepository.existsByClasses_Id(classOptional.get().getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this class is still referenced by one or more spell lists; remove it from those lists first"));
+        }
+        // A class with subclasses can't be deleted without orphaning them
+        // (subclasses.class_id has no ON DELETE CASCADE) -- 409 rather than
+        // letting Postgres throw a 500.
+        if (subclassRepository.existsByParentClass_Id(classId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this class has subclasses; delete them first"));
         }
         // A class still assigned to a character's class entry can't be
         // deleted without violating that FK either (D6) -- 409 naming the

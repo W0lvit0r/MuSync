@@ -1,0 +1,350 @@
+package org.wolvitor.Classes.services;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.SettingsEntity;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.Classes.SubclassDTO;
+import org.wolvitor.dtos.Classes.SubclassGroupDTO;
+import org.wolvitor.dtos.Classes.SubclassRequestDTO;
+import org.wolvitor.enums.FeatureKind;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// SubclassService: the DM subclass CRUD routes (Subclasses D8-D13, A2),
+// built on SubclassCatalog's effective-set and name rules.
+@DataJpaTest
+@Import({SubclassService.class, SubclassCatalog.class})
+class SubclassServiceTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
+    @Autowired
+    private SubclassService service;
+    @Autowired
+    private CharacterClassRepository characterClassRepository;
+    @Autowired
+    private SubclassRepository subclassRepository;
+    @Autowired
+    private CharacterClassEntryRepository characterClassEntryRepository;
+
+    private User dm;
+    private Campaign campaign;
+    private Campaign otherCampaign;
+
+    // DM User and Campaign seeded exactly as
+    // ClassEntryAssignmentServiceQueryCountTest.seed, plus a second campaign
+    // with a different DM for the cross-campaign 404 cases.
+    @BeforeEach
+    void seedCampaigns() {
+        dm = entityManager.persist(new User(null, "DM", "dm@subclass-service.invalid",
+                null, null, true, null));
+        Campaign seeded = entityManager.persist(new Campaign("Subclass Service Campaign", "code-ss-1",
+                new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
+                new SettingsEntity(null, "Subclass Service Campaign", false)));
+        campaign = seeded;
+
+        User otherDm = entityManager.persist(new User(null, "Other DM", "other-dm@subclass-service.invalid",
+                null, null, true, null));
+        otherCampaign = entityManager.persist(new Campaign("Other Campaign", "code-ss-2",
+                new ArrayList<>(List.of(otherDm)), otherDm, Collections.emptyList(),
+                new SettingsEntity(null, "Other Campaign", false)));
+    }
+
+    private CharacterClass persistClass(Long campaignId, String name) {
+        return entityManager.persist(new CharacterClass(null, campaignId, name, new ArrayList<>()));
+    }
+
+    private void addSelectionFeature(CharacterClass cls, String name, int level) {
+        Feature feature = new Feature(null, cls, level, name + " description", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName(name);
+        feature.setKind(FeatureKind.SUBCLASS_SELECTION);
+        entityManager.persist(feature);
+    }
+
+    private Subclass persistSubclass(CharacterClass parent, Long campaignId, String name) {
+        return entityManager.persist(new Subclass(null, parent, campaignId, name));
+    }
+
+    private CharacterClass reloadClass(Long id) {
+        return characterClassRepository.findById(id).orElseThrow();
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    @Test
+    void unknownCampaignIs404OnEveryRoute() {
+        SubclassRequestDTO request = new SubclassRequestDTO(1L, "X");
+        assertThat(service.listGroups(999L, dm.getId()).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.getSubclass(999L, dm.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.createSubclass(999L, dm.getId(), request).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.renameSubclass(999L, dm.getId(), 1L, request).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.deleteSubclass(999L, dm.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void nonDmIsForbiddenOnEveryRoute() {
+        User member = entityManager.persist(new User(null, "Member", "member@subclass-service.invalid",
+                null, null, true, null));
+        SubclassRequestDTO request = new SubclassRequestDTO(1L, "X");
+        assertThat(service.listGroups(campaign.getId(), member.getId()).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.getSubclass(campaign.getId(), member.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.createSubclass(campaign.getId(), member.getId(), request).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.renameSubclass(campaign.getId(), member.getId(), 1L, request).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.deleteSubclass(campaign.getId(), member.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void createSubclassOnAGlobalClassWithASelectionFeatureReturns201AndPersists() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        flushAndClear();
+        CharacterClass cleric = reloadClass(globalCleric.getId());
+
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(),
+                new SubclassRequestDTO(cleric.getId(), "Life Domain"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        SubclassDTO body = (SubclassDTO) response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.getCampaignId()).isEqualTo(campaign.getId());
+        assertThat(body.getClassId()).isEqualTo(cleric.getId());
+        assertThat(body.getFeatures()).isEmpty();
+        assertThat(subclassRepository.findById(body.getId())).isPresent();
+    }
+
+    @Test
+    void createSubclassIsBadRequestWhenTheClassHasNoSelectionFeature() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        flushAndClear();
+        CharacterClass fighter = reloadClass(globalFighter.getId());
+
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(),
+                new SubclassRequestDTO(fighter.getId(), "Champion"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(((Map<?, ?>) response.getBody()).get("message")).isEqualTo("Fighter has no Subclass Selection feature");
+    }
+
+    @Test
+    void createSubclassIsBadRequestWhenTheClassBelongsToAnotherCampaign() {
+        CharacterClass otherCampaignClass = persistClass(otherCampaign.getId(), "Other Campaign Cleric");
+        addSelectionFeature(otherCampaignClass, "Divine Domain", 1);
+        flushAndClear();
+        CharacterClass cls = reloadClass(otherCampaignClass.getId());
+
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(),
+                new SubclassRequestDTO(cls.getId(), "Life Domain"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(((Map<?, ?>) response.getBody()).get("message"))
+                .isEqualTo("classId must be a global class or a class of this campaign");
+    }
+
+    @Test
+    void createSubclassIsBadRequestWhenTheNameIsBlankOrTooLong() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        flushAndClear();
+        CharacterClass cleric = reloadClass(globalCleric.getId());
+
+        assertThat(service.createSubclass(campaign.getId(), dm.getId(), new SubclassRequestDTO(cleric.getId(), " "))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(service.createSubclass(campaign.getId(), dm.getId(), new SubclassRequestDTO(cleric.getId(), "a".repeat(121)))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createSubclassIsConflictOnADuplicateName() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+        flushAndClear();
+        CharacterClass cleric = reloadClass(globalCleric.getId());
+
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(),
+                new SubclassRequestDTO(cleric.getId(), "  life domain "));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void renameSubclassOkOnItsOwnSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass lifeDomain = persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), lifeDomain.getId(),
+                new SubclassRequestDTO(null, "Life Domain Renamed"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(subclassRepository.findById(lifeDomain.getId()).orElseThrow().getName()).isEqualTo("Life Domain Renamed");
+    }
+
+    @Test
+    void renameSubclassIs404OnAGlobalSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass globalLifeDomain = persistSubclass(globalCleric, null, "Life Domain");
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), globalLifeDomain.getId(),
+                new SubclassRequestDTO(null, "New Name"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void renameSubclassIs404OnAnotherCampaignsSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass otherCampaignSubclass = persistSubclass(globalCleric, otherCampaign.getId(), "Storm Domain");
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), otherCampaignSubclass.getId(),
+                new SubclassRequestDTO(null, "New Name"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void renameSubclassIsConflictOnAClash() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+        Subclass tempestDomain = persistSubclass(globalCleric, campaign.getId(), "Tempest Domain");
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), tempestDomain.getId(),
+                new SubclassRequestDTO(null, "life domain"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void deleteSubclassIsConflictWhenAnEntryLinksIt() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass lifeDomain = persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(dm.getId());
+        character.setName("Test Character");
+        entityManager.persist(character);
+
+        Class entry = new Class();
+        entry.setCharacter(character);
+        entry.setName("Cleric");
+        entry.setLinkedClass(globalCleric);
+        entry.setLinkedSubclass(lifeDomain);
+        entityManager.persist(entry);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.deleteSubclass(campaign.getId(), dm.getId(), lifeDomain.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(((Map<?, ?>) response.getBody()).get("message"))
+                .isEqualTo("1 character class entry uses this subclass; assign them another subclass first");
+    }
+
+    @Test
+    void deleteSubclassRemovesItAndCascadesItsFeatures() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass lifeDomain = persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+        Feature subclassFeature = new Feature(null, null, 1, "Blessing of the Trickster", null, null, new ArrayList<>(), new ArrayList<>());
+        subclassFeature.setSubclass(lifeDomain);
+        entityManager.persist(subclassFeature);
+        flushAndClear();
+        Long featureId = subclassFeature.getId();
+
+        ResponseEntity<?> response = service.deleteSubclass(campaign.getId(), dm.getId(), lifeDomain.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(subclassRepository.findById(lifeDomain.getId())).isEmpty();
+        assertThat(entityManager.find(Feature.class, featureId)).isNull();
+    }
+
+    @Test
+    void listGroupsListsOneGroupPerReadableClassWithASelectionFeature() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass lifeDomain = persistSubclass(globalCleric, null, "Life Domain");
+
+        // No selection feature -- must not get a group.
+        persistClass(null, "Fighter");
+
+        CharacterClass homebrewWithoutSelection = persistClass(campaign.getId(), "Cleric (Homebrew A)");
+        homebrewWithoutSelection.setReplacesClass(globalCleric);
+
+        CharacterClass homebrewWithSelection = persistClass(campaign.getId(), "Cleric (Homebrew B)");
+        homebrewWithSelection.setReplacesClass(globalCleric);
+        addSelectionFeature(homebrewWithSelection, "Homebrew Divine Domain", 1);
+        Subclass homebrewSub = persistSubclass(homebrewWithSelection, campaign.getId(), "Storm Domain");
+
+        flushAndClear();
+
+        ResponseEntity<?> response = service.listGroups(campaign.getId(), dm.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        @SuppressWarnings("unchecked")
+        List<SubclassGroupDTO> groups = (List<SubclassGroupDTO>) response.getBody();
+        assertThat(groups).isNotNull();
+        assertThat(groups).extracting(SubclassGroupDTO::getClassId)
+                .containsExactlyInAnyOrder(globalCleric.getId(), homebrewWithSelection.getId());
+
+        SubclassGroupDTO clericGroup = groups.stream()
+                .filter(g -> g.getClassId().equals(globalCleric.getId())).findFirst().orElseThrow();
+        assertThat(clericGroup.getSelectionFeatureName()).isEqualTo("Divine Domain");
+        assertThat(clericGroup.getSelectionLevel()).isEqualTo(1);
+        assertThat(clericGroup.getSubclasses()).extracting(SubclassDTO::getId).containsExactly(lifeDomain.getId());
+
+        SubclassGroupDTO homebrewGroup = groups.stream()
+                .filter(g -> g.getClassId().equals(homebrewWithSelection.getId())).findFirst().orElseThrow();
+        assertThat(homebrewGroup.getSubclasses()).extracting(SubclassDTO::getId)
+                .containsExactlyInAnyOrder(homebrewSub.getId(), lifeDomain.getId());
+        assertThat(homebrewGroup.getSubclasses()).filteredOn(s -> s.getId().equals(lifeDomain.getId()))
+                .allSatisfy(s -> assertThat(s.isInherited()).isTrue());
+        assertThat(homebrewGroup.getSubclasses()).filteredOn(s -> s.getId().equals(homebrewSub.getId()))
+                .allSatisfy(s -> assertThat(s.isInherited()).isFalse());
+    }
+
+    @Test
+    void getSubclassReadsAGlobalSubclassButNotAnotherCampaignsSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass globalLifeDomain = persistSubclass(globalCleric, null, "Life Domain");
+        Subclass otherCampaignSubclass = persistSubclass(globalCleric, otherCampaign.getId(), "Storm Domain");
+        flushAndClear();
+
+        assertThat(service.getSubclass(campaign.getId(), dm.getId(), globalLifeDomain.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(service.getSubclass(campaign.getId(), dm.getId(), otherCampaignSubclass.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+}
