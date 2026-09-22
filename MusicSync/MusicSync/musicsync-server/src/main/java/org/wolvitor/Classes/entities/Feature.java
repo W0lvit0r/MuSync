@@ -61,6 +61,12 @@ public class Feature implements Serializable {
     @JoinColumn(name = "subclass_id")
     private Subclass subclass;
 
+    // Owner when the feature belongs to a species (species D1); the other
+    // owner columns are then null.
+    @ManyToOne
+    @JoinColumn(name = "species_id")
+    private Species species;
+
     // Owner of an OPTION: its CHOICE feature (D2). characterClass and
     // subclass are both null then.
     @ManyToOne
@@ -77,12 +83,15 @@ public class Feature implements Serializable {
     @OrderBy("level ASC")
     private List<FeaturePickCount> pickCounts = new ArrayList<>();
 
-    // The class or subclass at the top of this feature's tree.
+    // The class, subclass or species at the top of this feature's tree.
     public FeatureRoot root() {
         if (parentFeature != null) {
             return parentFeature.root();
         }
-        return characterClass != null ? characterClass : subclass;
+        if (characterClass != null) {
+            return characterClass;
+        }
+        return subclass != null ? subclass : species;
     }
 
     // Loaded with one subselect for all loaded features (BE-4, MUSYNC-231) --

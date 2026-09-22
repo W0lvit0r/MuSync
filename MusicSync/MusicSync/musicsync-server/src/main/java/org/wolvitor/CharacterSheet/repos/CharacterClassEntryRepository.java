@@ -95,6 +95,11 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
             """)
     List<Passive> findPassivesWithConditionEffectsByFeatureIds(@Param("featureIds") List<Long> featureIds);
 
+    // Species D8 / A3: the character's total level over every class entry,
+    // linked or not; null levels count as 0.
+    @Query("select coalesce(sum(e.level), 0) from Class e where e.character.id = :characterId")
+    long sumLevelsByCharacterId(@Param("characterId") Long characterId);
+
     // The spellbook read (SpellbookAssembler): every class entry a
     // character has, with what the spellbook needs off each of them -- the
     // spell_classes rows (ability, imported DC/ToHit) and the linked class

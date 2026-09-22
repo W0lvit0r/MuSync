@@ -20,4 +20,6 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Character c WHERE c.id = :id")
     Optional<Character> findByIdForUpdate(@Param("id") Long id);
+
+    long countByLinkedSpecies_Id(Long speciesId);
 }

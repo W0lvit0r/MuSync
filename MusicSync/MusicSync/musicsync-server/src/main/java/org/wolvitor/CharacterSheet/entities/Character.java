@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Conditions;
@@ -49,6 +51,16 @@ public class Character {
 
     @Enumerated(EnumType.STRING)
     private SizeEnum size;
+
+    // D9: the linked leaf species; `species` above stays the raw PDF text.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "species_id")
+    private Species linkedSpecies;
+
+    // D11: chosen when the link is set, never recalculated.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "species_spellcasting_ability", length = 32)
+    private Ability speciesSpellcastingAbility;
 
     private String height;
     private String weight;
