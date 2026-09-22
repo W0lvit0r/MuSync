@@ -12,6 +12,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.services.ClassEntryAssignmentService;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 //
 // Mirrors InventoryListQueryCountTest / SpellbookQueryCountTest, the
 // in-house precedent for this shape of test.
-@Import(ClassEntryAssignmentService.class)
+@Import({ClassEntryAssignmentService.class, SubclassCatalog.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class ClassEntryAssignmentServiceQueryCountTest extends PostgresMigrationTestBase {
 
@@ -83,6 +85,12 @@ class ClassEntryAssignmentServiceQueryCountTest extends PostgresMigrationTestBas
         // on linkedClass -- not an INNER JOIN that would silently drop it --
         // is what this test is really proving.
         assertThat(entries).filteredOn(entry -> entry.getClassId() == null).hasSize(1);
+        // Every second linked entry has a subclass (see seed): entries 0, 2,
+        // ... of the n - 1 linked ones, i.e. n / 2 of them. Its name is read
+        // off the lazy linkedSubclass the entity graph must have fetched.
+        assertThat(entries).filteredOn(entry -> entry.getLinkedSubclassName() != null)
+                .hasSize(fixture.entries() / 2)
+                .allSatisfy(entry -> assertThat(entry.getSubclassId()).isNotNull());
         return entries.size();
     }
 
@@ -124,10 +132,20 @@ class ClassEntryAssignmentServiceQueryCountTest extends PostgresMigrationTestBas
                 entityManager.persist(linked);
             }
 
+            // D12: every second linked entry also links a subclass of its
+            // class, whose name the DTO reads off the lazy linkedSubclass.
+            Subclass subclass = null;
+            if (!lastOfFixture && i % 2 == 0) {
+                subclass = new Subclass(null, linked, linked.getCampaignId(),
+                        "Subclass " + name + " " + i);
+                entityManager.persist(subclass);
+            }
+
             Class entry = new Class();
             entry.setCharacter(character);
             entry.setName(lastOfFixture ? "Unlinked " + name : linked.getName());
             entry.setLinkedClass(linked);
+            entry.setLinkedSubclass(subclass);
             entry.setLevel(1 + i);
             entityManager.persist(entry);
         }

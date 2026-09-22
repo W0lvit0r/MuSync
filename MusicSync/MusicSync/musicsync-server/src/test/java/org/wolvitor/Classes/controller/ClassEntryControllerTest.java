@@ -12,6 +12,7 @@ import org.wolvitor.Classes.services.ClassEntryAssignmentService;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Classes.ClassEntryAssignmentRequestDTO;
 import org.wolvitor.dtos.Classes.ClassEntryDTO;
+import org.wolvitor.dtos.Classes.ClassEntrySubclassRequestDTO;
 
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,7 @@ class ClassEntryControllerTest {
     @Test
     void listReturnsEntries() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        doReturn(ResponseEntity.ok(List.of(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric"))))
+        doReturn(ResponseEntity.ok(List.of(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric", null, null, null))))
                 .when(classEntryAssignmentService).list(eq(1L), eq(99L));
 
         mockMvc.perform(get("/api/1/class-entries").param("userId", "99"))
@@ -65,7 +66,7 @@ class ClassEntryControllerTest {
     @Test
     void assignPutsAndReturnsUpdated() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        doReturn(ResponseEntity.ok(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric")))
+        doReturn(ResponseEntity.ok(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric", null, null, null)))
                 .when(classEntryAssignmentService).assign(eq(1L), eq(99L), eq(20L), any());
 
         mockMvc.perform(put("/api/1/class-entries/20")
@@ -105,5 +106,40 @@ class ClassEntryControllerTest {
                         .contentType("application/json")
                         .content("{\"classId\":10}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void assignSubclassPutsAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new ClassEntryDTO(20L, 7L, "Aria", "Cleric", 3, 10L, "Cleric",
+                70L, "Life Domain (Nox)", "Life Domain")))
+                .when(classEntryAssignmentService).assignSubclass(eq(1L), eq(99L), eq(20L), any());
+
+        mockMvc.perform(put("/api/1/class-entries/20/subclass")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"subclassId\":70}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subclassId").value(70))
+                .andExpect(jsonPath("$.subclassName").value("Life Domain (Nox)"))
+                .andExpect(jsonPath("$.linkedSubclassName").value("Life Domain"));
+
+        ArgumentCaptor<ClassEntrySubclassRequestDTO> captor = ArgumentCaptor.forClass(ClassEntrySubclassRequestDTO.class);
+        verify(classEntryAssignmentService).assignSubclass(eq(1L), eq(99L), eq(20L), captor.capture());
+        assertThat(captor.getValue().getSubclassId()).isEqualTo(70L);
+    }
+
+    @Test
+    void assignSubclassReturnsBadRequestFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "assign a class to this entry first")))
+                .when(classEntryAssignmentService).assignSubclass(eq(1L), eq(99L), eq(20L), any());
+
+        mockMvc.perform(put("/api/1/class-entries/20/subclass")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"subclassId\":70}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("assign a class to this entry first"));
     }
 }

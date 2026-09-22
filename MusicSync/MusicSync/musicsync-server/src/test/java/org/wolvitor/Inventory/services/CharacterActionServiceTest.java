@@ -13,6 +13,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -24,6 +25,7 @@ import org.wolvitor.common.repos.UserRepository;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
@@ -416,6 +418,44 @@ class CharacterActionServiceTest {
                 .filter(dto -> dto.getAction().getDescription().equals("Attack While Shaped"))
                 .findFirst().orElseThrow();
         assertThat(childRow.getAction().getParentActionId()).isEqualTo(400L);
+    }
+
+    // D17: a linked subclass adds its GRANTED features up to the entry's
+    // level. The level-5 GRANTED feature is above the entry's level; the
+    // CHOICE and its OPTION are Character Creation picks and never reach the
+    // sheet. The CHOICE carries an action of its own so that dropping the
+    // kind filter is observable: an OPTION is not in Subclass.features
+    // (FeatureTreeOperations gives it no root), so it alone could not show it.
+    @Test
+    void aLinkedSubclassContributesOnlyItsGrantedFeaturesUpToTheEntrysLevel() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        CharacterClass fighter = campaignClass(50L, "Fighter");
+        Subclass champion = new Subclass(70L, fighter, CAMPAIGN_ID, "Champion");
+        Feature critical = feature(71L, "Improved Critical", 3, null, null, featureAction(710L, "Improved Critical"));
+        Feature remarkable = feature(72L, "Remarkable Athlete", 5, null, null,
+                featureAction(720L, "Remarkable Athlete"));
+        Feature style = feature(73L, "Additional Fighting Style", 3, null, null, featureAction(730L, "Pick A Style"));
+        style.setKind(FeatureKind.CHOICE);
+        Feature archery = feature(74L, "Archery", 3, null, null, featureAction(740L, "Archery"));
+        archery.setKind(FeatureKind.OPTION);
+        archery.setParentFeature(style);
+        style.getOptions().add(archery);
+        for (Feature subclassFeature : List.of(critical, remarkable, style)) {
+            subclassFeature.setSubclass(champion);
+            champion.getFeatures().add(subclassFeature);
+        }
+        Class entry = classEntry(60L, fighter, 3);
+        entry.setLinkedSubclass(champion);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(entry));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription())
+                .containsExactly("Improved Critical");
+        assertThat(actions.get(0).getFeatureId()).isEqualTo(71L);
+        assertThat(actions.get(0).getClassEntryId()).isEqualTo(60L);
     }
 
     @Test

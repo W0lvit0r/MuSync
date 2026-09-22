@@ -11,12 +11,15 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ClassEntryAssignmentRequestDTO;
 import org.wolvitor.dtos.Classes.ClassEntryDTO;
+import org.wolvitor.dtos.Classes.ClassEntrySubclassRequestDTO;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,9 +42,12 @@ class ClassEntryAssignmentServiceTest {
     private CharacterClassEntryRepository entryRepository;
     @Mock
     private CharacterClassRepository classRepository;
+    @Mock
+    private SubclassRepository subclassRepository;
 
     private ClassEntryAssignmentService service() {
-        return new ClassEntryAssignmentService(campaignRepository, entryRepository, classRepository);
+        return new ClassEntryAssignmentService(campaignRepository, entryRepository, classRepository,
+                new SubclassCatalog(subclassRepository, classRepository));
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -280,5 +286,183 @@ class ClassEntryAssignmentServiceTest {
         verify(entryRepository).save(captor.capture());
         assertThat(captor.getValue()).isSameAs(entry);
         assertThat(captor.getValue().getId()).isEqualTo(20L);
+    }
+
+    // --- the subclass link (D12, A1) ---
+
+    private Class entryLinkedTo(CharacterClass linked) {
+        return new Class(20L, characterIn(1L, 7L, "Aria"), "Cleric", linked, 3, new ArrayList<>());
+    }
+
+    // D12: a subclass belongs to its class, so moving the entry to another
+    // class drops the link. The imported subclass text stays (D16).
+    @Test
+    void assignToADifferentClassClearsTheLinkedSubclassAndKeepsItsName() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = entryLinkedTo(cleric);
+        entry.setSubclassName("Life Domain");
+        entry.setLinkedSubclass(new Subclass(70L, cleric, null, "Life Domain"));
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        CharacterClass wizard = new CharacterClass(11L, null, "Wizard", new ArrayList<>());
+        when(classRepository.findById(11L)).thenReturn(Optional.of(wizard));
+        when(entryRepository.save(any(Class.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().assign(1L, 99L, 20L, new ClassEntryAssignmentRequestDTO(11L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(entry.getLinkedSubclass()).isNull();
+        assertThat(entry.getSubclassName()).isEqualTo("Life Domain");
+        ClassEntryDTO body = (ClassEntryDTO) response.getBody();
+        assertThat(body.getSubclassId()).isNull();
+        assertThat(body.getLinkedSubclassName()).isNull();
+        assertThat(body.getSubclassName()).isEqualTo("Life Domain");
+    }
+
+    @Test
+    void assignToTheSameClassKeepsTheLinkedSubclass() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = entryLinkedTo(cleric);
+        Subclass life = new Subclass(70L, cleric, null, "Life Domain");
+        entry.setLinkedSubclass(life);
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        when(classRepository.findById(10L)).thenReturn(Optional.of(cleric));
+        when(entryRepository.save(any(Class.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().assign(1L, 99L, 20L, new ClassEntryAssignmentRequestDTO(10L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(entry.getLinkedSubclass()).isSameAs(life);
+    }
+
+    @Test
+    void assignSubclassLinksASubclassOfTheEntrysClass() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = entryLinkedTo(cleric);
+        entry.setSubclassName("Life Domain (Nox)");
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        Subclass life = new Subclass(70L, cleric, null, "Life Domain");
+        when(subclassRepository.findByCampaignIdIsNull()).thenReturn(List.of(life));
+        when(entryRepository.save(any(Class.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(70L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(entry.getLinkedSubclass()).isSameAs(life);
+        verify(entryRepository).save(entry);
+        ClassEntryDTO body = (ClassEntryDTO) response.getBody();
+        assertThat(body.getSubclassId()).isEqualTo(70L);
+        assertThat(body.getLinkedSubclassName()).isEqualTo("Life Domain");
+        assertThat(body.getSubclassName()).isEqualTo("Life Domain (Nox)");
+    }
+
+    @Test
+    void assignSubclassOfAnotherClassIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = entryLinkedTo(cleric);
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        CharacterClass wizard = new CharacterClass(11L, null, "Wizard", new ArrayList<>());
+        // Cleric's own effective set is not empty, so this fails on the id
+        // match, not merely on an empty set.
+        when(subclassRepository.findByCampaignIdIsNull()).thenReturn(List.of(
+                new Subclass(70L, cleric, null, "Life Domain"),
+                new Subclass(71L, wizard, null, "School of Evocation")));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(71L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "subclassId must be a subclass of Cleric in this campaign"));
+        assertThat(entry.getLinkedSubclass()).isNull();
+        verify(entryRepository, never()).save(any());
+    }
+
+    @Test
+    void assignSubclassWithoutALinkedClassIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Class entry = entryLinkedTo(null);
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(70L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "assign a class to this entry first"));
+        verify(entryRepository, never()).save(any());
+    }
+
+    @Test
+    void assignSubclassWithANullIdClearsTheLink() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = entryLinkedTo(cleric);
+        entry.setLinkedSubclass(new Subclass(70L, cleric, null, "Life Domain"));
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        when(entryRepository.save(any(Class.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(entry.getLinkedSubclass()).isNull();
+        verify(entryRepository).save(entry);
+    }
+
+    @Test
+    void assignSubclassWithANullBodyIsBadRequest() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entryLinkedTo(null)));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "body is required"));
+        verify(entryRepository, never()).save(any());
+    }
+
+    @Test
+    void assignSubclassByNonDmIsForbidden() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 5L, 20L, new ClassEntrySubclassRequestDTO(70L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(entryRepository, never()).save(any());
+    }
+
+    @Test
+    void assignSubclassToAnEntryOfAnotherCampaignIs404() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Class entry = new Class(20L, characterIn(2L, 7L, "Aria"), "Cleric",
+                new CharacterClass(10L, null, "Cleric", new ArrayList<>()), 3, new ArrayList<>());
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+
+        ResponseEntity<?> response = service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(70L));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(entryRepository, never()).save(any());
+    }
+
+    @Test
+    void theListDtoCarriesTheSubclassFields() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class linked = entryLinkedTo(cleric);
+        linked.setSubclassName("Life Domain (Nox)");
+        linked.setLinkedSubclass(new Subclass(70L, cleric, null, "Life Domain"));
+        Class imported = new Class(21L, characterIn(1L, 8L, "Bren"), "Cleric", cleric, 3, new ArrayList<>());
+        imported.setSubclassName("Grave Domain");
+        when(entryRepository.findByCharacter_CampaignIdOrderByIdAsc(1L)).thenReturn(List.of(linked, imported));
+
+        @SuppressWarnings("unchecked")
+        List<ClassEntryDTO> body = (List<ClassEntryDTO>) service().list(1L, 99L).getBody();
+
+        assertThat(body.get(0).getSubclassId()).isEqualTo(70L);
+        assertThat(body.get(0).getSubclassName()).isEqualTo("Life Domain (Nox)");
+        assertThat(body.get(0).getLinkedSubclassName()).isEqualTo("Life Domain");
+        assertThat(body.get(1).getSubclassId()).isNull();
+        assertThat(body.get(1).getSubclassName()).isEqualTo("Grave Domain");
+        assertThat(body.get(1).getLinkedSubclassName()).isNull();
     }
 }

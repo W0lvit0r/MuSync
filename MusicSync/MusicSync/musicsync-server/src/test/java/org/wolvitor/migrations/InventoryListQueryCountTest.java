@@ -18,6 +18,7 @@ import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
@@ -141,6 +142,83 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         assertThat(multi).isEqualTo(single);
     }
 
+    // D17 / A3: a linked subclass's features cost a constant number of extra
+    // statements -- one SUBSELECT for the subclass features, one for their
+    // actions (or passives) -- never one per subclass feature. Both fixtures
+    // have the same 5-feature class and 5 items; only the subclass's feature
+    // count differs (5 vs. 30), so the equality fails if loading them
+    // regresses to a query per feature.
+    @Test
+    void theActionsAndConditionsCostTheSameFor5And30SubclassFeatures() {
+        Fixture small = seed("sub-small", 5);
+        Fixture large = seed("sub-large", 5);
+        linkSubclassWithFeatures(small, 5);
+        linkSubclassWithFeatures(large, 30);
+
+        long actionsSmall = statementsFor(() -> subclassActionsOf(small, 5));
+        long actionsLarge = statementsFor(() -> subclassActionsOf(large, 30));
+        long conditionsSmall = statementsFor(() -> conditionsOf(small, true));
+        long conditionsLarge = statementsFor(() -> conditionsOf(large, true));
+
+        // Measured on PostgreSQL 16: actions 14/14, conditions 7/7 for 5/30
+        // subclass features -- against 11 and 6 for the same fixture without
+        // a subclass (the existing tests above). So a linked subclass costs a
+        // constant +3 on actions (SUBSELECTs over its features and their
+        // action trees) and +1 on conditions (its
+        // features; their passives ride the one existing passive query).
+        // "Identical to no subclass" would need two bags fetch-joined (A3).
+        assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // The measured actions call really maps the subclass's feature actions,
+    // not just the class's (see actionsOf).
+    private int subclassActionsOf(Fixture fixture, int subclassFeatures) {
+        List<CharacterActionDTO> actions = checkedActionsOf(fixture);
+        assertThat(actions).filteredOn(action -> action.getFeatureName() != null
+                        && action.getFeatureName().startsWith("Subclass Feature "))
+                .hasSize(subclassFeatures);
+        return actions.size();
+    }
+
+    // A Subclass on the fixture's class entry's linked class, with `count`
+    // GRANTED level-1 features, each carrying one action and one passive
+    // with a ConditionEffect (IMMUNE to GRAPPLED).
+    private void linkSubclassWithFeatures(Fixture fixture, int count) {
+        Class classEntry = entityManager.getEntityManager()
+                .createQuery("select e from Class e where e.character.id = :characterId", Class.class)
+                .setParameter("characterId", fixture.characterId())
+                .getSingleResult();
+
+        Subclass subclass = new Subclass(null, classEntry.getLinkedClass(), fixture.campaignId(),
+                "Subclass " + fixture.characterId());
+        entityManager.persist(subclass);
+
+        for (int i = 0; i < count; i++) {
+            Feature feature = new Feature(null, null, 1, "Subclass Feature " + i, null, null,
+                    new ArrayList<>(), new ArrayList<>());
+            feature.setName("Subclass Feature " + i);
+            feature.setSubclass(subclass);
+            Action action = new Action(null, feature, ActionType.ACTION, false, "Subclass Action " + i,
+                    null, null, null, null, null, new ArrayList<>());
+            action.setName("Subclass Action " + i);
+            feature.getActions().add(action);
+            entityManager.persist(feature);
+
+            Passive passive = new Passive(null, feature, "Subclass Passive " + i, "Hard to grab",
+                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            entityManager.persist(passive);
+            ConditionEffect effect = new ConditionEffect();
+            effect.setPassive(passive);
+            effect.setCondition(Conditions.GRAPPLED);
+            effect.setMode(ConditionEffectMode.IMMUNE);
+            entityManager.persist(effect);
+        }
+
+        classEntry.setLinkedSubclass(subclass);
+        entityManager.flush();
+    }
+
     // Asserts real content, not just a row count, mirroring what every other
     // measured call in this file already does (see actionsOf below, which
     // checks sourceType == FEATURE and a non-null parentActionId). A bare
@@ -232,13 +310,17 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
     }
 
     private int actionsOf(Fixture fixture) {
+        return checkedActionsOf(fixture).size();
+    }
+
+    private List<CharacterActionDTO> checkedActionsOf(Fixture fixture) {
         List<CharacterActionDTO> actions = body(actionService.listCharacterActions(
                 fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isWeaponAttack()).isTrue());
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().getParentActionId()).isNotNull());
         assertThat(actions).anySatisfy(action -> assertThat(action.getAction().isRequiresAttunement()).isTrue());
         assertThat(actions).anySatisfy(action -> assertThat(action.getSourceType()).isEqualTo(ActionSourceType.FEATURE));
-        return actions.size();
+        return actions;
     }
 
     // Every inventory change answers with the whole inventory. Adding to a

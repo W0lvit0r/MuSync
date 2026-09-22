@@ -12,6 +12,7 @@ import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
+import org.wolvitor.enums.FeatureKind;
 
 import java.util.Comparator;
 import java.util.List;
@@ -74,12 +75,24 @@ public class CharacterActionService {
         if (classEntry.getLevel() == null) {
             return Stream.empty();
         }
-        return classEntry.getLinkedClass().getFeatures().stream()
-                .filter(feature -> feature.getLevel() <= classEntry.getLevel())
+        return grantedFeatures(classEntry)
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
                         .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                         .map(action -> featureRow(classEntry, feature, action)));
+    }
+
+    // D17: the class's and the linked subclass's GRANTED features up to the
+    // entry's level. CHOICE/OPTION/SUBCLASS_SELECTION never reach the sheet --
+    // picks belong to Character Creation.
+    private static Stream<Feature> grantedFeatures(Class classEntry) {
+        Stream<Feature> classFeatures = classEntry.getLinkedClass().getFeatures().stream();
+        Stream<Feature> subclassFeatures = classEntry.getLinkedSubclass() == null
+                ? Stream.empty()
+                : classEntry.getLinkedSubclass().getFeatures().stream();
+        return Stream.concat(classFeatures, subclassFeatures)
+                .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
+                .filter(feature -> feature.getLevel() <= classEntry.getLevel());
     }
 
     private static CharacterActionDTO itemRow(InventoryItem entry, Action action) {

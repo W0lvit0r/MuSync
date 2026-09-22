@@ -23,4 +23,10 @@ public class ClassEntryDTO {
     private Integer level;
     private Long classId;
     private String className;
+    // D12/D16: the linked subclass (null when none), the subclass text
+    // exactly as the PDF named it, and the linked subclass's own name --
+    // kept apart so the DM sees both when they differ.
+    private Long subclassId;
+    private String subclassName;
+    private String linkedSubclassName;
 }

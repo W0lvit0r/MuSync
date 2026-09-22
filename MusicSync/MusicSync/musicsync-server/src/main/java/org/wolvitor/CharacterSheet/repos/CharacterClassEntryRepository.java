@@ -36,15 +36,19 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // entity graph a derived query alone lazy-loads each one per row --
     // confirmed by ClassEntryAssignmentServiceQueryCountTest, which fails
     // without it (statement count grows with entry count) and passes with
-    // it (constant regardless of entry count).
-    @EntityGraph(attributePaths = {"character", "linkedClass"})
+    // it (constant regardless of entry count). linkedSubclass (D12) is a
+    // LAZY @ManyToOne whose name the DTO reads, so it rides the same graph.
+    @EntityGraph(attributePaths = {"character", "linkedClass", "linkedSubclass"})
     List<Class> findByCharacter_CampaignIdOrderByIdAsc(Long campaignId);
 
     // A character's linked class entries (BE-4, MUSYNC-231): only entries
     // whose linkedClass is set contribute Feature actions -- an unlinked
     // entry contributes nothing and is left out here rather than filtered
     // later. Ordered by id so the feature rows built from these entries are
-    // deterministic.
+    // deterministic. linkedSubclass (a LAZY to-one) is fetched with the
+    // entries, so its features (D17) load in one SUBSELECT rather than a
+    // proxy initialisation per entry.
+    @EntityGraph(attributePaths = {"linkedSubclass"})
     List<Class> findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(Long characterId);
 
     // BE-4 fetches features+actions for the Battle-View; MUSYNC-257 needs
@@ -58,10 +62,12 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // ordering guarantees (BE-4). This query stays to the one safe bag
     // (features); findPassivesWithConditionEffectsByFeatureIds below loads
     // the next two levels in one further query each -- see
-    // InventoryListQueryCountTest.
+    // InventoryListQueryCountTest. linkedSubclass is a to-one, so fetching it
+    // here adds no bag; its features come in one SUBSELECT (D17, A3).
     @Query("""
             select distinct entry from Class entry
               join fetch entry.linkedClass linkedClass
+              left join fetch entry.linkedSubclass
               left join fetch linkedClass.features feature
             where entry.character.id = :characterId
               and entry.linkedClass is not null

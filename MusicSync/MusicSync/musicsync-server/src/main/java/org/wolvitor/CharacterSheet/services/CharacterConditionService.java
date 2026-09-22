@@ -13,6 +13,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
 import org.wolvitor.enums.ConditionEffectMode;
@@ -20,6 +21,7 @@ import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.ConditionSource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DefenseTypes;
+import org.wolvitor.enums.FeatureKind;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -191,11 +193,20 @@ public class CharacterConditionService {
                 .collect(Collectors.groupingBy(passive -> passive.getFeature().getId()));
     }
 
+    // Every top-level feature of the entry's class and, when one is linked,
+    // of its subclass (D17) -- so the subclass features' passives come in the
+    // same single findPassivesWithConditionEffectsByFeatureIds query. No kind
+    // or level filter: featuresOf below does that filtering.
     private static Stream<Feature> allFeaturesOf(Class classEntry) {
         if (classEntry.getLinkedClass() == null || classEntry.getLinkedClass().getFeatures() == null) {
             return Stream.empty();
         }
-        return classEntry.getLinkedClass().getFeatures().stream();
+        Stream<Feature> classFeatures = classEntry.getLinkedClass().getFeatures().stream();
+        Subclass subclass = classEntry.getLinkedSubclass();
+        if (subclass == null || subclass.getFeatures() == null) {
+            return classFeatures;
+        }
+        return Stream.concat(classFeatures, subclass.getFeatures().stream());
     }
 
     // One pass over the character's linked classes per mode, keeping the
@@ -219,15 +230,17 @@ public class CharacterConditionService {
     // level yields nothing: the importer leaves it null when the PDF's level
     // text won't parse, and guessing 1 would silently grant conditions the
     // character may not have.
+    //
+    // D17: the class's and the linked subclass's GRANTED features only --
+    // CHOICE/OPTION/SUBCLASS_SELECTION are Character Creation picks and never
+    // reach the sheet. allFeaturesOf keeps the null guards: no linked class,
+    // or a class whose features are null, yields nothing.
     private static Stream<FeatureGrant> featuresOf(Class classEntry) {
-        if (classEntry.getLevel() == null || classEntry.getLinkedClass() == null) {
+        if (classEntry.getLevel() == null) {
             return Stream.empty();
         }
-        List<Feature> features = classEntry.getLinkedClass().getFeatures();
-        if (features == null) {
-            return Stream.empty();
-        }
-        return features.stream()
+        return allFeaturesOf(classEntry)
+                .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
                 .filter(feature -> feature.getLevel() <= classEntry.getLevel())
                 .map(feature -> new FeatureGrant(classEntry, feature));
     }

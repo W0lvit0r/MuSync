@@ -15,6 +15,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.common.entitites.Campaign;
@@ -29,6 +30,7 @@ import org.wolvitor.enums.ConditionSource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.DefenseTypes;
+import org.wolvitor.enums.FeatureKind;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -134,9 +136,13 @@ class CharacterConditionServiceTest {
         // Mirrors that same traversal here rather than stubbing it away, so a
         // test with no features never stubs a call the service can't make
         // (STRICT_STUBS would flag it as unnecessary).
+        // A linked subclass's features ride the same query (D17).
         List<Feature> allFeatures = Arrays.stream(entries)
                 .filter(entry -> entry.getLinkedClass() != null && entry.getLinkedClass().getFeatures() != null)
-                .flatMap(entry -> entry.getLinkedClass().getFeatures().stream())
+                .flatMap(entry -> Stream.concat(entry.getLinkedClass().getFeatures().stream(),
+                        entry.getLinkedSubclass() == null
+                                ? Stream.<Feature>empty()
+                                : entry.getLinkedSubclass().getFeatures().stream()))
                 .toList();
         if (allFeatures.isEmpty()) {
             return;
@@ -361,6 +367,46 @@ class CharacterConditionServiceTest {
         assertThat(row(rows, Conditions.CHARMED).getImmuneSource())
                 .isEqualTo(ConditionImmunitySource.FEATURE);
         assertThat(row(rows, Conditions.CHARMED).isApplied()).isFalse();
+    }
+
+    // D17: the same shape as CharacterActionServiceTest's subclass case. Only
+    // the subclass's level-3 GRANTED feature confers its immunity; the
+    // level-5 GRANTED feature is above the entry's level, and the CHOICE is
+    // a Character Creation pick (it carries a passive of its own so that
+    // dropping the kind filter is observable).
+    @Test
+    void aLinkedSubclassConfersOnlyItsGrantedFeaturesImmunitiesUpToTheEntrysLevel() {
+        givenCampaignAndCharacter();
+        Class entry = classEntry(1L, "Monk", 3);
+        Subclass shadow = new Subclass(70L, entry.getLinkedClass(), CAMPAIGN_ID, "Way of Shadow");
+        Feature slippery = feature(71L, "Slippery", 3, passive(81L, "Hard to Hold",
+                conditionEffect(Conditions.GRAPPLED, ConditionEffectMode.IMMUNE)));
+        Feature fearless = feature(72L, "Fearless", 5, passive(82L, "No Fear",
+                conditionEffect(Conditions.CHARMED, ConditionEffectMode.IMMUNE)));
+        Feature path = feature(73L, "Shadow Path", 3, passive(83L, "Choosing",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.IMMUNE)));
+        path.setKind(FeatureKind.CHOICE);
+        Feature step = feature(74L, "Shadow Step", 3, passive(84L, "Stepping",
+                conditionEffect(Conditions.BLINDED, ConditionEffectMode.IMMUNE)));
+        step.setKind(FeatureKind.OPTION);
+        step.setParentFeature(path);
+        path.getOptions().add(step);
+        for (Feature subclassFeature : List.of(slippery, fearless, path)) {
+            subclassFeature.setSubclass(shadow);
+            shadow.getFeatures().add(subclassFeature);
+        }
+        entry.setLinkedSubclass(shadow);
+        givenLinkedClasses(entry);
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.GRAPPLED).isImmune()).isTrue();
+        assertThat(row(rows, Conditions.GRAPPLED).getImmuneSource())
+                .isEqualTo(ConditionImmunitySource.FEATURE);
+        assertThat(row(rows, Conditions.CHARMED).isImmune()).isFalse();
+        assertThat(row(rows, Conditions.FRIGHTENED).isImmune()).isFalse();
+        assertThat(row(rows, Conditions.BLINDED).isImmune()).isFalse();
     }
 
     @Test
