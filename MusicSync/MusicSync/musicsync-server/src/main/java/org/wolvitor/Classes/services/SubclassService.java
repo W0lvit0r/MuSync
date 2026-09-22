@@ -14,20 +14,27 @@ import org.wolvitor.Classes.repos.SubclassRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.SubclassDTO;
 import org.wolvitor.dtos.Classes.SubclassGroupDTO;
 import org.wolvitor.dtos.Classes.SubclassRequestDTO;
+import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
-// The DM subclass CRUD routes (Subclasses D8-D13, A2), built on
-// SubclassCatalog's effective-set and name rules. Task 5 adds
-// FeatureTreeOperations for feature/option/action/passive mutation on a
-// subclass's own tree.
+// The DM subclass routes (Subclasses D6-D13, A2): CRUD built on
+// SubclassCatalog's effective-set and name rules, and the subclass's own
+// feature tree through FeatureTreeOperations (Task 5).
 @Service
 @RequiredArgsConstructor
 public class SubclassService {
@@ -37,6 +44,8 @@ public class SubclassService {
     private final SubclassRepository subclassRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
     private final SubclassCatalog catalog;
+    private final FeatureTreeOperations featureTree;
+    private final ActionPassiveRules actionPassiveRules;
 
     public ResponseEntity<?> listGroups(Long campaignId, Long userId) {
         ResponseEntity<?> authError = dmOnly(campaignId, userId);
@@ -151,6 +160,152 @@ public class SubclassService {
         }
         subclassRepository.delete(found.get());
         return ResponseEntity.ok().build();
+    }
+
+    // --- The subclass's own feature tree: the ClassManagementService
+    // feature/option/action/passive/effect routes with classId replaced by
+    // subclassId. Same order: DM check, the field validation that runs before
+    // the lookup, the writable-subclass lookup (a global or another
+    // campaign's subclass is a 404), then FeatureTreeOperations. ---
+
+    @Transactional
+    public ResponseEntity<?> addFeature(Long campaignId, Long userId, Long subclassId, FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.CREATED,
+                () -> featureTree.validateFeatureRequest(request),
+                subclass -> featureTree.addFeature(subclass, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long subclassId, Long featureId,
+                                         FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK,
+                () -> featureTree.validateFeatureRequest(request),
+                subclass -> featureTree.editFeature(subclass, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long subclassId, Long featureId) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK, () -> null,
+                subclass -> featureTree.removeFeature(subclass, featureId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addOption(Long campaignId, Long userId, Long subclassId, Long choiceId,
+                                       OptionRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.CREATED, () -> null,
+                subclass -> featureTree.addOption(subclass, choiceId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addAction(Long campaignId, Long userId, Long subclassId, Long featureId,
+                                       ActionRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.CREATED, () -> null,
+                subclass -> featureTree.addAction(subclass, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editAction(Long campaignId, Long userId, Long subclassId, Long featureId, Long actionId,
+                                        ActionRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK, () -> null,
+                subclass -> featureTree.editAction(subclass, featureId, actionId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long subclassId, Long featureId, Long actionId) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK, () -> null,
+                subclass -> featureTree.removeAction(subclass, featureId, actionId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long subclassId, Long featureId,
+                                        PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.CREATED,
+                () -> validatePassive(request),
+                subclass -> featureTree.addPassive(subclass, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long subclassId, Long featureId, Long passiveId,
+                                         PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK,
+                () -> validatePassive(request),
+                subclass -> featureTree.editPassive(subclass, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long subclassId, Long featureId, Long passiveId) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK, () -> null,
+                subclass -> featureTree.removePassive(subclass, featureId, passiveId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long subclassId, Long featureId, Long passiveId,
+                                       EffectRequestDTO request) {
+        return onWritable(campaignId, userId, subclassId, HttpStatus.CREATED, () -> null,
+                subclass -> featureTree.addEffect(subclass, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long subclassId, Long featureId, Long passiveId,
+                                        String effectTypeRaw, Long effectId, EffectRequestDTO request) {
+        // Resolving the path segment is side-effect free; its error is only
+        // returned after the DM check, as in ClassManagementService.
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK,
+                () -> {
+                    if (effectTypeOrError instanceof ResponseEntity<?> error) {
+                        return error;
+                    }
+                    if (request.getEffectType() != effectTypeOrError) {
+                        return badRequest("effectType in the URL must match effectType in the request body");
+                    }
+                    return null;
+                },
+                subclass -> featureTree.editEffect(subclass, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long subclassId, Long featureId, Long passiveId,
+                                          String effectTypeRaw, Long effectId) {
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, subclassId, HttpStatus.OK,
+                () -> effectTypeOrError instanceof ResponseEntity<?> error ? error : null,
+                subclass -> featureTree.removeEffect(subclass, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId));
+    }
+
+    private ResponseEntity<?> validatePassive(PassiveRequestDTO request) {
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item passives");
+        }
+        return actionPassiveRules.validatePassiveRequest(request);
+    }
+
+    // The shared preamble of the tree routes: DM check, pre-lookup
+    // validation, writable lookup, the operation, then the refreshed DTO.
+    private ResponseEntity<?> onWritable(Long campaignId, Long userId, Long subclassId, HttpStatus success,
+                                         Supplier<ResponseEntity<?>> preLookupValidation,
+                                         Function<Subclass, ResponseEntity<?>> operation) {
+        ResponseEntity<?> authError = dmOnly(campaignId, userId);
+        if (authError != null) {
+            return authError;
+        }
+        ResponseEntity<?> validation = preLookupValidation.get();
+        if (validation != null) {
+            return validation;
+        }
+
+        Optional<Subclass> found = findWritable(campaignId, subclassId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Subclass subclass = found.get();
+        ResponseEntity<?> error = operation.apply(subclass);
+        if (error != null) {
+            return error;
+        }
+        return ResponseEntity.status(success).body(toDto(subclass, false));
     }
 
     SubclassDTO toDto(Subclass subclass, boolean inherited) {

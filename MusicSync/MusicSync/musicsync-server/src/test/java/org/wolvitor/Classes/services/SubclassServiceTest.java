@@ -11,17 +11,32 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.Classes.ActionDTO;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
+import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.dtos.Classes.SubclassDTO;
 import org.wolvitor.dtos.Classes.SubclassGroupDTO;
 import org.wolvitor.dtos.Classes.SubclassRequestDTO;
+import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.ConditionEffectMode;
+import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
 
 import java.util.ArrayList;
@@ -34,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // SubclassService: the DM subclass CRUD routes (Subclasses D8-D13, A2),
 // built on SubclassCatalog's effective-set and name rules.
 @DataJpaTest
-@Import({SubclassService.class, SubclassCatalog.class})
+@Import({SubclassService.class, SubclassCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class})
 class SubclassServiceTest {
 
     @Autowired
@@ -133,6 +148,7 @@ class SubclassServiceTest {
         assertThat(body.getCampaignId()).isEqualTo(campaign.getId());
         assertThat(body.getClassId()).isEqualTo(cleric.getId());
         assertThat(body.getFeatures()).isEmpty();
+        flushAndClear();
         assertThat(subclassRepository.findById(body.getId())).isPresent();
     }
 
@@ -189,6 +205,8 @@ class SubclassServiceTest {
                 new SubclassRequestDTO(cleric.getId(), "  life domain "));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(((Map<?, ?>) response.getBody()).get("message"))
+                .isEqualTo("a subclass named 'life domain' already exists for Cleric");
     }
 
     @Test
@@ -286,6 +304,7 @@ class SubclassServiceTest {
         ResponseEntity<?> response = service.deleteSubclass(campaign.getId(), dm.getId(), lifeDomain.getId());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        flushAndClear();
         assertThat(subclassRepository.findById(lifeDomain.getId())).isEmpty();
         assertThat(entityManager.find(Feature.class, featureId)).isNull();
     }
@@ -304,8 +323,13 @@ class SubclassServiceTest {
 
         CharacterClass homebrewWithSelection = persistClass(campaign.getId(), "Cleric (Homebrew B)");
         homebrewWithSelection.setReplacesClass(globalCleric);
-        addSelectionFeature(homebrewWithSelection, "Homebrew Divine Domain", 1);
+        addSelectionFeature(homebrewWithSelection, "Homebrew Divine Domain", 3);
         Subclass homebrewSub = persistSubclass(homebrewWithSelection, campaign.getId(), "Storm Domain");
+
+        // Another campaign's class with a selection feature -- must not be listed.
+        CharacterClass otherCampaignClass = persistClass(otherCampaign.getId(), "Warblade");
+        addSelectionFeature(otherCampaignClass, "Warblade Path", 1);
+        persistSubclass(otherCampaignClass, otherCampaign.getId(), "Iron Path");
 
         flushAndClear();
 
@@ -316,7 +340,8 @@ class SubclassServiceTest {
         List<SubclassGroupDTO> groups = (List<SubclassGroupDTO>) response.getBody();
         assertThat(groups).isNotNull();
         assertThat(groups).extracting(SubclassGroupDTO::getClassId)
-                .containsExactlyInAnyOrder(globalCleric.getId(), homebrewWithSelection.getId());
+                .containsExactlyInAnyOrder(globalCleric.getId(), homebrewWithSelection.getId())
+                .doesNotContain(otherCampaignClass.getId());
 
         SubclassGroupDTO clericGroup = groups.stream()
                 .filter(g -> g.getClassId().equals(globalCleric.getId())).findFirst().orElseThrow();
@@ -326,6 +351,8 @@ class SubclassServiceTest {
 
         SubclassGroupDTO homebrewGroup = groups.stream()
                 .filter(g -> g.getClassId().equals(homebrewWithSelection.getId())).findFirst().orElseThrow();
+        assertThat(homebrewGroup.getSelectionFeatureName()).isEqualTo("Homebrew Divine Domain");
+        assertThat(homebrewGroup.getSelectionLevel()).isEqualTo(3);
         assertThat(homebrewGroup.getSubclasses()).extracting(SubclassDTO::getId)
                 .containsExactlyInAnyOrder(homebrewSub.getId(), lifeDomain.getId());
         assertThat(homebrewGroup.getSubclasses()).filteredOn(s -> s.getId().equals(lifeDomain.getId()))
@@ -346,5 +373,165 @@ class SubclassServiceTest {
                 .isEqualTo(HttpStatus.OK);
         assertThat(service.getSubclass(campaign.getId(), dm.getId(), otherCampaignSubclass.getId()).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // --- the feature-tree routes (Task 5) ---
+
+    private static FeatureRequestDTO featureRequest(FeatureKind kind, int level, String name) {
+        FeatureRequestDTO request = new FeatureRequestDTO(level, name + " description", null, null);
+        request.setName(name);
+        request.setKind(kind);
+        if (kind == FeatureKind.CHOICE) {
+            request.setPickCounts(List.of(new PickCountRowDTO(level, 1)));
+        }
+        return request;
+    }
+
+    private static ActionRequestDTO actionRequest(String name) {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.ACTION, false, name + " description", null,
+                null, null, null, null, List.of());
+        request.setName(name);
+        return request;
+    }
+
+    private static ConditionEffectRequestDTO conditionEffectRequest() {
+        ConditionEffectRequestDTO request = new ConditionEffectRequestDTO();
+        request.setEffectType(EffectType.CONDITION);
+        request.setCondition(Conditions.POISONED);
+        request.setMode(ConditionEffectMode.IMMUNE);
+        return request;
+    }
+
+    private static FeatureDTO featureNamed(SubclassDTO dto, String name) {
+        return dto.getFeatures().stream().filter(f -> f.getName().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void featureTreeRoutesBuildASubclassTreeEndToEnd() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        flushAndClear();
+        Long campaignId = campaign.getId();
+        Long subclassId = ((SubclassDTO) service.createSubclass(campaignId, dm.getId(),
+                new SubclassRequestDTO(globalCleric.getId(), "Life Domain")).getBody()).getId();
+
+        ResponseEntity<?> granted = service.addFeature(campaignId, dm.getId(), subclassId,
+                featureRequest(FeatureKind.GRANTED, 1, "Disciple of Life"));
+        assertThat(granted.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        FeatureDTO grantedDto = featureNamed((SubclassDTO) granted.getBody(), "Disciple of Life");
+        assertThat(grantedDto.getKind()).isEqualTo(FeatureKind.GRANTED);
+        assertThat(grantedDto.getLevel()).isEqualTo(1);
+
+        ResponseEntity<?> action = service.addAction(campaignId, dm.getId(), subclassId, grantedDto.getId(),
+                actionRequest("Preserve Life"));
+        assertThat(action.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(featureNamed((SubclassDTO) action.getBody(), "Disciple of Life").getActions())
+                .extracting(ActionDTO::getName).containsExactly("Preserve Life");
+
+        ResponseEntity<?> choice = service.addFeature(campaignId, dm.getId(), subclassId,
+                featureRequest(FeatureKind.CHOICE, 1, "Blessed Healer"));
+        assertThat(choice.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long choiceId = featureNamed((SubclassDTO) choice.getBody(), "Blessed Healer").getId();
+
+        ResponseEntity<?> option = service.addOption(campaignId, dm.getId(), subclassId, choiceId,
+                new OptionRequestDTO("Bonus Proficiency", "Heavy armor", null, null));
+        assertThat(option.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(featureNamed((SubclassDTO) option.getBody(), "Blessed Healer").getOptions())
+                .extracting(FeatureDTO::getName).containsExactly("Bonus Proficiency");
+
+        ResponseEntity<?> selection = service.addFeature(campaignId, dm.getId(), subclassId,
+                featureRequest(FeatureKind.SUBCLASS_SELECTION, 1, "Nested Domain"));
+        assertThat(selection.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(((Map<?, ?>) selection.getBody()).get("message"))
+                .isEqualTo("a subclass can't have a Subclass Selection feature");
+
+        flushAndClear();
+        SubclassDTO stored = (SubclassDTO) service.getSubclass(campaignId, dm.getId(), subclassId).getBody();
+        assertThat(stored.getFeatures()).extracting(FeatureDTO::getName)
+                .containsExactlyInAnyOrder("Disciple of Life", "Blessed Healer");
+        assertThat(featureNamed(stored, "Disciple of Life").getActions()).hasSize(1);
+        assertThat(featureNamed(stored, "Blessed Healer").getOptions()).hasSize(1);
+    }
+
+    private record TreeIds(Long subclassId, Long featureId, Long choiceId, Long actionId, Long passiveId,
+                           Long effectId) {
+    }
+
+    // A feature, a choice, an action, a passive and an effect on the
+    // subclass, so every route would find its target if the subclass
+    // lookup let it through.
+    private TreeIds seedTree(Subclass subclass) {
+        Feature feature = new Feature(null, null, 1, "Disciple of Life description", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName("Disciple of Life");
+        feature.setSubclass(subclass);
+        entityManager.persist(feature);
+        Feature choice = new Feature(null, null, 1, "Blessed Healer description", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setName("Blessed Healer");
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSubclass(subclass);
+        entityManager.persist(choice);
+        Action action = new Action(null, feature, ActionType.ACTION, false, "Preserve Life", null,
+                null, null, null, null, new ArrayList<>());
+        action.setName("Preserve Life");
+        entityManager.persist(action);
+        Passive passive = entityManager.persist(new Passive(null, feature, "Aura", "Aura description",
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+        ConditionEffect effect = new ConditionEffect();
+        effect.setPassive(passive);
+        effect.setCondition(Conditions.POISONED);
+        effect.setMode(ConditionEffectMode.IMMUNE);
+        entityManager.persist(effect);
+        return new TreeIds(subclass.getId(), feature.getId(), choice.getId(), action.getId(), passive.getId(),
+                effect.getId());
+    }
+
+    private void assertEveryTreeRouteIs404(TreeIds ids) {
+        Long c = campaign.getId();
+        Long u = dm.getId();
+        Long s = ids.subclassId();
+        Long f = ids.featureId();
+        Long p = ids.passiveId();
+        List<ResponseEntity<?>> responses = List.of(
+                service.addFeature(c, u, s, featureRequest(FeatureKind.GRANTED, 1, "New Feature")),
+                service.editFeature(c, u, s, f, featureRequest(FeatureKind.GRANTED, 1, "Renamed")),
+                service.removeFeature(c, u, s, f),
+                service.addOption(c, u, s, ids.choiceId(), new OptionRequestDTO("Option", "Option description", null, null)),
+                service.addAction(c, u, s, f, actionRequest("New Action")),
+                service.editAction(c, u, s, f, ids.actionId(), actionRequest("Renamed Action")),
+                service.removeAction(c, u, s, f, ids.actionId()),
+                service.addPassive(c, u, s, f, new PassiveRequestDTO("New Aura", "desc", List.of())),
+                service.editPassive(c, u, s, f, p, new PassiveRequestDTO("Renamed Aura", "desc", List.of())),
+                service.removePassive(c, u, s, f, p),
+                service.addEffect(c, u, s, f, p, conditionEffectRequest()),
+                service.editEffect(c, u, s, f, p, "CONDITION", ids.effectId(), conditionEffectRequest()),
+                service.removeEffect(c, u, s, f, p, "CONDITION", ids.effectId()));
+        assertThat(responses).hasSize(13)
+                .allSatisfy(r -> assertThat(r.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    void everyTreeRouteIs404OnAGlobalSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        TreeIds ids = seedTree(persistSubclass(globalCleric, null, "Life Domain"));
+        flushAndClear();
+
+        assertEveryTreeRouteIs404(ids);
+
+        flushAndClear();
+        assertThat(subclassRepository.findById(ids.subclassId()).orElseThrow().getFeatures()).hasSize(2);
+    }
+
+    @Test
+    void everyTreeRouteIs404OnAnotherCampaignsSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        TreeIds ids = seedTree(persistSubclass(globalCleric, otherCampaign.getId(), "Storm Domain"));
+        flushAndClear();
+
+        assertEveryTreeRouteIs404(ids);
+
+        flushAndClear();
+        assertThat(subclassRepository.findById(ids.subclassId()).orElseThrow().getFeatures()).hasSize(2);
     }
 }

@@ -87,4 +87,48 @@ public class SubclassCatalog {
                 .filter(e -> ClassNames.normalize(e.subclass().getName()).equals(normalized))
                 .findFirst();
     }
+
+    // D6: the lowest level a subclass's own (non-OPTION) feature may have --
+    // its parent class's Subclass Selection level. A campaign's subclass on a
+    // global class is also offered by the campaign's replacing homebrew class
+    // (as inherited), so it is checked against that class's own selection
+    // level too, whichever is higher.
+    public int minimumFeatureLevel(Subclass subclass) {
+        CharacterClass parent = subclass.getParentClass();
+        int minimum = selectionFeature(parent).map(Feature::getLevel).orElse(1);
+        if (parent.isGlobal() && subclass.getCampaignId() != null) {
+            Optional<Integer> replacingLevel = characterClassRepository
+                    .findByCampaignIdAndReplacesClass_Id(subclass.getCampaignId(), parent.getId())
+                    .flatMap(this::selectionFeature)
+                    .map(Feature::getLevel);
+            if (replacingLevel.isPresent()) {
+                minimum = Math.max(minimum, replacingLevel.get());
+            }
+        }
+        return minimum;
+    }
+
+    // D13: the lowest top-level feature level over every subclass that cls's
+    // Subclass Selection gates -- its own subclasses plus, for a homebrew
+    // class replacing a global one, that global class's effective set in the
+    // homebrew's campaign (inherited once the homebrew has a selection).
+    // Empty when none of them has a feature.
+    public Optional<Integer> lowestSubclassFeatureLevel(CharacterClass cls) {
+        List<Subclass> gated = new ArrayList<>(subclassRepository.findByParentClass_Id(cls.getId()));
+        if (!cls.isGlobal() && cls.getReplacesClass() != null) {
+            effectiveSet(cls.getReplacesClass(), cls.getCampaignId())
+                    .forEach(e -> gated.add(e.subclass()));
+        }
+        return gated.stream()
+                .filter(s -> s.getFeatures() != null)
+                .flatMap(s -> s.getFeatures().stream())
+                .map(Feature::getLevel)
+                .min(Integer::compare);
+    }
+
+    // D13: a class's Subclass Selection can't be removed while subclasses
+    // of its own hang off it.
+    public boolean hasOwnSubclasses(CharacterClass cls) {
+        return subclassRepository.existsByParentClass_Id(cls.getId());
+    }
 }

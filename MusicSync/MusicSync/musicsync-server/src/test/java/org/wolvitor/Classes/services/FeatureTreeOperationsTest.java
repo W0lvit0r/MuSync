@@ -15,6 +15,7 @@ import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.ConditionEffectRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
@@ -34,10 +35,12 @@ import org.wolvitor.enums.RegainAt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -63,6 +66,8 @@ class FeatureTreeOperationsTest {
     private SkillDefinitionRepository skillDefinitionRepository;
     @Mock
     private SpellRepository spellRepository;
+    @Mock
+    private SubclassCatalog catalog;
 
     private long nextId;
     private FeatureTreeOperations ops;
@@ -72,7 +77,7 @@ class FeatureTreeOperationsTest {
         nextId = 100L;
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog);
     }
 
     private void stubFeatureSave() {
@@ -427,5 +432,180 @@ class FeatureTreeOperationsTest {
         assertThat(choice.getOptions()).containsExactly(sibling);
         assertThat(root.getFeatures()).containsExactly(choice);
         verify(featureRepository).delete(option);
+    }
+
+    // --- 13. subclass roots and the level rules (Subclasses Task 5: D6, D7, D13) ---
+
+    private static Subclass subclassRoot() {
+        CharacterClass parent = new CharacterClass(11L, null, "Fighter", new ArrayList<>());
+        return new Subclass(50L, parent, 1L, "Champion (Nox)");
+    }
+
+    private static Feature subclassFeature(long id, FeatureKind kind, int level, Subclass owner) {
+        Feature f = new Feature(id, null, level, "desc", null, null, new ArrayList<>(), new ArrayList<>());
+        f.setName("Feature " + id);
+        f.setKind(kind);
+        f.setSubclass(owner);
+        owner.getFeatures().add(f);
+        return f;
+    }
+
+    private static void assertStatus(ResponseEntity<?> response, HttpStatus status, String message) {
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(status);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).isEqualTo(message);
+    }
+
+    @Test
+    void d6AddingASubclassFeatureBelowTheSelectionLevelIsRejected() {
+        Subclass root = subclassRoot();
+        when(catalog.minimumFeatureLevel(root)).thenReturn(3);
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.GRANTED, 2, null));
+
+        assertStatus(response, HttpStatus.BAD_REQUEST, "subclass features start at level 3 (the Subclass Selection level)");
+        assertThat(root.getFeatures()).isEmpty();
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d6AddingAChoiceBelowTheSelectionLevelIsRejectedToo() {
+        Subclass root = subclassRoot();
+        when(catalog.minimumFeatureLevel(root)).thenReturn(3);
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.CHOICE, 2, List.of(row(2, 1))));
+
+        assertStatus(response, HttpStatus.BAD_REQUEST, "subclass features start at level 3 (the Subclass Selection level)");
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d6AddingASubclassFeatureAtTheSelectionLevelIsAccepted() {
+        stubFeatureSave();
+        Subclass root = subclassRoot();
+        when(catalog.minimumFeatureLevel(root)).thenReturn(3);
+
+        assertThat(ops.addFeature(root, request(FeatureKind.GRANTED, 3, null))).isNull();
+
+        assertThat(root.getFeatures()).singleElement().satisfies(f -> {
+            assertThat(f.getLevel()).isEqualTo(3);
+            assertThat(f.getSubclass()).isSameAs(root);
+            assertThat(f.getCharacterClass()).isNull();
+        });
+    }
+
+    @Test
+    void d6EditingASubclassFeatureBelowTheSelectionLevelIsRejected() {
+        Subclass root = subclassRoot();
+        Feature stored = subclassFeature(60L, FeatureKind.GRANTED, 3, root);
+        when(catalog.minimumFeatureLevel(root)).thenReturn(3);
+
+        ResponseEntity<?> response = ops.editFeature(root, 60L, request(FeatureKind.GRANTED, 2, null));
+
+        assertStatus(response, HttpStatus.BAD_REQUEST, "subclass features start at level 3 (the Subclass Selection level)");
+        assertThat(stored.getLevel()).isEqualTo(3);
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d6EditingASubclassOptionIgnoresTheRequestLevel() {
+        stubFeatureSave();
+        Subclass root = subclassRoot();
+        Feature choice = subclassFeature(60L, FeatureKind.CHOICE, 3, root);
+        Feature option = option(61L, choice);
+        lenient().when(catalog.minimumFeatureLevel(root)).thenReturn(3);
+
+        assertThat(ops.editFeature(root, 61L, request(FeatureKind.OPTION, 1, null))).isNull();
+
+        assertThat(option.getLevel()).isEqualTo(3);
+    }
+
+    @Test
+    void d7ASubclassSelectionOnASubclassIsRejected() {
+        Subclass root = subclassRoot();
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 3, null));
+
+        assertStatus(response, HttpStatus.BAD_REQUEST, "a subclass can't have a Subclass Selection feature");
+        assertThat(root.getFeatures()).isEmpty();
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d13AddingASelectionAboveASubclassFeatureIsAConflict() {
+        CharacterClass root = homebrewClass();
+        when(catalog.lowestSubclassFeatureLevel(root)).thenReturn(Optional.of(3));
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 5, null));
+
+        assertStatus(response, HttpStatus.CONFLICT,
+                "the Subclass Selection can't be above level 3: a subclass feature starts there");
+        assertThat(root.getFeatures()).isEmpty();
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d13AddingASelectionAtTheLowestSubclassFeatureLevelIsAccepted() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        when(catalog.lowestSubclassFeatureLevel(root)).thenReturn(Optional.of(3));
+
+        assertThat(ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 3, null))).isNull();
+
+        assertThat(root.getFeatures()).hasSize(1);
+    }
+
+    @Test
+    void d13RaisingTheSelectionAboveASubclassFeatureIsAConflict() {
+        CharacterClass root = homebrewClass();
+        Feature selection = feature(20L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+        when(catalog.lowestSubclassFeatureLevel(root)).thenReturn(Optional.of(4));
+
+        ResponseEntity<?> response = ops.editFeature(root, 20L, request(FeatureKind.SUBCLASS_SELECTION, 5, null));
+
+        assertStatus(response, HttpStatus.CONFLICT,
+                "the Subclass Selection can't be above level 4: a subclass feature starts there");
+        assertThat(selection.getLevel()).isEqualTo(3);
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void d13RaisingTheSelectionUpToTheLowestSubclassFeatureIsAccepted() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        Feature selection = feature(20L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+        when(catalog.lowestSubclassFeatureLevel(root)).thenReturn(Optional.of(4));
+
+        assertThat(ops.editFeature(root, 20L, request(FeatureKind.SUBCLASS_SELECTION, 4, null))).isNull();
+
+        assertThat(selection.getLevel()).isEqualTo(4);
+    }
+
+    @Test
+    void d13RemovingTheSelectionOfAClassWithSubclassesIsAConflict() {
+        CharacterClass root = homebrewClass();
+        Feature selection = feature(20L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+        when(catalog.hasOwnSubclasses(root)).thenReturn(true);
+
+        ResponseEntity<?> response = ops.removeFeature(root, 20L);
+
+        assertStatus(response, HttpStatus.CONFLICT,
+                "this class has subclasses; delete them before removing its Subclass Selection");
+        assertThat(root.getFeatures()).containsExactly(selection);
+        verify(featureRepository, never()).delete(any());
+    }
+
+    @Test
+    void d13RemovingTheSelectionOfAClassWithoutSubclassesWorks() {
+        CharacterClass root = homebrewClass();
+        Feature selection = feature(20L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+        when(catalog.hasOwnSubclasses(root)).thenReturn(false);
+
+        assertThat(ops.removeFeature(root, 20L)).isNull();
+
+        assertThat(root.getFeatures()).isEmpty();
+        verify(featureRepository).delete(selection);
     }
 }

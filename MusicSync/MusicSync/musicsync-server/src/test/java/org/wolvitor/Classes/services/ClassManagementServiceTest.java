@@ -118,7 +118,8 @@ class ClassManagementServiceTest {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
-                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules),
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
+                        new SubclassCatalog(subclassRepository, characterClassRepository)),
                 subclassRepository);
     }
 
@@ -1242,6 +1243,57 @@ class ClassManagementServiceTest {
         assertThat(((ClassDTO) response.getBody()).getFeatures()).isEmpty();
         assertThat(clazz.getFeatures()).isEmpty();
         verify(featureRepository).delete(existing);
+    }
+
+    // --- the Subclass Selection's level and existence while subclasses hang off it (D13) ---
+
+    private Feature selectionFeature(long id, int level) {
+        Feature selection = new Feature(id, null, level, "Pick an archetype", null, null, new ArrayList<>(), new ArrayList<>());
+        selection.setName("Martial Archetype");
+        selection.setKind(FeatureKind.SUBCLASS_SELECTION);
+        return selection;
+    }
+
+    @Test
+    void editFeatureRaisingTheSelectionAboveASubclassFeatureIsAConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Feature selection = selectionFeature(20L, 3);
+        CharacterClass clazz = classWithFeature(selection);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        org.wolvitor.Classes.entities.Subclass subclass =
+                new org.wolvitor.Classes.entities.Subclass(40L, clazz, 1L, "Champion");
+        Feature subclassFeature = new Feature(41L, null, 3, "Improved Critical", null, null, new ArrayList<>(), new ArrayList<>());
+        subclassFeature.setSubclass(subclass);
+        subclass.getFeatures().add(subclassFeature);
+        when(subclassRepository.findByParentClass_Id(5L)).thenReturn(List.of(subclass));
+
+        FeatureRequestDTO request = new FeatureRequestDTO(5, "Pick an archetype", null, null);
+        request.setKind(FeatureKind.SUBCLASS_SELECTION);
+        request.setName("Martial Archetype");
+        ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "the Subclass Selection can't be above level 3: a subclass feature starts there"));
+        assertThat(selection.getLevel()).isEqualTo(3);
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void removeFeatureOfTheSelectionWhileTheClassHasSubclassesIsAConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Feature selection = selectionFeature(20L, 3);
+        CharacterClass clazz = classWithFeature(selection);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
+        when(subclassRepository.existsByParentClass_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().removeFeature(1L, 99L, 5L, 20L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "this class has subclasses; delete them before removing its Subclass Selection"));
+        assertThat(clazz.getFeatures()).containsExactly(selection);
+        verify(featureRepository, never()).delete(any());
     }
 
     private CharacterClass classWithFeature(Feature feature) {

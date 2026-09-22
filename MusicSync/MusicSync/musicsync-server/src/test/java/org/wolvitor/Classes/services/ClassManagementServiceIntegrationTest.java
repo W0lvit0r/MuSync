@@ -83,7 +83,8 @@ class ClassManagementServiceIntegrationTest {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
-                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules),
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
+                        new SubclassCatalog(subclassRepository, characterClassRepository)),
                 subclassRepository);
     }
 

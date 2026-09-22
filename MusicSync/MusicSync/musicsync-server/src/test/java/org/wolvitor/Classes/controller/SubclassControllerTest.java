@@ -10,7 +10,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.Classes.services.SubclassService;
 import org.wolvitor.common.JwtInterceptor;
+import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.SubclassDTO;
+import org.wolvitor.enums.Conditions;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.dtos.Classes.SubclassGroupDTO;
 import org.wolvitor.dtos.Classes.SubclassRequestDTO;
 
@@ -145,5 +150,48 @@ class SubclassControllerTest {
 
         mockMvc.perform(delete("/api/1/subclasses/7").param("userId", "99"))
                 .andExpect(status().isConflict());
+    }
+
+    // --- feature-tree routes (Task 5) ---
+
+    @Test
+    void addFeaturePostsToTheSubclassAndDelegatesTheRequest() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        SubclassDTO dto = new SubclassDTO(7L, 1L, "Cleric", 1L, "Life Domain", false, List.of());
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).body(dto))
+                .when(subclassService).addFeature(eq(1L), eq(99L), eq(7L), any());
+
+        mockMvc.perform(post("/api/1/subclasses/7/features")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"level\":3,\"name\":\"Disciple of Life\",\"description\":\"Heal more\",\"kind\":\"GRANTED\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Life Domain"));
+
+        ArgumentCaptor<FeatureRequestDTO> captor = ArgumentCaptor.forClass(FeatureRequestDTO.class);
+        verify(subclassService).addFeature(eq(1L), eq(99L), eq(7L), captor.capture());
+        assertThat(captor.getValue().getLevel()).isEqualTo(3);
+        assertThat(captor.getValue().getName()).isEqualTo("Disciple of Life");
+        assertThat(captor.getValue().getKind()).isEqualTo(FeatureKind.GRANTED);
+    }
+
+    @Test
+    void editEffectPutsToTheSubclassAndDelegatesEveryPathVariable() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        SubclassDTO dto = new SubclassDTO(7L, 1L, "Cleric", 1L, "Life Domain", false, List.of());
+        doReturn(ResponseEntity.ok(dto))
+                .when(subclassService).editEffect(eq(1L), eq(99L), eq(7L), eq(20L), eq(30L), eq("CONDITION"), eq(40L), any());
+
+        mockMvc.perform(put("/api/1/subclasses/7/features/20/passives/30/effects/CONDITION/40")
+                        .param("userId", "99")
+                        .contentType("application/json")
+                        .content("{\"effectType\":\"CONDITION\",\"condition\":\"POISONED\",\"mode\":\"IMMUNE\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<EffectRequestDTO> captor = ArgumentCaptor.forClass(EffectRequestDTO.class);
+        verify(subclassService).editEffect(eq(1L), eq(99L), eq(7L), eq(20L), eq(30L), eq("CONDITION"), eq(40L),
+                captor.capture());
+        assertThat(captor.getValue()).isInstanceOf(ConditionEffectRequestDTO.class);
+        assertThat(((ConditionEffectRequestDTO) captor.getValue()).getCondition()).isEqualTo(Conditions.POISONED);
     }
 }

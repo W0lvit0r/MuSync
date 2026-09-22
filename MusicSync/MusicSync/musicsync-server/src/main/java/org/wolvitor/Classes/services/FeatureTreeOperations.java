@@ -1,10 +1,12 @@
 package org.wolvitor.Classes.services;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
@@ -36,7 +38,8 @@ import java.util.Optional;
 // running before the feature lookup) stay with the caller; each method here
 // returns null on success or the error ResponseEntity to send as-is. Moved
 // from ClassManagementService (Task 2); the feature-kind, option and
-// pick-count rules (Subclasses D1-D5, A4-A6) were added in Task 3.
+// pick-count rules (Subclasses D1-D5, A4-A6) were added in Task 3, the
+// subclass level rules (D6, D7, D13) in Task 5.
 @Component
 @RequiredArgsConstructor
 public class FeatureTreeOperations {
@@ -45,6 +48,7 @@ public class FeatureTreeOperations {
     private final ActionRepository actionRepository;
     private final PassiveRepository passiveRepository;
     private final ActionPassiveRules actionPassiveRules;
+    private final SubclassCatalog catalog;
 
     // Top-level features and their options.
     public Optional<Feature> findInTree(FeatureRoot root, Long featureId) {
@@ -67,7 +71,7 @@ public class FeatureTreeOperations {
             return badRequest("options are created under a choice feature");
         }
         if (request.getKind() == FeatureKind.SUBCLASS_SELECTION) {
-            // D7 (tested with the subclass routes in Task 5).
+            // D7.
             if (root instanceof Subclass) {
                 return badRequest("a subclass can't have a Subclass Selection feature");
             }
@@ -76,6 +80,18 @@ public class FeatureTreeOperations {
                     .anyMatch(f -> f.getKind() == FeatureKind.SUBCLASS_SELECTION);
             if (hasOne) {
                 return badRequest("this class already has a Subclass Selection feature");
+            }
+            if (root instanceof CharacterClass cls) {
+                ResponseEntity<?> aboveSubclassFeature = selectionAboveSubclassFeature(cls, request.getLevel());
+                if (aboveSubclassFeature != null) {
+                    return aboveSubclassFeature;
+                }
+            }
+        }
+        if (root instanceof Subclass subclass) {
+            ResponseEntity<?> belowSelection = belowSelectionLevel(subclass, request.getLevel());
+            if (belowSelection != null) {
+                return belowSelection;
             }
         }
 
@@ -103,6 +119,18 @@ public class FeatureTreeOperations {
         Feature feature = featureOptional.get();
         if (request.getKind() != feature.getKind()) {
             return badRequest("kind can't change; delete the feature and create a new one");
+        }
+        if (root instanceof Subclass subclass && feature.getKind() != FeatureKind.OPTION) {
+            ResponseEntity<?> belowSelection = belowSelectionLevel(subclass, request.getLevel());
+            if (belowSelection != null) {
+                return belowSelection;
+            }
+        }
+        if (root instanceof CharacterClass cls && feature.getKind() == FeatureKind.SUBCLASS_SELECTION) {
+            ResponseEntity<?> aboveSubclassFeature = selectionAboveSubclassFeature(cls, request.getLevel());
+            if (aboveSubclassFeature != null) {
+                return aboveSubclassFeature;
+            }
         }
         feature.setDescription(request.getDescription());
         feature.setName(request.getName().trim());
@@ -197,6 +225,11 @@ public class FeatureTreeOperations {
         }
 
         Feature feature = featureOptional.get();
+        // D13: the selection gates the class's own subclasses.
+        if (root instanceof CharacterClass cls && feature.getKind() == FeatureKind.SUBCLASS_SELECTION
+                && catalog.hasOwnSubclasses(cls)) {
+            return conflict("this class has subclasses; delete them before removing its Subclass Selection");
+        }
         if (feature.getParentFeature() != null) {
             feature.getParentFeature().getOptions().remove(feature);
         } else {
@@ -511,7 +544,33 @@ public class FeatureTreeOperations {
         return null;
     }
 
+    // D6: a subclass's own features start at its Subclass Selection level.
+    // The level is non-null here: validateFeatureRequest rejects a null
+    // level for every non-OPTION kind before any lookup.
+    private ResponseEntity<?> belowSelectionLevel(Subclass subclass, Integer level) {
+        int minimum = catalog.minimumFeatureLevel(subclass);
+        if (level < minimum) {
+            return badRequest("subclass features start at level " + minimum + " (the Subclass Selection level)");
+        }
+        return null;
+    }
+
+    // D13: the Subclass Selection can't sit above a feature of a subclass it
+    // gates -- that feature would be reachable before the subclass is picked.
+    private ResponseEntity<?> selectionAboveSubclassFeature(CharacterClass cls, Integer level) {
+        Optional<Integer> lowest = catalog.lowestSubclassFeatureLevel(cls);
+        if (lowest.isPresent() && lowest.get() < level) {
+            return conflict("the Subclass Selection can't be above level " + lowest.get()
+                    + ": a subclass feature starts there");
+        }
+        return null;
+    }
+
     private ResponseEntity<?> badRequest(String message) {
         return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    private ResponseEntity<?> conflict(String message) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 }

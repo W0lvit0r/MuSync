@@ -10,6 +10,7 @@ import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.services.ActionPassiveRules;
 import org.wolvitor.Classes.services.ClassCopier;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
+import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // SUBCLASS_SELECTION needs class_id) and the (feature_id, level) unique key
 // on feature_pick_counts, which replacing a step table row at the same
 // level must not trip.
-@Import({FeatureTreeOperations.class, ActionPassiveRules.class, ClassCopier.class})
+@Import({FeatureTreeOperations.class, ActionPassiveRules.class, ClassCopier.class, SubclassCatalog.class})
 class FeatureKindsFlushTest extends PostgresMigrationTestBase {
 
     @Autowired

@@ -41,7 +41,11 @@ class SubclassCatalogTest {
     }
 
     private void addSelectionFeature(CharacterClass cls, String name) {
-        Feature feature = new Feature(null, cls, 1, name + " description", null, null, new ArrayList<>(), new ArrayList<>());
+        addSelectionFeature(cls, name, 1);
+    }
+
+    private void addSelectionFeature(CharacterClass cls, String name, int level) {
+        Feature feature = new Feature(null, cls, level, name + " description", null, null, new ArrayList<>(), new ArrayList<>());
         feature.setName(name);
         feature.setKind(FeatureKind.SUBCLASS_SELECTION);
         entityManager.persist(feature);
@@ -49,6 +53,17 @@ class SubclassCatalogTest {
 
     private Subclass persistSubclass(CharacterClass parent, Long campaignId, String name) {
         return entityManager.persist(new Subclass(null, parent, campaignId, name));
+    }
+
+    private void addSubclassFeature(Subclass subclass, String name, int level) {
+        Feature feature = new Feature(null, null, level, name + " description", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName(name);
+        feature.setSubclass(subclass);
+        entityManager.persist(feature);
+    }
+
+    private Subclass reloadSubclass(Long id) {
+        return entityManager.find(Subclass.class, id);
     }
 
     private CharacterClass reload(Long id) {
@@ -178,5 +193,99 @@ class SubclassCatalogTest {
         // as well as candidate-in-query), unlike the two cases above alone.
         Optional<SubclassCatalog.EffectiveSubclass> substringNotFound = catalog.findByName(homebrew, CAMPAIGN_1, "Life");
         assertThat(substringNotFound).isEmpty();
+    }
+
+    // --- minimumFeatureLevel (D6) ---
+
+    @Test
+    void minimumFeatureLevelIsTheParentClasssSelectionLevel() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass champion = persistSubclass(globalFighter, CAMPAIGN_1, "Champion (Nox)");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.minimumFeatureLevel(reloadSubclass(champion.getId()))).isEqualTo(3);
+    }
+
+    @Test
+    void minimumFeatureLevelOfAnInheritedSubclassIsTheReplacingClasssOwnSelectionLevel() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        CharacterClass homebrewFighter = persistClass(CAMPAIGN_1, "Fighter (Homebrew)");
+        homebrewFighter.setReplacesClass(globalFighter);
+        addSelectionFeature(homebrewFighter, "Homebrew Martial Archetype", 5);
+        Subclass campaign1Subclass = persistSubclass(globalFighter, CAMPAIGN_1, "Champion (Nox)");
+        Subclass campaign2Subclass = persistSubclass(globalFighter, CAMPAIGN_2, "Champion (Other)");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.minimumFeatureLevel(reloadSubclass(campaign1Subclass.getId()))).isEqualTo(5);
+        // Campaign 2 has no replacing class: the global selection level stands.
+        assertThat(catalog.minimumFeatureLevel(reloadSubclass(campaign2Subclass.getId()))).isEqualTo(3);
+    }
+
+    // --- lowestSubclassFeatureLevel (D13) ---
+
+    @Test
+    void lowestSubclassFeatureLevelTakesTheMinimumOverTheClasssOwnSubclassesFeatures() {
+        CharacterClass warblade = persistClass(CAMPAIGN_1, "Warblade");
+        addSelectionFeature(warblade, "Warblade Path", 3);
+        Subclass first = persistSubclass(warblade, CAMPAIGN_1, "Iron Path");
+        addSubclassFeature(first, "Iron Skin", 7);
+        addSubclassFeature(first, "Iron Will", 10);
+        Subclass second = persistSubclass(warblade, CAMPAIGN_1, "Storm Path");
+        addSubclassFeature(second, "Storm Step", 5);
+        persistSubclass(warblade, CAMPAIGN_1, "Empty Path");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.lowestSubclassFeatureLevel(reload(warblade.getId()))).contains(5);
+    }
+
+    @Test
+    void lowestSubclassFeatureLevelIncludesTheInheritedSubclassesOfAReplacingHomebrewClass() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass globalChampion = persistSubclass(globalFighter, null, "Champion");
+        addSubclassFeature(globalChampion, "Improved Critical", 4);
+        Subclass campaign1OnGlobal = persistSubclass(globalFighter, CAMPAIGN_1, "Champion (Nox)");
+        addSubclassFeature(campaign1OnGlobal, "Nox Critical", 3);
+        // Another campaign's subclass is not in campaign 1's set.
+        Subclass campaign2OnGlobal = persistSubclass(globalFighter, CAMPAIGN_2, "Champion (Other)");
+        addSubclassFeature(campaign2OnGlobal, "Other Critical", 1);
+        CharacterClass homebrewFighter = persistClass(CAMPAIGN_1, "Fighter (Homebrew)");
+        homebrewFighter.setReplacesClass(globalFighter);
+        addSelectionFeature(homebrewFighter, "Homebrew Martial Archetype", 3);
+        Subclass own = persistSubclass(homebrewFighter, CAMPAIGN_1, "Nox Archetype");
+        addSubclassFeature(own, "Nox Strike", 6);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.lowestSubclassFeatureLevel(reload(homebrewFighter.getId()))).contains(3);
+    }
+
+    @Test
+    void lowestSubclassFeatureLevelIsEmptyWithoutSubclasses() {
+        CharacterClass warblade = persistClass(CAMPAIGN_1, "Warblade");
+        addSelectionFeature(warblade, "Warblade Path", 3);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.lowestSubclassFeatureLevel(reload(warblade.getId()))).isEmpty();
+    }
+
+    @Test
+    void hasOwnSubclassesReflectsTheClasssOwnSubclasses() {
+        CharacterClass withSubclass = persistClass(CAMPAIGN_1, "Warblade");
+        addSelectionFeature(withSubclass, "Warblade Path", 3);
+        persistSubclass(withSubclass, CAMPAIGN_1, "Iron Path");
+        CharacterClass without = persistClass(CAMPAIGN_1, "Spellblade");
+        addSelectionFeature(without, "Spellblade Path", 3);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(catalog.hasOwnSubclasses(reload(withSubclass.getId()))).isTrue();
+        assertThat(catalog.hasOwnSubclasses(reload(without.getId()))).isFalse();
     }
 }
