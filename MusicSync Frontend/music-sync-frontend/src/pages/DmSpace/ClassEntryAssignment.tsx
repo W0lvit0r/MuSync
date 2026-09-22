@@ -69,7 +69,14 @@ export default function ClassEntryAssignment({
           {entries.map((entry) => {
             const subclassGroup = subclassGroups.find((g) => g.classId === entry.classId);
             const subclassOptions = subclassGroup?.subclasses ?? [];
-            const subclassDisabled = entry.classId === null || subclassGroup === undefined;
+            // A link the groups don't list (stale or failed groups) still
+            // gets an option, so the select shows the real link.
+            const missingLink =
+              entry.subclassId !== null &&
+              !subclassOptions.some((s) => s.id === entry.subclassId);
+            const subclassDisabled =
+              entry.classId === null ||
+              (subclassGroup === undefined && entry.subclassId === null);
             const showImportHint = entry.subclassId === null && !!entry.subclassName;
             return (
               <div key={entry.entryId} className="flex flex-col gap-1">
@@ -112,6 +119,11 @@ export default function ClassEntryAssignment({
                           {s.name}
                         </option>
                       ))}
+                      {missingLink && (
+                        <option value={entry.subclassId!}>
+                          {entry.linkedSubclassName ?? `Subclass #${entry.subclassId}`}
+                        </option>
+                      )}
                     </select>
                   </div>
                 </div>

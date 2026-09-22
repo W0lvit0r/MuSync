@@ -54,6 +54,9 @@ export interface FeatureTreeProps {
   referenceError: string | null;
   // Shown on a SUBCLASS_SELECTION feature as "Manage subclasses →".
   onOpenSubclasses?: () => void;
+  // Lowest level a (non-option) feature edit may use, e.g. a subclass's
+  // selection level.
+  minLevel?: number;
 }
 
 export default function FeatureTree({
@@ -64,6 +67,7 @@ export default function FeatureTree({
   spells,
   referenceError,
   onOpenSubclasses,
+  minLevel,
 }: FeatureTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
@@ -131,6 +135,7 @@ export default function FeatureTree({
         <FeatureFormModal
           initial={editingFeature}
           variant={editingFeature.kind === "OPTION" ? "option" : "feature"}
+          minLevel={editingFeature.kind === "OPTION" ? undefined : minLevel}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
         />

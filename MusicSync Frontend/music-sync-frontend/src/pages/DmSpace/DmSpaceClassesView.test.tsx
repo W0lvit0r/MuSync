@@ -17,12 +17,31 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     setClassBudgets: vi.fn(),
     copyClass: vi.fn(),
     getClassEntries: vi.fn(),
+    createFeature: vi.fn(),
   };
 });
-// This view doesn't use the reference data (skills/spells) side of the
-// hook, only its groups -- see useSubclassesData for why that duplicate
-// fetch is acceptable here.
+// This view takes only the groups side of the hook (reference data off:
+// useClassesData already fetches the skills and spells).
 vi.mock("@/hooks/useSubclassesData", () => ({ useSubclassesData: vi.fn() }));
+
+function subclassesData(
+  overrides: Partial<UseSubclassesDataResult> = {},
+): UseSubclassesDataResult {
+  return {
+    groups: [],
+    loading: false,
+    error: null,
+    reload: vi.fn().mockResolvedValue(undefined),
+    createSubclass: vi.fn(),
+    renameSubclass: vi.fn(),
+    deleteSubclass: vi.fn(),
+    treeApiFor: vi.fn(),
+    skillDefinitions: [],
+    spells: [],
+    referenceError: null,
+    ...overrides,
+  } as unknown as UseSubclassesDataResult;
+}
 
 function cls(overrides: Partial<ClassDTO>): ClassDTO {
   return {
@@ -53,19 +72,7 @@ beforeEach(() => {
       subclassId: null, subclassName: null, linkedSubclassName: null,
     },
   ]);
-  vi.mocked(useSubclassesData).mockReturnValue({
-    groups: [],
-    loading: false,
-    error: null,
-    reload: vi.fn(),
-    createSubclass: vi.fn(),
-    renameSubclass: vi.fn(),
-    deleteSubclass: vi.fn(),
-    treeApiFor: vi.fn(),
-    skillDefinitions: [],
-    spells: [],
-    referenceError: null,
-  } as unknown as UseSubclassesDataResult);
+  vi.mocked(useSubclassesData).mockReturnValue(subclassesData());
 });
 
 function renderView() {
@@ -131,6 +138,65 @@ describe("DmSpaceClassesView", () => {
 
     expect(await screen.findByText("Tess — Cleric 3 (now: Cleric)")).toBeInTheDocument();
     expect(classesService.getClassEntries).toHaveBeenCalledWith(7, 5);
+  });
+
+  it("loads the subclass groups without their reference data", async () => {
+    renderView();
+    await screen.findByText("Barbarian");
+    expect(useSubclassesData).toHaveBeenCalledWith(7, { referenceData: false });
+  });
+
+  it("reloads the subclass groups after adding a feature", async () => {
+    const reload = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useSubclassesData).mockReturnValue(subclassesData({ reload }));
+    vi.mocked(classesService.createFeature).mockResolvedValue(
+      cls({
+        id: 1,
+        features: [
+          {
+            id: 30, kind: "SUBCLASS_SELECTION", name: "Primal Path", level: 3,
+            description: "Choose a path.", maxUses: null, regainAt: null,
+            actions: [], passives: [], options: [], pickCounts: [],
+          },
+        ],
+      }),
+    );
+    renderView();
+    fireEvent.click(await screen.findByText("Barbarian"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "SUBCLASS_SELECTION" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Primal Path" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Choose a path." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(classesService.createFeature).toHaveBeenCalled());
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
+  it("reloads the subclass groups after copying a class", async () => {
+    const reload = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useSubclassesData).mockReturnValue(subclassesData({ reload }));
+    vi.mocked(classesService.copyClass).mockResolvedValue(
+      cls({ id: 9, name: "Cleric (Homebrew)", hitDie: "D8", replacesClassId: 2 }),
+    );
+    renderView();
+    fireEvent.click(await screen.findByText("Cleric"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy as homebrew" }));
+
+    await screen.findByRole("heading", { name: "Cleric (Homebrew)" });
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
+  it("shows a subclass groups load error in red on the class detail", async () => {
+    vi.mocked(useSubclassesData).mockReturnValue(
+      subclassesData({ error: "Failed to load subclasses." }),
+    );
+    renderView();
+    fireEvent.click(await screen.findByText("Barbarian"));
+
+    const message = screen.getByText("Failed to load subclasses.");
+    expect(message).toHaveClass("text-xs", "text-red-500");
   });
 
   it("redirects a non-owner to the Homepage", () => {

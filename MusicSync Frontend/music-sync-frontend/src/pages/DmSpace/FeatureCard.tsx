@@ -13,6 +13,17 @@ import PassiveSection from "./PassiveSection";
 import PickCountsEditor from "./PickCountsEditor";
 import { FeatureTreeApi } from "./FeatureTree";
 
+function deleteConfirmText(feature: FeatureDTO): string {
+  switch (feature.kind) {
+    case "CHOICE":
+      return `Delete "${feature.name}", all its options, and every Action, Passive and Effect under them?`;
+    case "SUBCLASS_SELECTION":
+      return `Delete "${feature.name}"? Subclasses depend on it; this fails while the class has subclasses.`;
+    default:
+      return `Delete "${feature.name}" and every Action, Passive and Effect under it?`;
+  }
+}
+
 // One feature row plus its expanded body, rendered by kind:
 // GRANTED / OPTION -- description, actions, passives;
 // CHOICE -- description, read-only pick counts, then its options as nested
@@ -98,11 +109,7 @@ export default function FeatureCard(props: FeatureCardProps) {
               aria-label={`Delete feature ${feature.name}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (
-                  window.confirm(
-                    `Delete "${feature.name}" and every Action, Passive and Effect under it?`,
-                  )
-                ) {
+                if (window.confirm(deleteConfirmText(feature))) {
                   onDelete(feature);
                 }
               }}

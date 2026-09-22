@@ -31,8 +31,9 @@ export default function FeatureFormModal({
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
+  const startLevel = initial?.level ?? Math.max(1, minLevel ?? 1);
   const [name, setName] = useState(initial?.name ?? "");
-  const [level, setLevel] = useState(initial?.level ?? 1);
+  const [level, setLevel] = useState(startLevel);
   const [description, setDescription] = useState(initial?.description ?? "");
   const [limitedUse, setLimitedUse] = useState(initial?.maxUses != null);
   const [maxUses, setMaxUses] = useState(initial?.maxUses ?? 1);
@@ -45,7 +46,7 @@ export default function FeatureFormModal({
   const [pickCounts, setPickCounts] = useState<PickCountRow[]>(
     initial?.pickCounts?.length
       ? initial.pickCounts
-      : [{ level: initial?.level ?? 1, picks: 1 }],
+      : [{ level: startLevel, picks: 1 }],
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

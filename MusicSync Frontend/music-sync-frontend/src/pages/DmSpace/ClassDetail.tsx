@@ -104,6 +104,8 @@ export interface ClassDetailProps {
   onOpenSubclasses: (classId: number) => void;
   // Every subclass group in the campaign, for class-entry subclass assignment.
   subclassGroups: SubclassGroupDTO[];
+  // The groups' load error, shown above the class-entry assignment.
+  subclassGroupsError?: string | null;
   onAssignSubclass: (entryId: number, subclassId: number | null) => Promise<void>;
 }
 
@@ -136,6 +138,7 @@ export default function ClassDetail({
   onCreateOption,
   onOpenSubclasses,
   subclassGroups,
+  subclassGroupsError = null,
   onAssignSubclass,
 }: ClassDetailProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -257,6 +260,10 @@ export default function ClassDetail({
           <ClassRulesEditor cls={cls} onSave={(dto) => onUpdateClass(cls.id, dto)} />
           <ClassBudgetsEditor cls={cls} onSave={(rows) => onUpdateBudgets(cls.id, rows)} />
         </>
+      )}
+
+      {subclassGroupsError && (
+        <p className="mb-4 text-xs text-red-500">{subclassGroupsError}</p>
       )}
 
       {classEntriesError ? (

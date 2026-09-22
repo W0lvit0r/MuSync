@@ -296,5 +296,45 @@ describe("FeatureFormModal", () => {
       expect(screen.getByText("Level must be at least 3.")).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
     });
+
+    it("starts a new feature at minLevel, with the first pick-count row there too", () => {
+      render(
+        <FeatureFormModal
+          minLevel={3}
+          allowedKinds={["GRANTED", "CHOICE"]}
+          onClose={vi.fn()}
+          onSubmit={vi.fn()}
+        />,
+      );
+      expect(screen.getByLabelText("Level")).toHaveValue(3);
+
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      expect(screen.getByLabelText("Pick-count row 1 level")).toHaveValue(3);
+    });
+
+    it("sends no uses for a Subclass Selection even with Limited use ticked beforehand", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(
+        <FeatureFormModal
+          allowedKinds={["GRANTED", "CHOICE", "SUBCLASS_SELECTION"]}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      fillBasics("3");
+      fireEvent.click(screen.getByLabelText("Limited use?"));
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "SUBCLASS_SELECTION" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "SUBCLASS_SELECTION",
+        level: 3,
+        name: "Fighting Style",
+        description: "Pick a style.",
+      });
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).not.toHaveProperty("maxUses");
+      expect(sent).not.toHaveProperty("regainAt");
+    });
   });
 });

@@ -91,11 +91,32 @@ describe("FeatureTree", () => {
   });
 
   it("calls api.deleteFeature after confirmation", () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const props = baseProps();
     render(<FeatureTree {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Delete feature Rage" }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Delete "Rage" and every Action, Passive and Effect under it?',
+    );
     expect(props.api.deleteFeature).toHaveBeenCalledWith(10);
+  });
+
+  it("does not delete when the confirmation is declined", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const props = baseProps();
+    render(<FeatureTree {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete feature Rage" }));
+    expect(props.api.deleteFeature).not.toHaveBeenCalled();
+  });
+
+  it("passes minLevel to the edit modal, refusing a level below it", () => {
+    const props = baseProps();
+    render(<FeatureTree {...props} minLevel={3} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit feature Rage" }));
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Level must be at least 3.")).toBeInTheDocument();
+    expect(props.api.updateFeature).not.toHaveBeenCalled();
   });
 
   it("shows a rejected api.deleteFeature's message in red", async () => {
@@ -224,12 +245,35 @@ describe("FeatureTree", () => {
       });
     });
 
+    it("warns that deleting a choice deletes its options too", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const props = choiceProps();
+      render(<FeatureTree {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Delete feature Fighting Style" }));
+      expect(confirm).toHaveBeenCalledWith(
+        'Delete "Fighting Style", all its options, and every Action, Passive and Effect under them?',
+      );
+      expect(props.api.deleteFeature).toHaveBeenCalledWith(20);
+    });
+
+    it("does not apply minLevel to an option edit", () => {
+      const props = choiceProps();
+      render(<FeatureTree {...props} minLevel={3} />);
+      fireEvent.click(screen.getByText("Level 1 — Fighting Style"));
+      fireEvent.click(screen.getByRole("button", { name: "Edit feature Archery" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(props.api.updateFeature).toHaveBeenCalledWith(21, expect.objectContaining({ level: 1 }));
+    });
+
     it("deletes an option through api.deleteFeature", () => {
-      vi.spyOn(window, "confirm").mockReturnValue(true);
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
       const props = choiceProps();
       render(<FeatureTree {...props} />);
       fireEvent.click(screen.getByText("Level 1 — Fighting Style"));
       fireEvent.click(screen.getByRole("button", { name: "Delete feature Defense" }));
+      expect(confirm).toHaveBeenCalledWith(
+        'Delete "Defense" and every Action, Passive and Effect under it?',
+      );
       expect(props.api.deleteFeature).toHaveBeenCalledWith(22);
     });
 
@@ -266,6 +310,17 @@ describe("FeatureTree", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Manage subclasses →" }));
       expect(onOpenSubclasses).toHaveBeenCalled();
+    });
+
+    it("warns that deleting it fails while the class has subclasses", () => {
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      const props = selectionProps();
+      render(<FeatureTree {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "Delete feature Primal Path" }));
+      expect(confirm).toHaveBeenCalledWith(
+        'Delete "Primal Path"? Subclasses depend on it; this fails while the class has subclasses.',
+      );
+      expect(props.api.deleteFeature).toHaveBeenCalledWith(30);
     });
   });
 });

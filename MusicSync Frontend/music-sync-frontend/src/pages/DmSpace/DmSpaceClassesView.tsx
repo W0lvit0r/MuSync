@@ -2,7 +2,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useClassesData } from "@/hooks/useClassesData";
 import { useClassEntries } from "@/hooks/useClassEntries";
 import { useSubclassesData } from "@/hooks/useSubclassesData";
-import { ClassDTO, isGlobalClass } from "@/types/ClassesTypes";
+import { ClassDTO, FeatureRequestDTO, isGlobalClass } from "@/types/ClassesTypes";
 import ClassList from "./ClassList";
 import ClassDetail from "./ClassDetail";
 
@@ -44,13 +44,48 @@ export default function DmSpaceClassesView() {
     copyClass,
   } = useClassesData(Number(campaignId));
   const classEntries = useClassEntries(Number(campaignId));
-  // Not the hook's reference data (skills/spells) -- that duplication of the
-  // fetch already made by useClassesData is acceptable for this DM-only view.
-  const { groups: subclassGroups } = useSubclassesData(Number(campaignId));
+  // Groups only: useClassesData already fetches the skills and spells.
+  const {
+    groups: subclassGroups,
+    error: subclassGroupsError,
+    reload: reloadSubclassGroups,
+  } = useSubclassesData(Number(campaignId), { referenceData: false });
+
+  // Class mutations that can add, change or remove a Subclass Selection, or
+  // change which class a group belongs to, refresh the groups afterwards.
+  async function handleCreateFeature(classId: number, dto: FeatureRequestDTO) {
+    await createFeature(classId, dto);
+    await reloadSubclassGroups();
+  }
+
+  async function handleUpdateFeature(
+    classId: number,
+    featureId: number,
+    dto: FeatureRequestDTO,
+  ) {
+    await updateFeature(classId, featureId, dto);
+    await reloadSubclassGroups();
+  }
+
+  async function handleDeleteFeature(classId: number, featureId: number) {
+    await deleteFeature(classId, featureId);
+    await reloadSubclassGroups();
+  }
+
+  async function handleSetReplaces(classId: number, replacesClassId: number | null) {
+    await setReplaces(classId, replacesClassId);
+    await reloadSubclassGroups();
+  }
+
+  async function handleDeleteClass(classId: number) {
+    await deleteClass(classId);
+    await reloadSubclassGroups();
+  }
 
   async function handleCopy(classId: number): Promise<ClassDTO> {
     const copy = await copyClass(classId);
     selectClass(copy.id);
+    await reloadSubclassGroups();
     return copy;
   }
 
@@ -91,7 +126,7 @@ export default function DmSpaceClassesView() {
             onSelect={selectClass}
             onCreate={createClass}
             onRename={renameClass}
-            onDelete={deleteClass}
+            onDelete={handleDeleteClass}
           />
           <div className="flex-1">
             {selectedClass ? (
@@ -99,9 +134,9 @@ export default function DmSpaceClassesView() {
                 cls={selectedClass}
                 onUpdateClass={updateClass}
                 onUpdateBudgets={updateBudgets}
-                onCreateFeature={createFeature}
-                onUpdateFeature={updateFeature}
-                onDeleteFeature={deleteFeature}
+                onCreateFeature={handleCreateFeature}
+                onUpdateFeature={handleUpdateFeature}
+                onDeleteFeature={handleDeleteFeature}
                 onCreateAction={createAction}
                 onUpdateAction={updateAction}
                 onDeleteAction={deleteAction}
@@ -115,7 +150,7 @@ export default function DmSpaceClassesView() {
                 onUpdateEffect={updateEffect}
                 onDeleteEffect={deleteEffect}
                 globals={classes.filter(isGlobalClass)}
-                onSetReplaces={setReplaces}
+                onSetReplaces={handleSetReplaces}
                 onCopy={handleCopy}
                 allClasses={classes}
                 classEntries={classEntries.entries}
@@ -126,6 +161,7 @@ export default function DmSpaceClassesView() {
                   navigate(`/dm-space/${campaignId}/${isOwner}/subclasses?classId=${classId}`)
                 }
                 subclassGroups={subclassGroups}
+                subclassGroupsError={subclassGroupsError}
                 onAssignSubclass={classEntries.assignSubclass}
               />
             ) : (

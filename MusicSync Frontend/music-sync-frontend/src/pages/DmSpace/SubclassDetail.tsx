@@ -13,7 +13,7 @@ export interface SubclassDetailProps {
   // The occurrence selected in the list: its `inherited` flag is the one
   // of the group it was picked from.
   subclass: SubclassDTO;
-  // The group's selection level, a hint for the create modal. The backend
+  // The group's selection level, a hint for the create and edit modals. The backend
   // minimum can be higher; its 400 message shows inline in the modal.
   selectionLevel: number;
   onRename: (name: string) => Promise<void>;
@@ -140,6 +140,7 @@ export default function SubclassDetail({
         skillDefinitions={skillDefinitions}
         spells={spells}
         referenceError={referenceError}
+        minLevel={selectionLevel}
       />
 
       {showCreateModal && (

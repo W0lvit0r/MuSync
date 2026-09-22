@@ -116,6 +116,16 @@ describe("SubclassDetail", () => {
     expect(props.api.createFeature).not.toHaveBeenCalled();
   });
 
+  it("the Edit Feature modal refuses a level below the selection level", async () => {
+    const props = renderDetail();
+    fireEvent.click(screen.getByRole("button", { name: "Edit feature Storm Aura" }));
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Level must be at least 3.")).toBeInTheDocument();
+    expect(props.api.updateFeature).not.toHaveBeenCalled();
+  });
+
   it("deletes after confirming", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const props = renderDetail();

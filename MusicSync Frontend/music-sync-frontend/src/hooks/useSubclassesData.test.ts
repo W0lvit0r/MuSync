@@ -85,6 +85,27 @@ describe("useSubclassesData", () => {
     expect(result.current.error).toBeNull();
   });
 
+  it("loads skills and spells by default", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue([]);
+    const { result } = renderHook(() => useSubclassesData(7));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(characterSheetService.getSkillDefinitions).toHaveBeenCalled();
+    expect(spellsService.getSpells).toHaveBeenCalledWith(7, 5);
+  });
+
+  it("skips the skills and spells with referenceData off", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    const { result } = renderHook(() => useSubclassesData(7, { referenceData: false }));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.groups).toEqual(twoGroups());
+    expect(characterSheetService.getSkillDefinitions).not.toHaveBeenCalled();
+    expect(spellsService.getSpells).not.toHaveBeenCalled();
+  });
+
   it("surfaces a load failure", async () => {
     vi.mocked(subclassesService.getSubclassGroups).mockRejectedValue(new Error("boom"));
     const { result } = renderHook(() => useSubclassesData(7));

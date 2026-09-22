@@ -50,7 +50,16 @@ export interface UseSubclassesDataResult {
   referenceError: string | null;
 }
 
-export function useSubclassesData(campaignId: number): UseSubclassesDataResult {
+export interface UseSubclassesDataOptions {
+  // Off where the caller already has the skills and spells (the Classes
+  // view gets them from useClassesData): the reference fields then stay empty.
+  referenceData?: boolean;
+}
+
+export function useSubclassesData(
+  campaignId: number,
+  { referenceData = true }: UseSubclassesDataOptions = {},
+): UseSubclassesDataResult {
   const [dmUserId, setDmUserId] = useState<number | null>(null);
   const [groups, setGroups] = useState<SubclassGroupDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,7 +80,7 @@ export function useSubclassesData(campaignId: number): UseSubclassesDataResult {
         return;
       }
       setDmUserId(auth.id);
-      loadReferenceData(auth.id);
+      if (referenceData) loadReferenceData(auth.id);
       try {
         const result = await getSubclassGroups(campaignId, auth.id);
         if (cancelled) return;
@@ -109,7 +118,7 @@ export function useSubclassesData(campaignId: number): UseSubclassesDataResult {
     return () => {
       cancelled = true;
     };
-  }, [campaignId]);
+  }, [campaignId, referenceData]);
 
   // Re-fetches without toggling `loading`, so an open view (and any modal
   // awaiting this call) stays mounted.

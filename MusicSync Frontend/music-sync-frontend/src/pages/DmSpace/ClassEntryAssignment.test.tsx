@@ -170,6 +170,43 @@ describe("ClassEntryAssignment", () => {
       expect(screen.getByLabelText("Subclass for Tess Cleric")).toBeDisabled();
     });
 
+    it("shows a link missing from its group as an extra option", () => {
+      render(
+        <ClassEntryAssignment
+          {...baseProps({
+            entries: [entry({ subclassId: 99, linkedSubclassName: "Tempest Domain" })],
+          })}
+        />,
+      );
+      const select = screen.getByLabelText("Subclass for Tess Cleric") as HTMLSelectElement;
+      expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual([
+        "—",
+        "Life Domain",
+        "Light Domain",
+        "Tempest Domain",
+      ]);
+      expect(select).toHaveValue("99");
+      expect(select).not.toBeDisabled();
+    });
+
+    it("shows and keeps enabled a link when the groups have none for its class", () => {
+      render(
+        <ClassEntryAssignment
+          {...baseProps({
+            subclassGroups: [],
+            entries: [entry({ subclassId: 21, linkedSubclassName: "Life Domain" })],
+          })}
+        />,
+      );
+      const select = screen.getByLabelText("Subclass for Tess Cleric") as HTMLSelectElement;
+      expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual([
+        "—",
+        "Life Domain",
+      ]);
+      expect(select).toHaveValue("21");
+      expect(select).not.toBeDisabled();
+    });
+
     it("shows an import hint when unlinked and hides it when linked", () => {
       const { rerender } = render(
         <ClassEntryAssignment
