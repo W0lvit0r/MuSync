@@ -58,4 +58,24 @@ describe("DmSpaceView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Spells" }));
     expect(screen.getByText("Spells page")).toBeInTheDocument();
   });
+
+  it("renders an enabled Subclasses tile in place of the placeholder and navigates to it", () => {
+    render(
+      <MemoryRouter initialEntries={["/dm-space/7/1"]}>
+        <Routes>
+          <Route path="/dm-space/:campaignId/:isOwner" element={<DmSpaceView />} />
+          <Route
+            path="/dm-space/7/1/subclasses"
+            element={<div>Subclasses page</div>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("folgt")).toBeNull();
+    const tile = screen.getByRole("button", { name: "Subclasses" });
+    expect(tile).toBeEnabled();
+    fireEvent.click(tile);
+    expect(screen.getByText("Subclasses page")).toBeInTheDocument();
+  });
 });

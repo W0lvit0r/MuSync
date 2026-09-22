@@ -1,0 +1,90 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { api } from "@/services/authService";
+import {
+  getSubclassGroups,
+  createSubclass,
+  renameSubclass,
+  deleteSubclass,
+  createSubclassAction,
+  createSubclassFeature,
+} from "./subclassesService";
+
+vi.mock("@/services/authService", () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+const mockedApi = vi.mocked(api, true);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("subclassesService", () => {
+  it("getSubclassGroups fetches the campaign's subclass groups", async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+    const result = await getSubclassGroups(7, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/subclasses", {
+      params: { userId: 5 },
+    });
+    expect(result).toEqual([]);
+  });
+
+  it("createSubclass posts classId and name", async () => {
+    const created = { id: 4, name: "Path of the Storm" };
+    mockedApi.post.mockResolvedValue({ data: created });
+    const result = await createSubclass(7, 5, { classId: 3, name: "Path of the Storm" });
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/subclasses",
+      { classId: 3, name: "Path of the Storm" },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(created);
+  });
+
+  it("renameSubclass puts the new name to the subclass's URL", async () => {
+    const updated = { id: 4, name: "Renamed" };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    const result = await renameSubclass(7, 5, 4, "Renamed");
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Renamed" },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
+  });
+
+  it("deleteSubclass deletes the subclass's URL", async () => {
+    mockedApi.delete.mockResolvedValue({ data: undefined });
+    await deleteSubclass(7, 5, 4);
+    expect(mockedApi.delete).toHaveBeenCalledWith("/7/subclasses/4", {
+      params: { userId: 5 },
+    });
+  });
+
+  it("createSubclassFeature posts under the subclass root", async () => {
+    mockedApi.post.mockResolvedValue({ data: { id: 4 } });
+    const dto = { kind: "GRANTED" as const, name: "Storm Aura", level: 3, description: "d" };
+    await createSubclassFeature(7, 5, 4, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith("/7/subclasses/4/features", dto, {
+      params: { userId: 5 },
+    });
+  });
+
+  it("createSubclassAction posts to the feature's actions under the subclass root", async () => {
+    const updated = { id: 4 };
+    mockedApi.post.mockResolvedValue({ data: updated });
+    const dto = { name: "Zap", actionType: "ACTION" as const, isAttack: false, description: "d" };
+    const result = await createSubclassAction(7, 5, 4, 10, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/subclasses/4/features/10/actions",
+      dto,
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
+  });
+});

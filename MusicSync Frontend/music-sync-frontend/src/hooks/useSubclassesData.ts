@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  createSubclass as createSubclassRequest,
+  createSubclassAction,
+  createSubclassEffect,
+  createSubclassFeature,
+  createSubclassOption,
+  createSubclassPassive,
+  deleteSubclass as deleteSubclassRequest,
+  deleteSubclassAction,
+  deleteSubclassEffect,
+  deleteSubclassFeature,
+  deleteSubclassPassive,
+  getSubclassGroups,
+  renameSubclass as renameSubclassRequest,
+  updateSubclassAction,
+  updateSubclassEffect,
+  updateSubclassFeature,
+  updateSubclassPassive,
+} from "@/services/subclassesService";
+import { getErrorMessage } from "@/services/classesService";
+import { getSkillDefinitions } from "@/services/characterSheetService";
+import { getSpells } from "@/services/spellsService";
+import {
+  FeatureRequestDTO,
+  SkillDefinitionDTO,
+  SpellSummaryDTO,
+  SubclassDTO,
+  SubclassGroupDTO,
+} from "@/types/ClassesTypes";
+import type { FeatureTreeApi } from "@/pages/DmSpace/FeatureTree";
+import { loadAuthData } from "@/utils/storage";
+
+export type SubclassTreeApi = FeatureTreeApi & {
+  createFeature: (dto: FeatureRequestDTO) => Promise<void>;
+};
+
+export interface UseSubclassesDataResult {
+  groups: SubclassGroupDTO[];
+  loading: boolean;
+  error: string | null;
+  reload: () => Promise<void>;
+  createSubclass: (classId: number, name: string) => Promise<SubclassDTO>;
+  renameSubclass: (subclassId: number, name: string) => Promise<void>;
+  deleteSubclass: (subclassId: number) => Promise<void>;
+  treeApiFor: (subclassId: number) => SubclassTreeApi;
+  // Reference data for the Effect editor; a failure here is non-fatal.
+  skillDefinitions: SkillDefinitionDTO[];
+  spells: SpellSummaryDTO[];
+  referenceError: string | null;
+}
+
+export function useSubclassesData(campaignId: number): UseSubclassesDataResult {
+  const [dmUserId, setDmUserId] = useState<number | null>(null);
+  const [groups, setGroups] = useState<SubclassGroupDTO[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [skillDefinitions, setSkillDefinitions] = useState<SkillDefinitionDTO[]>([]);
+  const [spells, setSpells] = useState<SpellSummaryDTO[]>([]);
+  const [referenceError, setReferenceError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError(null);
+      const auth = await loadAuthData();
+      if (cancelled || !auth) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
+      setDmUserId(auth.id);
+      loadReferenceData(auth.id);
+      try {
+        const result = await getSubclassGroups(campaignId, auth.id);
+        if (cancelled) return;
+        setGroups(result);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Failed to load subclasses:", err);
+        setError(getErrorMessage(err, "Failed to load subclasses."));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    // Same as useClassesData: the full spell list serves both the Effect
+    // editor's picker and the SpellEffect rows' names.
+    async function loadReferenceData(userId: number) {
+      setReferenceError(null);
+      try {
+        const [skills, spellList] = await Promise.all([
+          getSkillDefinitions(),
+          getSpells(campaignId, userId),
+        ]);
+        if (cancelled) return;
+        setSkillDefinitions(skills);
+        setSpells(spellList);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Failed to load spells/skills:", err);
+        setReferenceError("Failed to load spells and skills.");
+      }
+    }
+
+    load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [campaignId]);
+
+  // Re-fetches without toggling `loading`, so an open view (and any modal
+  // awaiting this call) stays mounted.
+  const reload = useCallback(async () => {
+    if (dmUserId === null) return;
+    try {
+      const result = await getSubclassGroups(campaignId, dmUserId);
+      setGroups(result);
+      setError(null);
+    } catch (err) {
+      console.error("Failed to load subclasses:", err);
+      setError(getErrorMessage(err, "Failed to load subclasses."));
+    }
+  }, [campaignId, dmUserId]);
+
+  // The same subclass can appear in two groups (its own, and inherited in a
+  // replacing class's group), so every occurrence is replaced, each keeping
+  // its own `inherited` flag.
+  function replaceSubclass(updated: SubclassDTO) {
+    setGroups((prev) =>
+      prev.map((group) => ({
+        ...group,
+        subclasses: group.subclasses.map((s) =>
+          s.id === updated.id ? { ...updated, inherited: s.inherited } : s,
+        ),
+      })),
+    );
+  }
+
+  // createSubclass and deleteSubclass reload instead of patching locally: a
+  // subclass can appear in two groups, and a reload is simply correct.
+  const createSubclassFn = useCallback(
+    async (classId: number, name: string): Promise<SubclassDTO> => {
+      if (dmUserId === null) throw new Error("Failed to create subclass.");
+      let created: SubclassDTO;
+      try {
+        created = await createSubclassRequest(campaignId, dmUserId, { classId, name });
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to create subclass."));
+      }
+      await reload();
+      return created;
+    },
+    [campaignId, dmUserId, reload],
+  );
+
+  const renameSubclassFn = useCallback(
+    async (subclassId: number, name: string) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await renameSubclassRequest(campaignId, dmUserId, subclassId, name);
+        replaceSubclass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to rename subclass."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  const deleteSubclassFn = useCallback(
+    async (subclassId: number) => {
+      if (dmUserId === null) return;
+      try {
+        await deleteSubclassRequest(campaignId, dmUserId, subclassId);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to delete subclass."));
+      }
+      await reload();
+    },
+    [campaignId, dmUserId, reload],
+  );
+
+  const treeApiFor = useCallback(
+    (subclassId: number): SubclassTreeApi => {
+      async function mutate(
+        call: (dmId: number) => Promise<SubclassDTO>,
+        fallback: string,
+      ): Promise<void> {
+        if (dmUserId === null) return;
+        try {
+          replaceSubclass(await call(dmUserId));
+        } catch (err) {
+          throw new Error(getErrorMessage(err, fallback));
+        }
+      }
+
+      return {
+        createFeature: (dto) =>
+          mutate(
+            (dmId) => createSubclassFeature(campaignId, dmId, subclassId, dto),
+            "Failed to create feature.",
+          ),
+        updateFeature: (featureId, dto) =>
+          mutate(
+            (dmId) => updateSubclassFeature(campaignId, dmId, subclassId, featureId, dto),
+            "Failed to save feature.",
+          ),
+        deleteFeature: (featureId) =>
+          mutate(
+            (dmId) => deleteSubclassFeature(campaignId, dmId, subclassId, featureId),
+            "Failed to delete feature.",
+          ),
+        createOption: (choiceId, dto) =>
+          mutate(
+            (dmId) => createSubclassOption(campaignId, dmId, subclassId, choiceId, dto),
+            "Failed to create option.",
+          ),
+        createAction: (featureId, dto) =>
+          mutate(
+            (dmId) => createSubclassAction(campaignId, dmId, subclassId, featureId, dto),
+            "Failed to create action.",
+          ),
+        updateAction: (featureId, actionId, dto) =>
+          mutate(
+            (dmId) =>
+              updateSubclassAction(campaignId, dmId, subclassId, featureId, actionId, dto),
+            "Failed to save action.",
+          ),
+        deleteAction: (featureId, actionId) =>
+          mutate(
+            (dmId) => deleteSubclassAction(campaignId, dmId, subclassId, featureId, actionId),
+            "Failed to delete action.",
+          ),
+        createPassive: (featureId, dto) =>
+          mutate(
+            (dmId) => createSubclassPassive(campaignId, dmId, subclassId, featureId, dto),
+            "Failed to create passive.",
+          ),
+        updatePassive: (featureId, passiveId, dto) =>
+          mutate(
+            (dmId) =>
+              updateSubclassPassive(campaignId, dmId, subclassId, featureId, passiveId, dto),
+            "Failed to save passive.",
+          ),
+        deletePassive: (featureId, passiveId) =>
+          mutate(
+            (dmId) =>
+              deleteSubclassPassive(campaignId, dmId, subclassId, featureId, passiveId),
+            "Failed to delete passive.",
+          ),
+        createEffect: (featureId, passiveId, dto) =>
+          mutate(
+            (dmId) =>
+              createSubclassEffect(campaignId, dmId, subclassId, featureId, passiveId, dto),
+            "Failed to create effect.",
+          ),
+        updateEffect: (featureId, passiveId, effectType, effectId, dto) =>
+          mutate(
+            (dmId) =>
+              updateSubclassEffect(
+                campaignId, dmId, subclassId, featureId, passiveId, effectType, effectId, dto,
+              ),
+            "Failed to save effect.",
+          ),
+        deleteEffect: (featureId, passiveId, effectType, effectId) =>
+          mutate(
+            (dmId) =>
+              deleteSubclassEffect(
+                campaignId, dmId, subclassId, featureId, passiveId, effectType, effectId,
+              ),
+            "Failed to delete effect.",
+          ),
+      };
+    },
+    [campaignId, dmUserId],
+  );
+
+  return {
+    groups,
+    loading,
+    error,
+    reload,
+    createSubclass: createSubclassFn,
+    renameSubclass: renameSubclassFn,
+    deleteSubclass: deleteSubclassFn,
+    treeApiFor,
+    skillDefinitions,
+    spells,
+    referenceError,
+  };
+}

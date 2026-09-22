@@ -194,6 +194,41 @@ export function isGlobalClass(cls: Pick<ClassDTO, "campaignId">): boolean {
   return cls.campaignId === null;
 }
 
+// A subclass belongs to one class and owns its own feature tree.
+// campaignId is null for a global (SRD) subclass. inherited is true when
+// the subclass is listed inside the group of a homebrew class that replaces
+// its own class; the same subclass then appears twice, once per group.
+export interface SubclassDTO {
+  id: number;
+  classId: number;
+  className: string;
+  campaignId: number | null;
+  name: string;
+  inherited: boolean;
+  features: FeatureDTO[];
+}
+
+// GET /{campaignId}/subclasses: one group per class that has a
+// SUBCLASS_SELECTION feature.
+export interface SubclassGroupDTO {
+  classId: number;
+  className: string;
+  classCampaignId: number | null;
+  selectionFeatureName: string;
+  selectionLevel: number;
+  subclasses: SubclassDTO[];
+}
+
+export interface CreateSubclassRequestDTO {
+  classId: number;
+  name: string;
+}
+
+// Global and inherited subclasses get no edit, add or delete controls.
+export function isReadOnlySubclass(s: Pick<SubclassDTO, "campaignId" | "inherited">): boolean {
+  return s.campaignId === null || s.inherited;
+}
+
 export interface FeatureRequestDTO {
   // Required on every create and edit (backend A5).
   kind: FeatureKind;

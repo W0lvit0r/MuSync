@@ -22,7 +22,11 @@ export default function DmSpaceView() {
       active: true,
       onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/spells`),
     },
-    { label: "folgt", active: false },
+    {
+      label: "Subclasses",
+      active: true,
+      onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/subclasses`),
+    },
   ];
 
   return (
