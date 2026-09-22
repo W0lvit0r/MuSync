@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
+import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useSpeciesData } from "./useSpeciesData";
 import * as speciesService from "@/services/speciesService";
 import * as featureTreeService from "@/services/featureTreeService";
@@ -71,10 +72,15 @@ describe("useSpeciesData", () => {
 
   it("create rejects when the server refuses", async () => {
     vi.mocked(speciesService.getSpeciesTree).mockResolvedValue([]);
-    vi.mocked(speciesService.createSpecies).mockRejectedValue({
-      isAxiosError: true,
-      response: { data: { message: "Elf is an SRD species" } },
-    });
+    const config = {} as InternalAxiosRequestConfig;
+    const axiosError = new AxiosError(
+      "Request failed with status code 409",
+      "ERR_BAD_REQUEST",
+      config,
+      undefined,
+      { data: { message: "Elf is an SRD species" }, status: 409, statusText: "Conflict", headers: {}, config },
+    );
+    vi.mocked(speciesService.createSpecies).mockRejectedValue(axiosError);
 
     const { result } = renderHook(() => useSpeciesData(7));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -83,6 +89,6 @@ describe("useSpeciesData", () => {
       result.current.createSpecies({
         name: "Elf", parentId: null, description: null, sizes: [], creatureType: null, spellcastingAbilities: [],
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("Elf is an SRD species");
   });
 });

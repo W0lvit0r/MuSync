@@ -60,7 +60,9 @@ export default function CreateSpeciesModal({ species, initialParentId, onClose, 
     setSubmitting(true);
     setError(null);
     try {
-      // Explicit values, never null: what the DM sees is what is saved.
+      // sizes and spellcastingAbilities are explicit, never null: what the
+      // DM sees is what is saved. creatureType is the exception: sent as
+      // null with a parent, the backend copies it from the parent (A6).
       await onSubmit({
         name: trimmed,
         parentId,

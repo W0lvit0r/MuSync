@@ -59,4 +59,20 @@ describe("SpeciesAssignment", () => {
     await waitFor(() => expect(onAssign).toHaveBeenCalledWith(9, null));
     expect(await screen.findByText("Halfling (Nox) is a parent species")).toBeInTheDocument();
   });
+
+  it("shows the entries loading state instead of the empty-state text", () => {
+    render(<SpeciesAssignment entries={[]} species={TREE} onAssign={vi.fn()} loading />);
+
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.queryByText("No characters in this campaign yet.")).toBeNull();
+  });
+
+  it("shows the entries load error instead of the empty-state text", () => {
+    render(
+      <SpeciesAssignment entries={[]} species={TREE} onAssign={vi.fn()} error="Failed to load characters." />,
+    );
+
+    expect(screen.getByText("Failed to load characters.")).toBeInTheDocument();
+    expect(screen.queryByText("No characters in this campaign yet.")).toBeNull();
+  });
 });

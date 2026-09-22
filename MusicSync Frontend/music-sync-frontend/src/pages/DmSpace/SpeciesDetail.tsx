@@ -49,10 +49,21 @@ export default function SpeciesDetail({
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
+  // Field values, not the species object itself: a feature-tree mutation
+  // (replaceInTree) gives every species in the tree a new object identity
+  // even when its own fields are untouched, and that must not clobber an
+  // in-progress edit.
   useEffect(() => {
     setName(species.name);
     setFields(fieldsOf(species));
-  }, [species]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    species.name,
+    species.description,
+    species.creatureType,
+    species.sizes.join(),
+    species.spellcastingAbilities.join(),
+  ]);
 
   async function handleSave() {
     const trimmed = name.trim();

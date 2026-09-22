@@ -26,7 +26,7 @@ export default function DmSpaceSpeciesView() {
     species, loading, error, createSpecies, updateSpecies, deleteSpecies, treeApiFor,
     skillDefinitions, spells, referenceError,
   } = useSpeciesData(Number(campaignId));
-  const { entries, assign } = useSpeciesEntries(Number(campaignId));
+  const { entries, loading: entriesLoading, error: entriesError, assign } = useSpeciesEntries(Number(campaignId));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -51,7 +51,15 @@ export default function DmSpaceSpeciesView() {
         </button>
       </div>
 
-      {!loading && <SpeciesAssignment entries={entries} species={species} onAssign={assign} />}
+      {!loading && (
+        <SpeciesAssignment
+          entries={entries}
+          species={species}
+          onAssign={assign}
+          loading={entriesLoading}
+          error={entriesError}
+        />
+      )}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center">

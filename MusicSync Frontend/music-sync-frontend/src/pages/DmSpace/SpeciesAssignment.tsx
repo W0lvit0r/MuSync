@@ -5,6 +5,8 @@ export interface SpeciesAssignmentProps {
   entries: SpeciesEntryDTO[];
   species: SpeciesDTO[];
   onAssign: (characterId: number, speciesId: number | null) => Promise<void>;
+  loading?: boolean;
+  error?: string | null;
 }
 
 const SELECT =
@@ -13,18 +15,18 @@ const SELECT =
 // DM-side linking of every character to a leaf species (D9). Saves on
 // change, like ClassEntryAssignment. The ability shown was chosen by the
 // server when the link was set (D11).
-export default function SpeciesAssignment({ entries, species, onAssign }: SpeciesAssignmentProps) {
+export default function SpeciesAssignment({ entries, species, onAssign, loading, error }: SpeciesAssignmentProps) {
   const [savingId, setSavingId] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const leaves = leafSpecies(species);
 
   async function handleChange(characterId: number, value: string) {
-    setError(null);
+    setSaveError(null);
     setSavingId(characterId);
     try {
       await onAssign(characterId, value === "" ? null : Number(value));
     } catch (err) {
-      setError((err as Error).message);
+      setSaveError((err as Error).message);
     } finally {
       setSavingId(null);
     }
@@ -33,7 +35,11 @@ export default function SpeciesAssignment({ entries, species, onAssign }: Specie
   return (
     <div className="mx-8 mb-6 border border-[#1E1E1E] px-4 py-3">
       <h3 className="mb-2 text-sm tracking-wide text-[#EDEDED]">Character species</h3>
-      {entries.length === 0 ? (
+      {loading ? (
+        <p className="text-xs text-gray-500">Loading...</p>
+      ) : error ? (
+        <p className="text-xs text-red-500">{error}</p>
+      ) : entries.length === 0 ? (
         <p className="text-xs text-gray-500">No characters in this campaign yet.</p>
       ) : (
         <div className="flex flex-col gap-2">
@@ -72,7 +78,7 @@ export default function SpeciesAssignment({ entries, species, onAssign }: Specie
           })}
         </div>
       )}
-      {error && <p className="mt-2 text-xs text-red-500">{error}</p>}
+      {saveError && <p className="mt-2 text-xs text-red-500">{saveError}</p>}
     </div>
   );
 }

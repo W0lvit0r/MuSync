@@ -62,6 +62,45 @@ describe("SpeciesDetail", () => {
     expect(screen.getByText("SRD species (read-only)")).toBeInTheDocument();
   });
 
+  it("keeps an unsaved name edit when a feature-tree mutation replaces the species object", () => {
+    const original = species({});
+    const props = {
+      species: original, parentName: null, onSave: vi.fn().mockResolvedValue(undefined),
+      onDelete: vi.fn().mockResolvedValue(undefined), onSelectSubspecies: vi.fn(), api,
+      skillDefinitions: [], spells: [], referenceError: null,
+    };
+    const { rerender } = render(<SpeciesDetail {...props} />);
+
+    fireEvent.change(screen.getByLabelText("Species name"), { target: { value: "Draft name" } });
+
+    // Same field values, but a NEW object identity (as a feature-tree mutation, e.g.
+    // replaceInTree, would produce).
+    const replacedSameFields: SpeciesDTO = {
+      ...original,
+      features: [{ id: 99, name: "New Feature" } as SpeciesDTO["features"][number]],
+    };
+    rerender(<SpeciesDetail {...props} species={replacedSameFields} />);
+
+    expect(screen.getByLabelText("Species name")).toHaveValue("Draft name");
+  });
+
+  it("resets the draft when the server name actually changes", () => {
+    const original = species({});
+    const props = {
+      species: original, parentName: null, onSave: vi.fn().mockResolvedValue(undefined),
+      onDelete: vi.fn().mockResolvedValue(undefined), onSelectSubspecies: vi.fn(), api,
+      skillDefinitions: [], spells: [], referenceError: null,
+    };
+    const { rerender } = render(<SpeciesDetail {...props} />);
+
+    fireEvent.change(screen.getByLabelText("Species name"), { target: { value: "Draft name" } });
+
+    const renamed: SpeciesDTO = { ...original, name: "Renamed (Nox)" };
+    rerender(<SpeciesDetail {...props} species={renamed} />);
+
+    expect(screen.getByLabelText("Species name")).toHaveValue("Renamed (Nox)");
+  });
+
   it("shows the delete conflict message", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     renderDetail(species({}), { onDelete: vi.fn().mockRejectedValue(new Error("1 character is linked to Goblin (Nox)")) });

@@ -11,6 +11,7 @@
 // them.
 import type { Die as DamageDie } from "./ClassesTypes";
 import type { SpellDTO, SpellDurationUnit } from "./SpellsTypes";
+import type { CreatureType } from "@/types/SpeciesTypes";
 
 export type Ability = "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";
 export type Die = "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
@@ -309,7 +310,7 @@ export interface CharacterDTO {
   // Species D9/D11: the linked species (species above is the raw PDF text).
   speciesId?: number | null;
   linkedSpeciesName?: string | null;
-  creatureType?: string | null;
+  creatureType?: CreatureType | null;
   speciesSpellcastingAbility?: Ability | null;
   background: string;
   gender: string;
