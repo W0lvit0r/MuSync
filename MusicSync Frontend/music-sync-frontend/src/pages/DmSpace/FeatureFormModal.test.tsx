@@ -14,6 +14,7 @@ describe("FeatureFormModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
       level: 1,
       name: "Unarmored Defense",
       description: "Unarmored Defense",
@@ -33,6 +34,7 @@ describe("FeatureFormModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
       level: 1,
       name: "Rage",
       description: "Rage",
@@ -43,7 +45,7 @@ describe("FeatureFormModal", () => {
 
   it("pre-fills from an existing feature and shows the limited-use fields", () => {
     const feature: FeatureDTO = {
-      id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [],
+      id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [],
     };
     render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={vi.fn()} />);
 
@@ -77,6 +79,7 @@ describe("FeatureFormModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
       level: 1,
       name: "Rage",
       description: "You fly into a rage.",
@@ -106,5 +109,192 @@ describe("FeatureFormModal", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Name must be at most 120 characters.")).toBeInTheDocument();
+  });
+
+  describe("kinds and pick counts", () => {
+    function fillBasics(level: string) {
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fighting Style" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: level } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick a style." } });
+    }
+
+    it("offers the allowed kinds and switches to a pick-count editor for Choice", () => {
+      render(
+        <FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={vi.fn()} />,
+      );
+      const select = screen.getByLabelText("Kind");
+      const options = Array.from(select.querySelectorAll("option")).map((o) => o.textContent);
+      expect(options).toEqual(["Granted", "Choice"]);
+      expect(screen.getByLabelText("Limited use?")).toBeInTheDocument();
+
+      fireEvent.change(select, { target: { value: "CHOICE" } });
+
+      expect(screen.getByLabelText("Pick-count row 1 level")).toHaveValue(1);
+      expect(screen.getByLabelText("Pick-count row 1 picks")).toHaveValue(1);
+      expect(screen.queryByLabelText("Pick-count row 2 level")).toBeNull();
+      expect(screen.queryByLabelText("Limited use?")).toBeNull();
+    });
+
+    it("has no Kind picker when only one kind is allowed", () => {
+      render(<FeatureFormModal onClose={vi.fn()} onSubmit={vi.fn()} />);
+      expect(screen.queryByLabelText("Kind")).toBeNull();
+    });
+
+    it("submits a Choice with its pick counts and no uses", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(
+        <FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />,
+      );
+      fillBasics("3");
+      // Limited use ticked while still Granted must not leak into the Choice.
+      fireEvent.click(screen.getByLabelText("Limited use?"));
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+      fireEvent.change(screen.getByLabelText("Pick-count row 2 level"), { target: { value: "6" } });
+      fireEvent.change(screen.getByLabelText("Pick-count row 2 picks"), { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "CHOICE",
+        level: 3,
+        name: "Fighting Style",
+        description: "Pick a style.",
+        pickCounts: [
+          { level: 3, picks: 1 },
+          { level: 6, picks: 2 },
+        ],
+      });
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).not.toHaveProperty("maxUses");
+      expect(sent).not.toHaveProperty("regainAt");
+    });
+
+    it("moves the first pick-count row along with the level", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(
+        <FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />,
+      );
+      fillBasics("3");
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+
+      expect(screen.getByLabelText("Pick-count row 1 level")).toHaveValue(4);
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ level: 4, pickCounts: [{ level: 4, picks: 1 }] }),
+      );
+    });
+
+    it("refuses pick counts that go down", () => {
+      const onSubmit = vi.fn();
+      render(
+        <FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />,
+      );
+      fillBasics("3");
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Pick-count row 1 picks"), { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+      fireEvent.change(screen.getByLabelText("Pick-count row 2 level"), { target: { value: "5" } });
+      fireEvent.change(screen.getByLabelText("Pick-count row 2 picks"), { target: { value: "1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(screen.getByText("Picks can't go down at a higher level.")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("shows an edited Choice's kind as text and sends its edited rows", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const choice: FeatureDTO = {
+        id: 20, kind: "CHOICE", name: "Fighting Style", level: 1, description: "Pick a style.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 1 }],
+      };
+      render(
+        <FeatureFormModal
+          initial={choice}
+          allowedKinds={["GRANTED", "CHOICE"]}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      expect(screen.queryByLabelText("Kind")).toBeNull();
+      expect(screen.getByText("Choice")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Pick-count row 1 picks"), { target: { value: "2" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "CHOICE", pickCounts: [{ level: 1, picks: 2 }] }),
+      );
+    });
+
+    it("option variant has no Kind or Level and submits an OPTION", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal variant="option" onClose={vi.fn()} onSubmit={onSubmit} />);
+      expect(screen.getByText("New Option")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Kind")).toBeNull();
+      expect(screen.queryByLabelText("Level")).toBeNull();
+
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Archery" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "+2 to ranged." } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "OPTION",
+        level: 1,
+        name: "Archery",
+        description: "+2 to ranged.",
+      });
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).not.toHaveProperty("maxUses");
+      expect(sent).not.toHaveProperty("pickCounts");
+    });
+
+    it("option variant sends uses when limited", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal variant="option" onClose={vi.fn()} onSubmit={onSubmit} />);
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Archery" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "+2 to ranged." } });
+      fireEvent.click(screen.getByLabelText("Limited use?"));
+      fireEvent.change(screen.getByLabelText("Max uses"), { target: { value: "3" } });
+      fireEvent.change(screen.getByLabelText("Regains at"), { target: { value: "SHORT_REST" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "OPTION",
+        level: 1,
+        name: "Archery",
+        description: "+2 to ranged.",
+        maxUses: 3,
+        regainAt: "SHORT_REST",
+      });
+    });
+
+    it("option variant keeps an edited option's level and titles itself Edit Option", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const option: FeatureDTO = {
+        id: 21, kind: "OPTION", name: "Archery", level: 3, description: "+2 to ranged.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [], pickCounts: [],
+      };
+      render(<FeatureFormModal variant="option" initial={option} onClose={vi.fn()} onSubmit={onSubmit} />);
+      expect(screen.getByText("Edit Option")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "OPTION",
+        level: 3,
+        name: "Archery",
+        description: "+2 to ranged.",
+      });
+    });
+
+    it("refuses a level below minLevel", () => {
+      const onSubmit = vi.fn();
+      render(<FeatureFormModal minLevel={3} onClose={vi.fn()} onSubmit={onSubmit} />);
+      fillBasics("2");
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(screen.getByText("Level must be at least 3.")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
   });
 });

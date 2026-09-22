@@ -4,6 +4,7 @@ import {
   createClass,
   createEffect,
   createFeature,
+  createOption,
   createPassive,
   deleteAction,
   deleteClass,
@@ -30,6 +31,7 @@ import {
   EffectRequestDTO,
   EffectType,
   FeatureRequestDTO,
+  OptionRequestDTO,
   PassiveRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
@@ -58,6 +60,7 @@ export interface UseClassesDataResult {
     dto: FeatureRequestDTO,
   ) => Promise<void>;
   deleteFeature: (classId: number, featureId: number) => Promise<void>;
+  createOption: (classId: number, choiceId: number, dto: OptionRequestDTO) => Promise<void>;
   createAction: (
     classId: number,
     featureId: number,
@@ -330,6 +333,19 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     [campaignId, dmUserId],
   );
 
+  const createOptionFn = useCallback(
+    async (classId: number, choiceId: number, dto: OptionRequestDTO) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await createOption(campaignId, dmUserId, classId, choiceId, dto);
+        replaceClass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to create option."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
   const createActionFn = useCallback(
     async (classId: number, featureId: number, dto: ActionRequestDTO) => {
       if (dmUserId === null) return;
@@ -486,6 +502,7 @@ export function useClassesData(campaignId: number): UseClassesDataResult {
     createFeature: createFeatureFn,
     updateFeature: updateFeatureFn,
     deleteFeature: deleteFeatureFn,
+    createOption: createOptionFn,
     createAction: createActionFn,
     updateAction: updateActionFn,
     deleteAction: deleteActionFn,

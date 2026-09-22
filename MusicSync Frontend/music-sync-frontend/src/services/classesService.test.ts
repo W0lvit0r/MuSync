@@ -23,6 +23,7 @@ import {
   createEffect,
   updateEffect,
   deleteEffect,
+  createOption,
   getErrorMessage,
   stripAttackOnlyFields,
 } from "./classesService";
@@ -178,7 +179,7 @@ describe("classesService", () => {
   it("createFeature posts to the class's features URL", async () => {
     const cls = { id: 1 };
     mockedApi.post.mockResolvedValue({ data: cls });
-    const dto = { level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" as const };
+    const dto = { kind: "GRANTED" as const, level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" as const };
     const result = await createFeature(7, 5, 1, dto);
     expect(mockedApi.post).toHaveBeenCalledWith(
       "/7/classes/1/features",
@@ -190,7 +191,7 @@ describe("classesService", () => {
 
   it("updateFeature puts to the feature's URL", async () => {
     mockedApi.put.mockResolvedValue({ data: {} });
-    const dto = { level: 1, description: "Rage" };
+    const dto = { kind: "GRANTED" as const, level: 1, description: "Rage" };
     await updateFeature(7, 5, 1, 10, dto);
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/classes/1/features/10",
@@ -432,5 +433,18 @@ describe("classesService", () => {
         actionType: "ACTION", isAttack: false, description: "Rage", attackModifier: 1,
       }),
     ).toEqual({ actionType: "ACTION", isAttack: false, description: "Rage" });
+  });
+
+  it("createOption posts to the class choice's options URL", async () => {
+    const cls = { id: 1 };
+    mockedApi.post.mockResolvedValue({ data: cls });
+    const dto = { name: "Archery", description: "+2" };
+    const result = await createOption(7, 5, 1, 20, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/classes/1/features/20/options",
+      dto,
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(cls);
   });
 });

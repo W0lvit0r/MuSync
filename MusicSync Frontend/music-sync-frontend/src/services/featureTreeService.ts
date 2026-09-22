@@ -4,6 +4,7 @@ import {
   EffectRequestDTO,
   EffectType,
   FeatureRequestDTO,
+  OptionRequestDTO,
   PassiveRequestDTO,
 } from "@/types/ClassesTypes";
 
@@ -52,6 +53,23 @@ export async function treeDeleteFeature<T>(
 ): Promise<T> {
   const response = await api.delete<T>(
     `${rootPath(campaignId, root)}/features/${featureId}`,
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// An OPTION is created under its CHOICE's own route, so its body carries no
+// kind (the route implies OPTION) and no pickCounts.
+export async function treeCreateOption<T>(
+  campaignId: number,
+  dmId: number,
+  root: FeatureTreeRoot,
+  choiceId: number,
+  dto: OptionRequestDTO,
+): Promise<T> {
+  const response = await api.post<T>(
+    `${rootPath(campaignId, root)}/features/${choiceId}/options`,
+    dto,
     { params: { userId: dmId } },
   );
   return response.data;

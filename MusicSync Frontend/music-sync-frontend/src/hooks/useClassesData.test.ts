@@ -31,6 +31,7 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     createEffect: vi.fn(),
     updateEffect: vi.fn(),
     deleteEffect: vi.fn(),
+    createOption: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
@@ -283,25 +284,25 @@ describe("useClassesData", () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1, features: [] })]);
     const updated = cls({
       id: 1,
-      features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [] }],
+      features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [] }],
     });
     vi.mocked(classesService.createFeature).mockResolvedValue(updated);
     const { result } = renderHook(() => useClassesData(7));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(async () =>
-      result.current.createFeature(1, { name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" }),
+      result.current.createFeature(1, { kind: "GRANTED", name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" }),
     );
 
     expect(classesService.createFeature).toHaveBeenCalledWith(
-      7, 5, 1, { name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" },
+      7, 5, 1, { kind: "GRANTED", name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST" },
     );
     expect(result.current.classes[0].features).toHaveLength(1);
   });
 
   it("deleteFeature replaces the class with the returned full tree", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([
-      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
+      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [] }] }),
     ]);
     vi.mocked(classesService.deleteFeature).mockResolvedValue(cls({ id: 1, features: [] }));
     const { result } = renderHook(() => useClassesData(7));
@@ -315,13 +316,13 @@ describe("useClassesData", () => {
 
   it("createAction replaces the class with the returned full tree", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([
-      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
+      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [] }] }),
     ]);
     const updated = cls({
       id: 1,
       features: [{
         id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null,
-        actions: [{ id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [],
+        actions: [{ id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [], kind: "GRANTED", options: [], pickCounts: [],
       }],
     });
     vi.mocked(classesService.createAction).mockResolvedValue(updated);
@@ -344,12 +345,12 @@ describe("useClassesData", () => {
         id: 1,
         features: [{
           id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null,
-          actions: [{ id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [],
+          actions: [{ id: 100, name: "Rage", actionType: "BONUS_ACTION", isAttack: false, description: "Rage", parentActionId: null, mainAbility: null, range: null, durationAmount: null, durationUnit: null, damages: [], requiresAttunement: false, attackModifier: null, weaponAttack: false }], passives: [], kind: "GRANTED", options: [], pickCounts: [],
         }],
       }),
     ]);
     vi.mocked(classesService.deleteAction).mockResolvedValue(
-      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [] }] }),
+      cls({ id: 1, features: [{ id: 10, name: "Rage", level: 1, description: "Rage", maxUses: null, regainAt: null, actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [] }] }),
     );
     const { result } = renderHook(() => useClassesData(7));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -386,7 +387,7 @@ describe("useClassesData", () => {
 
   const passive: PassiveDTO = { id: 50, name: "Unarmored Defense", description: "d", effects: [], requiresAttunement: false };
   const featureWith = (passives: PassiveDTO[]) =>
-    cls({ id: 1, features: [{ id: 10, name: "Unarmored Defense", level: 1, description: "UD", maxUses: null, regainAt: null, actions: [], passives }] });
+    cls({ id: 1, features: [{ id: 10, name: "Unarmored Defense", level: 1, description: "UD", maxUses: null, regainAt: null, actions: [], passives, kind: "GRANTED", options: [], pickCounts: [] }] });
 
   it("createPassive replaces the class with the returned full tree", async () => {
     vi.mocked(classesService.getClasses).mockResolvedValue([featureWith([])]);
@@ -459,5 +460,28 @@ describe("useClassesData", () => {
         result.current.createEffect(1, 10, 50, { effectType: "SPELL", spellId: 1, accessType: "PERMANENT" }),
       ),
     ).rejects.toThrow("spellId must reference a global spell or one of this campaign's.");
+  });
+
+  it("createOption replaces the class with the returned full tree", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1, name: "Before" })]);
+    vi.mocked(classesService.createOption).mockResolvedValue(cls({ id: 1, name: "After" }));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.createOption(1, 20, { name: "Archery", description: "+2" }));
+
+    expect(classesService.createOption).toHaveBeenCalledWith(7, 5, 1, 20, { name: "Archery", description: "+2" });
+    expect(result.current.classes[0].name).toBe("After");
+  });
+
+  it("createOption falls back to its own message when the error has none", async () => {
+    vi.mocked(classesService.getClasses).mockResolvedValue([cls({ id: 1 })]);
+    vi.mocked(classesService.createOption).mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useClassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(
+      act(async () => result.current.createOption(1, 20, { name: "Archery", description: "+2" })),
+    ).rejects.toThrow("Failed to create option.");
   });
 });

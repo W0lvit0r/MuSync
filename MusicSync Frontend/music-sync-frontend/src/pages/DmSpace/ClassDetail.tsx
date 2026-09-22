@@ -9,6 +9,7 @@ import {
   EffectType,
   FeatureRequestDTO,
   isGlobalClass,
+  OptionRequestDTO,
   PassiveRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
@@ -97,6 +98,9 @@ export interface ClassDetailProps {
   classEntries: ClassEntryDTO[];
   classEntriesError: string | null;
   onAssignClassEntry: (entryId: number, classId: number) => Promise<void>;
+  onCreateOption: (classId: number, choiceId: number, dto: OptionRequestDTO) => Promise<void>;
+  // Opens the Subclasses view filtered to this class (F1).
+  onOpenSubclasses: (classId: number) => void;
 }
 
 export default function ClassDetail({
@@ -125,6 +129,8 @@ export default function ClassDetail({
   classEntries,
   classEntriesError,
   onAssignClassEntry,
+  onCreateOption,
+  onOpenSubclasses,
 }: ClassDetailProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -141,10 +147,13 @@ export default function ClassDetail({
   // A global (SRD) class is shared by every campaign; the backend 404s any
   // edit to it, so every add/edit/delete control is hidden.
   const readOnly = isGlobalClass(cls);
+  // A class has at most one SUBCLASS_SELECTION, so it is offered only once.
+  const hasSelection = cls.features.some((f) => f.kind === "SUBCLASS_SELECTION");
 
   const treeApi: FeatureTreeApi = {
     updateFeature: (featureId, dto) => onUpdateFeature(cls.id, featureId, dto),
     deleteFeature: (featureId) => onDeleteFeature(cls.id, featureId),
+    createOption: (choiceId, dto) => onCreateOption(cls.id, choiceId, dto),
     createAction: (featureId, dto) => onCreateAction(cls.id, featureId, dto),
     updateAction: (featureId, actionId, dto) => onUpdateAction(cls.id, featureId, actionId, dto),
     deleteAction: (featureId, actionId) => onDeleteAction(cls.id, featureId, actionId),
@@ -261,10 +270,12 @@ export default function ClassDetail({
         skillDefinitions={skillDefinitions}
         spells={spells}
         referenceError={referenceError}
+        onOpenSubclasses={() => onOpenSubclasses(cls.id)}
       />
 
       {showCreateModal && (
         <FeatureFormModal
+          allowedKinds={hasSelection ? ["GRANTED", "CHOICE"] : ["GRANTED", "CHOICE", "SUBCLASS_SELECTION"]}
           onClose={() => setShowCreateModal(false)}
           onSubmit={(dto) => onCreateFeature(cls.id, dto)}
         />

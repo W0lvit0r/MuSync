@@ -41,9 +41,12 @@ function baseClass(): ClassDTO {
           },
         ],
         passives: [],
+        kind: "GRANTED",
+        options: [],
+        pickCounts: [],
       },
       {
-        id: 11, name: "Unarmored Defense", level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
+        id: 11, kind: "GRANTED", options: [], pickCounts: [], name: "Unarmored Defense", level: 1, description: "Unarmored Defense", maxUses: null, regainAt: null, actions: [],
         passives: [
           {
             id: 50,
@@ -97,6 +100,8 @@ function baseProps() {
     classEntries: [] as ClassEntryDTO[],
     classEntriesError: null as string | null,
     onAssignClassEntry: vi.fn().mockResolvedValue(undefined),
+    onCreateOption: vi.fn().mockResolvedValue(undefined),
+    onOpenSubclasses: vi.fn(),
   };
 }
 
@@ -443,6 +448,43 @@ describe("ClassDetail", () => {
       expect(screen.getByText("BONUS_ACTION — Rage")).toBeInTheDocument();
       expect(screen.getByText("Immune to POISONED")).toBeInTheDocument();
       expect(screen.queryAllByRole("button", { name: /add|edit|delete/i })).toEqual([]);
+    });
+  });
+
+  describe("feature kinds", () => {
+    function kindOptions(): (string | null)[] {
+      return Array.from(screen.getByLabelText("Kind").querySelectorAll("option")).map(
+        (o) => o.textContent,
+      );
+    }
+
+    const selection = {
+      id: 30, kind: "SUBCLASS_SELECTION" as const, name: "Primal Path", level: 3,
+      description: "Choose a path.", maxUses: null, regainAt: null, actions: [], passives: [],
+      options: [], pickCounts: [],
+    };
+
+    it("offers Subclass Selection when the class has none yet", () => {
+      render(<ClassDetail {...baseProps()} />);
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
+      expect(kindOptions()).toEqual(["Granted", "Choice", "Subclass Selection"]);
+    });
+
+    it("offers only Granted and Choice once a selection exists", () => {
+      const props = baseProps();
+      props.cls = { ...props.cls, features: [...props.cls.features, selection] };
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
+      expect(kindOptions()).toEqual(["Granted", "Choice"]);
+    });
+
+    it("opens the subclasses for this class from its selection feature", () => {
+      const props = baseProps();
+      props.cls = { ...props.cls, features: [...props.cls.features, selection] };
+      render(<ClassDetail {...props} />);
+      fireEvent.click(screen.getByText("Level 3 — Primal Path (Subclass Selection)"));
+      fireEvent.click(screen.getByRole("button", { name: "Manage subclasses →" }));
+      expect(props.onOpenSubclasses).toHaveBeenCalledWith(1);
     });
   });
 });

@@ -63,8 +63,41 @@ export interface ActionDTO {
   weaponAttack: boolean;
 }
 
+// Subclasses epic (backend A1-A6). GRANTED is a plain feature; CHOICE owns
+// OPTION children plus a pick-count step table; SUBCLASS_SELECTION marks the
+// level a subclass is chosen (at most one per class).
+export type FeatureKind = "GRANTED" | "CHOICE" | "SUBCLASS_SELECTION" | "OPTION";
+
+export const FEATURE_KIND_LABELS: Record<FeatureKind, string> = {
+  GRANTED: "Granted",
+  CHOICE: "Choice",
+  SUBCLASS_SELECTION: "Subclass Selection",
+  OPTION: "Option",
+};
+
+// From `level` on, the player picks `picks` options of a CHOICE feature.
+export interface PickCountRow {
+  level: number;
+  picks: number;
+}
+
+// Mirrors the backend's A6 pick-count rules and messages.
+export function validatePickCounts(rows: PickCountRow[], featureLevel: number): string | null {
+  if (rows.length === 0) return "Add at least one row.";
+  if (rows[0].level !== featureLevel) return `The first row must be at level ${featureLevel}.`;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (i > 0 && row.level <= rows[i - 1].level) return "Levels must go up from row to row.";
+    if (row.level < 1 || row.level > 20) return "Levels must be between 1 and 20.";
+    if (row.picks < 1) return "Picks must be at least 1.";
+    if (i > 0 && row.picks < rows[i - 1].picks) return "Picks can't go down at a higher level.";
+  }
+  return null;
+}
+
 export interface FeatureDTO {
   id: number;
+  kind: FeatureKind;
   // Short label, separate from description. Backend column is NOT NULL;
   // every response carries it.
   name: string;
@@ -74,6 +107,10 @@ export interface FeatureDTO {
   regainAt: RegainAt | null;
   actions: ActionDTO[];
   passives: PassiveDTO[];
+  // Only a CHOICE carries options; empty otherwise.
+  options: FeatureDTO[];
+  // Only a CHOICE carries pick counts; empty otherwise.
+  pickCounts: PickCountRow[];
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -158,11 +195,23 @@ export function isGlobalClass(cls: Pick<ClassDTO, "campaignId">): boolean {
 }
 
 export interface FeatureRequestDTO {
+  // Required on every create and edit (backend A5).
+  kind: FeatureKind;
   // Optional here to match the other fields' style, but the backend
   // requires it on create and rejects blank -- do not make the form
   // treat it as optional.
   name?: string;
   level: number;
+  description: string;
+  maxUses?: number | null;
+  regainAt?: RegainAt | null;
+  // CHOICE only; never sent for any other kind.
+  pickCounts?: PickCountRow[];
+}
+
+// POST .../features/{choiceId}/options.
+export interface OptionRequestDTO {
+  name: string;
   description: string;
   maxUses?: number | null;
   regainAt?: RegainAt | null;

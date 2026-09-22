@@ -4,6 +4,7 @@ import {
   treeCreateAction,
   treeCreateEffect,
   treeCreateFeature,
+  treeCreateOption,
   treeCreatePassive,
   treeDeleteAction,
   treeDeleteEffect,
@@ -23,6 +24,7 @@ import {
   EffectRequestDTO,
   EffectType,
   FeatureRequestDTO,
+  OptionRequestDTO,
   PassiveRequestDTO,
   UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
@@ -207,6 +209,16 @@ export async function createAction(
   dto: ActionRequestDTO,
 ): Promise<ClassDTO> {
   return treeCreateAction<ClassDTO>(campaignId, dmId, { kind: "class", id: classId }, featureId, dto);
+}
+
+export async function createOption(
+  campaignId: number,
+  dmId: number,
+  classId: number,
+  choiceId: number,
+  dto: OptionRequestDTO,
+): Promise<ClassDTO> {
+  return treeCreateOption<ClassDTO>(campaignId, dmId, { kind: "class", id: classId }, choiceId, dto);
 }
 
 export async function updateAction(

@@ -1,20 +1,33 @@
 import { useState } from "react";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
 import {
+  FEATURE_KIND_LABELS,
   FeatureDTO,
+  FeatureKind,
   FeatureRequestDTO,
+  PickCountRow,
   REGAIN_AT_OPTIONS,
   RegainAt,
+  validatePickCounts,
 } from "@/types/ClassesTypes";
+import PickCountsEditor from "./PickCountsEditor";
 
 export interface FeatureFormModalProps {
   initial?: FeatureDTO;
+  // "option" edits a CHOICE's OPTION child: no kind and no level (F4).
+  variant?: "feature" | "option";
+  // Create only; the kind is fixed once a feature exists.
+  allowedKinds?: FeatureKind[];
+  minLevel?: number;
   onClose: () => void;
   onSubmit: (dto: FeatureRequestDTO) => Promise<void>;
 }
 
 export default function FeatureFormModal({
   initial,
+  variant = "feature",
+  allowedKinds,
+  minLevel,
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
@@ -26,8 +39,29 @@ export default function FeatureFormModal({
   const [regainAt, setRegainAt] = useState<RegainAt>(
     initial?.regainAt ?? "LONG_REST",
   );
+  const [kind, setKind] = useState<FeatureKind>(
+    initial?.kind ?? allowedKinds?.[0] ?? "GRANTED",
+  );
+  const [pickCounts, setPickCounts] = useState<PickCountRow[]>(
+    initial?.pickCounts?.length
+      ? initial.pickCounts
+      : [{ level: initial?.level ?? 1, picks: 1 }],
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isOption = variant === "option";
+  const showKindPicker = !initial && !isOption && (allowedKinds?.length ?? 1) > 1;
+  const effectiveKind: FeatureKind = isOption ? "OPTION" : kind;
+  const usesAllowed = effectiveKind !== "CHOICE" && effectiveKind !== "SUBCLASS_SELECTION";
+
+  // F3: the first pick-count row always sits at the feature's own level.
+  function changeLevel(next: number) {
+    setLevel(next);
+    setPickCounts((rows) =>
+      rows.length > 0 ? [{ ...rows[0], level: next }, ...rows.slice(1)] : rows,
+    );
+  }
 
   async function handleSubmit() {
     if (!name.trim()) {
@@ -42,12 +76,33 @@ export default function FeatureFormModal({
       setError("Description is required.");
       return;
     }
+    const lowest = minLevel ?? 1;
+    if (!isOption && level < lowest) {
+      setError(`Level must be at least ${lowest}.`);
+      return;
+    }
+    if (effectiveKind === "CHOICE") {
+      const pickError = validatePickCounts(pickCounts, level);
+      if (pickError) {
+        setError(pickError);
+        return;
+      }
+    }
     setSubmitting(true);
     setError(null);
     try {
-      const dto: FeatureRequestDTO = limitedUse
-        ? { level, name: name.trim(), description: description.trim(), maxUses, regainAt }
-        : { level, name: name.trim(), description: description.trim() };
+      const base = {
+        kind: effectiveKind,
+        level: isOption ? initial?.level ?? 1 : level,
+        name: name.trim(),
+        description: description.trim(),
+      };
+      const withUses = limitedUse && usesAllowed;
+      const dto: FeatureRequestDTO = {
+        ...base,
+        ...(withUses ? { maxUses, regainAt } : {}),
+        ...(effectiveKind === "CHOICE" ? { pickCounts } : {}),
+      };
       await onSubmit(dto);
       onClose();
     } catch (err) {
@@ -57,11 +112,13 @@ export default function FeatureFormModal({
     }
   }
 
+  const noun = isOption ? "Option" : "Feature";
+
   return (
     <ModalShell>
       <div className="flex items-center justify-between">
         <h2 className="text-lg tracking-wide text-[#EDEDED]">
-          {initial ? "Edit Feature" : "New Feature"}
+          {initial ? `Edit ${noun}` : `New ${noun}`}
         </h2>
         <button
           onClick={onClose}
@@ -72,6 +129,30 @@ export default function FeatureFormModal({
       </div>
 
       <div className="mt-4 flex flex-col gap-3">
+        {showKindPicker && (
+          <label className="text-xs tracking-wide text-gray-500">
+            Kind
+            <select
+              aria-label="Kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as FeatureKind)}
+              className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+            >
+              {allowedKinds!.map((option) => (
+                <option key={option} value={option}>
+                  {FEATURE_KIND_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {initial && !isOption && (
+          <div className="text-xs tracking-wide text-gray-500">
+            Kind
+            <p className="mt-1 text-sm text-[#EDEDED]">{FEATURE_KIND_LABELS[kind]}</p>
+          </div>
+        )}
+
         <label className="text-xs tracking-wide text-gray-500">
           Name
           <input
@@ -82,16 +163,18 @@ export default function FeatureFormModal({
           />
         </label>
 
-        <label className="text-xs tracking-wide text-gray-500">
-          Level
-          <input
-            type="number"
-            min={1}
-            value={level}
-            onChange={(e) => setLevel(Number(e.target.value))}
-            className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
-          />
-        </label>
+        {!isOption && (
+          <label className="text-xs tracking-wide text-gray-500">
+            Level
+            <input
+              type="number"
+              min={minLevel ?? 1}
+              value={level}
+              onChange={(e) => changeLevel(Number(e.target.value))}
+              className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            />
+          </label>
+        )}
 
         <label className="text-xs tracking-wide text-gray-500">
           Description
@@ -103,16 +186,27 @@ export default function FeatureFormModal({
           />
         </label>
 
-        <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
-          <input
-            type="checkbox"
-            checked={limitedUse}
-            onChange={(e) => setLimitedUse(e.target.checked)}
-          />
-          Limited use?
-        </label>
+        {effectiveKind === "CHOICE" && (
+          <div className="text-xs tracking-wide text-gray-500">
+            Picks
+            <div className="mt-1">
+              <PickCountsEditor rows={pickCounts} featureLevel={level} onChange={setPickCounts} />
+            </div>
+          </div>
+        )}
 
-        {limitedUse && (
+        {usesAllowed && (
+          <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+            <input
+              type="checkbox"
+              checked={limitedUse}
+              onChange={(e) => setLimitedUse(e.target.checked)}
+            />
+            Limited use?
+          </label>
+        )}
+
+        {usesAllowed && limitedUse && (
           <div className="flex gap-3">
             <label className="flex-1 text-xs tracking-wide text-gray-500">
               Max uses

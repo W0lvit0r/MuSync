@@ -26,6 +26,7 @@ export default function DmSpaceClassesView() {
     createFeature,
     updateFeature,
     deleteFeature,
+    createOption,
     createAction,
     updateAction,
     deleteAction,
@@ -116,6 +117,10 @@ export default function DmSpaceClassesView() {
                 classEntries={classEntries.entries}
                 classEntriesError={classEntries.error}
                 onAssignClassEntry={classEntries.assign}
+                onCreateOption={createOption}
+                onOpenSubclasses={(classId) =>
+                  navigate(`/dm-space/${campaignId}/${isOwner}/subclasses?classId=${classId}`)
+                }
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">

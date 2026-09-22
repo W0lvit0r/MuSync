@@ -6,6 +6,7 @@ import {
   EffectType,
   FeatureDTO,
   FeatureRequestDTO,
+  OptionRequestDTO,
   PassiveRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
@@ -21,6 +22,7 @@ import FeatureCard from "./FeatureCard";
 export interface FeatureTreeApi {
   updateFeature: (featureId: number, dto: FeatureRequestDTO) => Promise<void>;
   deleteFeature: (featureId: number) => Promise<void>;
+  createOption: (choiceId: number, dto: OptionRequestDTO) => Promise<void>;
   createAction: (featureId: number, dto: ActionRequestDTO) => Promise<void>;
   updateAction: (featureId: number, actionId: number, dto: ActionRequestDTO) => Promise<void>;
   deleteAction: (featureId: number, actionId: number) => Promise<void>;
@@ -50,6 +52,8 @@ export interface FeatureTreeProps {
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
   referenceError: string | null;
+  // Shown on a SUBCLASS_SELECTION feature as "Manage subclasses →".
+  onOpenSubclasses?: () => void;
 }
 
 export default function FeatureTree({
@@ -59,9 +63,11 @@ export default function FeatureTree({
   skillDefinitions,
   spells,
   referenceError,
+  onOpenSubclasses,
 }: FeatureTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
+  const [choiceForNewOption, setChoiceForNewOption] = useState<FeatureDTO | null>(null);
   const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
   const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -103,13 +109,15 @@ export default function FeatureTree({
             key={feature.id}
             feature={feature}
             readOnly={readOnly}
-            expanded={expandedIds.has(feature.id)}
-            onToggle={() => toggleExpand(feature.id)}
+            expandedIds={expandedIds}
+            onToggle={toggleExpand}
             onEdit={(f) => setEditingFeature(f)}
             onDelete={(f) => handleDeleteFeature(f.id)}
             onAddAction={(f) => setActionModalFeature(f)}
             onEditAction={(f, action) => setEditingAction({ feature: f, action })}
             onDeleteAction={(f, action) => handleDeleteAction(f.id, action.id)}
+            onAddOption={(choice) => setChoiceForNewOption(choice)}
+            onOpenSubclasses={onOpenSubclasses}
             api={api}
             skillDefinitions={skillDefinitions}
             spells={spells}
@@ -122,8 +130,23 @@ export default function FeatureTree({
       {editingFeature && (
         <FeatureFormModal
           initial={editingFeature}
+          variant={editingFeature.kind === "OPTION" ? "option" : "feature"}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
+        />
+      )}
+
+      {choiceForNewOption && (
+        <FeatureFormModal
+          variant="option"
+          onClose={() => setChoiceForNewOption(null)}
+          onSubmit={(dto) =>
+            api.createOption(choiceForNewOption.id, {
+              name: dto.name ?? "",
+              description: dto.description,
+              ...(dto.maxUses != null ? { maxUses: dto.maxUses, regainAt: dto.regainAt ?? null } : {}),
+            })
+          }
         />
       )}
 

@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
   ActionDTO,
   EffectRequestDTO,
+  FEATURE_KIND_LABELS,
   FeatureDTO,
   PassiveRequestDTO,
   SkillDefinitionDTO,
@@ -9,21 +10,29 @@ import {
 } from "@/types/ClassesTypes";
 import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
+import PickCountsEditor from "./PickCountsEditor";
 import { FeatureTreeApi } from "./FeatureTree";
 
-// One feature row plus its expanded body (description, actions, passives).
+// One feature row plus its expanded body, rendered by kind:
+// GRANTED / OPTION -- description, actions, passives;
+// CHOICE -- description, read-only pick counts, then its options as nested
+//   cards (each an OPTION with its own actions and passives);
+// SUBCLASS_SELECTION -- description and a link to the subclasses.
 // Every mutation is routed through `api`, already bound to this feature's
 // owner (a class or a subclass) by FeatureTree.
 export interface FeatureCardProps {
   feature: FeatureDTO;
   readOnly: boolean;
-  expanded: boolean;
-  onToggle: () => void;
+  // Feature and option ids share one id space, so one set covers both.
+  expandedIds: Set<number>;
+  onToggle: (featureId: number) => void;
   onEdit: (feature: FeatureDTO) => void;
   onDelete: (feature: FeatureDTO) => void;
   onAddAction: (feature: FeatureDTO) => void;
   onEditAction: (feature: FeatureDTO, action: ActionDTO) => void;
   onDeleteAction: (feature: FeatureDTO, action: ActionDTO) => void;
+  onAddOption: (choice: FeatureDTO) => void;
+  onOpenSubclasses?: () => void;
   api: FeatureTreeApi;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
@@ -31,26 +40,35 @@ export interface FeatureCardProps {
   onError: (message: string | null) => void;
 }
 
-export default function FeatureCard({
-  feature,
-  readOnly,
-  expanded,
-  onToggle,
-  onEdit,
-  onDelete,
-  onAddAction,
-  onEditAction,
-  onDeleteAction,
-  api,
-  skillDefinitions,
-  spells,
-  referenceError,
-  onError,
-}: FeatureCardProps) {
+export default function FeatureCard(props: FeatureCardProps) {
+  const {
+    feature,
+    readOnly,
+    expandedIds,
+    onToggle,
+    onEdit,
+    onDelete,
+    onAddAction,
+    onEditAction,
+    onDeleteAction,
+    onAddOption,
+    onOpenSubclasses,
+    api,
+    skillDefinitions,
+    spells,
+    referenceError,
+    onError,
+  } = props;
+  const expanded = expandedIds.has(feature.id);
+  const label =
+    feature.kind === "SUBCLASS_SELECTION"
+      ? `Level ${feature.level} — ${feature.name} (${FEATURE_KIND_LABELS.SUBCLASS_SELECTION})`
+      : `Level ${feature.level} — ${feature.name}`;
+
   return (
     <div className="border border-[#1E1E1E]">
       <div
-        onClick={onToggle}
+        onClick={() => onToggle(feature.id)}
         className="group flex cursor-pointer items-center gap-2 px-4 py-3 hover:bg-[#141414]"
       >
         {expanded ? (
@@ -58,9 +76,7 @@ export default function FeatureCard({
         ) : (
           <ChevronRight className="size-4 shrink-0" />
         )}
-        <span className="flex-1 text-sm">
-          {`Level ${feature.level} — ${feature.name}`}
-        </span>
+        <span className="flex-1 text-sm">{label}</span>
         {feature.maxUses != null && (
           <span className="text-xs text-gray-500">
             {`${feature.maxUses}× / ${feature.regainAt}`}
@@ -101,48 +117,84 @@ export default function FeatureCard({
       {expanded && (
         <div className="border-t border-[#1E1E1E] px-4 py-2">
           <p className="pb-2 text-xs text-gray-500">{feature.description}</p>
-          {!readOnly && (
-            <div className="flex justify-end pb-2">
-              <button
-                onClick={() => onAddAction(feature)}
-                className="text-xs text-gray-400 hover:text-[#EDEDED]"
-              >
-                + Add Action
-              </button>
-            </div>
+          {feature.kind === "CHOICE" ? (
+            <>
+              <div className="pb-2">
+                <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
+              </div>
+              <div className="ml-4 flex flex-col gap-2 pb-2">
+                {feature.options.map((option) => (
+                  <FeatureCard key={option.id} {...props} feature={option} />
+                ))}
+              </div>
+              {!readOnly && (
+                <div className="flex justify-end pb-2">
+                  <button
+                    onClick={() => onAddOption(feature)}
+                    className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                  >
+                    + Add Option
+                  </button>
+                </div>
+              )}
+            </>
+          ) : feature.kind === "SUBCLASS_SELECTION" ? (
+            onOpenSubclasses && (
+              <div className="flex justify-end pb-2">
+                <button
+                  onClick={onOpenSubclasses}
+                  className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
+                >
+                  Manage subclasses →
+                </button>
+              </div>
+            )
+          ) : (
+            <>
+              {!readOnly && (
+                <div className="flex justify-end pb-2">
+                  <button
+                    onClick={() => onAddAction(feature)}
+                    className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                  >
+                    + Add Action
+                  </button>
+                </div>
+              )}
+              <ActionList
+                readOnly={readOnly}
+                actions={feature.actions}
+                onEdit={(action) => onEditAction(feature, action)}
+                onDelete={(action) => {
+                  if (window.confirm(`Delete "${action.name}"?`)) {
+                    onDeleteAction(feature, action);
+                  }
+                }}
+              />
+              <PassiveSection
+                readOnly={readOnly}
+                passives={feature.passives}
+                skillDefinitions={skillDefinitions}
+                spells={spells}
+                referenceError={referenceError}
+                onCreatePassive={(dto: PassiveRequestDTO) => api.createPassive(feature.id, dto)}
+                onUpdatePassive={(passiveId, dto: PassiveRequestDTO) =>
+                  api.updatePassive(feature.id, passiveId, dto)
+                }
+                onDeletePassive={(passiveId) => api.deletePassive(feature.id, passiveId)}
+                onCreateEffect={(passiveId, dto: EffectRequestDTO) =>
+                  api.createEffect(feature.id, passiveId, dto)
+                }
+                onUpdateEffect={(passiveId, effectType, effectId, dto: EffectRequestDTO) =>
+                  api.updateEffect(feature.id, passiveId, effectType, effectId, dto)
+                }
+                onDeleteEffect={(passiveId, effectType, effectId) =>
+                  api.deleteEffect(feature.id, passiveId, effectType, effectId)
+                }
+                onError={onError}
+              />
+            </>
           )}
-          <ActionList
-            readOnly={readOnly}
-            actions={feature.actions}
-            onEdit={(action) => onEditAction(feature, action)}
-            onDelete={(action) => {
-              if (window.confirm(`Delete "${action.name}"?`)) {
-                onDeleteAction(feature, action);
-              }
-            }}
-          />
-          <PassiveSection
-            readOnly={readOnly}
-            passives={feature.passives}
-            skillDefinitions={skillDefinitions}
-            spells={spells}
-            referenceError={referenceError}
-            onCreatePassive={(dto: PassiveRequestDTO) => api.createPassive(feature.id, dto)}
-            onUpdatePassive={(passiveId, dto: PassiveRequestDTO) =>
-              api.updatePassive(feature.id, passiveId, dto)
-            }
-            onDeletePassive={(passiveId) => api.deletePassive(feature.id, passiveId)}
-            onCreateEffect={(passiveId, dto: EffectRequestDTO) =>
-              api.createEffect(feature.id, passiveId, dto)
-            }
-            onUpdateEffect={(passiveId, effectType, effectId, dto: EffectRequestDTO) =>
-              api.updateEffect(feature.id, passiveId, effectType, effectId, dto)
-            }
-            onDeleteEffect={(passiveId, effectType, effectId) =>
-              api.deleteEffect(feature.id, passiveId, effectType, effectId)
-            }
-            onError={onError}
-          />
         </div>
       )}
     </div>

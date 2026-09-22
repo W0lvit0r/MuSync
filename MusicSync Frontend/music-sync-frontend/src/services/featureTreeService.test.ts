@@ -3,6 +3,7 @@ import { api } from "@/services/authService";
 import {
   rootPath,
   treeCreateAction,
+  treeCreateOption,
   treeUpdateEffect,
 } from "./featureTreeService";
 
@@ -56,6 +57,17 @@ describe("featureTreeService", () => {
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/subclasses/4/features/10/passives/20/effects/CONDITION/30",
       { effectType: "SPELL", spellId: 42, accessType: "PERMANENT" },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("treeCreateOption posts to the root choice's options URL", async () => {
+    mockedApi.post.mockResolvedValue({ data: {} });
+    const dto = { name: "Archery", description: "+2", maxUses: 1, regainAt: "SHORT_REST" as const };
+    await treeCreateOption(7, 5, { kind: "subclass", id: 4 }, 20, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/subclasses/4/features/20/options",
+      dto,
       { params: { userId: 5 } },
     );
   });
