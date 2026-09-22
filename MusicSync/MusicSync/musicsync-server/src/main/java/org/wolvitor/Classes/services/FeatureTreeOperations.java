@@ -502,7 +502,9 @@ public class FeatureTreeOperations {
                 && (request.getMaxUses() != null || request.getRegainAt() != null)) {
             return badRequest("a choice or subclass selection feature has no uses of its own");
         }
-        return option ? null : validatePickCounts(request.getKind(), request.getLevel(), request.getPickCounts());
+        // A6: for every kind but CHOICE this only rejects non-empty rows --
+        // an OPTION edit included.
+        return validatePickCounts(request.getKind(), request.getLevel(), request.getPickCounts());
     }
 
     private ResponseEntity<?> validateUses(Integer maxUses, RegainAt regainAt) {

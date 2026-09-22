@@ -608,4 +608,26 @@ class FeatureTreeOperationsTest {
         assertThat(root.getFeatures()).isEmpty();
         verify(featureRepository).delete(selection);
     }
+
+    // A6 on OPTION edits: an OPTION has no step table of its own.
+    @Test
+    void editingAnOptionWithPickCountsIsRejected() {
+        FeatureRequestDTO request = request(FeatureKind.OPTION, 1, List.of(row(1, 1)));
+
+        assertBadRequest(ops.validateFeatureRequest(request), "pickCounts are only allowed on a choice feature");
+    }
+
+    // D13's edit check guards only the Subclass Selection: a GRANTED feature
+    // may sit above the lowest subclass feature.
+    @Test
+    void d13EditingAGrantedFeatureAboveTheLowestSubclassFeatureIsAccepted() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        Feature granted = feature(20L, FeatureKind.GRANTED, 3, root);
+        lenient().when(catalog.lowestSubclassFeatureLevel(root)).thenReturn(Optional.of(2));
+
+        assertThat(ops.editFeature(root, 20L, request(FeatureKind.GRANTED, 6, null))).isNull();
+
+        assertThat(granted.getLevel()).isEqualTo(6);
+    }
 }
