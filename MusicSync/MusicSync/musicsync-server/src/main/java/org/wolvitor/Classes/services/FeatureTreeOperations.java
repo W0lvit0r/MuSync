@@ -71,9 +71,12 @@ public class FeatureTreeOperations {
             return badRequest("options are created under a choice feature");
         }
         if (request.getKind() == FeatureKind.SUBCLASS_SELECTION) {
-            // D7.
+            // Subclasses D7, species D7: only a class has one.
             if (root instanceof Subclass) {
                 return badRequest("a subclass can't have a Subclass Selection feature");
+            }
+            if (!(root instanceof CharacterClass)) {
+                return badRequest("a species can't have a Subclass Selection feature");
             }
             // D5: one per class.
             boolean hasOne = root.getFeatures().stream()

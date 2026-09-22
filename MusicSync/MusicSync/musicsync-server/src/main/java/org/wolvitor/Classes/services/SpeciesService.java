@@ -11,15 +11,23 @@ import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Species.SpeciesDTO;
 import org.wolvitor.dtos.Species.SpeciesRequestDTO;
+import org.wolvitor.enums.EffectType;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 // The DM species routes (species D2-D7, D12; A4-A6), built on
 // SpeciesCatalog's visibility, leaf and name rules.
@@ -160,6 +168,147 @@ public class SpeciesService {
         }
         speciesRepository.delete(species);
         return ResponseEntity.ok().build();
+    }
+
+    // --- The species' own feature tree: SubclassService's tree routes with
+    // subclassId replaced by speciesId. A global or another campaign's
+    // species is a 404; a parent species gets no features (D3). ---
+
+    @Transactional
+    public ResponseEntity<?> addFeature(Long campaignId, Long userId, Long speciesId, FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.CREATED,
+                () -> featureTree.validateFeatureRequest(request),
+                species -> SpeciesCatalog.isLeaf(species)
+                        ? featureTree.addFeature(species, request)
+                        : badRequest("a parent species has no features; add them to one of its subspecies"));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long speciesId, Long featureId,
+                                         FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK,
+                () -> featureTree.validateFeatureRequest(request),
+                species -> featureTree.editFeature(species, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long speciesId, Long featureId) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK, () -> null,
+                species -> featureTree.removeFeature(species, featureId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addOption(Long campaignId, Long userId, Long speciesId, Long choiceId,
+                                       OptionRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.CREATED, () -> null,
+                species -> featureTree.addOption(species, choiceId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addAction(Long campaignId, Long userId, Long speciesId, Long featureId,
+                                       ActionRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.CREATED, () -> null,
+                species -> featureTree.addAction(species, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editAction(Long campaignId, Long userId, Long speciesId, Long featureId, Long actionId,
+                                        ActionRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK, () -> null,
+                species -> featureTree.editAction(species, featureId, actionId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long speciesId, Long featureId, Long actionId) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK, () -> null,
+                species -> featureTree.removeAction(species, featureId, actionId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long speciesId, Long featureId,
+                                        PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.CREATED,
+                () -> validatePassive(request),
+                species -> featureTree.addPassive(species, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long speciesId, Long featureId, Long passiveId,
+                                         PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK,
+                () -> validatePassive(request),
+                species -> featureTree.editPassive(species, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long speciesId, Long featureId, Long passiveId) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK, () -> null,
+                species -> featureTree.removePassive(species, featureId, passiveId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long speciesId, Long featureId, Long passiveId,
+                                       EffectRequestDTO request) {
+        return onWritable(campaignId, userId, speciesId, HttpStatus.CREATED, () -> null,
+                species -> featureTree.addEffect(species, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long speciesId, Long featureId, Long passiveId,
+                                        String effectTypeRaw, Long effectId, EffectRequestDTO request) {
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK,
+                () -> {
+                    if (effectTypeOrError instanceof ResponseEntity<?> error) {
+                        return error;
+                    }
+                    if (request.getEffectType() != effectTypeOrError) {
+                        return badRequest("effectType in the URL must match effectType in the request body");
+                    }
+                    return null;
+                },
+                species -> featureTree.editEffect(species, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long speciesId, Long featureId, Long passiveId,
+                                          String effectTypeRaw, Long effectId) {
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, speciesId, HttpStatus.OK,
+                () -> effectTypeOrError instanceof ResponseEntity<?> error ? error : null,
+                species -> featureTree.removeEffect(species, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId));
+    }
+
+    private ResponseEntity<?> validatePassive(PassiveRequestDTO request) {
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item passives");
+        }
+        return actionPassiveRules.validatePassiveRequest(request);
+    }
+
+    private ResponseEntity<?> onWritable(Long campaignId, Long userId, Long speciesId, HttpStatus success,
+                                         Supplier<ResponseEntity<?>> preLookupValidation,
+                                         Function<Species, ResponseEntity<?>> operation) {
+        ResponseEntity<?> authError = dmOnly(campaignId, userId);
+        if (authError != null) {
+            return authError;
+        }
+        ResponseEntity<?> validation = preLookupValidation.get();
+        if (validation != null) {
+            return validation;
+        }
+        Optional<Species> found = catalog.findWritable(campaignId, speciesId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Species species = found.get();
+        ResponseEntity<?> error = operation.apply(species);
+        if (error != null) {
+            return error;
+        }
+        return ResponseEntity.status(success).body(toDto(species, campaignId));
     }
 
     // D2-D4 for a would-be parent that the campaign can see.

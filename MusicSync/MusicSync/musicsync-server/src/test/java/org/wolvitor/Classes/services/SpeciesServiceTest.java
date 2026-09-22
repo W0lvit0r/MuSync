@@ -15,10 +15,13 @@ import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Species.SpeciesDTO;
 import org.wolvitor.dtos.Species.SpeciesRequestDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CreatureType;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
@@ -285,5 +288,56 @@ class SpeciesServiceTest {
     @Test
     void onlyTheDmMayUseTheRoutes() {
         assertThat(service.listTree(campaign.getId(), 999_999L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    private FeatureRequestDTO granted(String name, int level) {
+        FeatureRequestDTO request = new FeatureRequestDTO();
+        request.setKind(FeatureKind.GRANTED);
+        request.setName(name);
+        request.setLevel(level);
+        request.setDescription("d");
+        return request;
+    }
+
+    @Test
+    void aLeafGetsFeaturesThroughTheSharedTree() {
+        Species leaf = persist(campaign.getId(), null, "Goblin (Nox)");
+
+        ResponseEntity<?> response = service.addFeature(campaign.getId(), dm.getId(), leaf.getId(), granted("Nimble Escape", 1));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(((SpeciesDTO) response.getBody()).getFeatures()).extracting(FeatureDTO::getName)
+                .containsExactly("Nimble Escape");
+    }
+
+    @Test
+    void aParentGetsNoFeatures() { // D3 [mutate]
+        Species parent = persist(campaign.getId(), null, "Halfling (Nox)");
+        persist(campaign.getId(), parent, "Lightfoot (Nox)");
+
+        ResponseEntity<?> response = service.addFeature(campaign.getId(), dm.getId(), parent.getId(), granted("Lucky", 1));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(response)).isEqualTo("a parent species has no features; add them to one of its subspecies");
+    }
+
+    @Test
+    void aSpeciesHasNoSubclassSelection() { // D7 [mutate]
+        Species leaf = persist(campaign.getId(), null, "Goblin (Nox)");
+        FeatureRequestDTO request = granted("Path", 3);
+        request.setKind(FeatureKind.SUBCLASS_SELECTION);
+
+        ResponseEntity<?> response = service.addFeature(campaign.getId(), dm.getId(), leaf.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(response)).isEqualTo("a species can't have a Subclass Selection feature");
+    }
+
+    @Test
+    void aGlobalSpeciesTreeIsNotWritable() {
+        Species global = persist(null, null, "Elf");
+
+        assertThat(service.addFeature(campaign.getId(), dm.getId(), global.getId(), granted("Trance", 1)).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }
