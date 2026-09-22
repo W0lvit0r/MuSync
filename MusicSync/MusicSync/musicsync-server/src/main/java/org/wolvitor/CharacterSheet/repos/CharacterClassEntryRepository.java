@@ -25,6 +25,10 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // blocked, and the 409 names this count).
     long countByLinkedClass_Id(Long classId);
 
+    // How many character entries use a subclass (D13: deleting a used
+    // subclass is a 409 naming this count).
+    long countByLinkedSubclass_Id(Long subclassId);
+
     // DM-Space class-entry assignment list (class-model-merge Task 5): every
     // entry of a campaign's characters, with the display name each one
     // needs (Class.displayName() reads linkedClass.getName()) and the

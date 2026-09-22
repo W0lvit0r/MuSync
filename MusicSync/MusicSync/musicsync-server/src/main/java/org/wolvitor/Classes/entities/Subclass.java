@@ -1,0 +1,59 @@
+package org.wolvitor.Classes.entities;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+
+// A class inside a class (subclasses spec). Global when campaignId is null
+// (seeded, read-only), homebrew otherwise. A homebrew subclass belongs to
+// one of its campaign's own classes or to any global class (D8).
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@Table(name = "subclasses")
+public class Subclass implements Serializable, FeatureRoot {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "class_id", nullable = false)
+    private CharacterClass parentClass;
+
+    private Long campaignId;
+
+    @Column(nullable = false, length = 120)
+    private String name;
+
+    @Column(name = "source_key", length = 64)
+    private String sourceKey;
+
+    @OneToMany(mappedBy = "subclass", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Feature> features = new ArrayList<>();
+
+    public Subclass(Long id, CharacterClass parentClass, Long campaignId, String name) {
+        this.id = id;
+        this.parentClass = parentClass;
+        this.campaignId = campaignId;
+        this.name = name;
+    }
+
+    public boolean isGlobal() {
+        return campaignId == null;
+    }
+
+    @Override
+    public void adopt(Feature feature) {
+        feature.setSubclass(this);
+    }
+}

@@ -22,7 +22,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @Table(name = "classes")
-public class CharacterClass implements Serializable {
+public class CharacterClass implements Serializable, FeatureRoot {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -80,6 +80,11 @@ public class CharacterClass implements Serializable {
 
     public boolean isGlobal() {
         return campaignId == null;
+    }
+
+    @Override
+    public void adopt(Feature feature) {
+        feature.setCharacterClass(this);
     }
 
     // The SRD class whose rules this class follows: its own source key, or

@@ -1,11 +1,11 @@
 package org.wolvitor.CharacterSheet.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +19,6 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Table(name = "character_classes")
 public class Class {
 
@@ -48,10 +47,37 @@ public class Class {
     @JoinColumn(name = "class_id")
     private CharacterClass linkedClass;
 
+    // The subclass exactly as the PDF names it (D16), kept verbatim even when
+    // nothing matched so the DM can see what to create or link.
+    @Column(name = "subclass_name", length = 120)
+    private String subclassName;
+
+    // D12: the subclass this entry uses. Must be in the effective set of
+    // linkedClass; cleared when linkedClass changes. LAZY: only the sheet
+    // reads it, and its queries fetch it explicitly.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "subclass_id")
+    private Subclass linkedSubclass;
+
     private Integer level;
 
     @OneToMany(mappedBy = "characterClass", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SpellClass> spellcasting = new ArrayList<>();
+
+    // Hand-written rather than @AllArgsConstructor: the previous all-args
+    // constructor's 6-arg shape is relied on by existing callers (e.g.
+    // ClassEntryAssignmentServiceTest), and widening it would break every
+    // one of them. New fields (subclassName, linkedSubclass) are set with
+    // setters. Same pattern as Feature.java and CharacterClass.java.
+    public Class(Long id, Character character, String name, CharacterClass linkedClass, Integer level,
+                 List<SpellClass> spellcasting) {
+        this.id = id;
+        this.character = character;
+        this.name = name;
+        this.linkedClass = linkedClass;
+        this.level = level;
+        this.spellcasting = spellcasting;
+    }
 
     // D4: the sheet shows the linked class's name; the imported name is
     // only a fallback for an unlinked entry.

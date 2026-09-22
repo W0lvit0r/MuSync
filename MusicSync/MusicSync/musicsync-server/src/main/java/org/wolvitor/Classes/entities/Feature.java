@@ -6,9 +6,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -47,6 +49,41 @@ public class Feature implements Serializable {
 
     @Enumerated(EnumType.STRING)
     private RegainAt regainAt;
+
+    // D1. Defaults to GRANTED so the ~100 existing constructor callers keep
+    // producing what they always did.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private FeatureKind kind = FeatureKind.GRANTED;
+
+    // Owner when the feature belongs to a subclass (characterClass is then null).
+    @ManyToOne
+    @JoinColumn(name = "subclass_id")
+    private Subclass subclass;
+
+    // Owner of an OPTION: its CHOICE feature (D2). characterClass and
+    // subclass are both null then.
+    @ManyToOne
+    @JoinColumn(name = "parent_feature_id")
+    private Feature parentFeature;
+
+    @OneToMany(mappedBy = "parentFeature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("id ASC")
+    private List<Feature> options = new ArrayList<>();
+
+    @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("level ASC")
+    private List<FeaturePickCount> pickCounts = new ArrayList<>();
+
+    // The class or subclass at the top of this feature's tree.
+    public FeatureRoot root() {
+        if (parentFeature != null) {
+            return parentFeature.root();
+        }
+        return characterClass != null ? characterClass : subclass;
+    }
 
     // Loaded with one subselect for all loaded features (BE-4, MUSYNC-231) --
     // same pattern as CatalogItem.actions/passives -- so a character's
