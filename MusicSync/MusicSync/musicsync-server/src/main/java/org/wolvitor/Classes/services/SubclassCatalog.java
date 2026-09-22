@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Subclass;
@@ -13,9 +14,12 @@ import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.enums.FeatureKind;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 // Subclasses spec D8-D10, D16: which subclasses a class offers in a
 // campaign, and the name rules over that set. Shared by the DM routes, the
@@ -29,6 +33,10 @@ public class SubclassCatalog {
 
     private final SubclassRepository subclassRepository;
     private final CharacterClassRepository characterClassRepository;
+    // Cross-module read-only dependency on CharacterSheet (same direction as
+    // ClassManagementService's): effectiveSetChangeProblem's rule (c) finds
+    // the entries a change would strand.
+    private final CharacterClassEntryRepository characterClassEntryRepository;
 
     public List<Subclass> readable(Long campaignId) {
         List<Subclass> readable = new ArrayList<>(subclassRepository.findByCampaignIdIsNull());
@@ -130,5 +138,62 @@ public class SubclassCatalog {
     // of its own hang off it.
     public boolean hasOwnSubclasses(CharacterClass cls) {
         return subclassRepository.existsByParentClass_Id(cls.getId());
+    }
+
+    // Final-review fix (D8-D10, D13): the one check for a change that
+    // reshapes a homebrew class's effective set -- a new, changed or cleared
+    // replaced class (setReplaces), or removing the Subclass Selection of a
+    // class that replaces a global one (removeFeature). prospectiveReplaces
+    // and prospectiveSelectionLevel are cls's state AFTER the change; a null
+    // selection level means cls would have no Subclass Selection, so it
+    // would inherit nothing. Returns the 409 when the prospective set would
+    //   (a) hold two subclasses with the same normalized name,
+    //   (b) hold a subclass with a feature below the selection level, or
+    //   (c) no longer offer a subclass that an entry linked to cls uses.
+    public Optional<ResponseEntity<?>> effectiveSetChangeProblem(CharacterClass cls, CharacterClass prospectiveReplaces,
+                                                                 Integer prospectiveSelectionLevel) {
+        Long campaignId = cls.getCampaignId();
+        List<Subclass> readable = readable(campaignId);
+        List<Subclass> prospective = new ArrayList<>(readable.stream()
+                .filter(s -> s.getParentClass().getId().equals(cls.getId()))
+                .toList());
+        if (prospectiveReplaces != null && prospectiveSelectionLevel != null) {
+            effectiveSet(prospectiveReplaces, campaignId, readable)
+                    .forEach(e -> prospective.add(e.subclass()));
+        }
+
+        Map<String, Subclass> byName = new HashMap<>();
+        for (Subclass subclass : prospective) {
+            if (byName.putIfAbsent(ClassNames.normalize(subclass.getName()), subclass) != null) {
+                return conflict("changing this would give " + cls.getName() + " two subclasses named '"
+                        + subclass.getName() + "'");
+            }
+        }
+
+        if (prospectiveSelectionLevel != null) {
+            for (Subclass subclass : prospective) {
+                Optional<Integer> lowest = subclass.getFeatures() == null ? Optional.empty()
+                        : subclass.getFeatures().stream().map(Feature::getLevel).min(Integer::compare);
+                if (lowest.isPresent() && lowest.get() < prospectiveSelectionLevel) {
+                    return conflict("the Subclass Selection is at level " + prospectiveSelectionLevel + " but '"
+                            + subclass.getName() + "' has a feature at level " + lowest.get());
+                }
+            }
+        }
+
+        Set<Long> offered = prospective.stream().map(Subclass::getId).collect(Collectors.toSet());
+        long stranded = characterClassEntryRepository.findByLinkedClass_IdAndLinkedSubclassIsNotNull(cls.getId())
+                .stream()
+                .filter(entry -> !offered.contains(entry.getLinkedSubclass().getId()))
+                .count();
+        if (stranded > 0) {
+            return conflict(stranded + " character class " + (stranded == 1 ? "entry uses" : "entries use")
+                    + " a subclass " + cls.getName() + " would no longer offer; re-link them first");
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<ResponseEntity<?>> conflict(String message) {
+        return Optional.of(ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message)));
     }
 }

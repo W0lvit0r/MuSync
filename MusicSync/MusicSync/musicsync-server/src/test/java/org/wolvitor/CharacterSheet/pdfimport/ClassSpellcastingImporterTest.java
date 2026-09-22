@@ -29,6 +29,8 @@ class ClassSpellcastingImporterTest {
     private CharacterClassRepository characterClassRepository;
     @Autowired
     private SubclassRepository subclassRepository;
+    @Autowired
+    private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
 
     private ClassSpellcastingImporter importer;
 
@@ -36,7 +38,7 @@ class ClassSpellcastingImporterTest {
     void seedGlobalClasses() {
         new GlobalClassSeeder(characterClassRepository).onStartup();
         new SubclassSelectionSeeder(characterClassRepository).onStartup();
-        importer = new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository));
+        importer = new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository));
     }
 
     @Test

@@ -51,6 +51,8 @@ class CharacterImportServiceTest {
     private InventoryItemRepository inventoryItemRepository;
     @Autowired
     private SubclassRepository subclassRepository;
+    @Autowired
+    private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
 
     private CharacterImportService importService;
 
@@ -66,7 +68,7 @@ class CharacterImportServiceTest {
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
-                new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository)),
+                new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository)),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),

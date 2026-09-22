@@ -83,6 +83,8 @@ public class ClassManagementService {
     // with subclasses can't be deleted without orphaning them
     // (subclasses.class_id has no ON DELETE CASCADE).
     private final SubclassRepository subclassRepository;
+    // setReplaces's effective-set change check (D9, D13).
+    private final SubclassCatalog subclassCatalog;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -345,9 +347,8 @@ public class ClassManagementService {
         }
         CharacterClass homebrew = found.get();
         Long targetId = request == null ? null : request.getReplacesClassId();
-        if (targetId == null) {
-            homebrew.setReplacesClass(null);
-        } else {
+        CharacterClass newReplaces = null;
+        if (targetId != null) {
             Optional<CharacterClass> target = characterClassRepository.findById(targetId).filter(CharacterClass::isGlobal);
             if (target.isEmpty()) {
                 return badRequest("replacesClassId must be a global class");
@@ -357,8 +358,21 @@ public class ClassManagementService {
                 return badRequest("'" + existing.get().getName() + "' already replaces " + target.get().getName()
                         + " in this campaign");
             }
-            homebrew.setReplacesClass(target.get());
+            newReplaces = target.get();
         }
+        // Setting, changing or clearing the replaced class reshapes the
+        // inherited half of the effective set (D9); the catalog 409s a change
+        // that would clash names, put a subclass feature below the selection,
+        // or strand an entry's subclass.
+        Long currentId = homebrew.getReplacesClass() == null ? null : homebrew.getReplacesClass().getId();
+        if (!Objects.equals(currentId, targetId)) {
+            Integer selectionLevel = subclassCatalog.selectionFeature(homebrew).map(Feature::getLevel).orElse(null);
+            Optional<ResponseEntity<?>> problem = subclassCatalog.effectiveSetChangeProblem(homebrew, newReplaces, selectionLevel);
+            if (problem.isPresent()) {
+                return problem.get();
+            }
+        }
+        homebrew.setReplacesClass(newReplaces);
         CharacterClass saved = characterClassRepository.save(homebrew);
         return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(classId)));
     }

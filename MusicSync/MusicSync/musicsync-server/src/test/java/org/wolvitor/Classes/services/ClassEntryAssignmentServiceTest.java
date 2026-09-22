@@ -47,7 +47,7 @@ class ClassEntryAssignmentServiceTest {
 
     private ClassEntryAssignmentService service() {
         return new ClassEntryAssignmentService(campaignRepository, entryRepository, classRepository,
-                new SubclassCatalog(subclassRepository, classRepository));
+                new SubclassCatalog(subclassRepository, classRepository, entryRepository));
     }
 
     private Campaign campaignWithOwner(long ownerId) {

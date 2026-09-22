@@ -230,6 +230,16 @@ public class FeatureTreeOperations {
                 && catalog.hasOwnSubclasses(cls)) {
             return conflict("this class has subclasses; delete them before removing its Subclass Selection");
         }
+        // D9: without a selection a replacing class inherits nothing, so an
+        // entry linked to one of the global class's subclasses would be
+        // stranded.
+        if (root instanceof CharacterClass cls && feature.getKind() == FeatureKind.SUBCLASS_SELECTION
+                && !cls.isGlobal() && cls.getReplacesClass() != null) {
+            Optional<ResponseEntity<?>> problem = catalog.effectiveSetChangeProblem(cls, cls.getReplacesClass(), null);
+            if (problem.isPresent()) {
+                return problem.get();
+            }
+        }
         if (feature.getParentFeature() != null) {
             feature.getParentFeature().getOptions().remove(feature);
         } else {

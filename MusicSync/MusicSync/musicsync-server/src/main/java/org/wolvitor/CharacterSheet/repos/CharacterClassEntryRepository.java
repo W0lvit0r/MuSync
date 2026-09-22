@@ -29,6 +29,12 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // subclass is a 409 naming this count).
     long countByLinkedSubclass_Id(Long subclassId);
 
+    // Entries of a class that have a subclass linked -- the ones a change to
+    // the class's effective set could strand (SubclassCatalog
+    // .effectiveSetChangeProblem, rule (c)). Only the linked subclass's id is
+    // read, which a LAZY proxy answers without loading it.
+    List<Class> findByLinkedClass_IdAndLinkedSubclassIsNotNull(Long classId);
+
     // DM-Space class-entry assignment list (class-model-merge Task 5): every
     // entry of a campaign's characters, with the display name each one
     // needs (Class.displayName() reads linkedClass.getName()) and the

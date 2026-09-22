@@ -115,12 +115,13 @@ class ClassManagementServiceTest {
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+        SubclassCatalog catalog = new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
-                        new SubclassCatalog(subclassRepository, characterClassRepository)),
-                subclassRepository);
+                        catalog),
+                subclassRepository, catalog);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
