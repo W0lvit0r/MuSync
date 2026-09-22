@@ -11,11 +11,15 @@ import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
+import org.wolvitor.CharacterSheet.pdfimport.SpeciesImportLinker;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.entities.InventoryItem;
@@ -54,6 +58,8 @@ class CharacterImportInventoryTest {
     private SubclassRepository subclassRepository;
     @Autowired
     private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
+    @Autowired
+    private SpeciesRepository speciesRepository;
 
     private CharacterImportService importService;
 
@@ -64,6 +70,7 @@ class CharacterImportInventoryTest {
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
+                new SpeciesImportLinker(new SpeciesCatalog(speciesRepository), new SpeciesLinker()),
                 new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository)),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
@@ -144,7 +151,11 @@ class CharacterImportInventoryTest {
 
         assertThat(inventoryItemRepository.findByCharacterIdOrderByIdAsc(character.getId())).isEmpty();
         assertThat(character.isManualReview()).isTrue();
-        assertThat(character.getManualReviewReason()).isEqualTo("3 items could not be matched to the item catalog — see Items.");
+        // A9: no species exist in this test, so the RACE note comes first.
+        assertThat(character.getManualReviewReason())
+                .startsWith("Species '")
+                .contains("' not found; ")
+                .endsWith("3 items could not be matched to the item catalog — see Items.");
         assertThat(character.getItems()).contains("Eurus Orb (Blue)", "Eurus Orb (Purple)", "Eurus Orb (Green)");
     }
 

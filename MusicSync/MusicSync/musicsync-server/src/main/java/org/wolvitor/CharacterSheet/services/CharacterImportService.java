@@ -13,6 +13,7 @@ import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.PdfFormFields;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
+import org.wolvitor.CharacterSheet.pdfimport.SpeciesImportLinker;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 
 import java.io.IOException;
@@ -29,6 +30,7 @@ public class CharacterImportService {
 
     private final CharacterRepository characterRepository;
     private final IdentityAbilitiesImporter identityAbilitiesImporter;
+    private final SpeciesImportLinker speciesImportLinker;
     private final ClassSpellcastingImporter classSpellcastingImporter;
     private final SkillsImporter skillsImporter;
     private final BattleDefensesImporter battleDefensesImporter;
@@ -38,6 +40,7 @@ public class CharacterImportService {
     public CharacterImportService(
             CharacterRepository characterRepository,
             IdentityAbilitiesImporter identityAbilitiesImporter,
+            SpeciesImportLinker speciesImportLinker,
             ClassSpellcastingImporter classSpellcastingImporter,
             SkillsImporter skillsImporter,
             BattleDefensesImporter battleDefensesImporter,
@@ -45,6 +48,7 @@ public class CharacterImportService {
             InventoryImportService inventoryImportService) {
         this.characterRepository = characterRepository;
         this.identityAbilitiesImporter = identityAbilitiesImporter;
+        this.speciesImportLinker = speciesImportLinker;
         this.classSpellcastingImporter = classSpellcastingImporter;
         this.skillsImporter = skillsImporter;
         this.battleDefensesImporter = battleDefensesImporter;
@@ -67,6 +71,7 @@ public class CharacterImportService {
             fields = PdfFormFields.read(document);
 
             identityAbilitiesImporter.apply(fields, character);
+            speciesImportLinker.apply(character);
             battleDefensesImporter.apply(fields, character);
             inventoryProficienciesImporter.apply(fields, character);
 

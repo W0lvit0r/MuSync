@@ -13,11 +13,16 @@ import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
+import org.wolvitor.CharacterSheet.pdfimport.SpeciesImportLinker;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -53,6 +58,8 @@ class CharacterImportServiceTest {
     private SubclassRepository subclassRepository;
     @Autowired
     private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
+    @Autowired
+    private SpeciesRepository speciesRepository;
 
     private CharacterImportService importService;
 
@@ -68,6 +75,7 @@ class CharacterImportServiceTest {
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
+                new SpeciesImportLinker(new SpeciesCatalog(speciesRepository), new SpeciesLinker()),
                 new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository)),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
@@ -181,5 +189,15 @@ class CharacterImportServiceTest {
         assertThat(character.getWeaponProficiencies()).containsExactlyInAnyOrder(
                 WeaponProficiency.MARTIAL_WEAPONS, WeaponProficiency.SIMPLE_WEAPONS);
         assertThat(character.getLanguages()).containsExactly(Language.COMMON);
+    }
+
+    @Test
+    void linksTheImportedSpeciesWhenItExists() throws IOException {
+        Species leaf = speciesRepository.save(new Species(null, null, null, "Lightfoot Halfling"));
+
+        Character character = importService.importFromPdf(sampleFile("GordonTumbleweed.pdf"), 1L, 5L);
+
+        assertThat(character.getLinkedSpecies().getId()).isEqualTo(leaf.getId());
+        assertThat(character.getManualReviewReason()).doesNotContain("Species '");
     }
 }
