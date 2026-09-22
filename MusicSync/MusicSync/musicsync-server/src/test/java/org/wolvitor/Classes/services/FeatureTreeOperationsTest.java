@@ -1,0 +1,431 @@
+package org.wolvitor.Classes.services;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.repos.ActionRepository;
+import org.wolvitor.Classes.repos.ConditionEffectRepository;
+import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Classes.repos.ModificationEffectRepository;
+import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.Classes.repos.SpellEffectRepository;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.RegainAt;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+// The kind / option / pick-count rules of FeatureTreeOperations (Subclasses
+// Task 3: D1-D5, A4-A6), against an in-memory tree.
+@ExtendWith(MockitoExtension.class)
+class FeatureTreeOperationsTest {
+
+    @Mock
+    private FeatureRepository featureRepository;
+    @Mock
+    private ActionRepository actionRepository;
+    @Mock
+    private PassiveRepository passiveRepository;
+    @Mock
+    private ModificationEffectRepository modificationEffectRepository;
+    @Mock
+    private ConditionEffectRepository conditionEffectRepository;
+    @Mock
+    private SpellEffectRepository spellEffectRepository;
+    @Mock
+    private SkillDefinitionRepository skillDefinitionRepository;
+    @Mock
+    private SpellRepository spellRepository;
+
+    private long nextId;
+    private FeatureTreeOperations ops;
+
+    @BeforeEach
+    void setUp() {
+        nextId = 100L;
+        ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules);
+    }
+
+    private void stubFeatureSave() {
+        when(featureRepository.save(any())).thenAnswer(inv -> {
+            Feature f = inv.getArgument(0);
+            if (f.getId() == null) {
+                f.setId(nextId++);
+            }
+            return f;
+        });
+    }
+
+    private static FeatureRequestDTO request(FeatureKind kind, int level, List<PickCountRowDTO> pickCounts) {
+        FeatureRequestDTO r = new FeatureRequestDTO(level, "desc", null, null);
+        r.setName("Feature");
+        r.setKind(kind);
+        r.setPickCounts(pickCounts);
+        return r;
+    }
+
+    private static CharacterClass homebrewClass() {
+        return new CharacterClass(10L, 1L, "Fighter (Homebrew)", new ArrayList<>());
+    }
+
+    private static PickCountRowDTO row(int level, int picks) {
+        return new PickCountRowDTO(level, picks);
+    }
+
+    private static Feature feature(long id, FeatureKind kind, int level, CharacterClass owner) {
+        Feature f = new Feature(id, owner, level, "desc", null, null, new ArrayList<>(), new ArrayList<>());
+        f.setName("Feature " + id);
+        f.setKind(kind);
+        owner.getFeatures().add(f);
+        return f;
+    }
+
+    private static Feature option(long id, Feature parent) {
+        Feature o = new Feature(id, null, parent.getLevel(), "option desc", null, null, new ArrayList<>(), new ArrayList<>());
+        o.setName("Option " + id);
+        o.setKind(FeatureKind.OPTION);
+        o.setParentFeature(parent);
+        parent.getOptions().add(o);
+        return o;
+    }
+
+    private static void assertBadRequest(ResponseEntity<?> response, String fragment) {
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).contains(fragment);
+    }
+
+    // --- 1. kind is required (D18 / A5) ---
+
+    @Test
+    void missingKindIsRejected() {
+        assertBadRequest(ops.validateFeatureRequest(request(null, 1, null)), "kind is required");
+    }
+
+    // --- 2. OPTION is never created through addFeature (A5) ---
+
+    @Test
+    void addFeatureRejectsAnOption() {
+        CharacterClass root = homebrewClass();
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.OPTION, 3, null));
+
+        assertBadRequest(response, "options are created under a choice feature");
+        assertThat(root.getFeatures()).isEmpty();
+        verify(featureRepository, never()).save(any());
+    }
+
+    // --- 3. pickCounts only (and always) on CHOICE ---
+
+    @Test
+    void choiceWithoutPickCountsIsRejected() {
+        assertBadRequest(ops.validateFeatureRequest(request(FeatureKind.CHOICE, 3, null)), "pickCounts");
+        assertBadRequest(ops.validateFeatureRequest(request(FeatureKind.CHOICE, 3, List.of())), "pickCounts");
+    }
+
+    @Test
+    void grantedWithPickCountsIsRejected() {
+        assertBadRequest(ops.validateFeatureRequest(request(FeatureKind.GRANTED, 1, List.of(row(1, 1)))), "pickCounts");
+    }
+
+    // --- 4. the step table (A6) ---
+
+    static Stream<Arguments> invalidStepTables() {
+        return Stream.of(
+                Arguments.of(List.of(row(1, 1)), "the first pickCounts row must be at the feature's level (3)"),
+                Arguments.of(List.of(row(3, 2), row(3, 3)), "pickCounts levels must be strictly increasing"),
+                Arguments.of(List.of(row(3, 2), row(5, 1)), "picks can't decrease at a higher level"),
+                Arguments.of(List.of(row(3, 0)), "picks must be at least 1"),
+                Arguments.of(List.of(row(3, 1), row(21, 2)), "pickCounts levels must be between 1 and 20"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidStepTables")
+    void invalidStepTableIsRejected(List<PickCountRowDTO> rows, String message) {
+        assertBadRequest(ops.validateFeatureRequest(request(FeatureKind.CHOICE, 3, rows)), message);
+    }
+
+    @Test
+    void validStepTableIsSavedAsPickCountRowsInLevelOrder() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO request = request(FeatureKind.CHOICE, 3, List.of(row(3, 2), row(5, 3), row(9, 4)));
+
+        assertThat(ops.validateFeatureRequest(request)).isNull();
+        assertThat(ops.addFeature(root, request)).isNull();
+
+        Feature saved = root.getFeatures().get(0);
+        assertThat(saved.getKind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(saved.getPickCounts()).extracting(FeaturePickCount::getLevel).containsExactly(3, 5, 9);
+        assertThat(saved.getPickCounts()).extracting(FeaturePickCount::getPicks).containsExactly(2, 3, 4);
+        assertThat(saved.getPickCounts()).allSatisfy(p -> assertThat(p.getFeature()).isSameAs(saved));
+    }
+
+    // --- 5. CHOICE and SUBCLASS_SELECTION have no uses (A4) ---
+
+    @Test
+    void choiceOrSubclassSelectionWithUsesIsRejected() {
+        FeatureRequestDTO choice = request(FeatureKind.CHOICE, 3, List.of(row(3, 1)));
+        choice.setMaxUses(2);
+        choice.setRegainAt(RegainAt.LONG_REST);
+        FeatureRequestDTO selection = request(FeatureKind.SUBCLASS_SELECTION, 3, null);
+        selection.setMaxUses(2);
+        selection.setRegainAt(RegainAt.LONG_REST);
+
+        assertBadRequest(ops.validateFeatureRequest(choice), "a choice or subclass selection feature has no uses of its own");
+        assertBadRequest(ops.validateFeatureRequest(selection), "a choice or subclass selection feature has no uses of its own");
+    }
+
+    // --- 6. one SUBCLASS_SELECTION per class (D5) ---
+
+    @Test
+    void firstSubclassSelectionIsAccepted() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+
+        assertThat(ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 3, null))).isNull();
+
+        assertThat(root.getFeatures()).singleElement()
+                .satisfies(f -> assertThat(f.getKind()).isEqualTo(FeatureKind.SUBCLASS_SELECTION));
+    }
+
+    @Test
+    void secondSubclassSelectionOnTheSameClassIsRejected() {
+        CharacterClass root = homebrewClass();
+        feature(20L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+
+        ResponseEntity<?> response = ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 5, null));
+
+        assertBadRequest(response, "already has a Subclass Selection");
+        assertThat(root.getFeatures()).hasSize(1);
+        verify(featureRepository, never()).save(any());
+    }
+
+    // --- 7. kind can't change on edit ---
+
+    @Test
+    void editFeatureChangingTheKindIsRejected() {
+        CharacterClass root = homebrewClass();
+        Feature stored = feature(20L, FeatureKind.GRANTED, 3, root);
+
+        ResponseEntity<?> response = ops.editFeature(root, 20L, request(FeatureKind.CHOICE, 3, List.of(row(3, 1))));
+
+        assertBadRequest(response, "kind can't change");
+        assertThat(stored.getKind()).isEqualTo(FeatureKind.GRANTED);
+        verify(featureRepository, never()).save(any());
+    }
+
+    // --- 8. editing a CHOICE's level moves its options and replaces its step table ---
+
+    @Test
+    void editingAChoiceLevelMovesItsOptionsAndReplacesThePickCounts() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        choice.getPickCounts().add(new FeaturePickCount(1L, choice, 3, 1));
+        choice.getPickCounts().add(new FeaturePickCount(2L, choice, 6, 2));
+        Feature first = option(21L, choice);
+        Feature second = option(22L, choice);
+
+        ResponseEntity<?> response = ops.editFeature(root, 20L, request(FeatureKind.CHOICE, 4, List.of(row(4, 2))));
+
+        assertThat(response).isNull();
+        assertThat(choice.getLevel()).isEqualTo(4);
+        assertThat(first.getLevel()).isEqualTo(4);
+        assertThat(second.getLevel()).isEqualTo(4);
+        assertThat(choice.getPickCounts()).singleElement().satisfies(p -> {
+            assertThat(p.getLevel()).isEqualTo(4);
+            assertThat(p.getPicks()).isEqualTo(2);
+            assertThat(p.getFeature()).isSameAs(choice);
+        });
+    }
+
+    // --- 9. addOption ---
+
+    @Test
+    void addOptionUnderAChoiceCreatesAnOptionAtTheParentsLevel() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+
+        ResponseEntity<?> response = ops.addOption(root, 20L, new OptionRequestDTO("  Archery  ", "+2 to ranged attacks", null, null));
+
+        assertThat(response).isNull();
+        assertThat(choice.getOptions()).singleElement().satisfies(o -> {
+            assertThat(o.getId()).isNotNull();
+            assertThat(o.getKind()).isEqualTo(FeatureKind.OPTION);
+            assertThat(o.getParentFeature()).isSameAs(choice);
+            assertThat(o.getLevel()).isEqualTo(3);
+            assertThat(o.getName()).isEqualTo("Archery");
+            assertThat(o.getDescription()).isEqualTo("+2 to ranged attacks");
+            assertThat(o.getCharacterClass()).isNull();
+        });
+        assertThat(root.getFeatures()).containsExactly(choice);
+    }
+
+    @Test
+    void addOptionUnderAMissingFeatureIs404() {
+        CharacterClass root = homebrewClass();
+        feature(20L, FeatureKind.GRANTED, 3, root);
+
+        ResponseEntity<?> response = ops.addOption(root, 99L, new OptionRequestDTO("Archery", "desc", null, null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void addOptionUnderAGrantedFeatureIsRejected() {
+        CharacterClass root = homebrewClass();
+        Feature granted = feature(20L, FeatureKind.GRANTED, 3, root);
+
+        ResponseEntity<?> response = ops.addOption(root, 20L, new OptionRequestDTO("Archery", "desc", null, null));
+
+        assertBadRequest(response, "options can only be added to a choice feature");
+        assertThat(granted.getOptions()).isEmpty();
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void addOptionWithABlankNameIsRejected() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+
+        ResponseEntity<?> response = ops.addOption(root, 20L, new OptionRequestDTO("   ", "desc", null, null));
+
+        assertBadRequest(response, "name is required");
+        assertThat(choice.getOptions()).isEmpty();
+    }
+
+    // --- 10. editing an OPTION keeps the parent's level ---
+
+    @Test
+    void editingAnOptionChangesItsFieldsButKeepsTheParentsLevel() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature option = option(21L, choice);
+        FeatureRequestDTO request = request(FeatureKind.OPTION, 7, null);
+        request.setName("Defense");
+        request.setDescription("+1 AC");
+        request.setMaxUses(1);
+        request.setRegainAt(RegainAt.SHORT_REST);
+
+        assertThat(ops.validateFeatureRequest(request)).isNull();
+        assertThat(ops.editFeature(root, 21L, request)).isNull();
+
+        assertThat(option.getName()).isEqualTo("Defense");
+        assertThat(option.getDescription()).isEqualTo("+1 AC");
+        assertThat(option.getMaxUses()).isEqualTo(1);
+        assertThat(option.getRegainAt()).isEqualTo(RegainAt.SHORT_REST);
+        assertThat(option.getLevel()).isEqualTo(3);
+    }
+
+    // --- 11. only GRANTED features and OPTIONs carry actions and passives ---
+
+    private static ActionRequestDTO actionRequest() {
+        ActionRequestDTO request = new ActionRequestDTO(ActionType.BONUS_ACTION, false, "Second Wind", null,
+                null, null, null, null, List.of());
+        request.setName("Second Wind");
+        return request;
+    }
+
+    @Test
+    void actionsOnAChoiceOrSubclassSelectionAreRejected() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature selection = feature(21L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+
+        assertBadRequest(ops.addAction(root, 20L, actionRequest()), "only granted features and options can have actions");
+        assertBadRequest(ops.addAction(root, 21L, actionRequest()), "only granted features and options can have actions");
+        assertThat(choice.getActions()).isEmpty();
+        assertThat(selection.getActions()).isEmpty();
+        verify(actionRepository, never()).save(any());
+    }
+
+    @Test
+    void passivesOnAChoiceOrSubclassSelectionAreRejected() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature selection = feature(21L, FeatureKind.SUBCLASS_SELECTION, 3, root);
+        PassiveRequestDTO passive = new PassiveRequestDTO("Aura", "desc", List.of());
+
+        assertBadRequest(ops.addPassive(root, 20L, passive), "only granted features and options can have passives");
+        assertBadRequest(ops.addPassive(root, 21L, passive), "only granted features and options can have passives");
+        assertThat(choice.getPassives()).isEmpty();
+        assertThat(selection.getPassives()).isEmpty();
+        verify(passiveRepository, never()).save(any());
+    }
+
+    @Test
+    void addingAnActionToAnOptionWorks() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature option = option(21L, choice);
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> {
+            Action a = inv.getArgument(0);
+            a.setId(30L);
+            return a;
+        });
+
+        assertThat(ops.addAction(root, 21L, actionRequest())).isNull();
+
+        assertThat(option.getActions()).singleElement()
+                .satisfies(a -> assertThat(a.getFeature()).isSameAs(option));
+    }
+
+    // --- 12. options live in the tree ---
+
+    @Test
+    void findInTreeFindsAnOption() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature option = option(21L, choice);
+
+        assertThat(ops.findInTree(root, 21L)).containsSame(option);
+    }
+
+    @Test
+    void removingAnOptionDetachesItFromItsChoiceAndDeletesIt() {
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(20L, FeatureKind.CHOICE, 3, root);
+        Feature option = option(21L, choice);
+        Feature sibling = option(22L, choice);
+
+        assertThat(ops.removeFeature(root, 21L)).isNull();
+
+        assertThat(choice.getOptions()).containsExactly(sibling);
+        assertThat(root.getFeatures()).containsExactly(choice);
+        verify(featureRepository).delete(option);
+    }
+}

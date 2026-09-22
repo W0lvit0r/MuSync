@@ -11,6 +11,7 @@ import org.wolvitor.dtos.Classes.ClassRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 
@@ -118,6 +119,16 @@ public class ClassController {
             @PathVariable("featureId") Long featureId,
             @RequestParam("userId") Long userId) {
         return classManagementService.removeFeature(campaignId, userId, classId, featureId);
+    }
+
+    @PostMapping("/{campaignId}/classes/{classId}/features/{choiceId}/options")
+    public ResponseEntity<?> addOption(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("classId") Long classId,
+            @PathVariable("choiceId") Long choiceId,
+            @RequestParam("userId") Long userId,
+            @RequestBody OptionRequestDTO request) {
+        return classManagementService.addOption(campaignId, userId, classId, choiceId, request);
     }
 
     @PostMapping("/{campaignId}/classes/{classId}/features/{featureId}/actions")

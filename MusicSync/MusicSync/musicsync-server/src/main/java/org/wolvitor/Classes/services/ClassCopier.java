@@ -6,6 +6,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -38,14 +39,17 @@ public class ClassCopier {
         // sourceKey stays null (a copy is homebrew, not a seed row);
         // replacesClass is the caller's decision.
         for (Feature feature : nullSafe(source.getFeatures())) {
-            copy.getFeatures().add(copyFeature(feature, copy));
+            Feature f = copyFeature(feature);
+            f.setCharacterClass(copy);
+            copy.getFeatures().add(f);
         }
         return copy;
     }
 
-    private Feature copyFeature(Feature source, CharacterClass owner) {
+    // Sets no owner: the caller makes the copy a top-level feature of the
+    // copied class, or (for an OPTION) the option of the copied CHOICE.
+    private Feature copyFeature(Feature source) {
         Feature copy = new Feature();
-        copy.setCharacterClass(owner);
         copy.setName(source.getName());
         copy.setLevel(source.getLevel());
         copy.setDescription(source.getDescription());
@@ -71,6 +75,16 @@ public class ClassCopier {
         }
         copy.setActions(actions);
         copy.setPassives(copyAll(source.getPassives(), p -> copyPassive(p, copy)));
+
+        copy.setKind(source.getKind());
+        List<Feature> options = new ArrayList<>();
+        for (Feature option : nullSafe(source.getOptions())) {
+            Feature optionCopy = copyFeature(option);
+            optionCopy.setParentFeature(copy);
+            options.add(optionCopy);
+        }
+        copy.setOptions(options);
+        copy.setPickCounts(copyAll(source.getPickCounts(), p -> new FeaturePickCount(null, copy, p.getLevel(), p.getPicks())));
         return copy;
     }
 

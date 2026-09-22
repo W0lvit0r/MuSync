@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
@@ -17,11 +18,16 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.SettingsRepository;
 import org.wolvitor.common.repos.UserRepository;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -107,5 +113,79 @@ class ClassManagementServiceIntegrationTest {
         Action reloadedChild = actionRepository.findById(childId).orElseThrow();
         assertThat(reloadedChild.getParentAction()).isNull();
         assertThat(actionRepository.findById(containerId)).isEmpty();
+    }
+
+    private Campaign campaignWithDm(User dm, String code) {
+        SettingsEntity settings = settingsRepository.save(new SettingsEntity(null, "Test Campaign", false));
+        return campaignRepository.save(new Campaign(
+                "Test Campaign", code, Collections.singletonList(dm), dm, Collections.emptyList(), settings));
+    }
+
+    // removeFeature deletes through FeatureTreeOperations
+    // (featureRepository.delete after detaching it from the class); the
+    // feature's actions and passives must go with it on a real flush.
+    @Test
+    void removeFeatureWithAnActionAndAPassiveDeletesTheWholeSubtreeOnFlush() {
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        Campaign campaign = campaignWithDm(dm, "code-2");
+        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Fighter", new ArrayList<>()));
+        Feature feature = new Feature(null, clazz, 1, "Second Wind", 1, RegainAt.SHORT_REST, new ArrayList<>(), new ArrayList<>());
+        feature.setName("Second Wind");
+        feature.getActions().add(new Action(null, feature, ActionType.BONUS_ACTION, false, "Heal", null, null, null, null, null, new ArrayList<>()));
+        feature.getPassives().add(new Passive(null, feature, "Tough", "desc", new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+        feature = featureRepository.save(feature);
+        clazz.getFeatures().add(feature);
+        entityManager.flush();
+        entityManager.clear();
+        Long featureId = feature.getId();
+        Long actionId = feature.getActions().get(0).getId();
+        Long passiveId = feature.getPassives().get(0).getId();
+
+        ResponseEntity<?> response = service().removeFeature(campaign.getId(), dm.getId(), clazz.getId(), featureId);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(featureRepository.findById(featureId)).isEmpty();
+        assertThat(actionRepository.findById(actionId)).isEmpty();
+        assertThat(passiveRepository.findById(passiveId)).isEmpty();
+        assertThat(characterClassRepository.findById(clazz.getId()).orElseThrow().getFeatures()).isEmpty();
+    }
+
+    // An OPTION created through the options route and then removed: the
+    // option row goes, its CHOICE and the CHOICE's step table stay.
+    @Test
+    void removingAnOptionDeletesOnlyTheOptionOnFlush() {
+        User dm = userRepository.save(new User(null, "DM", "dm@example.invalid", null, null, true, null));
+        Campaign campaign = campaignWithDm(dm, "code-3");
+        CharacterClass clazz = characterClassRepository.save(new CharacterClass(null, campaign.getId(), "Fighter", new ArrayList<>()));
+        FeatureRequestDTO choiceRequest = new FeatureRequestDTO(1, "Pick a fighting style.", null, null);
+        choiceRequest.setName("Fighting Style");
+        choiceRequest.setKind(FeatureKind.CHOICE);
+        choiceRequest.setPickCounts(List.of(new PickCountRowDTO(1, 1)));
+        assertThat(service().addFeature(campaign.getId(), dm.getId(), clazz.getId(), choiceRequest).getStatusCode().value()).isEqualTo(201);
+        entityManager.flush();
+        entityManager.clear();
+        Long choiceId = characterClassRepository.findById(clazz.getId()).orElseThrow().getFeatures().get(0).getId();
+
+        ResponseEntity<?> added = service().addOption(campaign.getId(), dm.getId(), clazz.getId(), choiceId,
+                new OptionRequestDTO("Archery", "+2 to ranged attack rolls.", null, null));
+        assertThat(added.getStatusCode().value()).isEqualTo(201);
+        entityManager.flush();
+        entityManager.clear();
+        Feature reloadedChoice = featureRepository.findById(choiceId).orElseThrow();
+        assertThat(reloadedChoice.getOptions()).hasSize(1);
+        Long optionId = reloadedChoice.getOptions().get(0).getId();
+        entityManager.clear();
+
+        ResponseEntity<?> response = service().removeFeature(campaign.getId(), dm.getId(), clazz.getId(), optionId);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(featureRepository.findById(optionId)).isEmpty();
+        Feature choiceAfter = featureRepository.findById(choiceId).orElseThrow();
+        assertThat(choiceAfter.getOptions()).isEmpty();
+        assertThat(choiceAfter.getPickCounts()).hasSize(1);
     }
 }

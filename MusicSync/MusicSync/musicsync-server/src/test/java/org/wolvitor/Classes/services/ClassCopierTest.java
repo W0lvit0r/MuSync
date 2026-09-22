@@ -12,6 +12,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -30,6 +31,7 @@ import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.DurationUnit;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RangeType;
@@ -239,6 +241,128 @@ class ClassCopierTest {
                 .ignoringFieldsMatchingRegexes("(.*\\.)?id", "(.*\\.)?characterClass", "(.*\\.)?feature",
                         "(.*\\.)?action", "(.*\\.)?passive", "(.*\\.)?parentAction")
                 .isEqualTo(reloadedOriginal.getFeatures().get(0));
+    }
+
+    // Subclasses D1/D2/D4: a CHOICE's options and step table and a
+    // SUBCLASS_SELECTION's kind survive the copy, and every copied row hangs
+    // off the copied tree, never the source.
+    private CharacterClass fighterWithChoices() {
+        CharacterClass fighter = new CharacterClass(null, null, "Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+
+        Feature choice = new Feature();
+        choice.setCharacterClass(fighter);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Fighting Style");
+        choice.setLevel(1);
+        choice.setDescription("Pick a fighting style.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 1));
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 6, 2));
+        choice.getOptions().add(optionOf(choice, "Archery"));
+        choice.getOptions().add(optionOf(choice, "Defense"));
+        fighter.getFeatures().add(choice);
+
+        Feature selection = new Feature();
+        selection.setCharacterClass(fighter);
+        selection.setKind(FeatureKind.SUBCLASS_SELECTION);
+        selection.setName("Martial Archetype");
+        selection.setLevel(3);
+        selection.setDescription("Choose an archetype.");
+        selection.setActions(new ArrayList<>());
+        selection.setPassives(new ArrayList<>());
+        fighter.getFeatures().add(selection);
+        return fighter;
+    }
+
+    private Feature optionOf(Feature choice, String name) {
+        Feature option = new Feature();
+        option.setParentFeature(choice);
+        option.setKind(FeatureKind.OPTION);
+        option.setName(name);
+        option.setLevel(choice.getLevel());
+        option.setDescription(name + " description");
+        option.setActions(new ArrayList<>());
+        option.setPassives(new ArrayList<>());
+        option.getActions().add(action(option, name + " strike", ActionType.ACTION));
+        Passive passive = new Passive();
+        passive.setFeature(option);
+        passive.setName(name + " passive");
+        passive.setDescription("Passive of " + name);
+        passive.setModificationEffects(new ArrayList<>());
+        passive.setConditionEffects(new ArrayList<>());
+        passive.setSpellEffects(new ArrayList<>());
+        option.getPassives().add(passive);
+        return option;
+    }
+
+    @Test
+    void copyCarriesKindsOptionsAndPickCountsOntoTheCopiedTree() {
+        CharacterClass source = fighterWithChoices();
+        Feature sourceChoice = source.getFeatures().get(0);
+        Feature sourceSelection = source.getFeatures().get(1);
+
+        CharacterClass copy = classCopier.copy(source, 7L, "Fighter (Homebrew)");
+
+        assertThat(copy.getFeatures()).extracting(Feature::getKind)
+                .containsExactly(FeatureKind.CHOICE, FeatureKind.SUBCLASS_SELECTION);
+        Feature choice = copy.getFeatures().get(0);
+        Feature selection = copy.getFeatures().get(1);
+        assertThat(choice).isNotSameAs(sourceChoice);
+        assertThat(selection).isNotSameAs(sourceSelection);
+        assertThat(choice.getCharacterClass()).isSameAs(copy);
+        assertThat(selection.getCharacterClass()).isSameAs(copy);
+        assertThat(choice.getParentFeature()).isNull();
+
+        assertThat(choice.getOptions()).hasSize(2);
+        for (int i = 0; i < 2; i++) {
+            Feature option = choice.getOptions().get(i);
+            Feature sourceOption = sourceChoice.getOptions().get(i);
+            assertThat(option).isNotSameAs(sourceOption);
+            assertThat(option.getKind()).isEqualTo(FeatureKind.OPTION);
+            assertThat(option.getName()).isEqualTo(sourceOption.getName());
+            assertThat(option.getLevel()).isEqualTo(1);
+            assertThat(option.getParentFeature()).isSameAs(choice);
+            assertThat(option.getCharacterClass()).isNull();
+            assertThat(option.getOptions()).isEmpty();
+            assertThat(option.getActions()).singleElement().satisfies(a -> {
+                assertThat(a).isNotSameAs(sourceOption.getActions().get(0));
+                assertThat(a.getFeature()).isSameAs(option);
+                assertThat(a.getName()).isEqualTo(sourceOption.getActions().get(0).getName());
+            });
+            assertThat(option.getPassives()).singleElement().satisfies(p -> {
+                assertThat(p).isNotSameAs(sourceOption.getPassives().get(0));
+                assertThat(p.getFeature()).isSameAs(option);
+                assertThat(p.getName()).isEqualTo(sourceOption.getPassives().get(0).getName());
+            });
+        }
+
+        assertThat(choice.getPickCounts()).hasSize(2);
+        for (int i = 0; i < 2; i++) {
+            FeaturePickCount row = choice.getPickCounts().get(i);
+            assertThat(row).isNotSameAs(sourceChoice.getPickCounts().get(i));
+            assertThat(row.getFeature()).isSameAs(choice);
+        }
+        assertThat(choice.getPickCounts()).extracting(FeaturePickCount::getLevel).containsExactly(1, 6);
+        assertThat(choice.getPickCounts()).extracting(FeaturePickCount::getPicks).containsExactly(1, 2);
+        assertThat(selection.getOptions()).isEmpty();
+        assertThat(selection.getPickCounts()).isEmpty();
+
+        // The copied tree also persists through the cascades alone.
+        CharacterClass saved = characterClassRepository.save(copy);
+        entityManager.flush();
+        entityManager.clear();
+        CharacterClass reloaded = characterClassRepository.findById(saved.getId()).orElseThrow();
+        Feature reloadedChoice = reloaded.getFeatures().stream()
+                .filter(f -> f.getKind() == FeatureKind.CHOICE).findFirst().orElseThrow();
+        assertThat(reloadedChoice.getOptions()).extracting(Feature::getName).containsExactly("Archery", "Defense");
+        assertThat(reloadedChoice.getOptions()).allSatisfy(o -> {
+            assertThat(o.getParentFeature().getId()).isEqualTo(reloadedChoice.getId());
+            assertThat(o.getActions()).hasSize(1);
+            assertThat(o.getPassives()).hasSize(1);
+        });
+        assertThat(reloadedChoice.getPickCounts()).extracting(FeaturePickCount::getLevel).containsExactly(1, 6);
     }
 
     @Test

@@ -6,18 +6,26 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.enums.EffectType;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.RegainAt;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -27,7 +35,8 @@ import java.util.Optional;
 // 403, class lookup, and the field validations the ordering rule pins to
 // running before the feature lookup) stay with the caller; each method here
 // returns null on success or the error ResponseEntity to send as-is. Moved
-// unchanged from ClassManagementService (Task 2).
+// from ClassManagementService (Task 2); the feature-kind, option and
+// pick-count rules (Subclasses D1-D5, A4-A6) were added in Task 3.
 @Component
 @RequiredArgsConstructor
 public class FeatureTreeOperations {
@@ -53,9 +62,31 @@ public class FeatureTreeOperations {
     }
 
     public ResponseEntity<?> addFeature(FeatureRoot root, FeatureRequestDTO request) {
+        // A5: options are created only through addOption, under their CHOICE.
+        if (request.getKind() == FeatureKind.OPTION) {
+            return badRequest("options are created under a choice feature");
+        }
+        if (request.getKind() == FeatureKind.SUBCLASS_SELECTION) {
+            // D7 (tested with the subclass routes in Task 5).
+            if (root instanceof Subclass) {
+                return badRequest("a subclass can't have a Subclass Selection feature");
+            }
+            // D5: one per class.
+            boolean hasOne = root.getFeatures().stream()
+                    .anyMatch(f -> f.getKind() == FeatureKind.SUBCLASS_SELECTION);
+            if (hasOne) {
+                return badRequest("this class already has a Subclass Selection feature");
+            }
+        }
+
         Feature feature = new Feature(null, null, request.getLevel(), request.getDescription(),
                 request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
         feature.setName(request.getName().trim());
+        feature.setKind(request.getKind());
+        if (request.getKind() == FeatureKind.CHOICE) {
+            // Saved by the feature's cascade.
+            addPickCounts(feature, request.getPickCounts());
+        }
         root.adopt(feature);
         Feature saved = featureRepository.save(feature);
         root.getFeatures().add(saved);
@@ -70,14 +101,92 @@ public class FeatureTreeOperations {
         }
 
         Feature feature = featureOptional.get();
-        feature.setLevel(request.getLevel());
+        if (request.getKind() != feature.getKind()) {
+            return badRequest("kind can't change; delete the feature and create a new one");
+        }
         feature.setDescription(request.getDescription());
         feature.setName(request.getName().trim());
         feature.setMaxUses(request.getMaxUses());
         feature.setRegainAt(request.getRegainAt());
+        // An OPTION's level always follows its CHOICE parent's; the
+        // request's level is ignored for it.
+        if (feature.getKind() != FeatureKind.OPTION) {
+            feature.setLevel(request.getLevel());
+        }
+        if (feature.getKind() == FeatureKind.CHOICE) {
+            replacePickCounts(feature, request.getPickCounts());
+            for (Feature option : feature.getOptions()) {
+                option.setLevel(request.getLevel());
+            }
+        }
         featureRepository.save(feature);
 
         return null;
+    }
+
+    public ResponseEntity<?> addOption(FeatureRoot root, Long choiceId, OptionRequestDTO request) {
+        if (request == null || request.getName() == null || request.getName().isBlank()) {
+            return badRequest("name is required");
+        }
+        if (request.getName().trim().length() > 120) {
+            return badRequest("name must be at most 120 characters");
+        }
+        if (request.getDescription() == null || request.getDescription().isBlank()) {
+            return badRequest("description is required");
+        }
+        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getRegainAt());
+        if (uses != null) {
+            return uses;
+        }
+        Optional<Feature> parentOptional = findInTree(root, choiceId);
+        if (parentOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature parent = parentOptional.get();
+        if (parent.getKind() != FeatureKind.CHOICE) {
+            return badRequest("options can only be added to a choice feature");
+        }
+        Feature option = new Feature(null, null, parent.getLevel(), request.getDescription(),
+                request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
+        option.setName(request.getName().trim());
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(parent);
+        Feature saved = featureRepository.save(option);
+        parent.getOptions().add(saved);
+        return null;
+    }
+
+    // The rows passed validatePickCounts, so they are already in level order.
+    private static void addPickCounts(Feature feature, List<PickCountRowDTO> rows) {
+        for (PickCountRowDTO row : rows) {
+            feature.getPickCounts().add(new FeaturePickCount(null, feature, row.getLevel(), row.getPicks()));
+        }
+    }
+
+    // Makes the step table equal the request's rows while keeping the row
+    // at every level that stays (only its picks change). Clearing and
+    // re-adding everything would insert the new rows (on save, IDENTITY ids)
+    // before Hibernate deletes the orphaned old ones, and a level present in
+    // both would trip the (feature_id, level) unique key
+    // (FeatureKindsFlushTest). A new row's level is never held by an old row,
+    // so its early insert can't collide.
+    private static void replacePickCounts(Feature feature, List<PickCountRowDTO> rows) {
+        Map<Integer, FeaturePickCount> byLevel = new HashMap<>();
+        for (FeaturePickCount existing : feature.getPickCounts()) {
+            byLevel.put(existing.getLevel(), existing);
+        }
+        List<FeaturePickCount> replaced = new ArrayList<>();
+        for (PickCountRowDTO row : rows) {
+            FeaturePickCount kept = byLevel.get(row.getLevel());
+            if (kept == null) {
+                replaced.add(new FeaturePickCount(null, feature, row.getLevel(), row.getPicks()));
+            } else {
+                kept.setPicks(row.getPicks());
+                replaced.add(kept);
+            }
+        }
+        feature.getPickCounts().clear();
+        feature.getPickCounts().addAll(replaced);
     }
 
     @Transactional
@@ -103,6 +212,9 @@ public class FeatureTreeOperations {
             return ResponseEntity.notFound().build();
         }
         Feature feature = featureOptional.get();
+        if (feature.getKind() == FeatureKind.CHOICE || feature.getKind() == FeatureKind.SUBCLASS_SELECTION) {
+            return badRequest("only granted features and options can have actions");
+        }
 
         if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
             return badRequest("requiresAttunement is only allowed on item actions");
@@ -204,6 +316,9 @@ public class FeatureTreeOperations {
             return ResponseEntity.notFound().build();
         }
         Feature feature = featureOptional.get();
+        if (feature.getKind() == FeatureKind.CHOICE || feature.getKind() == FeatureKind.SUBCLASS_SELECTION) {
+            return badRequest("only granted features and options can have passives");
+        }
 
         Passive passive = new Passive(null, feature, request.getName(), request.getDescription(),
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
@@ -320,7 +435,11 @@ public class FeatureTreeOperations {
     }
 
     public ResponseEntity<?> validateFeatureRequest(FeatureRequestDTO request) {
-        if (request.getLevel() == null || request.getLevel() < 1) {
+        if (request.getKind() == null) {
+            return badRequest("kind is required");
+        }
+        boolean option = request.getKind() == FeatureKind.OPTION;
+        if (!option && (request.getLevel() == null || request.getLevel() < 1)) {
             return badRequest("level must be a positive integer");
         }
         if (request.getDescription() == null || request.getDescription().isBlank()) {
@@ -332,14 +451,62 @@ public class FeatureTreeOperations {
         if (request.getName().trim().length() > 120) {
             return badRequest("name must be at most 120 characters");
         }
-        if (request.getMaxUses() != null && request.getRegainAt() == null) {
+        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getRegainAt());
+        if (uses != null) {
+            return uses;
+        }
+        if ((request.getKind() == FeatureKind.CHOICE || request.getKind() == FeatureKind.SUBCLASS_SELECTION)
+                && (request.getMaxUses() != null || request.getRegainAt() != null)) {
+            return badRequest("a choice or subclass selection feature has no uses of its own");
+        }
+        return option ? null : validatePickCounts(request.getKind(), request.getLevel(), request.getPickCounts());
+    }
+
+    private ResponseEntity<?> validateUses(Integer maxUses, RegainAt regainAt) {
+        if (maxUses != null && regainAt == null) {
             return badRequest("regainAt is required when maxUses is set");
         }
-        if (request.getMaxUses() == null && request.getRegainAt() != null) {
+        if (maxUses == null && regainAt != null) {
             return badRequest("maxUses is required when regainAt is set");
         }
-        if (request.getMaxUses() != null && request.getMaxUses() < 1) {
+        if (maxUses != null && maxUses < 1) {
             return badRequest("maxUses must be a positive integer");
+        }
+        return null;
+    }
+
+    // D4 as A6: the step table of a CHOICE feature.
+    private ResponseEntity<?> validatePickCounts(FeatureKind kind, Integer featureLevel, List<PickCountRowDTO> rows) {
+        boolean empty = rows == null || rows.isEmpty();
+        if (kind != FeatureKind.CHOICE) {
+            return empty ? null : badRequest("pickCounts are only allowed on a choice feature");
+        }
+        if (empty) {
+            return badRequest("a choice feature needs pickCounts");
+        }
+        Integer previousLevel = null;
+        Integer previousPicks = null;
+        for (PickCountRowDTO row : rows) {
+            if (row == null || row.getLevel() == null || row.getPicks() == null) {
+                return badRequest("every pickCounts row needs a level and picks");
+            }
+            if (row.getLevel() < 1 || row.getLevel() > 20) {
+                return badRequest("pickCounts levels must be between 1 and 20");
+            }
+            if (row.getPicks() < 1) {
+                return badRequest("picks must be at least 1");
+            }
+            if (previousLevel == null && !row.getLevel().equals(featureLevel)) {
+                return badRequest("the first pickCounts row must be at the feature's level (" + featureLevel + ")");
+            }
+            if (previousLevel != null && row.getLevel() <= previousLevel) {
+                return badRequest("pickCounts levels must be strictly increasing");
+            }
+            if (previousPicks != null && row.getPicks() < previousPicks) {
+                return badRequest("picks can't decrease at a higher level");
+            }
+            previousLevel = row.getLevel();
+            previousPicks = row.getPicks();
         }
         return null;
     }

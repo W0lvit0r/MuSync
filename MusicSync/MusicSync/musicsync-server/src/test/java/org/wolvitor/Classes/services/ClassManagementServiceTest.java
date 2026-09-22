@@ -19,6 +19,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -46,7 +47,9 @@ import org.wolvitor.dtos.Classes.DamageRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.Ability;
@@ -59,6 +62,7 @@ import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.EffectType;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
@@ -204,6 +208,7 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(10L))
                 .thenReturn(Optional.of(new CharacterClass(10L, null, "Cleric", new ArrayList<>())));
         FeatureRequestDTO featureRequest = new FeatureRequestDTO(1, "Rage", 2, RegainAt.LONG_REST);
+        featureRequest.setKind(FeatureKind.GRANTED);
         featureRequest.setName("Rage");
 
         ResponseEntity<?> updateResponse = service().updateClass(1L, 99L, 10L, new UpdateClassRequestDTO("Cleric Homebrew", null));
@@ -962,6 +967,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
         FeatureRequestDTO invalidLevelRequest = new FeatureRequestDTO(0, "desc", null, null);
+        invalidLevelRequest.setKind(FeatureKind.GRANTED);
         invalidLevelRequest.setName("desc");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, invalidLevelRequest);
 
@@ -973,6 +979,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", 2, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
@@ -984,6 +991,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, RegainAt.LONG_REST);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
@@ -1002,6 +1010,7 @@ class ClassManagementServiceTest {
         });
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", 2, RegainAt.LONG_REST);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
@@ -1021,10 +1030,77 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.empty());
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // A pre-D18 client that sends no kind is turned away before the class
+    // lookup, like every other field validation (Subclasses A5).
+    @Test
+    void addFeatureWithoutAKindIsRejectedBeforeTheClassLookup() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
+        request.setName("Rage");
+
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "kind is required"));
+        verify(characterClassRepository, never()).findById(any());
+    }
+
+    // --- addOption (Subclasses D2) ---
+
+    @Test
+    void addOptionReturnsCreatedWithTheOptionUnderItsChoice() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Feature choice = new Feature(20L, null, 1, "Pick a fighting style.", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setName("Fighting Style");
+        choice.setKind(FeatureKind.CHOICE);
+        choice.getPickCounts().add(new FeaturePickCount(1L, choice, 1, 1));
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(classWithFeature(choice)));
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> {
+            Feature f = inv.getArgument(0);
+            f.setId(21L);
+            return f;
+        });
+
+        ResponseEntity<?> response = service().addOption(1L, 99L, 5L, 20L,
+                new OptionRequestDTO("Archery", "+2 to ranged attack rolls.", null, null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getFeatures()).hasSize(1);
+        assertThat(body.getFeatures().get(0).getOptions()).singleElement().satisfies(o -> {
+            assertThat(o.getId()).isEqualTo(21L);
+            assertThat(o.getName()).isEqualTo("Archery");
+            assertThat(o.getKind()).isEqualTo(FeatureKind.OPTION);
+            assertThat(o.getLevel()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void listClassesMapsFeatureKindAndPickCounts() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        Feature choice = new Feature(20L, null, 3, "Pick maneuvers.", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setName("Maneuvers");
+        choice.setKind(FeatureKind.CHOICE);
+        choice.getPickCounts().add(new FeaturePickCount(1L, choice, 3, 3));
+        choice.getPickCounts().add(new FeaturePickCount(2L, choice, 7, 5));
+        when(characterClassRepository.findByCampaignId(1L)).thenReturn(List.of(classWithFeature(choice)));
+
+        ResponseEntity<?> response = service().listClasses(1L, 99L);
+
+        @SuppressWarnings("unchecked")
+        List<ClassDTO> body = (List<ClassDTO>) response.getBody();
+        FeatureDTO dto = body.get(0).getFeatures().get(0);
+        assertThat(dto.getKind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(dto.getPickCounts()).extracting(PickCountRowDTO::getLevel).containsExactly(3, 7);
+        assertThat(dto.getPickCounts()).extracting(PickCountRowDTO::getPicks).containsExactly(3, 5);
+        assertThat(dto.getOptions()).isEmpty();
     }
 
     // --- editFeature ---
@@ -1036,6 +1112,7 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "Rage", null, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage");
         ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, request);
 
@@ -1052,6 +1129,7 @@ class ClassManagementServiceTest {
         when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
 
         FeatureRequestDTO request = new FeatureRequestDTO(2, "Rage (updated)", 3, RegainAt.LONG_REST);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("Rage (updated)");
         ResponseEntity<?> response = service().editFeature(1L, 99L, 5L, 20L, request);
 
@@ -1065,8 +1143,9 @@ class ClassManagementServiceTest {
     void addingAFeatureWithoutANameIsRejected() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
-        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L,
-                new FeatureRequestDTO(1, "You fly into a rage.", null, null));
+        FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setKind(FeatureKind.GRANTED);
+        ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isEqualTo(Map.of("message", "name is required"));
@@ -1077,6 +1156,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("   ");
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
@@ -1089,6 +1169,7 @@ class ClassManagementServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
 
         FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("x".repeat(121));
         ResponseEntity<?> response = service().addFeature(1L, 99L, 5L, request);
 
@@ -1103,6 +1184,7 @@ class ClassManagementServiceTest {
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(classWithFeature(existing)));
         when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
         FeatureRequestDTO request = new FeatureRequestDTO(1, "You fly into a rage.", null, null);
+        request.setKind(FeatureKind.GRANTED);
         request.setName("  Rage  ");
 
         service().editFeature(1L, 99L, 5L, 20L, request);

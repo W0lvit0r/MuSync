@@ -3,8 +3,10 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Getter
@@ -24,6 +26,12 @@ public class FeatureDTO {
     private RegainAt regainAt;
     private List<ActionDTO> actions;
     private List<PassiveDTO> passives;
+
+    // Subclasses spec D1/D4: set via setters, like name. options holds a
+    // CHOICE's OPTION features; pickCounts is its step table.
+    private FeatureKind kind;
+    private List<FeatureDTO> options = new ArrayList<>();
+    private List<PickCountRowDTO> pickCounts = new ArrayList<>();
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

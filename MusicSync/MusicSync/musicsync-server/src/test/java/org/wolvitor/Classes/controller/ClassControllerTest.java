@@ -15,9 +15,11 @@ import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
 import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.FeatureKind;
 
 import java.util.List;
 import java.util.Map;
@@ -360,6 +362,35 @@ class ClassControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.features[0].description").value("Rage"))
                 .andExpect(jsonPath("$.features[0].name").value("Rage"));
+    }
+
+    @Test
+    void addOptionPostsAndReturnsCreated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        FeatureDTO option = new FeatureDTO(4L, 1, "+2 to ranged attack rolls.", null, null, List.of(), List.of());
+        option.setName("Archery");
+        option.setKind(FeatureKind.OPTION);
+        FeatureDTO choice = new FeatureDTO(3L, 1, "Pick a fighting style.", null, null, List.of(), List.of());
+        choice.setName("Fighting Style");
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setOptions(List.of(option));
+        doReturn(ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ClassDTO(2L, 1L, "Fighter", List.of(choice))))
+                .when(classManagementService).addOption(eq(1L), eq(9L), eq(2L), eq(3L), any());
+
+        mockMvc.perform(post("/api/1/classes/2/features/3/options")
+                        .param("userId", "9")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Archery\",\"description\":\"+2 to ranged attack rolls.\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.features[0].kind").value("CHOICE"))
+                .andExpect(jsonPath("$.features[0].options[0].name").value("Archery"))
+                .andExpect(jsonPath("$.features[0].options[0].kind").value("OPTION"));
+
+        ArgumentCaptor<OptionRequestDTO> captor = ArgumentCaptor.forClass(OptionRequestDTO.class);
+        verify(classManagementService).addOption(eq(1L), eq(9L), eq(2L), eq(3L), captor.capture());
+        assertThat(captor.getValue().getName()).isEqualTo("Archery");
+        assertThat(captor.getValue().getDescription()).isEqualTo("+2 to ranged attack rolls.");
     }
 
     @Test

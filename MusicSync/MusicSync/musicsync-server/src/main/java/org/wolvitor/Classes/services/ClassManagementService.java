@@ -30,6 +30,7 @@ import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.Ability;
@@ -521,6 +522,29 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
+                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+    }
+
+    public ResponseEntity<?> addOption(Long campaignId, Long userId, Long classId, Long choiceId, OptionRequestDTO request) {
+        Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
+        if (campaignOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
+            return forbidden("only the campaign's DM can add options");
+        }
+
+        Optional<CharacterClass> classOptional = findInCampaign(campaignId, classId);
+        if (classOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        CharacterClass characterClass = classOptional.get();
+        ResponseEntity<?> error = featureTree.addOption(characterClass, choiceId, request);
+        if (error != null) {
+            return error;
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
     }
 
