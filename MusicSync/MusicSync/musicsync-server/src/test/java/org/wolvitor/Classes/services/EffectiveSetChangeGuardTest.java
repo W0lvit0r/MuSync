@@ -157,7 +157,7 @@ class EffectiveSetChangeGuardTest {
 
     @Test
     void changingReplacesIsConflictWhenAnInheritedSubclassClashesWithAnOwnOne() {
-        CharacterClass cls = homebrew("Cleric (Homebrew)", globalWizard, 2);
+        CharacterClass cls = homebrew("Cleric (Homebrew)", globalWizard, 1);
         persistSubclass(cls, campaign.getId(), "Life Domain");
         flushAndClear();
 
