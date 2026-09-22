@@ -18,6 +18,7 @@ import org.wolvitor.Classes.repos.PassiveRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.ValueSource;
@@ -183,6 +184,60 @@ class BarbarianClassSeederTest {
 
         verify(characterClassRepository, never()).save(any(CharacterClass.class));
         verifyNoInteractions(featureRepository, passiveRepository, modificationEffectRepository);
+    }
+
+    @Test
+    void newBarbarianHomebrewHasExactlyOneSubclassSelectionFeatureAtLevel3() {
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
+            CharacterClass c = inv.getArgument(0);
+            c.setId(1L);
+            return c;
+        });
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        seeder().seedForCampaign(1L);
+
+        ArgumentCaptor<Feature> featureCaptor = ArgumentCaptor.forClass(Feature.class);
+        verify(featureRepository, atLeastOnce()).save(featureCaptor.capture());
+        List<Feature> saved = featureCaptor.getAllValues();
+        List<Feature> selections = saved.stream()
+                .filter(f -> f.getKind() == FeatureKind.SUBCLASS_SELECTION)
+                .toList();
+        assertThat(selections).hasSize(1);
+        assertThat(selections.get(0).getName()).isEqualTo("Primal Path");
+        assertThat(selections.get(0).getLevel()).isEqualTo(3);
+    }
+
+    @Test
+    void seedingTwiceDoesNotDuplicateThePrimalPathFeature() {
+        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
+            CharacterClass c = inv.getArgument(0);
+            c.setId(1L);
+            return c;
+        });
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(passiveRepository.save(any(Passive.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        seeder().seedForCampaign(1L);
+
+        // Second call returns early, so no new calls to save
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian (homebrew)"))
+                .thenReturn(Optional.of(new CharacterClass(1L, 1L, "Barbarian (Homebrew)", new ArrayList<>())));
+
+        seeder().seedForCampaign(1L);
+
+        ArgumentCaptor<Feature> featureCaptor = ArgumentCaptor.forClass(Feature.class);
+        verify(featureRepository, times(6)).save(featureCaptor.capture());
+        List<Feature> saved = featureCaptor.getAllValues();
+        List<Feature> selections = saved.stream()
+                .filter(f -> f.getKind() == FeatureKind.SUBCLASS_SELECTION)
+                .toList();
+        assertThat(selections).hasSize(1);
     }
 
     private static CharacterClass globalBarbarian() {

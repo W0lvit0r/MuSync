@@ -22,6 +22,8 @@ import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.ValueSource;
 
+import org.wolvitor.enums.FeatureKind;
+
 import java.util.ArrayList;
 import java.util.Optional;
 
@@ -119,6 +121,14 @@ public class BarbarianClassSeeder {
                 "Fast Movement", null, null, new ArrayList<>(), new ArrayList<>());
         fastMovementFeature.setName("Fast Movement");
         featureRepository.save(fastMovementFeature);
+
+        // Subclasses spec D15: new campaigns' Barbarian (Homebrew) gets its own
+        // Primal Path, so it keeps inheriting the global Barbarian's subclasses.
+        Feature primalPathFeature = new Feature(null, barbarian, 3,
+                "At level 3 you choose your Primal Path.", null, null, new ArrayList<>(), new ArrayList<>());
+        primalPathFeature.setName("Primal Path");
+        primalPathFeature.setKind(FeatureKind.SUBCLASS_SELECTION);
+        featureRepository.save(primalPathFeature);
     }
 
     private ModificationEffect unarmoredDefenseEffect(Passive passive, ModificationType type, ValueSource valueSource,
