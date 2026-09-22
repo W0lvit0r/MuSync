@@ -47,9 +47,47 @@ class SubclassLineParserTest {
     }
 
     @Test
-    void needsThePipeLineDirectlyAfterIt() {
+    void stopsAtTheNextFeatureLine() {
         String text = "=== MONK FEATURES ===\n* Monastic Tradition · PHB 78\n* Deflect Missiles · PHB 78\n| 1 Reaction";
         assertThat(SubclassLineParser.find(text, "Monk", "Monastic Tradition")).isEmpty();
+    }
+
+    // The real sheets put the selection feature's rules text between its
+    // "* " line and the "| " choice line.
+    @Test
+    void skipsBodyTextBeforeThePipeLine() {
+        String text = String.join("\n",
+                "=== CLERIC FEATURES ===",
+                "* Divine Domain · PHB 58",
+                "Choose one domain related to your deity.",
+                "",
+                "Your choice grants you domain spells.",
+                "| X");
+        assertThat(SubclassLineParser.find(text, "Cleric", "Divine Domain")).contains("X");
+    }
+
+    @Test
+    void bodyTextThenAnotherFeatureMeansNoChoice() {
+        String text = String.join("\n",
+                "=== CLERIC FEATURES ===",
+                "* Divine Domain · PHB 58",
+                "Choose one domain related to your deity.",
+                "* Other · PHB 59",
+                "| Y");
+        assertThat(SubclassLineParser.find(text, "Cleric", "Divine Domain")).isEmpty();
+    }
+
+    // The selection feature is the last in its class block: a "| " line
+    // under the next header belongs to that block, not to this choice.
+    @Test
+    void stopsAtTheNextHeader() {
+        String text = String.join("\n",
+                "=== CLERIC FEATURES ===",
+                "* Divine Domain · PHB 58",
+                "Choose one domain related to your deity.",
+                "=== LIGHTFOOT HALFLING SPECIES TRAITS ===",
+                "| Z");
+        assertThat(SubclassLineParser.find(text, "Cleric", "Divine Domain")).isEmpty();
     }
 
     @Test
