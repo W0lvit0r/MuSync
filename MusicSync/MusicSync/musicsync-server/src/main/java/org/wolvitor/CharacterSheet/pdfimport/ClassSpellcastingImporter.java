@@ -144,8 +144,7 @@ public class ClassSpellcastingImporter {
 
         int size = classTokens.size();
         if (abilityTokens.size() != size || dcTokens.size() != size || bonusTokens.size() != size) {
-            character.setManualReview(true);
-            character.setManualReviewReason(
+            ManualReviewNotes.flag(character,
                     "Spellcasting header fields have mismatched token counts: "
                             + "spellCastingClass0=" + classTokens.size()
                             + ", spellCastingAbility0=" + abilityTokens.size()

@@ -129,6 +129,24 @@ class ClassSpellcastingImporterTest {
     }
 
     @Test
+    void mismatchedSpellcastingTokenCountsAppendsToAnExistingManualReviewNoteInsteadOfOverwritingIt() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Cleric 5 / Warlock 5");
+        fields.put("spellCastingClass0", "Cleric / Warlock");
+        fields.put("spellCastingAbility0", "WIS");
+        fields.put("spellSaveDC0", "16 / 16");
+        fields.put("spellAtkBonus0", "+8 / +8");
+        Character character = new Character();
+        ManualReviewNotes.flag(character, "Species 'X' not found");
+
+        importer.importClasses(fields, character);
+
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason()).startsWith("Species 'X' not found; ");
+        assertThat(character.getManualReviewReason()).contains("Spellcasting header fields have mismatched token counts");
+    }
+
+    @Test
     void anUnmatchedHomebrewClassNameStillCreatesAClassEntryWithNoClassLink() {
         Map<String, String> fields = new HashMap<>();
         fields.put("CLASS  LEVEL", "HomebrewClass 3");
