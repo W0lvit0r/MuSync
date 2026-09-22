@@ -180,6 +180,9 @@ export interface UpdateClassRequestDTO {
 // DM Space's class-entry assignment panel (classes-api.md's Class-entry
 // assignment endpoints). One row per character class entry across the
 // campaign; classId/className are null when nothing is linked yet.
+// subclassName is raw text from the character's PDF import, independent of
+// any link; subclassId/linkedSubclassName describe the DM's actual link and
+// are cleared server-side whenever the entry's class changes.
 export interface ClassEntryDTO {
   entryId: number;
   characterId: number;
@@ -188,6 +191,9 @@ export interface ClassEntryDTO {
   level: number | null;
   classId: number | null;
   className: string | null;
+  subclassId: number | null;
+  subclassName: string | null;
+  linkedSubclassName: string | null;
 }
 
 export function isGlobalClass(cls: Pick<ClassDTO, "campaignId">): boolean {

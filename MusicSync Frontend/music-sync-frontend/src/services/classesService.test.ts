@@ -11,6 +11,7 @@ import {
   copyClass,
   getClassEntries,
   assignClassEntry,
+  assignClassEntrySubclass,
   createFeature,
   updateFeature,
   deleteFeature,
@@ -174,6 +175,29 @@ describe("classesService", () => {
       { params: { userId: 99 } },
     );
     expect(result).toBe(entry);
+  });
+
+  it("assignClassEntrySubclass PUTs the subclassId to the entry's subclass URL", async () => {
+    const entry = { entryId: 4, characterId: 1, characterName: "Gordon", entryName: "Cleric", level: 5, classId: 2, className: "Cleric", subclassId: 9, subclassName: null, linkedSubclassName: "Life Domain" };
+    mockedApi.put.mockResolvedValue({ data: entry });
+    const result = await assignClassEntrySubclass(7, 99, 4, 9);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/class-entries/4/subclass",
+      { subclassId: 9 },
+      { params: { userId: 99 } },
+    );
+    expect(result).toBe(entry);
+  });
+
+  it("assignClassEntrySubclass sends a null body value when clearing the link", async () => {
+    const entry = { entryId: 4, characterId: 1, characterName: "Gordon", entryName: "Cleric", level: 5, classId: 2, className: "Cleric", subclassId: null, subclassName: null, linkedSubclassName: null };
+    mockedApi.put.mockResolvedValue({ data: entry });
+    await assignClassEntrySubclass(7, 99, 4, null);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/class-entries/4/subclass",
+      { subclassId: null },
+      { params: { userId: 99 } },
+    );
   });
 
   it("createFeature posts to the class's features URL", async () => {

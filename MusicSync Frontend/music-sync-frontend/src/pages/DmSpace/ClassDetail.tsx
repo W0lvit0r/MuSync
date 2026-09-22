@@ -13,6 +13,7 @@ import {
   PassiveRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
+  SubclassGroupDTO,
   UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
 import FeatureFormModal from "./FeatureFormModal";
@@ -101,6 +102,9 @@ export interface ClassDetailProps {
   onCreateOption: (classId: number, choiceId: number, dto: OptionRequestDTO) => Promise<void>;
   // Opens the Subclasses view filtered to this class (F1).
   onOpenSubclasses: (classId: number) => void;
+  // Every subclass group in the campaign, for class-entry subclass assignment.
+  subclassGroups: SubclassGroupDTO[];
+  onAssignSubclass: (entryId: number, subclassId: number | null) => Promise<void>;
 }
 
 export default function ClassDetail({
@@ -131,6 +135,8 @@ export default function ClassDetail({
   onAssignClassEntry,
   onCreateOption,
   onOpenSubclasses,
+  subclassGroups,
+  onAssignSubclass,
 }: ClassDetailProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -260,6 +266,8 @@ export default function ClassDetail({
           entries={classEntries}
           classes={allClasses}
           onAssign={onAssignClassEntry}
+          subclassGroups={subclassGroups}
+          onAssignSubclass={onAssignSubclass}
         />
       )}
 

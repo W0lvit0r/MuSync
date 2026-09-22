@@ -102,6 +102,8 @@ function baseProps() {
     onAssignClassEntry: vi.fn().mockResolvedValue(undefined),
     onCreateOption: vi.fn().mockResolvedValue(undefined),
     onOpenSubclasses: vi.fn(),
+    subclassGroups: [],
+    onAssignSubclass: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -358,7 +360,10 @@ describe("ClassDetail", () => {
   it("shows the class-entry assignment panel and assigns through onAssignClassEntry", async () => {
     const props = baseProps();
     props.classEntries = [
-      { entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric", level: 3, classId: null, className: null },
+      {
+        entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric", level: 3,
+        classId: null, className: null, subclassId: null, subclassName: null, linkedSubclassName: null,
+      },
     ];
     render(<ClassDetail {...props} />);
     fireEvent.change(screen.getByLabelText("Class for Tess Cleric"), { target: { value: "3" } });

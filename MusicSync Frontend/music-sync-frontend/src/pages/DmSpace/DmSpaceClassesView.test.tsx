@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import DmSpaceClassesView from "./DmSpaceClassesView";
 import { loadAuthData } from "@/utils/storage";
 import * as classesService from "@/services/classesService";
+import { useSubclassesData, UseSubclassesDataResult } from "@/hooks/useSubclassesData";
 import { ClassDTO } from "@/types/ClassesTypes";
 
 vi.mock("@/utils/storage");
@@ -18,6 +19,10 @@ vi.mock("@/services/classesService", async (importOriginal) => {
     getClassEntries: vi.fn(),
   };
 });
+// This view doesn't use the reference data (skills/spells) side of the
+// hook, only its groups -- see useSubclassesData for why that duplicate
+// fetch is acceptable here.
+vi.mock("@/hooks/useSubclassesData", () => ({ useSubclassesData: vi.fn() }));
 
 function cls(overrides: Partial<ClassDTO>): ClassDTO {
   return {
@@ -45,8 +50,22 @@ beforeEach(() => {
     {
       entryId: 40, characterId: 8, characterName: "Tess", entryName: "Cleric",
       level: 3, classId: 2, className: "Cleric",
+      subclassId: null, subclassName: null, linkedSubclassName: null,
     },
   ]);
+  vi.mocked(useSubclassesData).mockReturnValue({
+    groups: [],
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+    createSubclass: vi.fn(),
+    renameSubclass: vi.fn(),
+    deleteSubclass: vi.fn(),
+    treeApiFor: vi.fn(),
+    skillDefinitions: [],
+    spells: [],
+    referenceError: null,
+  } as unknown as UseSubclassesDataResult);
 });
 
 function renderView() {

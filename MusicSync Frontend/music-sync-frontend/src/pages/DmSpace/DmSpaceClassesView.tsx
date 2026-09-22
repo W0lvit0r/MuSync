@@ -1,6 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useClassesData } from "@/hooks/useClassesData";
 import { useClassEntries } from "@/hooks/useClassEntries";
+import { useSubclassesData } from "@/hooks/useSubclassesData";
 import { ClassDTO, isGlobalClass } from "@/types/ClassesTypes";
 import ClassList from "./ClassList";
 import ClassDetail from "./ClassDetail";
@@ -43,6 +44,9 @@ export default function DmSpaceClassesView() {
     copyClass,
   } = useClassesData(Number(campaignId));
   const classEntries = useClassEntries(Number(campaignId));
+  // Not the hook's reference data (skills/spells) -- that duplication of the
+  // fetch already made by useClassesData is acceptable for this DM-only view.
+  const { groups: subclassGroups } = useSubclassesData(Number(campaignId));
 
   async function handleCopy(classId: number): Promise<ClassDTO> {
     const copy = await copyClass(classId);
@@ -121,6 +125,8 @@ export default function DmSpaceClassesView() {
                 onOpenSubclasses={(classId) =>
                   navigate(`/dm-space/${campaignId}/${isOwner}/subclasses?classId=${classId}`)
                 }
+                subclassGroups={subclassGroups}
+                onAssignSubclass={classEntries.assignSubclass}
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">

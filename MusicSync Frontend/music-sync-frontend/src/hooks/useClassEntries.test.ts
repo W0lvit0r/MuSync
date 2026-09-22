@@ -8,7 +8,12 @@ import { ClassEntryDTO } from "@/types/ClassesTypes";
 vi.mock("@/services/classesService", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("@/services/classesService")>();
-  return { ...actual, getClassEntries: vi.fn(), assignClassEntry: vi.fn() };
+  return {
+    ...actual,
+    getClassEntries: vi.fn(),
+    assignClassEntry: vi.fn(),
+    assignClassEntrySubclass: vi.fn(),
+  };
 });
 vi.mock("@/utils/storage");
 
@@ -21,6 +26,9 @@ function entry(overrides: Partial<ClassEntryDTO>): ClassEntryDTO {
     level: 3,
     classId: 3,
     className: "Cleric",
+    subclassId: null,
+    subclassName: null,
+    linkedSubclassName: null,
     ...overrides,
   };
 }
@@ -90,6 +98,34 @@ describe("useClassEntries", () => {
 
     await expect(act(async () => result.current.assign(40, 9))).rejects.toThrow(
       "Failed to assign class.",
+    );
+  });
+
+  it("assignSubclass replaces the entry with the returned DTO", async () => {
+    vi.mocked(classesService.getClassEntries).mockResolvedValue([
+      entry({}),
+      entry({ entryId: 41, characterName: "Bo" }),
+    ]);
+    const assigned = entry({ subclassId: 9, linkedSubclassName: "Life Domain" });
+    vi.mocked(classesService.assignClassEntrySubclass).mockResolvedValue(assigned);
+    const { result } = renderHook(() => useClassEntries(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.assignSubclass(40, 9));
+
+    expect(classesService.assignClassEntrySubclass).toHaveBeenCalledWith(7, 5, 40, 9);
+    expect(result.current.entries[0]).toEqual(assigned);
+    expect(result.current.entries[1].characterName).toBe("Bo");
+  });
+
+  it("assignSubclass falls back to a generic message when there is no server message", async () => {
+    vi.mocked(classesService.getClassEntries).mockResolvedValue([entry({})]);
+    vi.mocked(classesService.assignClassEntrySubclass).mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() => useClassEntries(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await expect(act(async () => result.current.assignSubclass(40, 9))).rejects.toThrow(
+      "Failed to assign subclass.",
     );
   });
 });

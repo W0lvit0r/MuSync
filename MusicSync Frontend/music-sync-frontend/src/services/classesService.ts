@@ -169,6 +169,23 @@ export async function assignClassEntry(
   return response.data;
 }
 
+// PUT /{campaignId}/class-entries/{entryId}/subclass -- links (or, with
+// null, clears the link of) a character's class entry to a subclass of its
+// linked class.
+export async function assignClassEntrySubclass(
+  campaignId: number,
+  dmId: number,
+  entryId: number,
+  subclassId: number | null,
+): Promise<ClassEntryDTO> {
+  const response = await api.put<ClassEntryDTO>(
+    `/${campaignId}/class-entries/${entryId}/subclass`,
+    { subclassId },
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
 export async function createFeature(
   campaignId: number,
   dmId: number,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   assignClassEntry,
+  assignClassEntrySubclass,
   getClassEntries,
   getErrorMessage,
 } from "@/services/classesService";
@@ -12,6 +13,7 @@ export interface UseClassEntriesResult {
   loading: boolean;
   error: string | null;
   assign: (entryId: number, classId: number) => Promise<void>;
+  assignSubclass: (entryId: number, subclassId: number | null) => Promise<void>;
 }
 
 // Every character class entry in the campaign, for DM Space's assignment
@@ -67,5 +69,18 @@ export function useClassEntries(campaignId: number): UseClassEntriesResult {
     [campaignId, dmUserId],
   );
 
-  return { entries, loading, error, assign };
+  const assignSubclass = useCallback(
+    async (entryId: number, subclassId: number | null) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await assignClassEntrySubclass(campaignId, dmUserId, entryId, subclassId);
+        setEntries((prev) => prev.map((e) => (e.entryId === updated.entryId ? updated : e)));
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to assign subclass."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  return { entries, loading, error, assign, assignSubclass };
 }
