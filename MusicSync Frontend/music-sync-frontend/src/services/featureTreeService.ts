@@ -8,14 +8,18 @@ import {
   PassiveRequestDTO,
 } from "@/types/ClassesTypes";
 
-// A class and a subclass share one feature-tree API shape (backend
-// FeatureTreeOperations); only the root segment differs.
-export type FeatureTreeRoot = { kind: "class" | "subclass"; id: number };
+// A class, a subclass and a species share one feature-tree API shape
+// (backend FeatureTreeOperations); only the root segment differs.
+export type FeatureTreeRoot = { kind: "class" | "subclass" | "species"; id: number };
+
+const ROOT_SEGMENT: Record<FeatureTreeRoot["kind"], string> = {
+  class: "classes",
+  subclass: "subclasses",
+  species: "species",
+};
 
 export function rootPath(campaignId: number, root: FeatureTreeRoot): string {
-  return root.kind === "class"
-    ? `/${campaignId}/classes/${root.id}`
-    : `/${campaignId}/subclasses/${root.id}`;
+  return `/${campaignId}/${ROOT_SEGMENT[root.kind]}/${root.id}`;
 }
 
 export async function treeCreateFeature<T>(

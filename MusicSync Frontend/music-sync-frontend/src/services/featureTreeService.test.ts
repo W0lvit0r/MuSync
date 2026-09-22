@@ -26,6 +26,7 @@ describe("featureTreeService", () => {
   it("rootPath builds a class or subclass root path", () => {
     expect(rootPath(7, { kind: "class", id: 3 })).toBe("/7/classes/3");
     expect(rootPath(7, { kind: "subclass", id: 4 })).toBe("/7/subclasses/4");
+    expect(rootPath(7, { kind: "species", id: 9 })).toBe("/7/species/9");
   });
 
   it("treeCreateAction posts to the root's features/actions URL, stripping attack-only fields from a non-attack body", async () => {

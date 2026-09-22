@@ -306,6 +306,11 @@ export interface CharacterDTO {
 
   name: string;
   species: string;
+  // Species D9/D11: the linked species (species above is the raw PDF text).
+  speciesId?: number | null;
+  linkedSpeciesName?: string | null;
+  creatureType?: string | null;
+  speciesSpellcastingAbility?: Ability | null;
   background: string;
   gender: string;
   age: string;

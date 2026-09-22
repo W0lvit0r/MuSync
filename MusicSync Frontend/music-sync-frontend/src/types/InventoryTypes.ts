@@ -301,6 +301,9 @@ export interface CharacterActionDTO {
   // name — so a multiclassed character's rows can be grouped and labelled.
   classEntryId: number | null;
   className: string | null;
+  // Set on rows granted by the linked species (classEntryId is then null and
+  // className holds the species' name) — backend species A1.
+  speciesId?: number | null;
   action: ActionDTO;
 }
 
