@@ -17,6 +17,8 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
@@ -47,6 +49,8 @@ class CharacterImportServiceTest {
     private CatalogItemRepository catalogItemRepository;
     @Autowired
     private InventoryItemRepository inventoryItemRepository;
+    @Autowired
+    private SubclassRepository subclassRepository;
 
     private CharacterImportService importService;
 
@@ -54,10 +58,15 @@ class CharacterImportServiceTest {
     void setUp() {
         new GlobalClassSeeder(characterClassRepository).onStartup();
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
+        // D16: this test does NOT seed SubclassSelectionSeeder, so no global
+        // class has a SUBCLASS_SELECTION feature and the importer's subclass
+        // lookup is a no-op for every fixture below -- their manualReview
+        // assertions are already true for unrelated reasons (item-catalog
+        // and skill-reconciliation gaps), so no assertion here changes.
         importService = new CharacterImportService(
                 characterRepository,
                 new IdentityAbilitiesImporter(),
-                new ClassSpellcastingImporter(characterClassRepository),
+                new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository)),
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),

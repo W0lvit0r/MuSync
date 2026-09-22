@@ -7,8 +7,12 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
+import org.wolvitor.Classes.startup.SubclassSelectionSeeder;
 import org.wolvitor.enums.Ability;
 
 import java.util.ArrayList;
@@ -23,13 +27,16 @@ class ClassSpellcastingImporterTest {
 
     @Autowired
     private CharacterClassRepository characterClassRepository;
+    @Autowired
+    private SubclassRepository subclassRepository;
 
     private ClassSpellcastingImporter importer;
 
     @BeforeEach
     void seedGlobalClasses() {
         new GlobalClassSeeder(characterClassRepository).onStartup();
-        importer = new ClassSpellcastingImporter(characterClassRepository);
+        new SubclassSelectionSeeder(characterClassRepository).onStartup();
+        importer = new ClassSpellcastingImporter(characterClassRepository, new SubclassCatalog(subclassRepository, characterClassRepository));
     }
 
     @Test
@@ -226,6 +233,99 @@ class ClassSpellcastingImporterTest {
 
         assertThat(classes.get(0).getLinkedClass()).isNull();
         assertThat(classes.get(1).getLinkedClass().getSourceKey()).isEqualTo("wizard");
+    }
+
+    // --- D16 subclass import ------------------------------------------
+
+    private static final String GORDON_LIKE = String.join("\n",
+            "=== CLERIC FEATURES ===",
+            "* Spellcasting · PHB 58 You can cast prepared cleric spells.",
+            "* Divine Domain · PHB 58 You choose a divine domain.",
+            "| Life Domain (Nox)",
+            "* Divine Order (Nox) · You have dedicated yourself.",
+            "| Protector · Trained for battle.",
+            "=== WARLOCK FEATURES ===",
+            "* Otherworldly Patron · PHB 107 You have struck a bargain.",
+            "| The Undead",
+            "=== LIGHTFOOT HALFLING SPECIES TRAITS ===",
+            "* Lucky · BR 28");
+
+    @Test
+    void anUnmatchedSubclassNameFlagsTheCharacterForManualReviewPerEntry() {
+        Map<String, String> fields = classLevel("Cleric 5 / Warlock 5");
+        fields.put("FeaturesTraits1", GORDON_LIKE);
+        Character character = characterIn(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        Class cleric = classes.stream().filter(c -> "Cleric".equals(c.getLinkedClass().getName())).findFirst().orElseThrow();
+        assertThat(cleric.getSubclassName()).isEqualTo("Life Domain (Nox)");
+        assertThat(cleric.getLinkedSubclass()).isNull();
+
+        Class warlock = classes.stream().filter(c -> "Warlock".equals(c.getLinkedClass().getName())).findFirst().orElseThrow();
+        assertThat(warlock.getSubclassName()).isEqualTo("The Undead");
+        assertThat(warlock.getLinkedSubclass()).isNull();
+
+        assertThat(character.isManualReview()).isTrue();
+        assertThat(character.getManualReviewReason())
+                .contains("Subclass 'Life Domain (Nox)' not found for Cleric")
+                .contains("Subclass 'The Undead' not found for Warlock");
+    }
+
+    @Test
+    void aMatchingSubclassNameLinksItAndDropsItsOwnNoteFromTheReason() {
+        CharacterClass clericGlobal = characterClassRepository.findBySourceKey("cleric").orElseThrow();
+        Subclass lifeDomainNox = subclassRepository.save(new Subclass(null, clericGlobal, 1L, "Life Domain (Nox)"));
+
+        Map<String, String> fields = classLevel("Cleric 5 / Warlock 5");
+        fields.put("FeaturesTraits1", GORDON_LIKE);
+        Character character = characterIn(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        Class cleric = classes.stream().filter(c -> "Cleric".equals(c.getLinkedClass().getName())).findFirst().orElseThrow();
+        assertThat(cleric.getSubclassName()).isEqualTo("Life Domain (Nox)");
+        assertThat(cleric.getLinkedSubclass()).isEqualTo(lifeDomainNox);
+
+        // [mutate: skip the findByName link] -- breaking the link call
+        // would leave the Cleric note in the reason.
+        assertThat(character.getManualReviewReason()).doesNotContain("not found for Cleric");
+        assertThat(character.getManualReviewReason()).contains("Subclass 'The Undead' not found for Warlock");
+    }
+
+    @Test
+    void aSimilarButNotIdenticalSubclassNameDoesNotLink() {
+        CharacterClass clericGlobal = characterClassRepository.findBySourceKey("cleric").orElseThrow();
+        // D10: no normalisation beyond case/trim -- "Life Domain (Nox)" is
+        // not the same name as "Life Domain".
+        subclassRepository.save(new Subclass(null, clericGlobal, null, "Life Domain"));
+
+        Map<String, String> fields = classLevel("Cleric 5 / Warlock 5");
+        fields.put("FeaturesTraits1", GORDON_LIKE);
+        Character character = characterIn(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        Class cleric = classes.stream().filter(c -> "Cleric".equals(c.getLinkedClass().getName())).findFirst().orElseThrow();
+        // [mutate: normalise away parentheses] -- if ClassNames.normalize
+        // ever stripped parentheses, this would wrongly match "Life Domain".
+        assertThat(cleric.getSubclassName()).isEqualTo("Life Domain (Nox)");
+        assertThat(cleric.getLinkedSubclass()).isNull();
+        assertThat(character.getManualReviewReason()).contains("Subclass 'Life Domain (Nox)' not found for Cleric");
+    }
+
+    @Test
+    void noFeaturesTraitsFieldsMeansNoSubclassNameAndNoNote() {
+        Map<String, String> fields = classLevel("Cleric 5 / Warlock 5");
+        Character character = characterIn(1L);
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).allSatisfy(c -> {
+            assertThat(c.getSubclassName()).isNull();
+            assertThat(c.getLinkedSubclass()).isNull();
+        });
+        assertThat(character.isManualReview()).isFalse();
     }
 
     private CharacterClass replacementOfClericIn(Long campaignId) {

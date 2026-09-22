@@ -5,7 +5,9 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.enums.Ability;
 
@@ -31,9 +33,11 @@ public class ClassSpellcastingImporter {
     private static final int NAME_MAX_LENGTH = 120;
 
     private final CharacterClassRepository characterClassRepository;
+    private final SubclassCatalog subclassCatalog;
 
-    public ClassSpellcastingImporter(CharacterClassRepository characterClassRepository) {
+    public ClassSpellcastingImporter(CharacterClassRepository characterClassRepository, SubclassCatalog subclassCatalog) {
         this.characterClassRepository = characterClassRepository;
+        this.subclassCatalog = subclassCatalog;
     }
 
     public List<Class> importClasses(Map<String, String> fields, Character character) {
@@ -48,6 +52,10 @@ public class ClassSpellcastingImporter {
         if (classLevel.isBlank()) {
             return classes;
         }
+        // D16: computed once for the whole PDF and reused for every class
+        // entry below -- the FeaturesTraits fields aren't per-class, the
+        // block search in SubclassLineParser.find is.
+        String featuresText = SubclassLineParser.featuresText(fields);
         for (String segment : classLevel.split(" / ")) {
             Matcher matcher = NAME_AND_LEVEL.matcher(segment.trim());
             if (!matcher.matches()) {
@@ -70,6 +78,7 @@ public class ClassSpellcastingImporter {
             // (D4: provenance and later re-resolution).
             characterClass.setName(name);
             linkClass(character, name, characterClass);
+            linkSubclass(character, name, characterClass, featuresText);
             classes.add(characterClass);
             classesByParsedName.put(name.toUpperCase(), characterClass);
         }
@@ -99,6 +108,32 @@ public class ClassSpellcastingImporter {
                 campaignId == null
                         ? global
                         : characterClassRepository.findByCampaignIdAndReplacesClass_Id(campaignId, global.getId()).orElse(global)));
+    }
+
+    // D16: the subclass named on the entry's own "| ..." line under its
+    // linked class's Subclass Selection feature. A replacing homebrew class
+    // without its own selection feature (D9, D15) finds nothing here and
+    // adds no note -- selectionFeature is empty for it, same as an
+    // unlinked entry.
+    private void linkSubclass(Character character, String name, Class entry, String featuresText) {
+        CharacterClass linked = entry.getLinkedClass();
+        if (linked == null) {
+            return;
+        }
+        Optional<Feature> selection = subclassCatalog.selectionFeature(linked);
+        if (selection.isEmpty()) {
+            return;
+        }
+        Optional<String> found = SubclassLineParser.find(featuresText, name, selection.get().getName());
+        if (found.isEmpty()) {
+            return;
+        }
+        entry.setSubclassName(found.get());
+        subclassCatalog.findByName(linked, character.getCampaignId(), found.get())
+                .ifPresentOrElse(
+                        effective -> entry.setLinkedSubclass(effective.subclass()),
+                        () -> ManualReviewNotes.flag(character,
+                                "Subclass '" + found.get() + "' not found for " + linked.getName()));
     }
 
     private void applySpellcasting(Map<String, String> fields, Map<String, Class> classesByParsedName, Character character) {
