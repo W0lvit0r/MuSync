@@ -78,4 +78,16 @@ describe("DmSpaceSpeciesView", () => {
     await waitFor(() => expect(updateSpecies).toHaveBeenCalledWith(2, expect.objectContaining({ name: "Lightfoot (Nox)" })));
     expect(screen.getByText("Subspecies of Halfling (Nox)")).toBeInTheDocument();
   });
+
+  it("renders the assignment panel with the entries", () => {
+    vi.mocked(useSpeciesData).mockReturnValue({ ...BASE, species: TREE });
+    vi.mocked(useSpeciesEntries).mockReturnValue({
+      entries: [{ characterId: 9, characterName: "Pip", species: "Lightfoot Halfling", speciesId: null,
+        linkedSpeciesName: null, speciesSpellcastingAbility: null }],
+      loading: false, error: null, assign: vi.fn(),
+    });
+    renderAt("/dm-space/7/1/species");
+
+    expect(screen.getByLabelText("Species for Pip")).toBeInTheDocument();
+  });
 });

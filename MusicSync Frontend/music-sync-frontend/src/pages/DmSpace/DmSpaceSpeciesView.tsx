@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useSpeciesData } from "@/hooks/useSpeciesData";
+import { useSpeciesEntries } from "@/hooks/useSpeciesEntries";
 import { SpeciesDTO } from "@/types/SpeciesTypes";
 import SpeciesList from "./SpeciesList";
 import SpeciesDetail from "./SpeciesDetail";
 import CreateSpeciesModal from "./CreateSpeciesModal";
+import SpeciesAssignment from "./SpeciesAssignment";
 
 // The selected species and its parent's name, wherever it sits in the tree.
 function findInTree(tree: SpeciesDTO[], id: number | null): { species: SpeciesDTO; parentName: string | null } | null {
@@ -24,6 +26,7 @@ export default function DmSpaceSpeciesView() {
     species, loading, error, createSpecies, updateSpecies, deleteSpecies, treeApiFor,
     skillDefinitions, spells, referenceError,
   } = useSpeciesData(Number(campaignId));
+  const { entries, assign } = useSpeciesEntries(Number(campaignId));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -47,6 +50,8 @@ export default function DmSpaceSpeciesView() {
           Back
         </button>
       </div>
+
+      {!loading && <SpeciesAssignment entries={entries} species={species} onAssign={assign} />}
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center">
