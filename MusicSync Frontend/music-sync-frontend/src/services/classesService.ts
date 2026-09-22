@@ -3,12 +3,15 @@ import { api } from "@/services/authService";
 import {
   treeCreateAction,
   treeCreateEffect,
+  treeCreateFeature,
   treeCreatePassive,
   treeDeleteAction,
   treeDeleteEffect,
+  treeDeleteFeature,
   treeDeletePassive,
   treeUpdateAction,
   treeUpdateEffect,
+  treeUpdateFeature,
   treeUpdatePassive,
 } from "@/services/featureTreeService";
 import {
@@ -170,12 +173,7 @@ export async function createFeature(
   classId: number,
   dto: FeatureRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.post<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features`,
-    dto,
-    { params: { userId: dmId } },
-  );
-  return response.data;
+  return treeCreateFeature<ClassDTO>(campaignId, dmId, { kind: "class", id: classId }, dto);
 }
 
 export async function updateFeature(
@@ -185,12 +183,9 @@ export async function updateFeature(
   featureId: number,
   dto: FeatureRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.put<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}`,
-    dto,
-    { params: { userId: dmId } },
+  return treeUpdateFeature<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, dto,
   );
-  return response.data;
 }
 
 export async function deleteFeature(
@@ -199,11 +194,9 @@ export async function deleteFeature(
   classId: number,
   featureId: number,
 ): Promise<ClassDTO> {
-  const response = await api.delete<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}`,
-    { params: { userId: dmId } },
+  return treeDeleteFeature<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId,
   );
-  return response.data;
 }
 
 export async function createAction(
