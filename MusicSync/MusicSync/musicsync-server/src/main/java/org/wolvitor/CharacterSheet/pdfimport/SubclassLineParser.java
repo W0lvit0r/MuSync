@@ -72,7 +72,7 @@ public final class SubclassLineParser {
     // On the real sheets, a selection feature's own descriptive paragraph
     // (its rules text, sometimes several lines with blank separators)
     // sits between the "* Divine Domain" header line and its "| Life
-    // Domain (Nox)" choice line -- the synthetic GORDON_LIKE fixture above
+    // Domain (Nox)" choice line -- the test's synthetic GORDON_LIKE fixture
     // has no such body text, so this only shows up against the real PDFs.
     // Skip blank and plain body-text lines; stop at the next feature ("*
     // ") or class/section header, which means no choice was recorded.
