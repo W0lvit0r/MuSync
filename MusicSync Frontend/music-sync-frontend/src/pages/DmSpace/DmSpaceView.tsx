@@ -27,6 +27,11 @@ export default function DmSpaceView() {
       active: true,
       onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/subclasses`),
     },
+    {
+      label: "Species",
+      active: true,
+      onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/species`),
+    },
   ];
 
   return (

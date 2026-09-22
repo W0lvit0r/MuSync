@@ -78,4 +78,23 @@ describe("DmSpaceView", () => {
     fireEvent.click(tile);
     expect(screen.getByText("Subclasses page")).toBeInTheDocument();
   });
+
+  it("renders a Species tile that navigates to the species view", () => {
+    render(
+      <MemoryRouter initialEntries={["/dm-space/7/1"]}>
+        <Routes>
+          <Route path="/dm-space/:campaignId/:isOwner" element={<DmSpaceView />} />
+          <Route
+            path="/dm-space/7/1/species"
+            element={<div>Species page</div>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const tile = screen.getByRole("button", { name: "Species" });
+    expect(tile).toBeEnabled();
+    fireEvent.click(tile);
+    expect(screen.getByText("Species page")).toBeInTheDocument();
+  });
 });

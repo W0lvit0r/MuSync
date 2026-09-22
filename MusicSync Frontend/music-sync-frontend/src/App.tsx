@@ -17,6 +17,7 @@ import DmSpaceView from "./pages/DmSpace/DmSpaceView";
 import DmSpaceClassesView from "./pages/DmSpace/DmSpaceClassesView";
 import DmSpaceSpellsView from "./pages/DmSpace/DmSpaceSpellsView";
 import DmSpaceSubclassesView from "./pages/DmSpace/DmSpaceSubclassesView";
+import DmSpaceSpeciesView from "./pages/DmSpace/DmSpaceSpeciesView";
 
 export default function App() {
   const [auth, setAuth] = useState<any | null>(null);
@@ -94,6 +95,10 @@ export default function App() {
           <Route
             path="/dm-space/:campaignId/:isOwner/subclasses"
             element={<DmSpaceSubclassesView />}
+          />
+          <Route
+            path="/dm-space/:campaignId/:isOwner/species"
+            element={<DmSpaceSpeciesView />}
           />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
