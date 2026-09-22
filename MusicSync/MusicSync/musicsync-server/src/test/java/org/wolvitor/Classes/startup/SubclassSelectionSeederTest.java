@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.ClassCopier;
 import org.wolvitor.enums.FeatureKind;
 
 import java.util.List;
@@ -95,6 +96,28 @@ class SubclassSelectionSeederTest {
         assertThat(again.getId()).isEqualTo(id);
         assertThat(again.getName()).isEqualTo("Divine Domain");
         assertThat(again.getLevel()).isEqualTo(1);
+    }
+
+    // D15: no backfill -- a homebrew class copied before the seeder existed
+    // keeps inheriting nothing until its DM adds a selection of its own.
+    @Test
+    void aHomebrewClassReplacingAGlobalClassGetsNoSelection() {
+        CharacterClass globalCleric = repository.findBySourceKey("cleric").orElseThrow();
+        CharacterClass homebrew = new ClassCopier().copy(globalCleric, 1L, "Cleric (Homebrew)");
+        homebrew.setReplacesClass(globalCleric);
+        Long homebrewId = repository.save(homebrew).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        seeder.onStartup();
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterClass reloaded = repository.findById(homebrewId).orElseThrow();
+        assertThat(reloaded.getReplacesClass().getSourceKey()).isEqualTo("cleric");
+        assertThat(reloaded.getFeatures())
+                .noneMatch(f -> f.getKind() == FeatureKind.SUBCLASS_SELECTION);
+        assertThat(selectionOf("cleric").getName()).isEqualTo("Divine Domain");
     }
 
     private void assertSelection(String sourceKey, String name, int level) {
