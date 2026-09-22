@@ -39,3 +39,10 @@ CREATE TABLE feature_pick_counts (
 
 ALTER TABLE character_classes ADD COLUMN subclass_name varchar(120);
 ALTER TABLE character_classes ADD COLUMN subclass_id bigint REFERENCES subclasses (id) ON DELETE RESTRICT;
+
+-- Postgres doesn't index a foreign key's referencing column; these back the
+-- per-class/-subclass/-campaign lookups and keep FK checks on delete cheap.
+CREATE INDEX features_parent_feature_id_idx ON features (parent_feature_id);
+CREATE INDEX features_subclass_id_idx ON features (subclass_id);
+CREATE INDEX character_classes_subclass_id_idx ON character_classes (subclass_id);
+CREATE INDEX subclasses_campaign_id_idx ON subclasses (campaign_id);

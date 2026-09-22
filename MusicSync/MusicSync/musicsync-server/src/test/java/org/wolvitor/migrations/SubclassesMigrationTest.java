@@ -81,5 +81,13 @@ class SubclassesMigrationTest {
                 classId, subclassId);
         assertThatThrownBy(() -> jdbc.update("DELETE FROM subclasses WHERE id = ?", subclassId))
                 .isInstanceOf(DataIntegrityViolationException.class);
+
+        // The new FK columns are indexed.
+        assertThat(jdbc.queryForList(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND indexname IN "
+                        + "('features_parent_feature_id_idx', 'features_subclass_id_idx', "
+                        + "'character_classes_subclass_id_idx', 'subclasses_campaign_id_idx')", String.class))
+                .containsExactlyInAnyOrder("features_parent_feature_id_idx", "features_subclass_id_idx",
+                        "character_classes_subclass_id_idx", "subclasses_campaign_id_idx");
     }
 }
