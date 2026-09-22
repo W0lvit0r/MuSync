@@ -70,12 +70,12 @@ class ClassManagementServiceIntegrationTest {
     private EntityManager entityManager;
 
     private ClassManagementService service() {
+        ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
-                classSpellBudgetRepository,
-                new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository),
-                new ClassCopier());
+                classSpellBudgetRepository, rules, new ClassCopier(),
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules));
     }
 
     @Test

@@ -9,10 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
-import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
-import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
@@ -22,7 +20,6 @@ import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
-import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ClassCopyRequestDTO;
 import org.wolvitor.dtos.Classes.ClassDTO;
 import org.wolvitor.dtos.Classes.ClassReplacesRequestDTO;
@@ -33,7 +30,6 @@ import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
-import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.UpdateClassRequestDTO;
 import org.wolvitor.enums.Ability;
@@ -78,6 +74,9 @@ public class ClassManagementService {
     private final ActionPassiveRules actionPassiveRules;
     // Deep copy of a global class's feature tree for copyClass (Task 6).
     private final ClassCopier classCopier;
+    // The post-lookup half of every feature/action/passive/effect mutation,
+    // shared with the subclass tree (Task 5).
+    private final FeatureTreeOperations featureTree;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -456,7 +455,7 @@ public class ClassManagementService {
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
             return forbidden("only the campaign's DM can add features");
         }
-        ResponseEntity<?> validation = validateFeatureRequest(request);
+        ResponseEntity<?> validation = featureTree.validateFeatureRequest(request);
         if (validation != null) {
             return validation;
         }
@@ -466,12 +465,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-
-        Feature feature = new Feature(null, characterClass, request.getLevel(), request.getDescription(),
-                request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
-        feature.setName(request.getName().trim());
-        Feature saved = featureRepository.save(feature);
-        characterClass.getFeatures().add(saved);
+        ResponseEntity<?> error = featureTree.addFeature(characterClass, request);
+        if (error != null) {
+            return error;
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -485,7 +482,7 @@ public class ClassManagementService {
         if (!CampaignAuthUtils.isDungeonMaster(campaignOptional.get(), userId)) {
             return forbidden("only the campaign's DM can edit features");
         }
-        ResponseEntity<?> validation = validateFeatureRequest(request);
+        ResponseEntity<?> validation = featureTree.validateFeatureRequest(request);
         if (validation != null) {
             return validation;
         }
@@ -495,18 +492,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.editFeature(characterClass, featureId, request);
+        if (error != null) {
+            return error;
         }
-
-        Feature feature = featureOptional.get();
-        feature.setLevel(request.getLevel());
-        feature.setDescription(request.getDescription());
-        feature.setName(request.getName().trim());
-        feature.setMaxUses(request.getMaxUses());
-        feature.setRegainAt(request.getRegainAt());
-        featureRepository.save(feature);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -526,16 +515,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.removeFeature(characterClass, featureId);
+        if (error != null) {
+            return error;
         }
-
-        // orphanRemoval=true on CharacterClass.features deletes the row (and,
-        // via Feature.actions' own orphanRemoval, every Action/Damage beneath
-        // it) once it's removed from this collection and the class is saved.
-        characterClass.getFeatures().remove(featureOptional.get());
-        characterClassRepository.save(characterClass);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -555,36 +538,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Feature feature = featureOptional.get();
-
-        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
-            return badRequest("requiresAttunement is only allowed on item actions");
-        }
-        ResponseEntity<?> fieldValidation = actionPassiveRules.validateActionRequest(request);
-        if (fieldValidation != null) {
-            return fieldValidation;
-        }
-        Object parentOrError = actionPassiveRules.resolveParent(request.getParentActionId(), null,
-                candidate -> candidate.getFeature() != null && candidate.getFeature().getId().equals(feature.getId()), "feature");
-        if (parentOrError instanceof ResponseEntity<?> error) {
+        ResponseEntity<?> error = featureTree.addAction(characterClass, featureId, request);
+        if (error != null) {
             return error;
         }
-        Action parent = (Action) parentOrError;
-
-        boolean isAttack = Boolean.TRUE.equals(request.getAttack());
-        Action action = new Action(null, feature, request.getActionType(), isAttack, request.getDescription(), parent,
-                request.getMainAbility(), request.getRange(), request.getDurationAmount(), request.getDurationUnit(), new ArrayList<>());
-        action.setName(request.getName().trim());
-        action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
-        if (isAttack) {
-            action.setDamages(actionPassiveRules.buildDamages(request.getDamages(), action));
-        }
-        Action saved = actionRepository.save(action);
-        feature.getActions().add(saved);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -604,37 +561,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Feature feature = featureOptional.get();
-        Optional<Action> actionOptional = feature.getActions().stream().filter(a -> a.getId().equals(actionId)).findFirst();
-        if (actionOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Action action = actionOptional.get();
-
-        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
-            return badRequest("requiresAttunement is only allowed on item actions");
-        }
-        ResponseEntity<?> fieldValidation = actionPassiveRules.validateActionRequest(request);
-        if (fieldValidation != null) {
-            return fieldValidation;
-        }
-        ResponseEntity<?> subActionValidation = actionPassiveRules.validateSubActionRules(actionId, request);
-        if (subActionValidation != null) {
-            return subActionValidation;
-        }
-        Object parentOrError = actionPassiveRules.resolveParent(request.getParentActionId(), actionId,
-                candidate -> candidate.getFeature() != null && candidate.getFeature().getId().equals(feature.getId()), "feature");
-        if (parentOrError instanceof ResponseEntity<?> error) {
+        ResponseEntity<?> error = featureTree.editAction(characterClass, featureId, actionId, request);
+        if (error != null) {
             return error;
         }
-        Action parent = (Action) parentOrError;
-
-        actionPassiveRules.applyActionEdit(action, request, parent);
-        actionRepository.save(action);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -654,31 +584,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.removeAction(characterClass, featureId, actionId);
+        if (error != null) {
+            return error;
         }
-        Feature feature = featureOptional.get();
-        Optional<Action> actionOptional = feature.getActions().stream().filter(a -> a.getId().equals(actionId)).findFirst();
-        if (actionOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        // orphanRemoval=true on Feature.actions (and Action.damages beneath
-        // it) cascades this delete. Any Sub-Action pointing at this one as
-        // its parentAction is left with parentAction=null (a plain @ManyToOne
-        // FK, not a cascade-owning side) rather than being deleted itself --
-        // deleting a "Top" container never silently deletes its children.
-        // That reparenting-to-null must happen explicitly and be saved
-        // *before* the parent is orphaned: leaving a child's in-memory
-        // parentAction pointing at an about-to-be-deleted instance throws
-        // TransientObjectException on flush instead of just working.
-        Action toRemove = actionOptional.get();
-        feature.getActions().stream()
-                .filter(a -> a.getParentAction() != null && a.getParentAction().getId().equals(toRemove.getId()))
-                .forEach(a -> a.setParentAction(null));
-        feature.getActions().remove(toRemove);
-        featureRepository.save(feature);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -705,16 +614,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.addPassive(characterClass, featureId, request);
+        if (error != null) {
+            return error;
         }
-        Feature feature = featureOptional.get();
-
-        Passive passive = new Passive(null, feature, request.getName(), request.getDescription(),
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-        Passive saved = passiveRepository.save(passive);
-        feature.getPassives().add(saved);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -741,20 +644,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.editPassive(characterClass, featureId, passiveId, request);
+        if (error != null) {
+            return error;
         }
-        Feature feature = featureOptional.get();
-        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
-        if (passiveOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Passive passive = passiveOptional.get();
-        passive.setName(request.getName());
-        passive.setDescription(request.getDescription());
-        passiveRepository.save(passive);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -774,20 +667,10 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        ResponseEntity<?> error = featureTree.removePassive(characterClass, featureId, passiveId);
+        if (error != null) {
+            return error;
         }
-        Feature feature = featureOptional.get();
-        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
-        if (passiveOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        // orphanRemoval=true on Feature.passives (and each of Passive's three
-        // Effect lists beneath it) cascades this delete all the way down.
-        feature.getPassives().remove(passiveOptional.get());
-        featureRepository.save(feature);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
@@ -807,18 +690,7 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Feature feature = featureOptional.get();
-        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
-        if (passiveOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Passive passive = passiveOptional.get();
-
-        ResponseEntity<?> error = actionPassiveRules.addEffect(passive, request, characterClass.getCampaignId());
+        ResponseEntity<?> error = featureTree.addEffect(characterClass, featureId, passiveId, request);
         if (error != null) {
             return error;
         }
@@ -851,18 +723,7 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Feature feature = featureOptional.get();
-        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
-        if (passiveOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Passive passive = passiveOptional.get();
-
-        ResponseEntity<?> error = actionPassiveRules.editEffect(passive, effectType, effectId, request, characterClass.getCampaignId());
+        ResponseEntity<?> error = featureTree.editEffect(characterClass, featureId, passiveId, effectType, effectId, request);
         if (error != null) {
             return error;
         }
@@ -892,62 +753,13 @@ public class ClassManagementService {
             return ResponseEntity.notFound().build();
         }
         CharacterClass characterClass = classOptional.get();
-        Optional<Feature> featureOptional = findFeatureInClass(characterClass, featureId);
-        if (featureOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Feature feature = featureOptional.get();
-        Optional<Passive> passiveOptional = findPassiveInFeature(feature, passiveId);
-        if (passiveOptional.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Passive passive = passiveOptional.get();
-
-        ResponseEntity<?> error = actionPassiveRules.removeEffect(passive, effectType, effectId);
+        ResponseEntity<?> error = featureTree.removeEffect(characterClass, featureId, passiveId, effectType, effectId);
         if (error != null) {
             return error;
         }
-        passiveRepository.save(passive);
 
         return ResponseEntity.ok(toDto(characterClass,
                 classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
-    }
-
-    private Optional<Feature> findFeatureInClass(CharacterClass characterClass, Long featureId) {
-        return characterClass.getFeatures().stream()
-                .filter(f -> f.getId().equals(featureId))
-                .findFirst();
-    }
-
-    private Optional<Passive> findPassiveInFeature(Feature feature, Long passiveId) {
-        return feature.getPassives().stream()
-                .filter(p -> p.getId().equals(passiveId))
-                .findFirst();
-    }
-
-    private ResponseEntity<?> validateFeatureRequest(FeatureRequestDTO request) {
-        if (request.getLevel() == null || request.getLevel() < 1) {
-            return badRequest("level must be a positive integer");
-        }
-        if (request.getDescription() == null || request.getDescription().isBlank()) {
-            return badRequest("description is required");
-        }
-        if (request.getName() == null || request.getName().isBlank()) {
-            return badRequest("name is required");
-        }
-        if (request.getName().trim().length() > 120) {
-            return badRequest("name must be at most 120 characters");
-        }
-        if (request.getMaxUses() != null && request.getRegainAt() == null) {
-            return badRequest("regainAt is required when maxUses is set");
-        }
-        if (request.getMaxUses() == null && request.getRegainAt() != null) {
-            return badRequest("maxUses is required when regainAt is set");
-        }
-        if (request.getMaxUses() != null && request.getMaxUses() < 1) {
-            return badRequest("maxUses must be a positive integer");
-        }
-        return null;
     }
 
     // Mutations only ever find the campaign's own classes: a global class
@@ -1019,16 +831,7 @@ public class ClassManagementService {
     }
 
     FeatureDTO toDto(Feature entity) {
-        List<ActionDTO> actions = entity.getActions() == null ? List.of() : entity.getActions().stream()
-                .map(AbilityDtoMapper::toDto)
-                .toList();
-        List<PassiveDTO> passives = entity.getPassives() == null ? List.of() : entity.getPassives().stream()
-                .map(AbilityDtoMapper::toDto)
-                .toList();
-        FeatureDTO dto = new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(),
-                entity.getMaxUses(), entity.getRegainAt(), actions, passives);
-        dto.setName(entity.getName());
-        return dto;
+        return FeatureDtoMapper.toDto(entity);
     }
 
     private ResponseEntity<?> badRequest(String message) {

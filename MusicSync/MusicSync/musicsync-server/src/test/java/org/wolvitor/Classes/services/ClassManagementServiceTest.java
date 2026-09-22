@@ -107,12 +107,12 @@ class ClassManagementServiceTest {
     private ClassSpellBudgetRepository classSpellBudgetRepository;
 
     private ClassManagementService service() {
+        ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
-                classSpellBudgetRepository,
-                new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository),
-                new ClassCopier());
+                classSpellBudgetRepository, rules, new ClassCopier(),
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules));
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -1130,13 +1130,13 @@ class ClassManagementServiceTest {
         CharacterClass clazz = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>(List.of(existing)));
         existing.setCharacterClass(clazz);
         when(characterClassRepository.findById(5L)).thenReturn(Optional.of(clazz));
-        when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> response = service().removeFeature(1L, 99L, 5L, 20L);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(((ClassDTO) response.getBody()).getFeatures()).isEmpty();
         assertThat(clazz.getFeatures()).isEmpty();
+        verify(featureRepository).delete(existing);
     }
 
     private CharacterClass classWithFeature(Feature feature) {
