@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import {
-  ActionDTO,
   ActionRequestDTO,
   CASTER_PROGRESSION_LABELS,
   ClassDTO,
@@ -9,7 +7,6 @@ import {
   ClassSpellBudgetRowDTO,
   EffectRequestDTO,
   EffectType,
-  FeatureDTO,
   FeatureRequestDTO,
   isGlobalClass,
   PassiveRequestDTO,
@@ -17,14 +14,12 @@ import {
   SpellSummaryDTO,
   UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
-import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
-import ActionList from "./ActionList";
-import PassiveSection from "./PassiveSection";
 import ClassRulesEditor from "./ClassRulesEditor";
 import ClassBudgetsEditor from "./ClassBudgetsEditor";
 import ClassReplacesPicker from "./ClassReplacesPicker";
 import ClassEntryAssignment from "./ClassEntryAssignment";
+import FeatureTree, { FeatureTreeApi } from "./FeatureTree";
 
 export interface ClassDetailProps {
   cls: ClassDTO;
@@ -131,12 +126,7 @@ export default function ClassDetail({
   classEntriesError,
   onAssignClassEntry,
 }: ClassDetailProps) {
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
-  const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
-  const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   // Set when a copy came back without replacing its source. Remembers both
@@ -152,14 +142,21 @@ export default function ClassDetail({
   // edit to it, so every add/edit/delete control is hidden.
   const readOnly = isGlobalClass(cls);
 
-  function toggleExpand(id: number) {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
+  const treeApi: FeatureTreeApi = {
+    updateFeature: (featureId, dto) => onUpdateFeature(cls.id, featureId, dto),
+    deleteFeature: (featureId) => onDeleteFeature(cls.id, featureId),
+    createAction: (featureId, dto) => onCreateAction(cls.id, featureId, dto),
+    updateAction: (featureId, actionId, dto) => onUpdateAction(cls.id, featureId, actionId, dto),
+    deleteAction: (featureId, actionId) => onDeleteAction(cls.id, featureId, actionId),
+    createPassive: (featureId, dto) => onCreatePassive(cls.id, featureId, dto),
+    updatePassive: (featureId, passiveId, dto) => onUpdatePassive(cls.id, featureId, passiveId, dto),
+    deletePassive: (featureId, passiveId) => onDeletePassive(cls.id, featureId, passiveId),
+    createEffect: (featureId, passiveId, dto) => onCreateEffect(cls.id, featureId, passiveId, dto),
+    updateEffect: (featureId, passiveId, effectType, effectId, dto) =>
+      onUpdateEffect(cls.id, featureId, passiveId, effectType, effectId, dto),
+    deleteEffect: (featureId, passiveId, effectType, effectId) =>
+      onDeleteEffect(cls.id, featureId, passiveId, effectType, effectId),
+  };
 
   useEffect(() => {
     setCopyError(null);
@@ -190,28 +187,6 @@ export default function ClassDetail({
     copyNotice && (cls.id === copyNotice.sourceId || cls.id === copyNotice.copyId)
       ? copyNotice.text
       : null;
-
-  async function handleDeleteFeature(classId: number, featureId: number) {
-    setActionError(null);
-    try {
-      await onDeleteFeature(classId, featureId);
-    } catch (err) {
-      setActionError((err as Error).message);
-    }
-  }
-
-  async function handleDeleteAction(
-    classId: number,
-    featureId: number,
-    actionId: number,
-  ) {
-    setActionError(null);
-    try {
-      await onDeleteAction(classId, featureId, actionId);
-    } catch (err) {
-      setActionError((err as Error).message);
-    }
-  }
 
   return (
     <div className="flex-1 px-8 py-6">
@@ -279,149 +254,19 @@ export default function ClassDetail({
         />
       )}
 
-      {actionError && <p className="mb-4 text-xs text-red-500">{actionError}</p>}
-
-      <div className="flex flex-col gap-2">
-        {cls.features.map((feature) => {
-          const isExpanded = expandedIds.has(feature.id);
-          return (
-            <div key={feature.id} className="border border-[#1E1E1E]">
-              <div
-                onClick={() => toggleExpand(feature.id)}
-                className="group flex cursor-pointer items-center gap-2 px-4 py-3 hover:bg-[#141414]"
-              >
-                {isExpanded ? (
-                  <ChevronDown className="size-4 shrink-0" />
-                ) : (
-                  <ChevronRight className="size-4 shrink-0" />
-                )}
-                <span className="flex-1 text-sm">
-                  {`Level ${feature.level} — ${feature.name}`}
-                </span>
-                {feature.maxUses != null && (
-                  <span className="text-xs text-gray-500">
-                    {`${feature.maxUses}× / ${feature.regainAt}`}
-                  </span>
-                )}
-                {!readOnly && (
-                  <>
-                    <button
-                      aria-label={`Edit feature ${feature.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingFeature(feature);
-                      }}
-                      className="hidden shrink-0 group-hover:block"
-                    >
-                      <Pencil className="size-3 text-gray-400 hover:text-[#EDEDED]" />
-                    </button>
-                    <button
-                      aria-label={`Delete feature ${feature.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (
-                          window.confirm(
-                            `Delete "${feature.name}" and every Action, Passive and Effect under it?`,
-                          )
-                        ) {
-                          handleDeleteFeature(cls.id, feature.id);
-                        }
-                      }}
-                      className="hidden shrink-0 group-hover:block"
-                    >
-                      <Trash2 className="size-3 text-gray-400 hover:text-red-400" />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {isExpanded && (
-                <div className="border-t border-[#1E1E1E] px-4 py-2">
-                  <p className="pb-2 text-xs text-gray-500">{feature.description}</p>
-                  {!readOnly && (
-                    <div className="flex justify-end pb-2">
-                      <button
-                        onClick={() => setActionModalFeature(feature)}
-                        className="text-xs text-gray-400 hover:text-[#EDEDED]"
-                      >
-                        + Add Action
-                      </button>
-                    </div>
-                  )}
-                  <ActionList
-                    readOnly={readOnly}
-                    actions={feature.actions}
-                    onEdit={(action) => setEditingAction({ feature, action })}
-                    onDelete={(action) => {
-                      if (window.confirm(`Delete "${action.name}"?`)) {
-                        handleDeleteAction(cls.id, feature.id, action.id);
-                      }
-                    }}
-                  />
-                  <PassiveSection
-                    readOnly={readOnly}
-                    passives={feature.passives}
-                    skillDefinitions={skillDefinitions}
-                    spells={spells}
-                    referenceError={referenceError}
-                    onCreatePassive={(dto) => onCreatePassive(cls.id, feature.id, dto)}
-                    onUpdatePassive={(passiveId, dto) =>
-                      onUpdatePassive(cls.id, feature.id, passiveId, dto)
-                    }
-                    onDeletePassive={(passiveId) =>
-                      onDeletePassive(cls.id, feature.id, passiveId)
-                    }
-                    onCreateEffect={(passiveId, dto) =>
-                      onCreateEffect(cls.id, feature.id, passiveId, dto)
-                    }
-                    onUpdateEffect={(passiveId, effectType, effectId, dto) =>
-                      onUpdateEffect(cls.id, feature.id, passiveId, effectType, effectId, dto)
-                    }
-                    onDeleteEffect={(passiveId, effectType, effectId) =>
-                      onDeleteEffect(cls.id, feature.id, passiveId, effectType, effectId)
-                    }
-                    onError={setActionError}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <FeatureTree
+        features={cls.features}
+        readOnly={readOnly}
+        api={treeApi}
+        skillDefinitions={skillDefinitions}
+        spells={spells}
+        referenceError={referenceError}
+      />
 
       {showCreateModal && (
         <FeatureFormModal
           onClose={() => setShowCreateModal(false)}
           onSubmit={(dto) => onCreateFeature(cls.id, dto)}
-        />
-      )}
-
-      {editingFeature && (
-        <FeatureFormModal
-          initial={editingFeature}
-          onClose={() => setEditingFeature(null)}
-          onSubmit={(dto) => onUpdateFeature(cls.id, editingFeature.id, dto)}
-        />
-      )}
-
-      {actionModalFeature && (
-        <ActionFormModal
-          siblingActions={actionModalFeature.actions}
-          onClose={() => setActionModalFeature(null)}
-          onSubmit={(dto) => onCreateAction(cls.id, actionModalFeature.id, dto)}
-        />
-      )}
-
-      {editingAction && (
-        <ActionFormModal
-          initial={editingAction.action}
-          siblingActions={editingAction.feature.actions.filter(
-            (a) => a.id !== editingAction.action.id,
-          )}
-          onClose={() => setEditingAction(null)}
-          onSubmit={(dto) =>
-            onUpdateAction(cls.id, editingAction.feature.id, editingAction.action.id, dto)
-          }
         />
       )}
     </div>

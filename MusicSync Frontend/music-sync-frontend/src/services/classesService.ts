@@ -1,6 +1,17 @@
 import axios from "axios";
 import { api } from "@/services/authService";
 import {
+  treeCreateAction,
+  treeCreateEffect,
+  treeCreatePassive,
+  treeDeleteAction,
+  treeDeleteEffect,
+  treeDeletePassive,
+  treeUpdateAction,
+  treeUpdateEffect,
+  treeUpdatePassive,
+} from "@/services/featureTreeService";
+import {
   ActionRequestDTO,
   ClassDTO,
   ClassEntryDTO,
@@ -12,6 +23,12 @@ import {
   PassiveRequestDTO,
   UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
+
+// Re-exported so existing imports of the strip helpers from this module
+// keep working; the implementations now live in featureTreeService.ts to
+// avoid a circular import (that module needs them, and this module needs
+// its tree* functions).
+export { stripAttackOnlyFields, stripIrrelevantEffectFields } from "@/services/featureTreeService";
 
 export async function getClasses(
   campaignId: number,
@@ -189,24 +206,6 @@ export async function deleteFeature(
   return response.data;
 }
 
-// Defense-in-depth: the attack-only fields must never be sent when
-// isAttack is false, matching the design spec's contract. ActionFormModal
-// already builds its request body conditionally, but the service strips
-// them again here so any other future caller gets the same guarantee.
-export function stripAttackOnlyFields(dto: ActionRequestDTO): ActionRequestDTO {
-  if (dto.isAttack) return dto;
-  const {
-    mainAbility,
-    range,
-    durationAmount,
-    durationUnit,
-    damages,
-    attackModifier,
-    ...rest
-  } = dto;
-  return rest;
-}
-
 export async function createAction(
   campaignId: number,
   dmId: number,
@@ -214,12 +213,7 @@ export async function createAction(
   featureId: number,
   dto: ActionRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.post<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/actions`,
-    stripAttackOnlyFields(dto),
-    { params: { userId: dmId } },
-  );
-  return response.data;
+  return treeCreateAction<ClassDTO>(campaignId, dmId, { kind: "class", id: classId }, featureId, dto);
 }
 
 export async function updateAction(
@@ -230,12 +224,9 @@ export async function updateAction(
   actionId: number,
   dto: ActionRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.put<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/actions/${actionId}`,
-    stripAttackOnlyFields(dto),
-    { params: { userId: dmId } },
+  return treeUpdateAction<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, actionId, dto,
   );
-  return response.data;
 }
 
 export async function deleteAction(
@@ -245,11 +236,9 @@ export async function deleteAction(
   featureId: number,
   actionId: number,
 ): Promise<ClassDTO> {
-  const response = await api.delete<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/actions/${actionId}`,
-    { params: { userId: dmId } },
+  return treeDeleteAction<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, actionId,
   );
-  return response.data;
 }
 
 export async function createPassive(
@@ -259,12 +248,7 @@ export async function createPassive(
   featureId: number,
   dto: PassiveRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.post<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives`,
-    dto,
-    { params: { userId: dmId } },
-  );
-  return response.data;
+  return treeCreatePassive<ClassDTO>(campaignId, dmId, { kind: "class", id: classId }, featureId, dto);
 }
 
 export async function updatePassive(
@@ -275,12 +259,9 @@ export async function updatePassive(
   passiveId: number,
   dto: PassiveRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.put<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives/${passiveId}`,
-    dto,
-    { params: { userId: dmId } },
+  return treeUpdatePassive<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, passiveId, dto,
   );
-  return response.data;
 }
 
 export async function deletePassive(
@@ -290,55 +271,9 @@ export async function deletePassive(
   featureId: number,
   passiveId: number,
 ): Promise<ClassDTO> {
-  const response = await api.delete<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives/${passiveId}`,
-    { params: { userId: dmId } },
+  return treeDeletePassive<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, passiveId,
   );
-  return response.data;
-}
-
-// Same defense-in-depth as stripAttackOnlyFields: the contract rejects any
-// Effect body carrying a field that doesn't belong to its targetType /
-// valueSource / accessType, so only the matching ones are ever sent.
-export function stripIrrelevantEffectFields(dto: EffectRequestDTO): EffectRequestDTO {
-  switch (dto.effectType) {
-    case "MODIFICATION": {
-      const slot = {
-        ADJUSTABLE_VALUE: { adjustableValue: dto.adjustableValue },
-        SKILL: { skillDefinitionId: dto.skillDefinitionId },
-        SAVING_THROW: { savingThrowAbility: dto.savingThrowAbility },
-        SPEED: { speedType: dto.speedType },
-        SENSE: { senseType: dto.senseType },
-      }[dto.targetType];
-      const value =
-        dto.valueSource === "FLAT"
-          ? { flatValue: dto.flatValue }
-          : dto.valueSource === "ABILITY_MODIFIER"
-            ? { sourceAbility: dto.sourceAbility }
-            : {};
-      return {
-        effectType: "MODIFICATION",
-        targetType: dto.targetType,
-        ...slot,
-        type: dto.type,
-        valueSource: dto.valueSource,
-        ...value,
-        label: dto.label,
-      };
-    }
-    case "CONDITION":
-      return { effectType: "CONDITION", condition: dto.condition, mode: dto.mode };
-    case "SPELL":
-      return dto.accessType === "LIMITED"
-        ? {
-            effectType: "SPELL",
-            spellId: dto.spellId,
-            accessType: "LIMITED",
-            maxUses: dto.maxUses,
-            regainAt: dto.regainAt,
-          }
-        : { effectType: "SPELL", spellId: dto.spellId, accessType: "PERMANENT" };
-  }
 }
 
 export async function createEffect(
@@ -349,16 +284,11 @@ export async function createEffect(
   passiveId: number,
   dto: EffectRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.post<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives/${passiveId}/effects`,
-    stripIrrelevantEffectFields(dto),
-    { params: { userId: dmId } },
+  return treeCreateEffect<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, passiveId, dto,
   );
-  return response.data;
 }
 
-// {effectType} is part of the PUT/DELETE path because each Effect subtype
-// has its own table and id sequence -- an effectId alone is ambiguous.
 export async function updateEffect(
   campaignId: number,
   dmId: number,
@@ -369,12 +299,9 @@ export async function updateEffect(
   effectId: number,
   dto: EffectRequestDTO,
 ): Promise<ClassDTO> {
-  const response = await api.put<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives/${passiveId}/effects/${effectType}/${effectId}`,
-    stripIrrelevantEffectFields(dto),
-    { params: { userId: dmId } },
+  return treeUpdateEffect<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, passiveId, effectType, effectId, dto,
   );
-  return response.data;
 }
 
 export async function deleteEffect(
@@ -386,11 +313,9 @@ export async function deleteEffect(
   effectType: EffectType,
   effectId: number,
 ): Promise<ClassDTO> {
-  const response = await api.delete<ClassDTO>(
-    `/${campaignId}/classes/${classId}/features/${featureId}/passives/${passiveId}/effects/${effectType}/${effectId}`,
-    { params: { userId: dmId } },
+  return treeDeleteEffect<ClassDTO>(
+    campaignId, dmId, { kind: "class", id: classId }, featureId, passiveId, effectType, effectId,
   );
-  return response.data;
 }
 
 export function getErrorMessage(err: unknown, fallback: string): string {
