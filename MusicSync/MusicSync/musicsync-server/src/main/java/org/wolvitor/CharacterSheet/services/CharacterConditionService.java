@@ -13,7 +13,9 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
 import org.wolvitor.enums.ConditionEffectMode;
@@ -61,10 +63,10 @@ public class CharacterConditionService {
             .thenComparing(grant -> grant.feature().getId(),
                     Comparator.nullsLast(Comparator.naturalOrder()));
 
-    // A Feature that grants or confers immunity to a condition, paired with the
-    // class entry it came through -- the entry is what knows the linked class
-    // name to report.
-    private record FeatureGrant(Class classEntry, Feature feature) {
+    // A Feature that grants or confers immunity to a condition, paired with
+    // the name to report as its source: the linked class's, or the linked
+    // species' (species A1).
+    private record FeatureGrant(String sourceName, Feature feature) {
     }
 
     private final CharacterInventoryService characterInventoryService;
@@ -160,15 +162,32 @@ public class CharacterConditionService {
     List<CharacterConditionDTO> project(Character character) {
         List<Class> linkedEntries = characterClassEntryRepository
                 .findLinkedEntriesWithConditionEffects(character.getId());
-        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries);
+        Species species = character.getLinkedSpecies();
+        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species);
+        List<FeatureGrant> grants = Stream.concat(
+                        linkedEntries.stream().flatMap(CharacterConditionService::featuresOf),
+                        speciesGrants(character, species))
+                .sorted(GRANT_ORDER)
+                .toList();
         Map<Conditions, FeatureGrant> granted =
-                grantsByCondition(linkedEntries, passivesByFeatureId, ConditionEffectMode.APPLY);
+                grantsByCondition(grants, passivesByFeatureId, ConditionEffectMode.APPLY);
         Map<Conditions, FeatureGrant> immunities =
-                grantsByCondition(linkedEntries, passivesByFeatureId, ConditionEffectMode.IMMUNE);
+                grantsByCondition(grants, passivesByFeatureId, ConditionEffectMode.IMMUNE);
         return Arrays.stream(Conditions.values())
                 .filter(condition -> !HIDDEN.contains(condition))
                 .map(condition -> rowFor(character, condition, granted.get(condition), immunities.get(condition)))
                 .toList();
+    }
+
+    // Species D13: the linked species' GRANTED features up to the total level.
+    private Stream<FeatureGrant> speciesGrants(Character character, Species species) {
+        if (species == null) {
+            return Stream.empty();
+        }
+        int totalLevel = SpeciesFeatures.totalLevel(
+                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
+        return SpeciesFeatures.grantedFeatures(species, totalLevel)
+                .map(feature -> new FeatureGrant(species.getName(), feature));
     }
 
     // A second query, deliberately not folded into
@@ -181,9 +200,12 @@ public class CharacterConditionService {
     // keying by passive id would make a feature with no passives cheaper than
     // one with passives instead of costing the same. See
     // InventoryListQueryCountTest.
-    private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries) {
-        List<Long> featureIds = linkedEntries.stream()
-                .flatMap(CharacterConditionService::allFeaturesOf)
+    private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries, Species species) {
+        Stream<Feature> speciesFeatures = species == null || species.getFeatures() == null
+                ? Stream.empty() : species.getFeatures().stream();
+        List<Long> featureIds = Stream.concat(
+                        linkedEntries.stream().flatMap(CharacterConditionService::allFeaturesOf),
+                        speciesFeatures)
                 .map(Feature::getId)
                 .toList();
         if (featureIds.isEmpty()) {
@@ -209,19 +231,16 @@ public class CharacterConditionService {
         return Stream.concat(classFeatures, subclass.getFeatures().stream());
     }
 
-    // One pass over the character's linked classes per mode, keeping the
-    // lowest (level, featureId) grant for each condition.
-    private static Map<Conditions, FeatureGrant> grantsByCondition(List<Class> linkedEntries,
+    // One pass over the pre-sorted grants per mode, keeping the lowest
+    // (level, featureId) grant for each condition.
+    private static Map<Conditions, FeatureGrant> grantsByCondition(List<FeatureGrant> grants,
                                                                    Map<Long, List<Passive>> passivesByFeatureId,
                                                                    ConditionEffectMode mode) {
         Map<Conditions, FeatureGrant> byCondition = new LinkedHashMap<>();
-        linkedEntries.stream()
-                .flatMap(CharacterConditionService::featuresOf)
-                .sorted(GRANT_ORDER)
-                .forEach(grant -> passivesByFeatureId.getOrDefault(grant.feature().getId(), List.of()).stream()
-                        .flatMap(passive -> conditionEffectsOf(passive).stream())
-                        .filter(effect -> effect.getMode() == mode && effect.getCondition() != null)
-                        .forEach(effect -> byCondition.putIfAbsent(effect.getCondition(), grant)));
+        grants.forEach(grant -> passivesByFeatureId.getOrDefault(grant.feature().getId(), List.of()).stream()
+                .flatMap(passive -> conditionEffectsOf(passive).stream())
+                .filter(effect -> effect.getMode() == mode && effect.getCondition() != null)
+                .forEach(effect -> byCondition.putIfAbsent(effect.getCondition(), grant)));
         return byCondition;
     }
 
@@ -242,7 +261,7 @@ public class CharacterConditionService {
         return allFeaturesOf(classEntry)
                 .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
                 .filter(feature -> feature.getLevel() <= classEntry.getLevel())
-                .map(feature -> new FeatureGrant(classEntry, feature));
+                .map(feature -> new FeatureGrant(classEntry.getLinkedClass().getName(), feature));
     }
 
     private static List<ConditionEffect> conditionEffectsOf(Passive passive) {
@@ -261,7 +280,7 @@ public class CharacterConditionService {
             row.setSource(ConditionSource.FEATURE);
             row.setSourceFeatureId(granted.feature().getId());
             row.setSourceFeatureName(granted.feature().getName());
-            row.setSourceClassName(granted.classEntry().getLinkedClass().getName());
+            row.setSourceClassName(granted.sourceName());
         } else if (character.getConditions().contains(condition)) {
             row.setApplied(true);
             row.setSource(ConditionSource.MANUAL);

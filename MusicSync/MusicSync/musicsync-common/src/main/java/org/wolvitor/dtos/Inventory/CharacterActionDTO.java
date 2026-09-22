@@ -34,5 +34,8 @@ public class CharacterActionDTO {
     // featureId etc.
     private Long classEntryId;
     private String className;
+    // Species A1: set on rows granted by the character's linked species
+    // (classEntryId is then null and className holds the species' name).
+    private Long speciesId;
     private ActionDTO action;
 }

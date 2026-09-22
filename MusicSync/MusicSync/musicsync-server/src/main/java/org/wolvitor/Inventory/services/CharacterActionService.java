@@ -3,11 +3,14 @@ package org.wolvitor.Inventory.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
+import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
@@ -62,8 +65,38 @@ public class CharacterActionService {
         Stream<CharacterActionDTO> featureRows = characterClassEntryRepository
                 .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId).stream()
                 .flatMap(CharacterActionService::featureRowsFor);
-        List<CharacterActionDTO> actions = Stream.concat(itemRows, featureRows).toList();
+        Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character());
+        List<CharacterActionDTO> actions = Stream.concat(Stream.concat(itemRows, featureRows), speciesRows).toList();
         return ResponseEntity.ok(actions);
+    }
+
+    // Species D13: the linked species' GRANTED features up to the character's
+    // total level. The level sum is only queried when a species is linked.
+    private Stream<CharacterActionDTO> speciesRowsFor(Character character) {
+        Species species = character.getLinkedSpecies();
+        if (species == null) {
+            return Stream.empty();
+        }
+        int totalLevel = SpeciesFeatures.totalLevel(
+                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
+        return SpeciesFeatures.grantedFeatures(species, totalLevel)
+                .sorted(FEATURE_ORDER)
+                .flatMap(feature -> feature.getActions().stream()
+                        .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                        .map(action -> speciesRow(species, feature, action)));
+    }
+
+    private static CharacterActionDTO speciesRow(Species species, Feature feature, Action action) {
+        CharacterActionDTO dto = new CharacterActionDTO();
+        dto.setSourceType(ActionSourceType.FEATURE);
+        dto.setFeatureId(feature.getId());
+        dto.setFeatureName(feature.getName());
+        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureRegainAt(feature.getRegainAt());
+        dto.setClassName(species.getName());
+        dto.setSpeciesId(species.getId());
+        dto.setAction(AbilityDtoMapper.toDto(action));
+        return dto;
     }
 
     // A class entry's own level gates its own Features (a multiclassed

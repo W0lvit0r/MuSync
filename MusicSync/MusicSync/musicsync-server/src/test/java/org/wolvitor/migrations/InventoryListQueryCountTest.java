@@ -18,6 +18,7 @@ import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Inventory.entities.BaseArmor;
@@ -169,6 +170,81 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         // "Identical to no subclass" would need two bags fetch-joined (A3).
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // Species D13 / A3: a linked species' features cost a constant number of
+    // extra statements -- never one per species feature. Both fixtures have
+    // the same 5-feature class; only the species' feature count differs.
+    // Measured on PostgreSQL 16: actions 16/16, conditions 9/9 for 5/30
+    // species features -- against 11 and 6 for the same fixture with no
+    // species linked (the base test above): a linked species costs a
+    // constant +5 on actions (its own item/class rows, plus the species'
+    // GRANTED-feature/action fetches and the extra sumLevelsByCharacterId
+    // query) and +3 on conditions (the same level-sum query, its features'
+    // ids folded into the existing passives query, and the species grants
+    // stream).
+    @Test
+    void theActionsAndConditionsCostTheSameFor5And30SpeciesFeatures() {
+        Fixture small = seed("sp-small", 5);
+        Fixture large = seed("sp-large", 5);
+        linkSpeciesWithFeatures(small, 5);
+        linkSpeciesWithFeatures(large, 30);
+
+        long actionsSmall = statementsFor(() -> speciesActionsOf(small, 5));
+        long actionsLarge = statementsFor(() -> speciesActionsOf(large, 30));
+        long conditionsSmall = statementsFor(() -> conditionsOf(small, true));
+        long conditionsLarge = statementsFor(() -> conditionsOf(large, true));
+
+        assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+        assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // Species rows carry the species' name and id and no class entry (A1).
+    private int speciesActionsOf(Fixture fixture, int speciesFeatures) {
+        List<CharacterActionDTO> actions = checkedActionsOf(fixture);
+        assertThat(actions).filteredOn(action -> action.getFeatureName() != null
+                        && action.getFeatureName().startsWith("Species Feature "))
+                .hasSize(speciesFeatures)
+                .allSatisfy(action -> {
+                    assertThat(action.getClassEntryId()).isNull();
+                    assertThat(action.getSpeciesId()).isNotNull();
+                    assertThat(action.getClassName()).startsWith("Species ");
+                });
+        assertThat(actions).noneMatch(action -> "Capstone".equals(action.getFeatureName()));
+        return actions.size();
+    }
+
+    // A campaign leaf species linked to the fixture's character, with `count`
+    // GRANTED level-1 features, each with one action and one passive IMMUNE
+    // to GRAPPLED; plus one level-20 feature the character (level 5) must
+    // NOT get.
+    private void linkSpeciesWithFeatures(Fixture fixture, int count) {
+        Species species = new Species(null, fixture.campaignId(), null, "Species " + fixture.characterId());
+        entityManager.persist(species);
+        for (int i = 0; i <= count; i++) {
+            boolean tooHigh = i == count;
+            Feature feature = new Feature(null, null, tooHigh ? 20 : 1, "d", null, null,
+                    new ArrayList<>(), new ArrayList<>());
+            feature.setName(tooHigh ? "Capstone" : "Species Feature " + i);
+            feature.setSpecies(species);
+            Action action = new Action(null, feature, ActionType.ACTION, false, "Species Action " + i,
+                    null, null, null, null, null, new ArrayList<>());
+            action.setName("Species Action " + i);
+            feature.getActions().add(action);
+            entityManager.persist(feature);
+
+            Passive passive = new Passive(null, feature, "Species Passive " + i, "Hard to grab",
+                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            entityManager.persist(passive);
+            ConditionEffect effect = new ConditionEffect();
+            effect.setPassive(passive);
+            effect.setCondition(Conditions.GRAPPLED);
+            effect.setMode(ConditionEffectMode.IMMUNE);
+            entityManager.persist(effect);
+        }
+        Character character = entityManager.find(Character.class, fixture.characterId());
+        character.setLinkedSpecies(species);
+        entityManager.flush();
     }
 
     // The measured actions call really maps the subclass's feature actions,
