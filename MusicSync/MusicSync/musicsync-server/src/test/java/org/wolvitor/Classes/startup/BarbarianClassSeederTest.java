@@ -74,14 +74,15 @@ class BarbarianClassSeederTest {
         seeder().seedForCampaign(1L);
 
         ArgumentCaptor<Feature> featureCaptor = ArgumentCaptor.forClass(Feature.class);
-        verify(featureRepository, times(5)).save(featureCaptor.capture());
+        verify(featureRepository, times(6)).save(featureCaptor.capture());
         List<Feature> saved = featureCaptor.getAllValues();
         assertThat(saved.stream().map(Feature::getDescription)).contains(
                 "Rage", "Unarmored Defense", "Danger Sense", "Extra Attack", "Fast Movement");
         assertThat(saved.stream().map(Feature::getName)).contains(
-                "Rage", "Unarmored Defense", "Danger Sense", "Extra Attack", "Fast Movement");
+                "Rage", "Unarmored Defense", "Danger Sense", "Extra Attack", "Fast Movement", "Primal Path");
         assertThat(saved.stream().filter(f -> f.getLevel() == 1)).hasSize(2);
         assertThat(saved.stream().filter(f -> f.getLevel() == 5)).hasSize(2);
+        assertThat(saved.stream().filter(f -> f.getLevel() == 3)).hasSize(1);
     }
 
     @Test
@@ -213,6 +214,14 @@ class BarbarianClassSeederTest {
 
     @Test
     void seedingTwiceDoesNotDuplicateThePrimalPathFeature() {
+        // Global present, first call creates "Barbarian (Homebrew)" replacing
+        // it; second call finds that replacement already exists and returns
+        // early (D1/D8's idempotence check), so no second Primal Path save.
+        CharacterClass global = globalBarbarian();
+        when(characterClassRepository.findBySourceKey("barbarian")).thenReturn(Optional.of(global));
+        when(characterClassRepository.findByCampaignIdAndReplacesClass_Id(1L, 99L))
+                .thenReturn(Optional.empty(), Optional.of(new CharacterClass(1L, 1L, "Barbarian (Homebrew)", new ArrayList<>())));
+        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian (homebrew)")).thenReturn(Optional.empty());
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> {
             CharacterClass c = inv.getArgument(0);
             c.setId(1L);
@@ -224,11 +233,6 @@ class BarbarianClassSeederTest {
         when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> inv.getArgument(0));
 
         seeder().seedForCampaign(1L);
-
-        // Second call returns early, so no new calls to save
-        when(characterClassRepository.findInCampaignByNormalizedName(1L, "barbarian (homebrew)"))
-                .thenReturn(Optional.of(new CharacterClass(1L, 1L, "Barbarian (Homebrew)", new ArrayList<>())));
-
         seeder().seedForCampaign(1L);
 
         ArgumentCaptor<Feature> featureCaptor = ArgumentCaptor.forClass(Feature.class);

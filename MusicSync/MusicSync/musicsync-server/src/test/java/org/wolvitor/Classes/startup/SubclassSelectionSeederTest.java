@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -21,6 +22,7 @@ class SubclassSelectionSeederTest {
     @Autowired private GlobalClassSeeder globalClassSeeder;
     @Autowired private SubclassSelectionSeeder seeder;
     @Autowired private CharacterClassRepository repository;
+    @Autowired private TestEntityManager entityManager;
 
     // Both seeders already ran at context start (ApplicationReadyEvent),
     // outside the test transaction -- start clean, like GlobalClassSeederTest.
@@ -28,12 +30,23 @@ class SubclassSelectionSeederTest {
     void startEmpty() {
         repository.deleteAll();
         globalClassSeeder.onStartup();
+        entityManager.flush();
+        entityManager.clear();
     }
 
     @Test
     void everyGlobalClassGetsExactlyOneSelectionEvenWhenRunTwice() {
         seeder.onStartup();
+        // Flush and clear the persistence context between runs so the
+        // second onStartup() -- and the assertions below -- read back what
+        // is actually persisted, not entities the first-level cache is
+        // still holding from run one (a stale in-memory collection would
+        // hide a seeder that inserts a duplicate row instead of reusing it).
+        entityManager.flush();
+        entityManager.clear();
         seeder.onStartup();
+        entityManager.flush();
+        entityManager.clear();
 
         for (CharacterClass global : repository.findGlobalClasses()) {
             List<Feature> selections = global.getFeatures().stream()
@@ -59,12 +72,24 @@ class SubclassSelectionSeederTest {
     @Test
     void correctsAChangedNameOrLevelInPlace() {
         seeder.onStartup();
+        entityManager.flush();
+        entityManager.clear();
+
         Feature domain = selectionOf("cleric");
         Long id = domain.getId();
         domain.setName("Domain");
         domain.setLevel(4);
+        // Persist the edit and clear the persistence context so the second
+        // onStartup() below reloads this feature from the database -- a
+        // stale first-level cache would let it "correct" a copy the test
+        // never actually wrote, and hide a seeder that no longer fixes an
+        // in-place edit.
+        entityManager.flush();
+        entityManager.clear();
 
         seeder.onStartup();
+        entityManager.flush();
+        entityManager.clear();
 
         Feature again = selectionOf("cleric");
         assertThat(again.getId()).isEqualTo(id);
