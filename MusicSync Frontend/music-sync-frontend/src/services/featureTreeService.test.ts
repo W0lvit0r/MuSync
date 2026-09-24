@@ -4,6 +4,7 @@ import {
   rootPath,
   treeCreateAction,
   treeCreateOption,
+  treeCreateSelection,
   treeUpdateEffect,
 } from "./featureTreeService";
 
@@ -27,6 +28,7 @@ describe("featureTreeService", () => {
     expect(rootPath(7, { kind: "class", id: 3 })).toBe("/7/classes/3");
     expect(rootPath(7, { kind: "subclass", id: 4 })).toBe("/7/subclasses/4");
     expect(rootPath(7, { kind: "species", id: 9 })).toBe("/7/species/9");
+    expect(rootPath(7, { kind: "feat", id: 3 })).toBe("/7/feats/3");
   });
 
   it("treeCreateAction posts to the root's features/actions URL, stripping attack-only fields from a non-attack body", async () => {
@@ -71,5 +73,23 @@ describe("featureTreeService", () => {
       dto,
       { params: { userId: 5 } },
     );
+  });
+
+  it("treeCreateSelection posts a nested Selection under an option (feats D6)", async () => {
+    mockedApi.post.mockResolvedValue({ data: {} });
+    const dto = {
+      kind: "CHOICE" as const,
+      name: "Cantrips",
+      level: 1,
+      description: "Two cantrips.",
+      pickCounts: [{ level: 1, picks: 2 }],
+      selectionType: "SPELLS" as const,
+      spellLevel: 0,
+      spellClassId: 4,
+    };
+    await treeCreateSelection(7, 5, { kind: "feat", id: 3 }, 21, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith("/7/feats/3/features/21/selections", dto, {
+      params: { userId: 5 },
+    });
   });
 });

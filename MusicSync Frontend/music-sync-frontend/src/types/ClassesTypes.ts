@@ -95,6 +95,24 @@ export function validatePickCounts(rows: PickCountRow[], featureLevel: number): 
   return null;
 }
 
+// Feats D7: a CHOICE's Selection type, fixed at creation. ABILITY and SPELLS
+// exist on feats only; a class, subclass or species CHOICE is always OPTIONS,
+// which is also the backend default when the field is absent (D22).
+export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS";
+export type AbilityPurpose = "SPELLCASTING" | "SCORE_INCREASE";
+
+export const SELECTION_TYPES: SelectionType[] = ["OPTIONS", "ABILITY", "SPELLS"];
+export const SELECTION_TYPE_LABELS: Record<SelectionType, string> = {
+  OPTIONS: "Options",
+  ABILITY: "Ability",
+  SPELLS: "Spells",
+};
+export const ABILITY_PURPOSES: AbilityPurpose[] = ["SPELLCASTING", "SCORE_INCREASE"];
+export const ABILITY_PURPOSE_LABELS: Record<AbilityPurpose, string> = {
+  SPELLCASTING: "Spellcasting ability",
+  SCORE_INCREASE: "Score increase",
+};
+
 export interface FeatureDTO {
   id: number;
   kind: FeatureKind;
@@ -107,10 +125,19 @@ export interface FeatureDTO {
   regainAt: RegainAt | null;
   actions: ActionDTO[];
   passives: PassiveDTO[];
-  // Only a CHOICE carries options; empty otherwise.
+  // A CHOICE's OPTION children. On a feat's OPTION: its nested Selections
+  // (feats D6). Empty otherwise.
   options: FeatureDTO[];
   // Only a CHOICE carries pick counts; empty otherwise.
   pickCounts: PickCountRow[];
+  // Feats D7, CHOICE only (null or absent otherwise). Optional because the
+  // class, subclass and species fixtures predate them.
+  selectionType?: SelectionType | null;
+  abilities?: MainAbility[];
+  abilityPurpose?: AbilityPurpose | null;
+  allowRepeat?: boolean;
+  spellLevel?: number | null;
+  spellClassId?: number | null;
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -248,6 +275,15 @@ export interface FeatureRequestDTO {
   regainAt?: RegainAt | null;
   // CHOICE only; never sent for any other kind.
   pickCounts?: PickCountRow[];
+  // Feats D7, a feat's CHOICE only. Never sent by the class, subclass or
+  // species UIs (D22: a missing selectionType means OPTIONS). Only the
+  // chosen type's own fields are sent.
+  selectionType?: SelectionType;
+  abilities?: MainAbility[];
+  abilityPurpose?: AbilityPurpose;
+  allowRepeat?: boolean;
+  spellLevel?: number;
+  spellClassId?: number | null;
 }
 
 // POST .../features/{choiceId}/options.

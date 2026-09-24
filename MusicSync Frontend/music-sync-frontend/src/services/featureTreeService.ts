@@ -8,14 +8,15 @@ import {
   PassiveRequestDTO,
 } from "@/types/ClassesTypes";
 
-// A class, a subclass and a species share one feature-tree API shape
+// A class, a subclass, a species and a feat share one feature-tree API shape
 // (backend FeatureTreeOperations); only the root segment differs.
-export type FeatureTreeRoot = { kind: "class" | "subclass" | "species"; id: number };
+export type FeatureTreeRoot = { kind: "class" | "subclass" | "species" | "feat"; id: number };
 
 const ROOT_SEGMENT: Record<FeatureTreeRoot["kind"], string> = {
   class: "classes",
   subclass: "subclasses",
   species: "species",
+  feat: "feats",
 };
 
 export function rootPath(campaignId: number, root: FeatureTreeRoot): string {
@@ -73,6 +74,23 @@ export async function treeCreateOption<T>(
 ): Promise<T> {
   const response = await api.post<T>(
     `${rootPath(campaignId, root)}/features/${choiceId}/options`,
+    dto,
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// Feats D6: a nested Selection (a CHOICE) under an OPTION of a feat's
+// top-level Selection. Feats only; the body is a full CHOICE request.
+export async function treeCreateSelection<T>(
+  campaignId: number,
+  dmId: number,
+  root: FeatureTreeRoot,
+  optionId: number,
+  dto: FeatureRequestDTO,
+): Promise<T> {
+  const response = await api.post<T>(
+    `${rootPath(campaignId, root)}/features/${optionId}/selections`,
     dto,
     { params: { userId: dmId } },
   );
