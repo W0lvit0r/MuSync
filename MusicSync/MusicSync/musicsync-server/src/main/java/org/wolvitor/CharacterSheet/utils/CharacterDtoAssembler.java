@@ -143,6 +143,8 @@ public class CharacterDtoAssembler {
         dto.setItems(entity.getItems());
         dto.setAttunedItems(entity.getAttunedItems());
 
+        // Feats D18: read-only; nothing is applied to the values above (D19).
+        dto.setFeats(CharacterFeatsMapper.toDtos(entity.getFeats()));
         dto.setManualReview(entity.isManualReview());
         dto.setManualReviewReason(entity.getManualReviewReason());
 

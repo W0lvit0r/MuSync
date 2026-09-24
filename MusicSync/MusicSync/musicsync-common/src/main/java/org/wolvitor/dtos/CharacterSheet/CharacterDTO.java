@@ -35,6 +35,8 @@ public class CharacterDTO {
     private String linkedSpeciesName;
     private CreatureType creatureType;
     private Ability speciesSpellcastingAbility;
+    // Feats D18: the character's feats with their picks, read-only.
+    private List<CharacterFeatDTO> feats;
     private String background;
     private String gender;
     private String age;

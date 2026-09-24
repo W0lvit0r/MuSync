@@ -6,9 +6,14 @@ import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
@@ -23,10 +28,14 @@ import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterFeatDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterFeatPickDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.CasterProgression;
@@ -35,8 +44,11 @@ import org.wolvitor.enums.CreatureType;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.FeatPickValueType;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
@@ -46,6 +58,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class CharacterDtoAssemblerTest {
 
@@ -456,5 +469,96 @@ class CharacterDtoAssemblerTest {
         CharacterDTO dto = assembler.toDto(character);
 
         assertThat(dto.getSkills().get(0).getModifier()).isNull();
+    }
+
+    // --- feats D18, D19, D21; A9 ---
+
+    private static Feature featSelection(long id, String name, SelectionType type, int picks) {
+        Feature selection = new Feature(id, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        selection.setName(name);
+        selection.setKind(FeatureKind.CHOICE);
+        selection.setSelectionType(type);
+        selection.getPickCounts().add(new FeaturePickCount(null, selection, 1, picks));
+        return selection;
+    }
+
+    private static Feature featOption(long id, Feature selection, String name) {
+        Feature option = new Feature(id, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        option.setName(name);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(selection);
+        selection.getOptions().add(option);
+        return option;
+    }
+
+    private static Feature nestedUnder(Feature option, Feature selection) {
+        selection.setParentFeature(option);
+        option.getOptions().add(selection);
+        return selection;
+    }
+
+    @Test
+    void mapsEveryFeatWithItsPicksInTreeOrder() { // D18, A9
+        Character entity = new Character();
+        entity.setConstitution(14);
+
+        Feat initiate = new Feat(1L, null, "Magic Initiate (Nox)");
+        Feature spellList = featSelection(10L, "Spell List", SelectionType.OPTIONS, 1);
+        spellList.setFeat(initiate);
+        initiate.getFeatures().add(spellList);
+        Feature wizard = featOption(11L, spellList, "Wizard");
+        Feature cleric = featOption(12L, spellList, "Cleric");
+        Feature cantrips = nestedUnder(wizard, featSelection(13L, "Cantrips", SelectionType.SPELLS, 2));
+        Feature ability = nestedUnder(wizard, featSelection(14L, "Spellcasting Ability", SelectionType.ABILITY, 1));
+        ability.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        nestedUnder(cleric, featSelection(15L, "Cleric Cantrips", SelectionType.SPELLS, 2));
+        Spell fireBolt = new Spell();
+        fireBolt.setId(20L);
+        fireBolt.setName("Fire Bolt");
+        CharacterFeat initiateRow = new CharacterFeat(100L, entity, "Magic Initiate", initiate, 0);
+        initiateRow.getPicks().add(CharacterFeatPick.option(initiateRow, spellList, wizard));
+        initiateRow.getPicks().add(CharacterFeatPick.spell(initiateRow, cantrips, fireBolt));
+        initiateRow.getPicks().add(CharacterFeatPick.ability(initiateRow, ability, Ability.INT));
+
+        Feat resilient = new Feat(2L, null, "Resilient");
+        Feature increase = featSelection(20L, "Ability", SelectionType.ABILITY, 1);
+        increase.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        increase.setFeat(resilient);
+        resilient.getFeatures().add(increase);
+        CharacterFeat resilientRow = new CharacterFeat(101L, entity, "Resilient", resilient, 1);
+        resilientRow.getPicks().add(CharacterFeatPick.ability(resilientRow, increase, Ability.CON));
+
+        CharacterFeat unlinkedRow = new CharacterFeat(102L, entity, "Halfling Origin", null, 2);
+        entity.getFeats().addAll(List.of(initiateRow, resilientRow, unlinkedRow));
+
+        CharacterDTO dto = assembler.toDto(entity);
+
+        assertThat(dto.getFeats()).extracting(CharacterFeatDTO::getId, CharacterFeatDTO::getFeatName,
+                        CharacterFeatDTO::getFeatId, CharacterFeatDTO::getLinkedFeatName, CharacterFeatDTO::isLinked)
+                .containsExactly(
+                        tuple(100L, "Magic Initiate", 1L, "Magic Initiate (Nox)", true),
+                        tuple(101L, "Resilient", 2L, "Resilient", true),
+                        tuple(102L, "Halfling Origin", null, null, false));
+        // Spell List, then the Selections under the picked Wizard (Cleric's
+        // don't count), each Selection's missing picks right after its own.
+        assertThat(dto.getFeats().get(0).getPicks())
+                .extracting(CharacterFeatPickDTO::getSelectionName, CharacterFeatPickDTO::getValue,
+                        CharacterFeatPickDTO::getValueType)
+                .containsExactly(
+                        tuple("Spell List", "Wizard", FeatPickValueType.OPTION),
+                        tuple("Cantrips", "Fire Bolt", FeatPickValueType.SPELL),
+                        tuple("Cantrips", null, FeatPickValueType.MISSING),
+                        tuple("Spellcasting Ability", "INT", FeatPickValueType.ABILITY));
+        assertThat(dto.getFeats().get(0).getPicks().get(1).getSelectionId()).isEqualTo(13L);
+        assertThat(dto.getFeats().get(1).getPicks())
+                .extracting(CharacterFeatPickDTO::getValue).containsExactly("CON");
+        assertThat(dto.getFeats().get(2).getPicks()).isEmpty();
+        // D19: a SCORE_INCREASE pick is shown, never applied.
+        assertThat(dto.getConstitution().getValue()).isEqualTo(14);
+    }
+
+    @Test
+    void aCharacterWithoutFeatsHasAnEmptyList() {
+        assertThat(assembler.toDto(new Character()).getFeats()).isEmpty();
     }
 }
