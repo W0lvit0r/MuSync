@@ -26,7 +26,9 @@ class SubclassesMigrationTest {
                 "INSERT INTO features (class_id, level, description, name) VALUES (?, 1, 'Second Wind', 'Second Wind') RETURNING id",
                 Long.class, classId);
 
-        MigrationTestSupport.flyway(db).load().migrate();
+        // Pinned to V29: from V31 on, a CHOICE also needs selection_type, which
+        // this V29 test's raw INSERTs don't set (FeatsMigrationTest covers V31).
+        MigrationTestSupport.flyway(db).target("29").load().migrate();
 
         assertThat(jdbc.queryForObject("SELECT kind FROM features WHERE id = ?", String.class, oldFeature))
                 .isEqualTo("GRANTED");

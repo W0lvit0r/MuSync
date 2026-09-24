@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
@@ -116,6 +118,13 @@ public class Character {
 
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Class> classes = new ArrayList<>();
+
+    // Feats D10: one row per feat the PDF lists, in PDF order; a repeatable
+    // feat can appear more than once. D17: the importer replaces them all.
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("position ASC")
+    private List<CharacterFeat> feats = new ArrayList<>();
 
     // --- Battle ---
     private Integer maxHp;

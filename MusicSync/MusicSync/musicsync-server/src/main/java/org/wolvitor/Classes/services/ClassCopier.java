@@ -12,6 +12,7 @@ import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,16 @@ public class ClassCopier {
         copy.setPassives(copyAll(source.getPassives(), p -> copyPassive(p, copy)));
 
         copy.setKind(source.getKind());
+        // Feats D7: the Selection fields. A class CHOICE is always an Options
+        // Selection, but copying every field keeps ClassCopierTest's
+        // field-by-field guard meaningful (and V31 needs selection_type on
+        // every CHOICE).
+        copy.setSelectionType(source.getSelectionType());
+        copy.setAbilityPurpose(source.getAbilityPurpose());
+        copy.setAllowRepeat(source.isAllowRepeat());
+        copy.setSelectionAbilities(new HashSet<>(source.getSelectionAbilities()));
+        copy.setSpellLevel(source.getSpellLevel());
+        copy.setSpellClass(source.getSpellClass());
         List<Feature> options = new ArrayList<>();
         for (Feature option : nullSafe(source.getOptions())) {
             Feature optionCopy = copyFeature(option);

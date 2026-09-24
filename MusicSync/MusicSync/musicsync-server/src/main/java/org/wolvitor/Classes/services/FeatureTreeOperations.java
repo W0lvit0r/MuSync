@@ -24,6 +24,7 @@ import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -103,6 +104,9 @@ public class FeatureTreeOperations {
         feature.setName(request.getName().trim());
         feature.setKind(request.getKind());
         if (request.getKind() == FeatureKind.CHOICE) {
+            // Feats V31: every CHOICE has a Selection type. Task 3 lets a
+            // feat's request choose it; until then it is always OPTIONS.
+            feature.setSelectionType(SelectionType.OPTIONS);
             // Saved by the feature's cascade.
             addPickCounts(feature, request.getPickCounts());
         }

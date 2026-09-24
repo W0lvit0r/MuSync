@@ -6,12 +6,17 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -67,6 +72,11 @@ public class Feature implements Serializable {
     @JoinColumn(name = "species_id")
     private Species species;
 
+    // Owner when the feature belongs to a feat (feats D1).
+    @ManyToOne
+    @JoinColumn(name = "feat_id")
+    private Feat feat;
+
     // Owner of an OPTION: its CHOICE feature (D2). characterClass and
     // subclass are both null then.
     @ManyToOne
@@ -83,7 +93,37 @@ public class Feature implements Serializable {
     @OrderBy("level ASC")
     private List<FeaturePickCount> pickCounts = new ArrayList<>();
 
-    // The class, subclass or species at the top of this feature's tree.
+    // Feats D7: what a CHOICE ("Selection") picks. Set on every CHOICE (V31
+    // backfilled OPTIONS), null on every other kind (V31 CHECK).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "selection_type", length = 16)
+    private SelectionType selectionType;
+
+    // Ability Selection only.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ability_purpose", length = 16)
+    private AbilityPurpose abilityPurpose;
+
+    @Column(name = "allow_repeat", nullable = false)
+    private boolean allowRepeat;
+
+    @ElementCollection
+    @CollectionTable(name = "feature_selection_abilities", joinColumns = @JoinColumn(name = "feature_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ability", length = 16)
+    @Fetch(FetchMode.SUBSELECT)
+    private Set<Ability> selectionAbilities = new HashSet<>();
+
+    // Spells Selection only: the exact spell level, and optionally the class
+    // whose spell lists (in the character's campaign) a spell must be on.
+    @Column(name = "spell_level")
+    private Integer spellLevel;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "spell_class_id")
+    private CharacterClass spellClass;
+
+    // The class, subclass, species or feat at the top of this feature's tree.
     public FeatureRoot root() {
         if (parentFeature != null) {
             return parentFeature.root();
@@ -91,7 +131,10 @@ public class Feature implements Serializable {
         if (characterClass != null) {
             return characterClass;
         }
-        return subclass != null ? subclass : species;
+        if (subclass != null) {
+            return subclass;
+        }
+        return species != null ? species : feat;
     }
 
     // Loaded with one subselect for all loaded features (BE-4, MUSYNC-231) --
