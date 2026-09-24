@@ -10,6 +10,7 @@ import {
   RegainAt,
   validatePickCounts,
 } from "@/types/ClassesTypes";
+import type { FeatTreeContext } from "@/types/FeatsTypes";
 import PickCountsEditor from "./PickCountsEditor";
 
 export interface FeatureFormModalProps {
@@ -20,6 +21,10 @@ export interface FeatureFormModalProps {
   allowedKinds?: FeatureKind[];
   minLevel?: number;
   levelLabel?: string;
+  // Feats: a feat's parts have no level (D5), so the field is hidden and 1 is
+  // sent. A CHOICE is labelled "Selection", and its pick count is one number
+  // stored as a single row at level 1 (D8).
+  featMode?: FeatTreeContext;
   onClose: () => void;
   onSubmit: (dto: FeatureRequestDTO) => Promise<void>;
 }
@@ -30,10 +35,12 @@ export default function FeatureFormModal({
   allowedKinds,
   minLevel,
   levelLabel = "Level",
+  featMode,
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
-  const startLevel = initial?.level ?? Math.max(1, minLevel ?? 1);
+  const levelless = featMode !== undefined;
+  const startLevel = levelless ? 1 : initial?.level ?? Math.max(1, minLevel ?? 1);
   const [name, setName] = useState(initial?.name ?? "");
   const [level, setLevel] = useState(startLevel);
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -57,6 +64,7 @@ export default function FeatureFormModal({
   const showKindPicker = !initial && !isOption && (allowedKinds?.length ?? 1) > 1;
   const effectiveKind: FeatureKind = isOption ? "OPTION" : kind;
   const usesAllowed = effectiveKind !== "CHOICE" && effectiveKind !== "SUBCLASS_SELECTION";
+  const kindLabel = (k: FeatureKind) => (levelless && k === "CHOICE" ? "Selection" : FEATURE_KIND_LABELS[k]);
 
   // F3: the first pick-count row always sits at the feature's own level.
   function changeLevel(next: number) {
@@ -80,12 +88,13 @@ export default function FeatureFormModal({
       return;
     }
     const lowest = minLevel ?? 1;
-    if (!isOption && level < lowest) {
+    if (!isOption && !levelless && level < lowest) {
       setError(`Level must be at least ${lowest}.`);
       return;
     }
+    const submitLevel = isOption ? initial?.level ?? 1 : levelless ? 1 : level;
     if (effectiveKind === "CHOICE") {
-      const pickError = validatePickCounts(pickCounts, level);
+      const pickError = validatePickCounts(pickCounts, submitLevel);
       if (pickError) {
         setError(pickError);
         return;
@@ -96,7 +105,7 @@ export default function FeatureFormModal({
     try {
       const base = {
         kind: effectiveKind,
-        level: isOption ? initial?.level ?? 1 : level,
+        level: submitLevel,
         name: name.trim(),
         description: description.trim(),
       };
@@ -115,7 +124,7 @@ export default function FeatureFormModal({
     }
   }
 
-  const noun = isOption ? "Option" : "Feature";
+  const noun = isOption ? "Option" : levelless && effectiveKind === "CHOICE" ? "Selection" : "Feature";
 
   return (
     <ModalShell>
@@ -143,7 +152,7 @@ export default function FeatureFormModal({
             >
               {allowedKinds!.map((option) => (
                 <option key={option} value={option}>
-                  {FEATURE_KIND_LABELS[option]}
+                  {kindLabel(option)}
                 </option>
               ))}
             </select>
@@ -152,7 +161,7 @@ export default function FeatureFormModal({
         {initial && !isOption && (
           <div className="text-xs tracking-wide text-gray-500">
             Kind
-            <p className="mt-1 text-sm text-[#EDEDED]">{FEATURE_KIND_LABELS[kind]}</p>
+            <p className="mt-1 text-sm text-[#EDEDED]">{kindLabel(kind)}</p>
           </div>
         )}
 
@@ -166,7 +175,7 @@ export default function FeatureFormModal({
           />
         </label>
 
-        {!isOption && (
+        {!isOption && !levelless && (
           <label className="text-xs tracking-wide text-gray-500">
             {levelLabel}
             <input
@@ -189,14 +198,27 @@ export default function FeatureFormModal({
           />
         </label>
 
-        {effectiveKind === "CHOICE" && (
-          <div className="text-xs tracking-wide text-gray-500">
-            Picks
-            <div className="mt-1">
-              <PickCountsEditor rows={pickCounts} featureLevel={level} onChange={setPickCounts} />
+        {effectiveKind === "CHOICE" &&
+          (levelless ? (
+            <label className="text-xs tracking-wide text-gray-500">
+              Picks
+              <input
+                type="number"
+                min={1}
+                aria-label="Picks"
+                value={pickCounts[0]?.picks ?? 1}
+                onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
+                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+              />
+            </label>
+          ) : (
+            <div className="text-xs tracking-wide text-gray-500">
+              Picks
+              <div className="mt-1">
+                <PickCountsEditor rows={pickCounts} featureLevel={level} onChange={setPickCounts} />
+              </div>
             </div>
-          </div>
-        )}
+          ))}
 
         {usesAllowed && (
           <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">

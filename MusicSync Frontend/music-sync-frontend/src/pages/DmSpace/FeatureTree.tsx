@@ -11,6 +11,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
+import type { FeatTreeContext } from "@/types/FeatsTypes";
 import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
 import FeatureCard from "./FeatureCard";
@@ -59,6 +60,8 @@ export interface FeatureTreeProps {
   minLevel?: number;
   // The level field's label, e.g. "Character level" for a species (species D8).
   levelLabel?: string;
+  // A feat's tree (feats D5-D7): no levels, Selections instead of Choices.
+  featMode?: FeatTreeContext;
 }
 
 export default function FeatureTree({
@@ -71,6 +74,7 @@ export default function FeatureTree({
   onOpenSubclasses,
   minLevel,
   levelLabel,
+  featMode,
 }: FeatureTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
@@ -130,6 +134,7 @@ export default function FeatureTree({
             spells={spells}
             referenceError={referenceError}
             onError={setActionError}
+            featMode={featMode}
           />
         ))}
       </div>
@@ -140,6 +145,7 @@ export default function FeatureTree({
           variant={editingFeature.kind === "OPTION" ? "option" : "feature"}
           minLevel={editingFeature.kind === "OPTION" ? undefined : minLevel}
           levelLabel={levelLabel}
+          featMode={featMode}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
         />

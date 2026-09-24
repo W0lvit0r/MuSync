@@ -343,3 +343,47 @@ describe("FeatureFormModal", () => {
     });
   });
 });
+
+describe("FeatureFormModal in feat mode", () => {
+  const FEAT_MODE = { classes: [] };
+
+  it("hides the level and sends level 1 (feats D5)", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FeatureFormModal featMode={FEAT_MODE} allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+    expect(screen.queryByLabelText("Level")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tough" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "+2 HP per level." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
+      level: 1,
+      name: "Tough",
+      description: "+2 HP per level.",
+    });
+  });
+
+  it("calls a CHOICE a Selection with one pick count at level 1 (D8)", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FeatureFormModal featMode={FEAT_MODE} allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+    expect(screen.getByRole("option", { name: "Selection" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+    expect(screen.getByText("New Selection")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Pick-count row 1 picks")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Spell List" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick a class list." } });
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "CHOICE", level: 1, pickCounts: [{ level: 1, picks: 2 }] }),
+    );
+  });
+});

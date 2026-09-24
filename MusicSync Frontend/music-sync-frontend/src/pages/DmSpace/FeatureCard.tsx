@@ -8,6 +8,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
+import type { FeatTreeContext } from "@/types/FeatsTypes";
 import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
 import PickCountsEditor from "./PickCountsEditor";
@@ -49,6 +50,8 @@ export interface FeatureCardProps {
   spells: SpellSummaryDTO[];
   referenceError: string | null;
   onError: (message: string | null) => void;
+  // Feats: no level in the label, CHOICE shown as a Selection (D5, D7).
+  featMode?: FeatTreeContext;
 }
 
 export default function FeatureCard(props: FeatureCardProps) {
@@ -69,10 +72,14 @@ export default function FeatureCard(props: FeatureCardProps) {
     spells,
     referenceError,
     onError,
+    featMode,
   } = props;
   const expanded = expandedIds.has(feature.id);
-  const label =
-    feature.kind === "SUBCLASS_SELECTION"
+  const label = featMode
+    ? feature.kind === "CHOICE"
+      ? `${feature.name} (Selection)`
+      : feature.name
+    : feature.kind === "SUBCLASS_SELECTION"
       ? `Level ${feature.level} — ${feature.name} (${FEATURE_KIND_LABELS.SUBCLASS_SELECTION})`
       : `Level ${feature.level} — ${feature.name}`;
 
@@ -127,7 +134,11 @@ export default function FeatureCard(props: FeatureCardProps) {
           {feature.kind === "CHOICE" ? (
             <>
               <div className="pb-2">
-                <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
+                {featMode ? (
+                  <p className="text-xs text-gray-400">{`Pick ${feature.pickCounts[0]?.picks ?? 1}`}</p>
+                ) : (
+                  <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
+                )}
               </div>
               <div className="ml-4 flex flex-col gap-2 pb-2">
                 {feature.options.map((option) => (

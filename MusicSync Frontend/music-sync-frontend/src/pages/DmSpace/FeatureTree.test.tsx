@@ -323,4 +323,25 @@ describe("FeatureTree", () => {
       expect(props.api.deleteFeature).toHaveBeenCalledWith(30);
     });
   });
+
+  it("in feat mode shows names without levels and a Selection's pick count", () => {
+    const selection: FeatureDTO = {
+      id: 12, kind: "CHOICE", name: "Spell List", level: 1, description: "Pick a class list.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 1 }],
+    };
+    render(<FeatureTree {...baseProps()} features={[baseFeatures()[0], selection]} featMode={{ classes: [] }} />);
+
+    expect(screen.getByText("Rage")).toBeInTheDocument();
+    expect(screen.queryByText("Level 1 — Rage")).toBeNull();
+    fireEvent.click(screen.getByText("Spell List (Selection)"));
+    expect(screen.getByText("Pick 1")).toBeInTheDocument();
+  });
+
+  it("in feat mode the edit modal has no level field", () => {
+    render(<FeatureTree {...baseProps()} featMode={{ classes: [] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit feature Rage" }));
+    expect(screen.getByText("Edit Feature")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Level")).toBeNull();
+  });
 });
