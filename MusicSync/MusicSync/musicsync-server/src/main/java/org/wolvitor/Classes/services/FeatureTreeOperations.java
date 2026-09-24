@@ -157,9 +157,9 @@ public class FeatureTreeOperations {
             return badRequest("kind can't change; delete the feature and create a new one");
         }
         if (feature.getKind() == FeatureKind.CHOICE) {
-            // Feats D7: the type is fixed at creation.
-            if (requestedType(request) != currentType(feature)) {
-                return badRequest("selectionType can't change; delete the Selection and create a new one");
+            ResponseEntity<?> typeChange = typeChangeProblem(feature, request);
+            if (typeChange != null) {
+                return typeChange;
             }
             ResponseEntity<?> selection = selectionProblem(root, request);
             if (selection != null) {
@@ -329,6 +329,23 @@ public class FeatureTreeOperations {
     // every row) counts as OPTIONS.
     public static SelectionType currentType(Feature feature) {
         return feature.getSelectionType() == null ? SelectionType.OPTIONS : feature.getSelectionType();
+    }
+
+    // Feats D7: the type is fixed at creation. Shared by this class's own
+    // editFeature and FeatService.editFeature, which must run this ahead of
+    // its own Selection-narrowing checks (a type change leaves the request's
+    // Selection fields not matching the existing Selection's type, and that
+    // narrowing check would NPE reading a field the new type never sends).
+    // null for every non-CHOICE request/feature, since only a Selection has a type.
+    public static ResponseEntity<?> typeChangeProblem(Feature existing, FeatureRequestDTO request) {
+        if (existing.getKind() != FeatureKind.CHOICE || request.getKind() != FeatureKind.CHOICE) {
+            return null;
+        }
+        if (requestedType(request) != currentType(existing)) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "selectionType can't change; delete the Selection and create a new one"));
+        }
+        return null;
     }
 
     // Sets exactly the fields of the feature's type and clears the rest.

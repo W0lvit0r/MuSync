@@ -199,15 +199,17 @@ public class FeatService {
                 () -> validatePart(request),
                 feat -> {
                     Optional<Feature> existing = featureTree.findInTree(feat, featureId);
-                    // Feats D7: the type is fixed at creation. This must run before
-                    // narrowingProblem below: a type change leaves the request's
-                    // Selection fields (abilities, spellLevel...) not matching the
-                    // existing Selection's type, and narrowingProblem would NPE
-                    // reading a field the new type never sends.
-                    if (existing.isPresent() && existing.get().getKind() == FeatureKind.CHOICE
-                            && request.getKind() == FeatureKind.CHOICE
-                            && FeatureTreeOperations.requestedType(request) != FeatureTreeOperations.currentType(existing.get())) {
-                        return badRequest("selectionType can't change; delete the Selection and create a new one");
+                    // Feats D7: the type is fixed at creation (ruling: shared with
+                    // FeatureTreeOperations.editFeature via typeChangeProblem, not
+                    // duplicated). Must run ahead of narrowingProblem below: a type
+                    // change leaves the request's Selection fields (abilities,
+                    // spellLevel...) not matching the existing Selection's type, and
+                    // narrowingProblem would NPE reading a field the new type never sends.
+                    if (existing.isPresent()) {
+                        ResponseEntity<?> typeChange = FeatureTreeOperations.typeChangeProblem(existing.get(), request);
+                        if (typeChange != null) {
+                            return typeChange;
+                        }
                     }
                     return withSpellClass(feat, request,
                             spellClass -> {
