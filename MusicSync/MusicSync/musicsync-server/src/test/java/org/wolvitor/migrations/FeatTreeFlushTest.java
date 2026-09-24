@@ -6,6 +6,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.services.ActionPassiveRules;
@@ -45,8 +46,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 // has no ON DELETE action (V29). This mirrors FeatureKindsFlushTest's
 // pattern on the class side, but through FeatService's tree routes (D6-D8)
 // instead of raw entity manipulation.
+// This test's @Import set is unique among the Postgres-backed test classes,
+// so it gets its own cached Spring context and its own HikariCP pool
+// alongside every other one that stays open for the rest of the suite. A
+// single test doesn't need the default pool size (10); a small cap keeps
+// this context's share of the shared container's max_connections modest.
 @Import({FeatService.class, FeatCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
         SubclassCatalog.class, FeatPickRules.class})
+@TestPropertySource(properties = {
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=1"
+})
 class FeatTreeFlushTest extends PostgresMigrationTestBase {
 
     @Autowired
