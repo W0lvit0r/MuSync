@@ -341,6 +341,21 @@ describe("FeatureFormModal", () => {
       expect(sent).not.toHaveProperty("maxUses");
       expect(sent).not.toHaveProperty("regainAt");
     });
+
+    it("a Choice outside feat mode sends no selection fields (D22)", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fighting Style" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick a style." } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(screen.queryByLabelText("Selection type")).toBeNull();
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).not.toHaveProperty("selectionType");
+    });
   });
 });
 
@@ -384,6 +399,139 @@ describe("FeatureFormModal in feat mode", () => {
 
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "CHOICE", level: 1, pickCounts: [{ level: 1, picks: 2 }] }),
+    );
+  });
+
+  it("creates an ability Selection with its set, purpose and repeat flag", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ability Score Increase" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "+2 to one or +1 to two." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+    fireEvent.click(screen.getByRole("button", { name: "STR" }));
+    fireEvent.click(screen.getByRole("button", { name: "CON" }));
+    fireEvent.click(screen.getByLabelText("Allow the same ability twice"));
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "CHOICE",
+      level: 1,
+      name: "Ability Score Increase",
+      description: "+2 to one or +1 to two.",
+      pickCounts: [{ level: 1, picks: 2 }],
+      selectionType: "ABILITY",
+      abilities: ["STR", "CON"],
+      abilityPurpose: "SCORE_INCREASE",
+      allowRepeat: true,
+    });
+  });
+
+  it("refuses more picks than allowed abilities without repeat (D8)", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Resilient" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "One ability." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+    fireEvent.click(screen.getByRole("button", { name: "STR" }));
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      screen.getByText("Picks can't exceed the 1 allowed ability unless the same ability may be picked twice."),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses more than 2x the allowed abilities even with repeat (controller ruling 1)", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Resilient" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "One ability." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+    fireEvent.click(screen.getByRole("button", { name: "STR" }));
+    fireEvent.click(screen.getByRole("button", { name: "CON" }));
+    fireEvent.click(screen.getByLabelText("Allow the same ability twice"));
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      screen.getByText("Picks can't exceed twice the 2 allowed abilities (4) even with repeats allowed."),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("accepts exactly 2x the allowed abilities with repeat (controller ruling 1)", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Resilient" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "One ability." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+    fireEvent.click(screen.getByRole("button", { name: "STR" }));
+    fireEvent.click(screen.getByRole("button", { name: "CON" }));
+    fireEvent.click(screen.getByLabelText("Allow the same ability twice"));
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ selectionType: "ABILITY", abilities: ["STR", "CON"], allowRepeat: true }),
+    );
+  });
+
+  it("creates a spell Selection with a level and a class", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FeatureFormModal
+        featMode={{ classes: [{ id: 4, name: "Wizard" }] }}
+        allowedKinds={["CHOICE"]}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cantrips" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Two cantrips." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "SPELLS" } });
+    fireEvent.change(screen.getByLabelText("Spell class"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "CHOICE",
+      level: 1,
+      name: "Cantrips",
+      description: "Two cantrips.",
+      pickCounts: [{ level: 1, picks: 2 }],
+      selectionType: "SPELLS",
+      spellLevel: 0,
+      spellClassId: 4,
+    });
+  });
+
+  it("an edited Selection keeps its type and sends it again", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const selection: FeatureDTO = {
+      id: 20, kind: "CHOICE", name: "Spellcasting Ability", level: 1, description: "INT, WIS or CHA.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 1 }],
+      selectionType: "ABILITY", abilities: ["INT", "WIS", "CHA"], abilityPurpose: "SPELLCASTING",
+      allowRepeat: false, spellLevel: null, spellClassId: null,
+    };
+    render(<FeatureFormModal featMode={FEAT_MODE} initial={selection} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByText("Edit Selection")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Selection type")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "WIS" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "CHOICE", selectionType: "ABILITY", abilities: ["INT", "CHA"], abilityPurpose: "SPELLCASTING",
+      }),
     );
   });
 });

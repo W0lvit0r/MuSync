@@ -12,6 +12,14 @@ import {
 } from "@/types/ClassesTypes";
 import type { FeatTreeContext } from "@/types/FeatsTypes";
 import PickCountsEditor from "./PickCountsEditor";
+import SelectionFieldsEditor from "./SelectionFieldsEditor";
+import {
+  SelectionFieldsValue,
+  defaultSelectionFields,
+  selectionFieldsOf,
+  selectionRequestFields,
+  validateSelection,
+} from "./selectionFields";
 
 export interface FeatureFormModalProps {
   initial?: FeatureDTO;
@@ -57,6 +65,9 @@ export default function FeatureFormModal({
       ? initial.pickCounts
       : [{ level: startLevel, picks: 1 }],
   );
+  const [selection, setSelection] = useState<SelectionFieldsValue>(
+    initial ? selectionFieldsOf(initial) : defaultSelectionFields(),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,6 +110,13 @@ export default function FeatureFormModal({
         setError(pickError);
         return;
       }
+      if (levelless) {
+        const selectionError = validateSelection(selection, pickCounts[0]?.picks ?? 1);
+        if (selectionError) {
+          setError(selectionError);
+          return;
+        }
+      }
     }
     setSubmitting(true);
     setError(null);
@@ -114,6 +132,8 @@ export default function FeatureFormModal({
         ...base,
         ...(withUses ? { maxUses, regainAt } : {}),
         ...(effectiveKind === "CHOICE" ? { pickCounts } : {}),
+        // Feats D7. On an edit the unchanged type is sent again (contract item 13).
+        ...(effectiveKind === "CHOICE" && levelless ? selectionRequestFields(selection) : {}),
       };
       await onSubmit(dto);
       onClose();
@@ -200,17 +220,25 @@ export default function FeatureFormModal({
 
         {effectiveKind === "CHOICE" &&
           (levelless ? (
-            <label className="text-xs tracking-wide text-gray-500">
-              Picks
-              <input
-                type="number"
-                min={1}
-                aria-label="Picks"
-                value={pickCounts[0]?.picks ?? 1}
-                onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
-                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            <>
+              <SelectionFieldsEditor
+                value={selection}
+                onChange={setSelection}
+                typeLocked={initial !== undefined}
+                classes={featMode?.classes ?? []}
               />
-            </label>
+              <label className="text-xs tracking-wide text-gray-500">
+                Picks
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Picks"
+                  value={pickCounts[0]?.picks ?? 1}
+                  onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                />
+              </label>
+            </>
           ) : (
             <div className="text-xs tracking-wide text-gray-500">
               Picks
