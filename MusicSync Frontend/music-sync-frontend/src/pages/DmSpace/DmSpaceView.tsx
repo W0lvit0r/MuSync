@@ -32,6 +32,11 @@ export default function DmSpaceView() {
       active: true,
       onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/species`),
     },
+    {
+      label: "Feats",
+      active: true,
+      onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/feats`),
+    },
   ];
 
   return (

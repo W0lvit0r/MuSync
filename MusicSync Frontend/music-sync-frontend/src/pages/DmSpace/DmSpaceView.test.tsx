@@ -97,4 +97,20 @@ describe("DmSpaceView", () => {
     fireEvent.click(tile);
     expect(screen.getByText("Species page")).toBeInTheDocument();
   });
+
+  it("renders a Feats tile that navigates to the feats view", () => {
+    render(
+      <MemoryRouter initialEntries={["/dm-space/7/1"]}>
+        <Routes>
+          <Route path="/dm-space/:campaignId/:isOwner" element={<DmSpaceView />} />
+          <Route path="/dm-space/7/1/feats" element={<div>Feats page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const tile = screen.getByRole("button", { name: "Feats" });
+    expect(tile).toBeEnabled();
+    fireEvent.click(tile);
+    expect(screen.getByText("Feats page")).toBeInTheDocument();
+  });
 });
