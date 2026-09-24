@@ -528,6 +528,23 @@ class FeatServiceTest {
     }
 
     @Test
+    void withAllowRepeatPicksCantExceedTwiceTheAllowedAbilities() { // Ruling F1 [mutate]
+        Feat feat = persistFeat(campaign.getId(), "Improvement (Nox)");
+        FeatureRequestDTO exactlyTwice = abilitySelection("Improvement", 4, Ability.CON, Ability.WIS);
+        exactlyTwice.setAllowRepeat(true);
+        FeatureRequestDTO oneOver = abilitySelection("Improvement", 5, Ability.CON, Ability.WIS);
+        oneOver.setAllowRepeat(true);
+
+        ResponseEntity<?> ok = service.addFeature(campaign.getId(), dm.getId(), feat.getId(), exactlyTwice);
+        ResponseEntity<?> rejected = service.addFeature(campaign.getId(), dm.getId(), feat.getId(), oneOver);
+
+        assertThat(ok.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(rejected.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(rejected))
+                .isEqualTo("picks can't exceed twice the number of allowed abilities, even with allowRepeat on");
+    }
+
+    @Test
     void aSpellsSelectionNeedsALevelAndAVisibleClass() { // D7, D9 [mutate]
         Feat feat = persistFeat(campaign.getId(), "Magic Initiate (Nox)");
         CharacterClass wizard = persistClass(null, "Wizard");

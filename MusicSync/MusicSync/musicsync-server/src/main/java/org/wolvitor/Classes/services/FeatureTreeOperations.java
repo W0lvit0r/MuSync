@@ -312,6 +312,12 @@ public class FeatureTreeOperations {
             if (!Boolean.TRUE.equals(request.getAllowRepeat()) && rows.get(0).getPicks() > allowed) {
                 return badRequest("picks can't exceed the number of allowed abilities unless allowRepeat is on");
             }
+            // Ruling F1: A12 lets an ability be picked at most twice even with
+            // allowRepeat on, so picks beyond 2x the allowed set could never be
+            // filled.
+            if (Boolean.TRUE.equals(request.getAllowRepeat()) && rows.get(0).getPicks() > 2 * allowed) {
+                return badRequest("picks can't exceed twice the number of allowed abilities, even with allowRepeat on");
+            }
         }
         if (type == SelectionType.SPELLS
                 && (request.getSpellLevel() == null || request.getSpellLevel() < 0 || request.getSpellLevel() > 9)) {
