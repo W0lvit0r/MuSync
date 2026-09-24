@@ -6,23 +6,35 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatPrerequisiteRepository;
 import org.wolvitor.Classes.repos.FeatRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.OptionRequestDTO;
+import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Feats.FeatDTO;
 import org.wolvitor.dtos.Feats.FeatPrerequisiteDTO;
 import org.wolvitor.dtos.Feats.FeatPrerequisiteRequestDTO;
 import org.wolvitor.dtos.Feats.FeatRequestDTO;
+import org.wolvitor.enums.EffectType;
+import org.wolvitor.enums.FeatureKind;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 // The DM feat routes (feats D1-D3, D9, D20, D22; A7, A10), built on
 // FeatCatalog's visibility and name rules. Every route is DM-only.
@@ -33,6 +45,7 @@ public class FeatService {
     private final CampaignRepository campaignRepository;
     private final FeatRepository featRepository;
     private final FeatPrerequisiteRepository featPrerequisiteRepository;
+    private final CharacterClassRepository characterClassRepository;
     private final CharacterFeatRepository characterFeatRepository;
     private final FeatCatalog catalog;
     private final FeatureTreeOperations featureTree;
@@ -154,6 +167,187 @@ public class FeatService {
         }
         featRepository.delete(feat);
         return ResponseEntity.ok().build();
+    }
+
+    // --- The feat's feature tree: SpeciesService's tree routes with speciesId
+    // replaced by featId, plus nested Selections (D6). A global or another
+    // campaign's feat is a 404. Every part is stored at level 1 (D5, A8). ---
+
+    @Transactional
+    public ResponseEntity<?> addFeature(Long campaignId, Long userId, Long featId, FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED,
+                () -> validatePart(request),
+                feat -> withSpellClass(feat, request,
+                        spellClass -> featureTree.addFeature(feat, request, spellClass)));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long featId, Long featureId,
+                                         FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK,
+                () -> validatePart(request),
+                feat -> withSpellClass(feat, request,
+                        spellClass -> featureTree.editFeature(feat, featureId, request, spellClass)));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long featId, Long featureId) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK, () -> null,
+                feat -> featureTree.removeFeature(feat, featureId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addOption(Long campaignId, Long userId, Long featId, Long choiceId,
+                                       OptionRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED, () -> null,
+                feat -> featureTree.addOption(feat, choiceId, request));
+    }
+
+    // D6: a Selection under an option of one of the feat's own Selections.
+    @Transactional
+    public ResponseEntity<?> addSelection(Long campaignId, Long userId, Long featId, Long optionId,
+                                          FeatureRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED,
+                () -> validatePart(request),
+                feat -> withSpellClass(feat, request,
+                        spellClass -> featureTree.addSelection(feat, optionId, request, spellClass)));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addAction(Long campaignId, Long userId, Long featId, Long featureId,
+                                       ActionRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED, () -> null,
+                feat -> featureTree.addAction(feat, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editAction(Long campaignId, Long userId, Long featId, Long featureId, Long actionId,
+                                        ActionRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK, () -> null,
+                feat -> featureTree.editAction(feat, featureId, actionId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long featId, Long featureId, Long actionId) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK, () -> null,
+                feat -> featureTree.removeAction(feat, featureId, actionId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long featId, Long featureId,
+                                        PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED,
+                () -> validatePassive(request),
+                feat -> featureTree.addPassive(feat, featureId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long featId, Long featureId, Long passiveId,
+                                         PassiveRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK,
+                () -> validatePassive(request),
+                feat -> featureTree.editPassive(feat, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long featId, Long featureId, Long passiveId) {
+        return onWritable(campaignId, userId, featId, HttpStatus.OK, () -> null,
+                feat -> featureTree.removePassive(feat, featureId, passiveId));
+    }
+
+    @Transactional
+    public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long featId, Long featureId, Long passiveId,
+                                       EffectRequestDTO request) {
+        return onWritable(campaignId, userId, featId, HttpStatus.CREATED, () -> null,
+                feat -> featureTree.addEffect(feat, featureId, passiveId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long featId, Long featureId, Long passiveId,
+                                        String effectTypeRaw, Long effectId, EffectRequestDTO request) {
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, featId, HttpStatus.OK,
+                () -> {
+                    if (effectTypeOrError instanceof ResponseEntity<?> error) {
+                        return error;
+                    }
+                    if (request.getEffectType() != effectTypeOrError) {
+                        return badRequest("effectType in the URL must match effectType in the request body");
+                    }
+                    return null;
+                },
+                feat -> featureTree.editEffect(feat, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId, request));
+    }
+
+    @Transactional
+    public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long featId, Long featureId, Long passiveId,
+                                          String effectTypeRaw, Long effectId) {
+        Object effectTypeOrError = actionPassiveRules.resolveEffectType(effectTypeRaw);
+        return onWritable(campaignId, userId, featId, HttpStatus.OK,
+                () -> effectTypeOrError instanceof ResponseEntity<?> error ? error : null,
+                feat -> featureTree.removeEffect(feat, featureId, passiveId, (EffectType) effectTypeOrError,
+                        effectId));
+    }
+
+    // D5, A8: a feat part has no level of its own; it is always 1.
+    private ResponseEntity<?> validatePart(FeatureRequestDTO request) {
+        if (request == null) {
+            return badRequest("body is required");
+        }
+        request.setLevel(1);
+        return featureTree.validateFeatureRequest(request);
+    }
+
+    // The shared first step of every Selection write: the Selection rules
+    // (D6-D8), then D7/D9's Spells class -- a global class or one of the
+    // feat's campaign (a global feat could only use global classes). The
+    // operation gets the class, or null for none.
+    private ResponseEntity<?> withSpellClass(Feat feat, FeatureRequestDTO request,
+                                             Function<CharacterClass, ResponseEntity<?>> operation) {
+        ResponseEntity<?> selection = featureTree.selectionProblem(feat, request);
+        if (selection != null) {
+            return selection;
+        }
+        if (request.getKind() != FeatureKind.CHOICE || request.getSpellClassId() == null) {
+            return operation.apply(null);
+        }
+        Optional<CharacterClass> found = characterClassRepository.findById(request.getSpellClassId())
+                .filter(c -> c.isGlobal() || Objects.equals(c.getCampaignId(), feat.getCampaignId()));
+        if (found.isEmpty()) {
+            return badRequest("spellClassId must be a global class or a class of this campaign");
+        }
+        return operation.apply(found.get());
+    }
+
+    private ResponseEntity<?> validatePassive(PassiveRequestDTO request) {
+        if (Boolean.TRUE.equals(request.getRequiresAttunement())) {
+            return badRequest("requiresAttunement is only allowed on item passives");
+        }
+        return actionPassiveRules.validatePassiveRequest(request);
+    }
+
+    private ResponseEntity<?> onWritable(Long campaignId, Long userId, Long featId, HttpStatus success,
+                                         Supplier<ResponseEntity<?>> preLookupValidation,
+                                         Function<Feat, ResponseEntity<?>> operation) {
+        ResponseEntity<?> authError = dmOnly(campaignId, userId);
+        if (authError != null) {
+            return authError;
+        }
+        ResponseEntity<?> validation = preLookupValidation.get();
+        if (validation != null) {
+            return validation;
+        }
+        Optional<Feat> found = catalog.findWritable(campaignId, featId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feat feat = found.get();
+        ResponseEntity<?> error = operation.apply(feat);
+        if (error != null) {
+            return error;
+        }
+        return ResponseEntity.status(success).body(toDto(feat));
     }
 
     // --- prerequisites (D9) ---

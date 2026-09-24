@@ -5,6 +5,7 @@ import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.List;
 
@@ -31,6 +32,16 @@ public final class FeatureDtoMapper {
         dto.setPickCounts(entity.getPickCounts() == null ? List.of() : entity.getPickCounts().stream()
                 .map(p -> new PickCountRowDTO(p.getLevel(), p.getPicks()))
                 .toList());
+        dto.setSelectionType(entity.getSelectionType());
+        dto.setAbilityPurpose(entity.getAbilityPurpose());
+        dto.setAllowRepeat(entity.isAllowRepeat());
+        // Read only on an Ability Selection, so class and species trees never
+        // load the collection.
+        dto.setAbilities(entity.getSelectionType() == SelectionType.ABILITY
+                ? entity.getSelectionAbilities().stream().sorted().toList() : List.of());
+        dto.setSpellLevel(entity.getSpellLevel());
+        // LAZY: the proxy answers getId() without a query.
+        dto.setSpellClassId(entity.getSpellClass() == null ? null : entity.getSpellClass().getId());
         return dto;
     }
 }

@@ -13,6 +13,7 @@ import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.Feats.FeatDTO;
 import org.wolvitor.dtos.Feats.FeatRequestDTO;
 import org.wolvitor.enums.FeatPrerequisiteType;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.List;
 
@@ -99,5 +100,34 @@ class FeatControllerTest {
                 .andExpect(jsonPath("$.name").value("Storm Dancer (Nox)"));
 
         verify(featService).getFeat(1L, 99L, 2L);
+    }
+
+    @Test
+    void addSelectionPassesTheOptionIdAndTheSelectionFields() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.CREATED).build())
+                .when(featService).addSelection(eq(1L), eq(99L), eq(2L), eq(3L), any());
+
+        mockMvc.perform(post("/api/1/feats/2/features/3/selections").param("userId", "99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"kind\":\"CHOICE\",\"name\":\"Cantrips\",\"description\":\"d\","
+                                + "\"selectionType\":\"SPELLS\",\"spellLevel\":0,\"spellClassId\":7,"
+                                + "\"pickCounts\":[{\"level\":1,\"picks\":2}]}"))
+                .andExpect(status().isCreated());
+
+        verify(featService).addSelection(eq(1L), eq(99L), eq(2L), eq(3L), argThat(r ->
+                r.getSelectionType() == SelectionType.SPELLS && r.getSpellLevel() == 0 && r.getSpellClassId() == 7L));
+    }
+
+    @Test
+    void featureEffectRoutesPassThePathSegments() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok().build()).when(featService)
+                .removeEffect(eq(1L), eq(99L), eq(2L), eq(3L), eq(4L), eq("CONDITION"), eq(5L));
+
+        mockMvc.perform(delete("/api/1/feats/2/features/3/passives/4/effects/CONDITION/5").param("userId", "99"))
+                .andExpect(status().isOk());
+
+        verify(featService).removeEffect(1L, 99L, 2L, 3L, 4L, "CONDITION", 5L);
     }
 }

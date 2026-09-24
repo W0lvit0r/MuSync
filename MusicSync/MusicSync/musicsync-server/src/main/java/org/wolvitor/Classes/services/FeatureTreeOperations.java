@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
@@ -28,6 +29,7 @@ import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,30 +53,49 @@ public class FeatureTreeOperations {
     private final ActionPassiveRules actionPassiveRules;
     private final SubclassCatalog catalog;
 
-    // Top-level features and their options.
+    // Every feature of the tree: top-level features, their options, and on a
+    // feat (D6) the Selections under an option and their options.
     public Optional<Feature> findInTree(FeatureRoot root, Long featureId) {
         for (Feature feature : root.getFeatures()) {
-            if (feature.getId().equals(featureId)) {
-                return Optional.of(feature);
+            Optional<Feature> found = findBelow(feature, featureId);
+            if (found.isPresent()) {
+                return found;
             }
-            for (Feature option : feature.getOptions()) {
-                if (option.getId().equals(featureId)) {
-                    return Optional.of(option);
-                }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<Feature> findBelow(Feature feature, Long featureId) {
+        if (feature.getId().equals(featureId)) {
+            return Optional.of(feature);
+        }
+        for (Feature child : feature.getOptions()) {
+            Optional<Feature> found = findBelow(child, featureId);
+            if (found.isPresent()) {
+                return found;
             }
         }
         return Optional.empty();
     }
 
     public ResponseEntity<?> addFeature(FeatureRoot root, FeatureRequestDTO request) {
+        return addFeature(root, request, null);
+    }
+
+    // spellClass: the resolved spellClassId of a feat's Spells Selection
+    // (FeatService checks that it is visible); null everywhere else.
+    public ResponseEntity<?> addFeature(FeatureRoot root, FeatureRequestDTO request, CharacterClass spellClass) {
         // A5: options are created only through addOption, under their CHOICE.
         if (request.getKind() == FeatureKind.OPTION) {
             return badRequest("options are created under a choice feature");
         }
         if (request.getKind() == FeatureKind.SUBCLASS_SELECTION) {
-            // Subclasses D7, species D7: only a class has one.
+            // Subclasses D7, species D7, feats D4: only a class has one.
             if (root instanceof Subclass) {
                 return badRequest("a subclass can't have a Subclass Selection feature");
+            }
+            if (root instanceof Feat) {
+                return badRequest("a feat can't have a Subclass Selection feature");
             }
             if (!(root instanceof CharacterClass)) {
                 return badRequest("a species can't have a Subclass Selection feature");
@@ -92,6 +113,10 @@ public class FeatureTreeOperations {
                 }
             }
         }
+        ResponseEntity<?> selection = selectionProblem(root, request);
+        if (selection != null) {
+            return selection;
+        }
         if (root instanceof Subclass subclass) {
             ResponseEntity<?> belowSelection = belowSelectionLevel(subclass, request.getLevel());
             if (belowSelection != null) {
@@ -104,9 +129,8 @@ public class FeatureTreeOperations {
         feature.setName(request.getName().trim());
         feature.setKind(request.getKind());
         if (request.getKind() == FeatureKind.CHOICE) {
-            // Feats V31: every CHOICE has a Selection type. Task 3 lets a
-            // feat's request choose it; until then it is always OPTIONS.
-            feature.setSelectionType(SelectionType.OPTIONS);
+            feature.setSelectionType(requestedType(request));
+            applySelection(feature, request, spellClass);
             // Saved by the feature's cascade.
             addPickCounts(feature, request.getPickCounts());
         }
@@ -118,6 +142,11 @@ public class FeatureTreeOperations {
     }
 
     public ResponseEntity<?> editFeature(FeatureRoot root, Long featureId, FeatureRequestDTO request) {
+        return editFeature(root, featureId, request, null);
+    }
+
+    public ResponseEntity<?> editFeature(FeatureRoot root, Long featureId, FeatureRequestDTO request,
+                                         CharacterClass spellClass) {
         Optional<Feature> featureOptional = findInTree(root, featureId);
         if (featureOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -126,6 +155,16 @@ public class FeatureTreeOperations {
         Feature feature = featureOptional.get();
         if (request.getKind() != feature.getKind()) {
             return badRequest("kind can't change; delete the feature and create a new one");
+        }
+        if (feature.getKind() == FeatureKind.CHOICE) {
+            // Feats D7: the type is fixed at creation.
+            if (requestedType(request) != currentType(feature)) {
+                return badRequest("selectionType can't change; delete the Selection and create a new one");
+            }
+            ResponseEntity<?> selection = selectionProblem(root, request);
+            if (selection != null) {
+                return selection;
+            }
         }
         if (root instanceof Subclass subclass && feature.getKind() != FeatureKind.OPTION) {
             ResponseEntity<?> belowSelection = belowSelectionLevel(subclass, request.getLevel());
@@ -149,6 +188,8 @@ public class FeatureTreeOperations {
             feature.setLevel(request.getLevel());
         }
         if (feature.getKind() == FeatureKind.CHOICE) {
+            feature.setSelectionType(currentType(feature));
+            applySelection(feature, request, spellClass);
             replacePickCounts(feature, request.getPickCounts());
             for (Feature option : feature.getOptions()) {
                 option.setLevel(request.getLevel());
@@ -181,6 +222,10 @@ public class FeatureTreeOperations {
         if (parent.getKind() != FeatureKind.CHOICE) {
             return badRequest("options can only be added to a choice feature");
         }
+        // Feats D7: only an Options Selection has options.
+        if (currentType(parent) != SelectionType.OPTIONS) {
+            return badRequest("options can only be added to an Options Selection");
+        }
         Feature option = new Feature(null, null, parent.getLevel(), request.getDescription(),
                 request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
         option.setName(request.getName().trim());
@@ -189,6 +234,114 @@ public class FeatureTreeOperations {
         Feature saved = featureRepository.save(option);
         parent.getOptions().add(saved);
         return null;
+    }
+
+    // Feats D6: Feat -> Selection -> Option -> Selection, and nothing deeper.
+    // The option's own CHOICE must be owned directly by the feat.
+    public ResponseEntity<?> addSelection(FeatureRoot root, Long optionId, FeatureRequestDTO request,
+                                          CharacterClass spellClass) {
+        if (!(root instanceof Feat)) {
+            return badRequest("nested Selections exist on feats only");
+        }
+        if (request.getKind() != FeatureKind.CHOICE) {
+            return badRequest("only a Selection can be nested under an option");
+        }
+        Optional<Feature> optionOptional = findInTree(root, optionId);
+        if (optionOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Feature option = optionOptional.get();
+        if (option.getKind() != FeatureKind.OPTION) {
+            return badRequest("a Selection can only be nested under an option");
+        }
+        if (option.getParentFeature().getParentFeature() != null) {
+            return badRequest("a nested Selection's options can't hold Selections");
+        }
+        ResponseEntity<?> selection = selectionProblem(root, request);
+        if (selection != null) {
+            return selection;
+        }
+        Feature nested = new Feature(null, null, request.getLevel(), request.getDescription(),
+                null, null, new ArrayList<>(), new ArrayList<>());
+        nested.setName(request.getName().trim());
+        nested.setKind(FeatureKind.CHOICE);
+        nested.setSelectionType(requestedType(request));
+        applySelection(nested, request, spellClass);
+        addPickCounts(nested, request.getPickCounts());
+        nested.setParentFeature(option);
+        Feature saved = featureRepository.save(nested);
+        option.getOptions().add(saved);
+        return null;
+    }
+
+    // Feats D6-D8, D22: the Selection fields of a CHOICE request; ignored for
+    // every other kind (D7). Outside feats a CHOICE is always an Options
+    // Selection. validateFeatureRequest has already run, so a CHOICE has
+    // pickCounts.
+    public ResponseEntity<?> selectionProblem(FeatureRoot root, FeatureRequestDTO request) {
+        if (request.getKind() != FeatureKind.CHOICE) {
+            return null;
+        }
+        SelectionType type = requestedType(request);
+        boolean feat = root instanceof Feat;
+        if (!feat && type != SelectionType.OPTIONS) {
+            return badRequest("Ability and Spells Selections exist on feats only");
+        }
+        boolean abilityFields = (request.getAbilities() != null && !request.getAbilities().isEmpty())
+                || request.getAbilityPurpose() != null || Boolean.TRUE.equals(request.getAllowRepeat());
+        boolean spellFields = request.getSpellLevel() != null || request.getSpellClassId() != null;
+        if (type != SelectionType.ABILITY && abilityFields) {
+            return badRequest("abilities, abilityPurpose and allowRepeat belong to an Ability Selection");
+        }
+        if (type != SelectionType.SPELLS && spellFields) {
+            return badRequest("spellLevel and spellClassId belong to a Spells Selection");
+        }
+        List<PickCountRowDTO> rows = request.getPickCounts() == null ? List.of() : request.getPickCounts();
+        // D8.
+        if (feat && rows.size() != 1) {
+            return badRequest("a feat's Selection has exactly one pickCounts row, at level 1");
+        }
+        if (type == SelectionType.ABILITY) {
+            if (request.getAbilities() == null || request.getAbilities().isEmpty()) {
+                return badRequest("an Ability Selection needs at least one ability");
+            }
+            if (request.getAbilityPurpose() == null) {
+                return badRequest("an Ability Selection needs a purpose: SPELLCASTING or SCORE_INCREASE");
+            }
+            int allowed = new HashSet<>(request.getAbilities()).size();
+            if (!Boolean.TRUE.equals(request.getAllowRepeat()) && rows.get(0).getPicks() > allowed) {
+                return badRequest("picks can't exceed the number of allowed abilities unless allowRepeat is on");
+            }
+        }
+        if (type == SelectionType.SPELLS
+                && (request.getSpellLevel() == null || request.getSpellLevel() < 0 || request.getSpellLevel() > 9)) {
+            return badRequest("a Spells Selection needs a spellLevel between 0 and 9");
+        }
+        return null;
+    }
+
+    // D22: an absent selectionType means OPTIONS.
+    private static SelectionType requestedType(FeatureRequestDTO request) {
+        return request.getSelectionType() == null ? SelectionType.OPTIONS : request.getSelectionType();
+    }
+
+    // A CHOICE without a stored type (only in-memory fixtures; V31 backfilled
+    // every row) counts as OPTIONS.
+    public static SelectionType currentType(Feature feature) {
+        return feature.getSelectionType() == null ? SelectionType.OPTIONS : feature.getSelectionType();
+    }
+
+    // Sets exactly the fields of the feature's type and clears the rest.
+    private static void applySelection(Feature feature, FeatureRequestDTO request, CharacterClass spellClass) {
+        SelectionType type = feature.getSelectionType();
+        feature.setAbilityPurpose(type == SelectionType.ABILITY ? request.getAbilityPurpose() : null);
+        feature.setAllowRepeat(type == SelectionType.ABILITY && Boolean.TRUE.equals(request.getAllowRepeat()));
+        feature.getSelectionAbilities().clear();
+        if (type == SelectionType.ABILITY) {
+            feature.getSelectionAbilities().addAll(request.getAbilities());
+        }
+        feature.setSpellLevel(type == SelectionType.SPELLS ? request.getSpellLevel() : null);
+        feature.setSpellClass(type == SelectionType.SPELLS ? spellClass : null);
     }
 
     // The rows passed validatePickCounts, so they are already in level order.

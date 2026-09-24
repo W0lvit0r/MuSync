@@ -3,8 +3,11 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.List;
 
@@ -27,6 +30,17 @@ public class FeatureRequestDTO {
     // (A5); pickCounts only on a CHOICE (A6).
     private FeatureKind kind;
     private List<PickCountRowDTO> pickCounts;
+
+    // Feats D7/D22: the Selection fields of a CHOICE. selectionType is
+    // optional and means OPTIONS when absent, so the class and species
+    // editors keep working unchanged; it is fixed at creation. Ignored for
+    // every other kind.
+    private SelectionType selectionType;
+    private AbilityPurpose abilityPurpose;
+    private Boolean allowRepeat;
+    private List<Ability> abilities;
+    private Integer spellLevel;
+    private Long spellClassId;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

@@ -13,8 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.ConditionEffectRepository;
@@ -28,9 +30,12 @@ import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -629,5 +634,66 @@ class FeatureTreeOperationsTest {
         assertThat(ops.editFeature(root, 20L, request(FeatureKind.GRANTED, 6, null))).isNull();
 
         assertThat(granted.getLevel()).isEqualTo(6);
+    }
+
+    // --- feats Task 3: Selection types and nesting stay on feats (D6, D7, D22) ---
+
+    private static FeatureRequestDTO abilitySelection() {
+        FeatureRequestDTO r = request(FeatureKind.CHOICE, 1, List.of(row(1, 1)));
+        r.setSelectionType(SelectionType.ABILITY);
+        r.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        r.setAbilities(List.of(Ability.CON));
+        return r;
+    }
+
+    @Test
+    void aClassOrSpeciesChoiceCantBeAnAbilityOrSpellsSelection() { // D7 [mutate]
+        FeatureRequestDTO spells = request(FeatureKind.CHOICE, 1, List.of(row(1, 1)));
+        spells.setSelectionType(SelectionType.SPELLS);
+        spells.setSpellLevel(0);
+
+        assertBadRequest(ops.addFeature(homebrewClass(), abilitySelection()),
+                "Ability and Spells Selections exist on feats only");
+        assertBadRequest(ops.addFeature(new Species(20L, 1L, null, "Goblin"), spells),
+                "Ability and Spells Selections exist on feats only");
+        verify(featureRepository, never()).save(any());
+    }
+
+    @Test
+    void aChoiceWithoutASelectionTypeIsAnOptionsSelection() { // D22
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+
+        assertThat(ops.addFeature(root, request(FeatureKind.CHOICE, 1, List.of(row(1, 1))))).isNull();
+
+        assertThat(root.getFeatures().get(0).getSelectionType()).isEqualTo(SelectionType.OPTIONS);
+    }
+
+    @Test
+    void nestedSelectionsExistOnFeatsOnly() { // D6 [mutate]
+        CharacterClass root = homebrewClass();
+        Feature choice = feature(11L, FeatureKind.CHOICE, 1, root);
+        Feature option = option(12L, choice);
+
+        assertBadRequest(ops.addSelection(root, option.getId(), request(FeatureKind.CHOICE, 1, List.of(row(1, 1))), null),
+                "nested Selections exist on feats only");
+    }
+
+    @Test
+    void findInTreeFindsAnOptionOfANestedSelection() { // D6
+        Feat feat = new Feat(30L, 1L, "Magic Initiate");
+        Feature selection = new Feature(31L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        selection.setKind(FeatureKind.CHOICE);
+        selection.setFeat(feat);
+        feat.getFeatures().add(selection);
+        Feature wizard = option(32L, selection);
+        Feature cantrips = new Feature(33L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        cantrips.setKind(FeatureKind.CHOICE);
+        cantrips.setParentFeature(wizard);
+        wizard.getOptions().add(cantrips);
+        Feature focus = option(34L, cantrips);
+
+        assertThat(ops.findInTree(feat, 34L)).contains(focus);
+        assertThat(ops.findInTree(feat, 33L)).contains(cantrips);
     }
 }

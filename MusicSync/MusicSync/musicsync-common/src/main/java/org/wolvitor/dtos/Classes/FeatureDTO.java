@@ -3,8 +3,11 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +35,15 @@ public class FeatureDTO {
     private FeatureKind kind;
     private List<FeatureDTO> options = new ArrayList<>();
     private List<PickCountRowDTO> pickCounts = new ArrayList<>();
+
+    // Feats D7: a CHOICE's Selection fields (null / false / empty elsewhere).
+    // A Selection nested under an option (D6) is in that option's options.
+    private SelectionType selectionType;
+    private AbilityPurpose abilityPurpose;
+    private boolean allowRepeat;
+    private List<Ability> abilities = new ArrayList<>();
+    private Integer spellLevel;
+    private Long spellClassId;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.
