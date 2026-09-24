@@ -9,6 +9,7 @@ import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.pdfimport.BattleDefensesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
+import org.wolvitor.CharacterSheet.pdfimport.FeatImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.PdfFormFields;
@@ -36,6 +37,7 @@ public class CharacterImportService {
     private final BattleDefensesImporter battleDefensesImporter;
     private final InventoryProficienciesImporter inventoryProficienciesImporter;
     private final InventoryImportService inventoryImportService;
+    private final FeatImporter featImporter;
 
     public CharacterImportService(
             CharacterRepository characterRepository,
@@ -45,7 +47,8 @@ public class CharacterImportService {
             SkillsImporter skillsImporter,
             BattleDefensesImporter battleDefensesImporter,
             InventoryProficienciesImporter inventoryProficienciesImporter,
-            InventoryImportService inventoryImportService) {
+            InventoryImportService inventoryImportService,
+            FeatImporter featImporter) {
         this.characterRepository = characterRepository;
         this.identityAbilitiesImporter = identityAbilitiesImporter;
         this.speciesImportLinker = speciesImportLinker;
@@ -54,6 +57,7 @@ public class CharacterImportService {
         this.battleDefensesImporter = battleDefensesImporter;
         this.inventoryProficienciesImporter = inventoryProficienciesImporter;
         this.inventoryImportService = inventoryImportService;
+        this.featImporter = featImporter;
     }
 
     // @Transactional: this method performs multiple independent writes (the
@@ -82,6 +86,10 @@ public class CharacterImportService {
             Set<CharacterSkill> skills = skillsImporter.importSkills(fields, character);
             // Safe only because `character` is always fresh here and no other importer touches these collections; revisit if a future re-import/edit flow ever reuses an existing Character.
             character.getSkills().addAll(skills);
+
+            // Feats D16: after abilities, species, proficiencies, classes
+            // and spellcasting, whose results the picks and prerequisites read.
+            featImporter.apply(fields, character);
         }
 
         Character saved = characterRepository.save(character);

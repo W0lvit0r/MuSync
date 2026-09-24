@@ -8,6 +8,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.pdfimport.BattleDefensesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
+import org.wolvitor.CharacterSheet.pdfimport.FeatImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
@@ -16,14 +17,19 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.FeatRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.FeatCatalog;
+import org.wolvitor.Classes.services.FeatPickRules;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
+import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.enums.ItemType;
@@ -60,6 +66,12 @@ class CharacterImportInventoryTest {
     private org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository characterClassEntryRepository;
     @Autowired
     private SpeciesRepository speciesRepository;
+    @Autowired
+    private FeatRepository featRepository;
+    @Autowired
+    private SpellRepository spellRepository;
+    @Autowired
+    private SpellListRepository spellListRepository;
 
     private CharacterImportService importService;
 
@@ -75,7 +87,8 @@ class CharacterImportInventoryTest {
                 new SkillsImporter(skillDefinitionRepository),
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),
-                new InventoryImportService(catalogItemRepository, inventoryItemRepository));
+                new InventoryImportService(catalogItemRepository, inventoryItemRepository),
+                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)));
 
         for (String name : List.of("Dagger", "Backpack", "Chain Mail", "Bedroll", "Torch", "Crossbow Bolts", "Rations (1 day)")) {
             catalogItemRepository.save(new CatalogItem(null, name, null, ItemType.GEAR, Rarity.COMMON, 1.0));
