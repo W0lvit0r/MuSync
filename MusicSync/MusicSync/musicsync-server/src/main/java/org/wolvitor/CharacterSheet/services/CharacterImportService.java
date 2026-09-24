@@ -23,9 +23,11 @@ import java.util.Map;
 import java.util.Set;
 
 // Opens the uploaded PDF exactly once, builds the field map exactly once,
-// and hands it to each of the five story-scoped importers -- this is the
-// only class that wires PdfFormFields to the importers; every importer
-// itself is unit-tested independently, behind a plain Map<String, String>.
+// and hands it to each of the story-scoped importers (identity/abilities,
+// species, class/spellcasting, skills, battle defenses,
+// inventory/proficiencies, inventory items and feats) -- this is the only
+// class that wires PdfFormFields to the importers; every importer itself is
+// unit-tested independently, behind a plain Map<String, String>.
 @Service
 public class CharacterImportService {
 

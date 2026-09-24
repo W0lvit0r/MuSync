@@ -162,6 +162,7 @@ class FeatServiceTest {
         assertThat(global.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(message(global)).isEqualTo("Alert is an SRD feat; use a different name, e.g. 'Alert (Homebrew)'");
         assertThat(sameCampaign.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(sameCampaign)).isEqualTo("a feat named 'STORM DANCER (NOX)' already exists in this campaign");
         assertThat(otherCampaignName.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(notNormalised.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }

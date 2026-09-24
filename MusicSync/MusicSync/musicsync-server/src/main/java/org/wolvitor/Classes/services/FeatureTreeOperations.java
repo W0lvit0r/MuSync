@@ -35,14 +35,16 @@ import java.util.Map;
 import java.util.Optional;
 
 // The post-lookup half of every feature/action/passive/effect mutation on a
-// FeatureRoot (CharacterClass or Subclass), shared by ClassManagementService
-// and (Task 5) the subclass service. Pre-lookup checks (campaign 404, DM
-// 403, class lookup, and the field validations the ordering rule pins to
-// running before the feature lookup) stay with the caller; each method here
-// returns null on success or the error ResponseEntity to send as-is. Moved
-// from ClassManagementService (Task 2); the feature-kind, option and
-// pick-count rules (Subclasses D1-D5, A4-A6) were added in Task 3, the
-// subclass level rules (D6, D7, D13) in Task 5.
+// FeatureRoot (CharacterClass, Subclass, Species or Feat), shared by
+// ClassManagementService, SubclassService, SpeciesService and FeatService.
+// Pre-lookup checks (campaign 404, DM 403, class lookup, and the field
+// validations the ordering rule pins to running before the feature lookup)
+// stay with the caller; each method here returns null on success or the
+// error ResponseEntity to send as-is. Moved from ClassManagementService
+// (Task 2); the feature-kind, option and pick-count rules (Subclasses
+// D1-D5, A4-A6) were added in Task 3, the subclass level rules (D6, D7,
+// D13) in Task 5, and the feat's nested Selections (D6-D8) in the Feats
+// epic.
 @Component
 @RequiredArgsConstructor
 public class FeatureTreeOperations {

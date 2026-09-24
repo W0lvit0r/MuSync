@@ -119,7 +119,7 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         long addSmall = statementsFor(() -> addToAStack(small));
         long addLarge = statementsFor(() -> addToAStack(large));
 
-        // Measured on PostgreSQL 16: 12, 12, 11 and 16 statements for both sizes,
+        // Measured on PostgreSQL 16: 12, 12, 12 and 16 statements for both sizes,
         // with the linked class's Feature/Action count now scaling with
         // `entries` like the item count does (5 vs. 30 features) -- so this
         // equality can actually fail if the feature-side fetch strategy
@@ -167,8 +167,8 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         long conditionsSmall = statementsFor(() -> conditionsOf(small, true));
         long conditionsLarge = statementsFor(() -> conditionsOf(large, true));
 
-        // Measured on PostgreSQL 16: actions 14/14, conditions 7/7 for 5/30
-        // subclass features -- against 11 and 6 for the same fixture without
+        // Measured on PostgreSQL 16: actions 15/15, conditions 8/8 for 5/30
+        // subclass features -- against 12 and 7 for the same fixture without
         // a subclass (the existing tests above). So a linked subclass costs a
         // constant +3 on actions (SUBSELECTs over its features and their
         // action trees) and +1 on conditions (its
@@ -181,8 +181,8 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
     // Species D13 / A3: a linked species' features cost a constant number of
     // extra statements -- never one per species feature. Both fixtures have
     // the same 5-feature class; only the species' feature count differs.
-    // Measured on PostgreSQL 16: actions 16/16, conditions 9/9 for 5/30
-    // species features -- against 11 and 6 for the same fixture with no
+    // Measured on PostgreSQL 16: actions 17/17, conditions 10/10 for 5/30
+    // species features -- against 12 and 7 for the same fixture with no
     // species linked (the base test above): a linked species costs a
     // constant +5 on actions (its own item/class rows, plus the species'
     // GRANTED-feature/action fetches and the extra sumLevelsByCharacterId
