@@ -7,12 +7,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
@@ -64,11 +68,14 @@ class CharacterConditionServiceTest {
     private UserRepository userRepository;
     @Mock
     private CharacterClassEntryRepository characterClassEntryRepository;
+    @Mock
+    private CharacterFeatRepository characterFeatRepository;
 
     private CharacterConditionService service() {
         CharacterInventoryService inventoryService = new CharacterInventoryService(inventoryItemRepository,
                 catalogItemRepository, campaignRepository, characterRepository, userRepository);
-        return new CharacterConditionService(inventoryService, characterRepository, characterClassEntryRepository);
+        return new CharacterConditionService(inventoryService, characterRepository, characterClassEntryRepository,
+                characterFeatRepository);
     }
 
     private Character givenCampaignAndCharacter() {
@@ -278,6 +285,50 @@ class CharacterConditionServiceTest {
         assertThat(frightened.getSourceFeatureId()).isEqualTo(40L);
         assertThat(frightened.getSourceFeatureName()).isEqualTo("Rage");
         assertThat(frightened.getSourceClassName()).isEqualTo("Barbarian");
+    }
+
+    // Controller ruling for Task 8: A3's condition rule (a feat-granted
+    // condition reports the feat's name in sourceClassName) was untested. The
+    // GRANTED part's condition must appear; the unpicked option's must not
+    // (A4: only the picked option's parts are granted).
+    @Test
+    void aFeatGrantedConditionReportsTheFeatNameAndIgnoresUnpickedOptions() {
+        givenCampaignAndCharacter();
+        givenNoLinkedClasses();
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = feature(71L, "Luck Points", 1, passive(710L, "Fortunate",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)));
+        granted.setFeat(lucky);
+        Feature choice = feature(72L, "Charm", 1);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setFeat(lucky);
+        Feature picked = feature(73L, "Clover", 1);
+        picked.setKind(FeatureKind.OPTION);
+        Feature unpicked = feature(74L, "Horseshoe", 1, passive(740L, "Unlucky",
+                conditionEffect(Conditions.POISONED, ConditionEffectMode.APPLY)));
+        unpicked.setKind(FeatureKind.OPTION);
+        picked.setParentFeature(choice);
+        unpicked.setParentFeature(choice);
+        choice.getOptions().addAll(List.of(picked, unpicked));
+        lucky.getFeatures().addAll(List.of(granted, choice));
+        CharacterFeat row = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        row.getPicks().add(CharacterFeatPick.option(row, choice, picked));
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(row));
+        // The GRANTED part (71) and the picked option (73) join the one
+        // passives query; the unpicked option (74) never reaches it.
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(List.of(71L, 73L)))
+                .thenReturn(granted.getPassives());
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterConditionDTO frightened = row(rows, Conditions.FRIGHTENED);
+        assertThat(frightened.isApplied()).isTrue();
+        assertThat(frightened.getSource()).isEqualTo(ConditionSource.FEATURE);
+        assertThat(frightened.getSourceFeatureId()).isEqualTo(71L);
+        assertThat(frightened.getSourceFeatureName()).isEqualTo("Luck Points");
+        assertThat(frightened.getSourceClassName()).isEqualTo("Lucky (Nox)");
+        assertThat(row(rows, Conditions.POISONED).isApplied()).isFalse();
     }
 
     @Test

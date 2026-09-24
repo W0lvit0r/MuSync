@@ -10,13 +10,17 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.services.CharacterConditionService;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
@@ -49,12 +53,14 @@ import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.Rarity;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.TimeUnit;
 import org.wolvitor.enums.ValueSource;
 
@@ -395,6 +401,130 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         entityManager.persist(classEntry);
 
         entityManager.flush();
+    }
+
+    // Feats D18: a character's feats cost a constant number of statements --
+    // never one per feat, part, option or pick. Both fixtures have the same
+    // 5-feature class; only the number of feats differs. Every feat has a
+    // granted part, a Selection with a picked and an unpicked option, and a
+    // nested Selection under the picked option with its own picked option.
+    @Test
+    void theActionsAndConditionsCostTheSameFor2And6Feats() {
+        Fixture small = seed("ft-small", 5);
+        Fixture large = seed("ft-large", 5);
+        giveFeats(small, 2);
+        giveFeats(large, 6);
+
+        long actionsSmall = statementsFor(() -> featActionsOf(small, 2));
+        long actionsLarge = statementsFor(() -> featActionsOf(large, 6));
+        long conditionsSmall = statementsFor(() -> featConditionsOf(small));
+        long conditionsLarge = statementsFor(() -> featConditionsOf(large));
+
+        // Measured on PostgreSQL 16: actionsSmall/Large 24/24,
+        // conditionsSmall/Large 13/13.
+        assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(FEAT_MAX_STATEMENTS);
+        assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(FEAT_MAX_STATEMENTS);
+    }
+
+    // The feat fixture adds a join-fetch query plus one SUBSELECT per tree
+    // level on top of the class and item statements, so it gets its own
+    // ceiling; equality between 2 and 6 feats is the real guard.
+    private static final long FEAT_MAX_STATEMENTS = MAX_STATEMENTS + 8;
+
+    // D18, A3, A4: granted parts and picked options, once per feat, with the
+    // feat's id and row id; the unpicked option never appears.
+    private int featActionsOf(Fixture fixture, int feats) {
+        List<CharacterActionDTO> actions = checkedActionsOf(fixture);
+        // Filtered on featureName: item rows have none, and weapon attack
+        // rows may have no description.
+        for (String name : List.of("Feat Part ", "Picked Option ", "Nested Option ")) {
+            assertThat(actions).filteredOn(action -> action.getFeatureName() != null
+                            && action.getFeatureName().startsWith(name))
+                    .hasSize(feats)
+                    .allSatisfy(action -> {
+                        assertThat(action.getFeatId()).isNotNull();
+                        assertThat(action.getCharacterFeatId()).isNotNull();
+                        assertThat(action.getClassName()).startsWith("Feat ");
+                    });
+        }
+        assertThat(actions).noneMatch(action -> action.getFeatureName() != null
+                && action.getFeatureName().startsWith("Unpicked Option "));
+        return actions.size();
+    }
+
+    // GRAPPLED immunity comes from every feat's granted part; POISONED
+    // immunity sits on the unpicked option and must not count.
+    private int featConditionsOf(Fixture fixture) {
+        List<CharacterConditionDTO> rows = body(conditionService.listCharacterConditions(
+                fixture.campaignId(), fixture.ownerId(), fixture.characterId()));
+        CharacterConditionDTO grappled = rows.stream()
+                .filter(row -> row.getCondition() == Conditions.GRAPPLED).findFirst().orElseThrow();
+        CharacterConditionDTO poisoned = rows.stream()
+                .filter(row -> row.getCondition() == Conditions.POISONED).findFirst().orElseThrow();
+        assertThat(grappled.isImmune()).isTrue();
+        assertThat(grappled.getImmuneSource()).isEqualTo(ConditionImmunitySource.FEATURE);
+        assertThat(grappled.getSourceClassName()).isNull();
+        assertThat(poisoned.isImmune()).isFalse();
+        return rows.size();
+    }
+
+    private void giveFeats(Fixture fixture, int count) {
+        Character character = entityManager.find(Character.class, fixture.characterId());
+        for (int i = 0; i < count; i++) {
+            Feat feat = new Feat(null, fixture.campaignId(), "Feat " + fixture.characterId() + "-" + i);
+            entityManager.persist(feat);
+            Feature granted = featPart(feat, null, FeatureKind.GRANTED, "Feat Part " + i);
+            featAction(granted, "Feat Action " + i);
+            featImmunity(granted, "Feat Passive " + i, Conditions.GRAPPLED);
+            Feature choice = featPart(feat, null, FeatureKind.CHOICE, "Feat Choice " + i);
+            Feature picked = featPart(null, choice, FeatureKind.OPTION, "Picked Option " + i);
+            featAction(picked, "Picked Action " + i);
+            Feature nested = featPart(null, picked, FeatureKind.CHOICE, "Nested Choice " + i);
+            Feature nestedOption = featPart(null, nested, FeatureKind.OPTION, "Nested Option " + i);
+            featAction(nestedOption, "Nested Action " + i);
+            Feature unpicked = featPart(null, choice, FeatureKind.OPTION, "Unpicked Option " + i);
+            featAction(unpicked, "Unpicked Action " + i);
+            featImmunity(unpicked, "Unpicked Passive " + i, Conditions.POISONED);
+
+            CharacterFeat row = new CharacterFeat(null, character, feat.getName(), feat, i);
+            entityManager.persist(row);
+            entityManager.persist(CharacterFeatPick.option(row, choice, picked));
+            entityManager.persist(CharacterFeatPick.option(row, nested, nestedOption));
+        }
+        entityManager.flush();
+    }
+
+    // A feat-owned (feat != null) or nested (parent != null) part at level 1;
+    // a CHOICE gets its Selection type and one pick-count row (V31 checks).
+    private Feature featPart(Feat feat, Feature parent, FeatureKind kind, String name) {
+        Feature feature = new Feature(null, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName(name);
+        feature.setKind(kind);
+        feature.setFeat(feat);
+        feature.setParentFeature(parent);
+        if (kind == FeatureKind.CHOICE) {
+            feature.setSelectionType(SelectionType.OPTIONS);
+            feature.getPickCounts().add(new FeaturePickCount(null, feature, 1, 1));
+        }
+        entityManager.persist(feature);
+        return feature;
+    }
+
+    private void featAction(Feature feature, String name) {
+        Action action = new Action(null, feature, ActionType.ACTION, false, name, null, null, null, null, null,
+                new ArrayList<>());
+        action.setName(name);
+        entityManager.persist(action);
+    }
+
+    private void featImmunity(Feature feature, String name, Conditions condition) {
+        Passive passive = new Passive(null, feature, name, "d", new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        entityManager.persist(passive);
+        ConditionEffect effect = new ConditionEffect();
+        effect.setPassive(passive);
+        effect.setCondition(condition);
+        effect.setMode(ConditionEffectMode.IMMUNE);
+        entityManager.persist(effect);
     }
 
     // --- the measured calls; each one really maps what it loaded ---

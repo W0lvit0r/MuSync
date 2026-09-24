@@ -37,5 +37,10 @@ public class CharacterActionDTO {
     // Species A1: set on rows granted by the character's linked species
     // (classEntryId is then null and className holds the species' name).
     private Long speciesId;
+    // Feats A3: set on rows granted by a linked feat (classEntryId is then
+    // null and className holds the feat's name). characterFeatId tells two
+    // copies of a repeatable feat apart; the sheet keys rows on it.
+    private Long featId;
+    private Long characterFeatId;
     private ActionDTO action;
 }

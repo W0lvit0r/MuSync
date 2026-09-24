@@ -9,12 +9,14 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.dtos.CharacterSheet.CharacterConditionDTO;
@@ -72,6 +74,7 @@ public class CharacterConditionService {
     private final CharacterInventoryService characterInventoryService;
     private final CharacterRepository characterRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
+    private final CharacterFeatRepository characterFeatRepository;
 
     public ResponseEntity<?> listCharacterConditions(Long campaignId, Long userId, Long characterId) {
         Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
@@ -163,10 +166,12 @@ public class CharacterConditionService {
         List<Class> linkedEntries = characterClassEntryRepository
                 .findLinkedEntriesWithConditionEffects(character.getId());
         Species species = character.getLinkedSpecies();
-        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species);
-        List<FeatureGrant> grants = Stream.concat(
-                        linkedEntries.stream().flatMap(CharacterConditionService::featuresOf),
-                        speciesGrants(character, species))
+        List<FeatureGrant> featGrants = featGrants(character);
+        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species, featGrants);
+        List<FeatureGrant> grants = Stream.concat(Stream.concat(
+                                linkedEntries.stream().flatMap(CharacterConditionService::featuresOf),
+                                speciesGrants(character, species)),
+                        featGrants.stream())
                 .sorted(GRANT_ORDER)
                 .toList();
         Map<Conditions, FeatureGrant> granted =
@@ -176,6 +181,16 @@ public class CharacterConditionService {
         return Arrays.stream(Conditions.values())
                 .filter(condition -> !HIDDEN.contains(condition))
                 .map(condition -> rowFor(character, condition, granted.get(condition), immunities.get(condition)))
+                .toList();
+    }
+
+    // Feats D18: every linked feat's GRANTED parts and picked options, no
+    // level gate; the feat's name is the source (A3).
+    private List<FeatureGrant> featGrants(Character character) {
+        return characterFeatRepository.findWithFeatByCharacterId(character.getId()).stream()
+                .filter(row -> row.getFeat() != null)
+                .flatMap(row -> FeatFeatures.grantedFeatures(row)
+                        .map(feature -> new FeatureGrant(row.getFeat().getName(), feature)))
                 .toList();
     }
 
@@ -199,14 +214,18 @@ public class CharacterConditionService {
     // regardless of whether any of those features actually has a passive --
     // keying by passive id would make a feature with no passives cheaper than
     // one with passives instead of costing the same. See
-    // InventoryListQueryCountTest.
-    private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries, Species species) {
+    // InventoryListQueryCountTest. Feat grants' ids join the same single
+    // query (feats D18).
+    private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries, Species species,
+                                                         List<FeatureGrant> featGrants) {
         Stream<Feature> speciesFeatures = species == null || species.getFeatures() == null
                 ? Stream.empty() : species.getFeatures().stream();
-        List<Long> featureIds = Stream.concat(
-                        linkedEntries.stream().flatMap(CharacterConditionService::allFeaturesOf),
-                        speciesFeatures)
+        List<Long> featureIds = Stream.concat(Stream.concat(
+                                linkedEntries.stream().flatMap(CharacterConditionService::allFeaturesOf),
+                                speciesFeatures),
+                        featGrants.stream().map(FeatureGrant::feature))
                 .map(Feature::getId)
+                .distinct()
                 .toList();
         if (featureIds.isEmpty()) {
             return Map.of();

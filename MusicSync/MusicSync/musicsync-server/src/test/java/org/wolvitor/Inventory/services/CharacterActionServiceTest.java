@@ -7,11 +7,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.entities.InventoryItem;
@@ -37,6 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,11 +65,14 @@ class CharacterActionServiceTest {
     private UserRepository userRepository;
     @Mock
     private CharacterClassEntryRepository characterClassEntryRepository;
+    @Mock
+    private CharacterFeatRepository characterFeatRepository;
 
     private CharacterActionService service() {
         CharacterInventoryService inventoryService = new CharacterInventoryService(inventoryItemRepository,
                 catalogItemRepository, campaignRepository, characterRepository, userRepository);
-        return new CharacterActionService(inventoryService, inventoryItemRepository, characterClassEntryRepository);
+        return new CharacterActionService(inventoryService, inventoryItemRepository, characterClassEntryRepository,
+                characterFeatRepository);
     }
 
     // No linked classes by default; tests that exercise feature rows override
@@ -256,6 +264,48 @@ class CharacterActionServiceTest {
     private static Action featureAction(long id, String description) {
         return new Action(id, null, ActionType.ACTION, false, description, null, null, null, null, null,
                 new ArrayList<>());
+    }
+
+    // --- feats D18, A3, A4 ---
+
+    private static Feature featPart(long id, FeatureKind kind, String name, Action... actions) {
+        Feature feature = feature(id, name, 1, null, null, actions);
+        feature.setKind(kind);
+        return feature;
+    }
+
+    @Test
+    void aLinkedFeatContributesItsGrantedPartsAndPickedOptionsOncePerRow() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        givenNoLinkedClasses();
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = featPart(71L, FeatureKind.GRANTED, "Luck Points", featureAction(710L, "Reroll"));
+        granted.setFeat(lucky);
+        Feature choice = featPart(72L, FeatureKind.CHOICE, "Charm");
+        choice.setFeat(lucky);
+        Feature picked = featPart(73L, FeatureKind.OPTION, "Clover", featureAction(730L, "Clover Luck"));
+        Feature unpicked = featPart(74L, FeatureKind.OPTION, "Horseshoe", featureAction(740L, "Horseshoe Luck"));
+        picked.setParentFeature(choice);
+        unpicked.setParentFeature(choice);
+        choice.getOptions().addAll(List.of(picked, unpicked));
+        lucky.getFeatures().addAll(List.of(granted, choice));
+        CharacterFeat first = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        first.getPicks().add(CharacterFeatPick.option(first, choice, picked));
+        CharacterFeat second = new CharacterFeat(81L, null, "Lucky", lucky, 1);
+        CharacterFeat unlinked = new CharacterFeat(82L, null, "Halfling Origin", null, 2);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(first, second, unlinked));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription(), CharacterActionDTO::getCharacterFeatId)
+                .containsExactly(tuple("Reroll", 80L), tuple("Clover Luck", 80L), tuple("Reroll", 81L));
+        assertThat(actions).allSatisfy(dto -> {
+            assertThat(dto.getSourceType()).isEqualTo(ActionSourceType.FEATURE);
+            assertThat(dto.getFeatId()).isEqualTo(70L);
+            assertThat(dto.getClassName()).isEqualTo("Lucky (Nox)");
+            assertThat(dto.getClassEntryId()).isNull();
+        });
     }
 
     @Test

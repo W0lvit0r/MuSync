@@ -4,12 +4,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
+import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -46,6 +49,7 @@ public class CharacterActionService {
     private final CharacterInventoryService characterInventoryService;
     private final InventoryItemRepository inventoryItemRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
+    private final CharacterFeatRepository characterFeatRepository;
 
     public ResponseEntity<?> listCharacterActions(Long campaignId, Long userId, Long characterId) {
         Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
@@ -66,7 +70,9 @@ public class CharacterActionService {
                 .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId).stream()
                 .flatMap(CharacterActionService::featureRowsFor);
         Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character());
-        List<CharacterActionDTO> actions = Stream.concat(Stream.concat(itemRows, featureRows), speciesRows).toList();
+        Stream<CharacterActionDTO> featRows = featRowsFor(characterId);
+        List<CharacterActionDTO> actions = Stream.concat(
+                Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
         return ResponseEntity.ok(actions);
     }
 
@@ -126,6 +132,32 @@ public class CharacterActionService {
         return Stream.concat(classFeatures, subclassFeatures)
                 .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
                 .filter(feature -> feature.getLevel() <= classEntry.getLevel());
+    }
+
+    // Feats D18: every linked feat's GRANTED parts plus its picked options, in
+    // tree order, with no level gate. A repeatable feat taken twice
+    // contributes twice (A3: told apart by characterFeatId).
+    private Stream<CharacterActionDTO> featRowsFor(Long characterId) {
+        return characterFeatRepository.findWithFeatByCharacterId(characterId).stream()
+                .filter(row -> row.getFeat() != null)
+                .flatMap(row -> FeatFeatures.grantedFeatures(row)
+                        .flatMap(feature -> feature.getActions().stream()
+                                .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                                .map(action -> featRow(row, feature, action))));
+    }
+
+    private static CharacterActionDTO featRow(CharacterFeat row, Feature feature, Action action) {
+        CharacterActionDTO dto = new CharacterActionDTO();
+        dto.setSourceType(ActionSourceType.FEATURE);
+        dto.setFeatureId(feature.getId());
+        dto.setFeatureName(feature.getName());
+        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureRegainAt(feature.getRegainAt());
+        dto.setClassName(row.getFeat().getName());
+        dto.setFeatId(row.getFeat().getId());
+        dto.setCharacterFeatId(row.getId());
+        dto.setAction(AbilityDtoMapper.toDto(action));
+        return dto;
     }
 
     private static CharacterActionDTO itemRow(InventoryItem entry, Action action) {
