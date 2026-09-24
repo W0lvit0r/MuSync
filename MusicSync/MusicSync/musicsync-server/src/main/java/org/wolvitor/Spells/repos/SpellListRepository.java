@@ -40,4 +40,18 @@ public interface SpellListRepository extends JpaRepository<SpellList, Long> {
             """)
     List<ClassSpellRow> findSpellIdsByClassIds(@Param("campaignId") Long campaignId,
                                                @Param("classIds") Collection<Long> classIds);
+
+    // Feats D7: how many of the campaign's spell lists of this class hold
+    // this spell -- a Spells Selection's class filter passes when > 0.
+    @Query("""
+            select count(list) from SpellList list
+              join list.classes cls
+              join list.spells spell
+            where list.campaignId = :campaignId
+              and cls.id = :classId
+              and spell.id = :spellId
+            """)
+    long countSpellOnClassList(@Param("campaignId") Long campaignId,
+                               @Param("classId") Long classId,
+                               @Param("spellId") Long spellId);
 }

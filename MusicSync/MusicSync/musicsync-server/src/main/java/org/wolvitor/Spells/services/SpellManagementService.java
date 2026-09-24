@@ -7,6 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
@@ -47,6 +48,10 @@ public class SpellManagementService {
     // SpellEffect already depends on Spell in the other direction and both
     // live in musicsync-server, so there's no build-level cycle.
     private final SpellEffectRepository spellEffectRepository;
+    // Cross-module read-only dependency on CharacterSheet, purely so
+    // deleteSpell can answer 409 instead of letting the
+    // character_feat_picks.spell_id FK throw (feats D20).
+    private final CharacterFeatPickRepository characterFeatPickRepository;
 
     static final int MAX_PAGE_SIZE = 100;
     static final Sort SPELL_ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
@@ -181,6 +186,11 @@ public class SpellManagementService {
         if (spellEffectRepository.existsBySpell_Id(spellOptional.get().getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this spell is still referenced by one or more class passives; remove those effects first"));
+        }
+        // Feats D20: a character's feat picked this spell.
+        if (characterFeatPickRepository.existsBySpell_Id(spellOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this spell is still picked by one or more characters' feats"));
         }
         spellRepository.delete(spellOptional.get());
         return ResponseEntity.ok().build();

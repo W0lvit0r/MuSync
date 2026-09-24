@@ -321,7 +321,7 @@ public class FeatureTreeOperations {
     }
 
     // D22: an absent selectionType means OPTIONS.
-    private static SelectionType requestedType(FeatureRequestDTO request) {
+    public static SelectionType requestedType(FeatureRequestDTO request) {
         return request.getSelectionType() == null ? SelectionType.OPTIONS : request.getSelectionType();
     }
 

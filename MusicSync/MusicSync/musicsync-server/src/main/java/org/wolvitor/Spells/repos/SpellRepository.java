@@ -3,6 +3,8 @@ package org.wolvitor.Spells.repos;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.wolvitor.Spells.entities.Spell;
 
@@ -15,4 +17,12 @@ public interface SpellRepository extends JpaRepository<Spell, Long>, JpaSpecific
     boolean existsByCampaignIdIsNullAndNameIgnoreCase(String name);
     Optional<Spell> findByCampaignIdIsNullAndNameIgnoreCase(String name);
     List<Spell> findByCampaignIdIsNullOrCampaignId(Long campaignId, Sort sort);
+
+    // Feats D14: a trimmed, case-insensitive name match among the spells a
+    // campaign can see, globals first. A null campaignId sees globals only.
+    @Query("select s from Spell s where lower(trim(s.name)) = :normalized"
+            + " and (s.campaignId is null or s.campaignId = :campaignId)"
+            + " order by s.campaignId nulls first, s.id")
+    List<Spell> findVisibleByNormalizedName(@Param("campaignId") Long campaignId,
+                                            @Param("normalized") String normalized);
 }

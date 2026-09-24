@@ -10,9 +10,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellList;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
@@ -43,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // Task 4 the part-level 409s.
 @DataJpaTest
 @Import({FeatService.class, FeatCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class})
+        SubclassCatalog.class, FeatPickRules.class})
 class FeatServiceTest {
 
     @Autowired private TestEntityManager entityManager;
@@ -635,5 +640,151 @@ class FeatServiceTest {
 
         assertThat(service.addFeature(campaign.getId(), dm.getId(), global.getId(),
                 part(FeatureKind.GRANTED, "Quick")).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // --- Task 4: parts under picks can't be deleted or narrowed (D20) ---
+
+    private Feature persistPart(Feat feat, Feature parent, FeatureKind kind, String name) {
+        Feature feature = new Feature(null, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setName(name);
+        feature.setKind(kind);
+        if (parent == null) {
+            feature.setFeat(feat);
+            feat.getFeatures().add(feature);
+        } else {
+            feature.setParentFeature(parent);
+            parent.getOptions().add(feature);
+        }
+        entityManager.persist(feature);
+        return feature;
+    }
+
+    private Feature persistSelection(Feat feat, Feature parent, String name, SelectionType type, int picks) {
+        Feature selection = persistPart(feat, parent, FeatureKind.CHOICE, name);
+        selection.setSelectionType(type);
+        FeaturePickCount count = new FeaturePickCount(null, selection, 1, picks);
+        selection.getPickCounts().add(count);
+        entityManager.persist(count);
+        return selection;
+    }
+
+    private Spell persistSpell(String name, int level) {
+        Spell spell = new Spell();
+        spell.setName(name);
+        spell.setLevel(level);
+        entityManager.persist(spell);
+        return spell;
+    }
+
+    private static FeatureRequestDTO editOf(Feature selection, SelectionType type, int picks) {
+        FeatureRequestDTO request = part(FeatureKind.CHOICE, selection.getName());
+        request.setSelectionType(type);
+        request.setPickCounts(List.of(new PickCountRowDTO(1, picks)));
+        return request;
+    }
+
+    @Test
+    void aPickedPartOrAnythingHoldingAPickCantBeDeleted() { // D20 [mutate]
+        Feat feat = persistFeat(campaign.getId(), "Magic Initiate (Nox)");
+        Feature spellList = persistSelection(feat, null, "Spell List", SelectionType.OPTIONS, 1);
+        Feature wizard = persistPart(feat, spellList, FeatureKind.OPTION, "Wizard");
+        Feature cleric = persistPart(feat, spellList, FeatureKind.OPTION, "Cleric");
+        Feature druid = persistPart(feat, spellList, FeatureKind.OPTION, "Druid");
+        Feature cantrips = persistSelection(feat, wizard, "Cantrips", SelectionType.SPELLS, 1);
+        cantrips.setSpellLevel(0);
+        Feature clericCantrips = persistSelection(feat, cleric, "Cleric Cantrips", SelectionType.SPELLS, 1);
+        clericCantrips.setSpellLevel(0);
+        Feature spark = persistPart(feat, null, FeatureKind.GRANTED, "Spark");
+        CharacterFeat row = link(persistCharacter(campaign.getId()), feat, 0);
+        entityManager.persist(CharacterFeatPick.option(row, spellList, wizard));
+        entityManager.persist(CharacterFeatPick.spell(row, cantrips, persistSpell("Fire Bolt", 0)));
+        // A stale pick under an option that isn't picked (D11: it doesn't
+        // count on the sheet) still references the nested Selection. Only
+        // the subtree walk finds it when Cleric is deleted.
+        entityManager.persist(CharacterFeatPick.spell(row, clericCantrips, persistSpell("Sacred Flame", 0)));
+        entityManager.flush();
+
+        for (Feature blocked : List.of(cantrips, wizard, spellList, cleric)) {
+            ResponseEntity<?> response = service.removeFeature(campaign.getId(), dm.getId(), feat.getId(), blocked.getId());
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+            assertThat(message(response)).isEqualTo("a character has picked '" + blocked.getName()
+                    + "' or something inside it; it can't be deleted");
+        }
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), feat.getId(), druid.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), feat.getId(), spark.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void anAbilitySetCantDropAPickedAbility() { // D20 [mutate]
+        Feat feat = persistFeat(campaign.getId(), "Resilient (Nox)");
+        Feature ability = persistSelection(feat, null, "Ability", SelectionType.ABILITY, 1);
+        ability.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        ability.getSelectionAbilities().addAll(List.of(Ability.CON, Ability.WIS));
+        CharacterFeat row = link(persistCharacter(campaign.getId()), feat, 0);
+        entityManager.persist(CharacterFeatPick.ability(row, ability, Ability.CON));
+        entityManager.flush();
+        FeatureRequestDTO narrowed = editOf(ability, SelectionType.ABILITY, 1);
+        narrowed.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        narrowed.setAbilities(List.of(Ability.WIS));
+        FeatureRequestDTO widened = editOf(ability, SelectionType.ABILITY, 1);
+        widened.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        widened.setAbilities(List.of(Ability.CON, Ability.STR));
+
+        ResponseEntity<?> blocked = service.editFeature(campaign.getId(), dm.getId(), feat.getId(), ability.getId(), narrowed);
+        ResponseEntity<?> allowed = service.editFeature(campaign.getId(), dm.getId(), feat.getId(), ability.getId(), widened);
+
+        assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(blocked)).isEqualTo("a character picked CON for 'Ability'; keep it in the allowed abilities");
+        assertThat(allowed.getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void allowRepeatStaysOnWhileAPickRepeats() { // D20 [mutate]
+        Feat feat = persistFeat(campaign.getId(), "Improvement (Nox)");
+        Feature ability = persistSelection(feat, null, "Ability", SelectionType.ABILITY, 2);
+        ability.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        ability.setAllowRepeat(true);
+        ability.getSelectionAbilities().addAll(List.of(Ability.STR, Ability.DEX));
+        CharacterFeat row = link(persistCharacter(campaign.getId()), feat, 0);
+        entityManager.persist(CharacterFeatPick.ability(row, ability, Ability.STR));
+        entityManager.persist(CharacterFeatPick.ability(row, ability, Ability.STR));
+        entityManager.flush();
+        FeatureRequestDTO noRepeat = editOf(ability, SelectionType.ABILITY, 2);
+        noRepeat.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        noRepeat.setAbilities(List.of(Ability.STR, Ability.DEX));
+
+        ResponseEntity<?> response = service.editFeature(campaign.getId(), dm.getId(), feat.getId(), ability.getId(), noRepeat);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(response)).isEqualTo("a character picked STR twice for 'Ability'; allowRepeat must stay on");
+    }
+
+    @Test
+    void aSpellFilterChangeCantExcludeAPickedSpell() { // D20 [mutate]
+        Feat feat = persistFeat(campaign.getId(), "Magic Initiate (Nox)");
+        CharacterClass wizard = persistClass(null, "Wizard");
+        Spell fireBolt = persistSpell("Fire Bolt", 0);
+        entityManager.persist(new SpellList(null, campaign.getId(), "Wizard list",
+                new ArrayList<>(List.of(wizard)), new ArrayList<>(List.of(fireBolt))));
+        Feature cantrips = persistSelection(feat, null, "Cantrips", SelectionType.SPELLS, 1);
+        cantrips.setSpellLevel(0);
+        CharacterFeat row = link(persistCharacter(campaign.getId()), feat, 0);
+        entityManager.persist(CharacterFeatPick.spell(row, cantrips, fireBolt));
+        entityManager.flush();
+        FeatureRequestDTO levelOne = editOf(cantrips, SelectionType.SPELLS, 1);
+        levelOne.setSpellLevel(1);
+        FeatureRequestDTO wizardOnly = editOf(cantrips, SelectionType.SPELLS, 1);
+        wizardOnly.setSpellLevel(0);
+        wizardOnly.setSpellClassId(wizard.getId());
+
+        ResponseEntity<?> blocked = service.editFeature(campaign.getId(), dm.getId(), feat.getId(), cantrips.getId(), levelOne);
+        ResponseEntity<?> allowed = service.editFeature(campaign.getId(), dm.getId(), feat.getId(), cantrips.getId(), wizardOnly);
+
+        assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(blocked)).isEqualTo(
+                "a character picked 'Fire Bolt' for 'Cantrips'; the new spell filter would exclude it");
+        assertThat(allowed.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 }

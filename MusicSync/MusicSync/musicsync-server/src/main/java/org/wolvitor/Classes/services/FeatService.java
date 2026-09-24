@@ -5,10 +5,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatPrerequisiteRepository;
 import org.wolvitor.Classes.repos.FeatRepository;
@@ -25,14 +28,20 @@ import org.wolvitor.dtos.Feats.FeatDTO;
 import org.wolvitor.dtos.Feats.FeatPrerequisiteDTO;
 import org.wolvitor.dtos.Feats.FeatPrerequisiteRequestDTO;
 import org.wolvitor.dtos.Feats.FeatRequestDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -46,6 +55,8 @@ public class FeatService {
     private final FeatRepository featRepository;
     private final FeatPrerequisiteRepository featPrerequisiteRepository;
     private final CharacterClassRepository characterClassRepository;
+    private final CharacterFeatPickRepository characterFeatPickRepository;
+    private final FeatPickRules pickRules;
     private final CharacterFeatRepository characterFeatRepository;
     private final FeatCatalog catalog;
     private final FeatureTreeOperations featureTree;
@@ -186,14 +197,46 @@ public class FeatService {
                                          FeatureRequestDTO request) {
         return onWritable(campaignId, userId, featId, HttpStatus.OK,
                 () -> validatePart(request),
-                feat -> withSpellClass(feat, request,
-                        spellClass -> featureTree.editFeature(feat, featureId, request, spellClass)));
+                feat -> {
+                    Optional<Feature> existing = featureTree.findInTree(feat, featureId);
+                    // Feats D7: the type is fixed at creation. This must run before
+                    // narrowingProblem below: a type change leaves the request's
+                    // Selection fields (abilities, spellLevel...) not matching the
+                    // existing Selection's type, and narrowingProblem would NPE
+                    // reading a field the new type never sends.
+                    if (existing.isPresent() && existing.get().getKind() == FeatureKind.CHOICE
+                            && request.getKind() == FeatureKind.CHOICE
+                            && FeatureTreeOperations.requestedType(request) != FeatureTreeOperations.currentType(existing.get())) {
+                        return badRequest("selectionType can't change; delete the Selection and create a new one");
+                    }
+                    return withSpellClass(feat, request,
+                            spellClass -> {
+                                if (existing.isPresent()) {
+                                    ResponseEntity<?> narrowing = narrowingProblem(feat, existing.get(), request, spellClass);
+                                    if (narrowing != null) {
+                                        return narrowing;
+                                    }
+                                }
+                                return featureTree.editFeature(feat, featureId, request, spellClass);
+                            });
+                });
     }
 
+    // D20: a part can't go while a pick references it or anything inside it.
     @Transactional
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long featId, Long featureId) {
         return onWritable(campaignId, userId, featId, HttpStatus.OK, () -> null,
-                feat -> featureTree.removeFeature(feat, featureId));
+                feat -> {
+                    Optional<Feature> part = featureTree.findInTree(feat, featureId);
+                    if (part.isPresent()) {
+                        List<Long> ids = subtreeIds(part.get());
+                        if (characterFeatPickRepository.existsBySelectionFeature_IdInOrOptionFeature_IdIn(ids, ids)) {
+                            return conflict("a character has picked '" + part.get().getName()
+                                    + "' or something inside it; it can't be deleted");
+                        }
+                    }
+                    return featureTree.removeFeature(feat, featureId);
+                });
     }
 
     @Transactional
@@ -318,6 +361,67 @@ public class FeatService {
             return badRequest("spellClassId must be a global class or a class of this campaign");
         }
         return operation.apply(found.get());
+    }
+
+    // D20: an edit may not strand an existing pick. Only a same-type CHOICE
+    // edit gets here with picks to check; the caller rejects a type change
+    // with a 400 before this runs.
+    private ResponseEntity<?> narrowingProblem(Feat feat, Feature selection, FeatureRequestDTO request,
+                                               CharacterClass spellClass) {
+        if (selection.getKind() != FeatureKind.CHOICE
+                || request.getKind() != FeatureKind.CHOICE
+                || FeatureTreeOperations.currentType(selection) != FeatureTreeOperations.requestedType(request)) {
+            return null;
+        }
+        List<CharacterFeatPick> picks = characterFeatPickRepository.findBySelectionFeature_Id(selection.getId());
+        if (picks.isEmpty()) {
+            return null;
+        }
+        if (selection.getSelectionType() == SelectionType.ABILITY) {
+            Set<Ability> allowed = new HashSet<>(request.getAbilities());
+            boolean repeat = Boolean.TRUE.equals(request.getAllowRepeat());
+            Map<Long, List<Ability>> byRow = new LinkedHashMap<>();
+            for (CharacterFeatPick pick : picks) {
+                byRow.computeIfAbsent(pick.getCharacterFeat().getId(), id -> new ArrayList<>()).add(pick.getAbility());
+            }
+            for (List<Ability> abilities : byRow.values()) {
+                for (Ability ability : abilities) {
+                    if (!allowed.contains(ability)) {
+                        return conflict("a character picked " + ability + " for '" + selection.getName()
+                                + "'; keep it in the allowed abilities");
+                    }
+                    if (!repeat && abilities.stream().filter(ability::equals).count() > 1) {
+                        return conflict("a character picked " + ability + " twice for '" + selection.getName()
+                                + "'; allowRepeat must stay on");
+                    }
+                }
+            }
+        }
+        if (selection.getSelectionType() == SelectionType.SPELLS) {
+            Long newClassId = spellClass == null ? null : spellClass.getId();
+            for (CharacterFeatPick pick : picks) {
+                if (!pickRules.spellPassesFilter(feat.getCampaignId(), pick.getSpell(), request.getSpellLevel(),
+                        newClassId)) {
+                    return conflict("a character picked '" + pick.getSpell().getName() + "' for '"
+                            + selection.getName() + "'; the new spell filter would exclude it");
+                }
+            }
+        }
+        return null;
+    }
+
+    // The part and everything below it (options, nested Selections, their options).
+    private static List<Long> subtreeIds(Feature part) {
+        List<Long> ids = new ArrayList<>();
+        collectIds(part, ids);
+        return ids;
+    }
+
+    private static void collectIds(Feature feature, Collection<Long> ids) {
+        ids.add(feature.getId());
+        for (Feature child : feature.getOptions()) {
+            collectIds(child, ids);
+        }
     }
 
     private ResponseEntity<?> validatePassive(PassiveRequestDTO request) {

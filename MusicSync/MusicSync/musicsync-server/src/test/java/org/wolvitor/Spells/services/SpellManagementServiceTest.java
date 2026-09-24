@@ -15,6 +15,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
@@ -61,6 +62,8 @@ class SpellManagementServiceTest {
     private CharacterSpellRepository characterSpellRepository;
     @Mock
     private SpellEffectRepository spellEffectRepository;
+    @Mock
+    private CharacterFeatPickRepository characterFeatPickRepository;
 
     // Spring Boot's own ObjectMapper is what actually deserializes an
     // incoming request body; a hand-built ObjectMapper here would let a bug
@@ -70,7 +73,7 @@ class SpellManagementServiceTest {
 
     private SpellManagementService service() {
         return new SpellManagementService(spellRepository, campaignRepository,
-                spellListRepository, characterSpellRepository, spellEffectRepository);
+                spellListRepository, characterSpellRepository, spellEffectRepository, characterFeatPickRepository);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -314,6 +317,21 @@ class SpellManagementServiceTest {
         when(spellListRepository.existsBySpells_Id(5L)).thenReturn(false);
         when(characterSpellRepository.existsBySpell_Id(5L)).thenReturn(false);
         when(spellEffectRepository.existsBySpell_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        verify(spellRepository, never()).delete(any(Spell.class));
+    }
+
+    @Test
+    void deleteSpellPickedByAFeatIsConflict() { // feats D20
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(spellRepository.findById(5L)).thenReturn(Optional.of(savedFireball(1L)));
+        when(spellListRepository.existsBySpells_Id(5L)).thenReturn(false);
+        when(characterSpellRepository.existsBySpell_Id(5L)).thenReturn(false);
+        when(spellEffectRepository.existsBySpell_Id(5L)).thenReturn(false);
+        when(characterFeatPickRepository.existsBySpell_Id(5L)).thenReturn(true);
 
         ResponseEntity<?> response = service().deleteSpell(1L, 99L, 5L);
 

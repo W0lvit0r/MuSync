@@ -6,4 +6,7 @@ import org.wolvitor.Classes.entities.Feature;
 
 @Repository
 public interface FeatureRepository extends JpaRepository<Feature, Long> {
+
+    // Feats A6: a feat's Spells Selection filters by this class.
+    boolean existsBySpellClass_Id(Long classId);
 }
