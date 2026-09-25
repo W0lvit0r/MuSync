@@ -195,6 +195,33 @@ class UseCostValidationTest {
         assertThat(action.getUseCost()).isEqualTo(3);
     }
 
+    @Test
+    void editActionOmittingUseCostResetsItToOne() {
+        // applyActionEdit is a full-replace, like every other field it
+        // writes (isAttack, damages, ...): a request that omits useCost
+        // means "1", not "leave whatever was stored" -- so a feature
+        // action's cost can't get stuck above 1 after an edit that no
+        // longer sends it.
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.FLAT);
+        feat.setUsesFlat(5);
+        feat.setRegainAt(RegainAt.LONG_REST);
+        Action action = new Action(30L, feat, ActionType.BONUS_ACTION, false, "Second Wind", null, null, null,
+                null, null, new ArrayList<>());
+        action.setName("Second Wind");
+        action.setUseCost(2);
+        feat.getActions().add(action);
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ActionRequestDTO request = actionRequest();
+        // useCost left unset on purpose.
+
+        assertThat(ops.editAction(root, 20L, 30L, request)).isNull();
+
+        assertThat(action.getUseCost()).isEqualTo(1);
+    }
+
     // --- spell effect useCost (ActionPassiveRules via FeatureTreeOperations.addEffect) ---
 
     private static Passive passiveOn(Feature feature) {
