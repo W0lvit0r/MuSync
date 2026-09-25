@@ -6,7 +6,7 @@ import { CastingTime } from "@/types/SpellsTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
 import AbilityRow from "./AbilityRow";
 import AttackRow from "./AttackRow";
-import { BattleViewSegment, resolveWeaponForAttackRow, selectFeatureUseCounterRows } from "./battleViewUtils";
+import { BattleViewSegment, resolveWeaponForAttackRow, rowKey, selectFeatureUseCounterRows } from "./battleViewUtils";
 
 interface ActionSegmentProps {
   segment: BattleViewSegment;
@@ -145,7 +145,7 @@ export default function ActionSegment({
               ) : (
                 abilities.map((node) => (
                   <AbilityRow
-                    key={`${node.row.sourceType}-${node.row.featureId}-${node.row.classEntryId}-${node.row.action.id}`}
+                    key={rowKey(node.row)}
                     node={node}
                     showUseCounter={showAbilityCounter}
                   />

@@ -10,6 +10,7 @@ import {
   groupActionsByType,
   groupFeatureRowsByFeatureId,
   isAttunementBlocked,
+  rowKey,
   routeToSubsection,
 } from "./battleViewUtils";
 
@@ -30,6 +31,8 @@ function itemRow(overrides: RowOverrides = {}): CharacterActionDTO {
     featureRegainAt: null,
     classEntryId: null,
     className: null,
+    featId: null,
+    characterFeatId: null,
     action: makeAction(action),
     ...rest,
   };
@@ -48,6 +51,8 @@ function featureRow(overrides: RowOverrides = {}): CharacterActionDTO {
     featureRegainAt: "LONG_REST",
     classEntryId: 9,
     className: "Barbarian",
+    featId: null,
+    characterFeatId: null,
     action: makeAction(action),
     ...rest,
   };
@@ -210,6 +215,19 @@ describe("buildActionTree", () => {
     const nodeOther = tree.find((n) => n.row.classEntryId === 12);
     expect(nodeParent?.children).toEqual([child]);
     expect(nodeOther?.children).toEqual([]);
+  });
+
+  it("keeps two copies of a repeatable feat apart (feats F1)", () => {
+    const rows = [1, 2].flatMap((characterFeatId) => [
+      featureRow({ classEntryId: null, className: "Tough", featId: 10, characterFeatId, action: { id: 700, parentActionId: null } }),
+      featureRow({ classEntryId: null, className: "Tough", featId: 10, characterFeatId, action: { id: 701, parentActionId: 700 } }),
+    ]);
+
+    const tree = buildActionTree(rows);
+
+    expect(tree).toHaveLength(2);
+    expect(tree.map((node) => node.children.length)).toEqual([1, 1]);
+    expect(rowKey(tree[0].row)).not.toBe(rowKey(tree[1].row));
   });
 });
 

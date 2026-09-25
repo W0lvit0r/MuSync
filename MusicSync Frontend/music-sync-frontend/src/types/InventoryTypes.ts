@@ -304,6 +304,12 @@ export interface CharacterActionDTO {
   // Set on rows granted by the linked species (classEntryId is then null and
   // className holds the species' name) — backend species A1.
   speciesId?: number | null;
+  // Feats (backend A3): set on rows granted by a linked feat (classEntryId is
+  // then null and className holds the feat's name). characterFeatId is the
+  // character_feats row; a repeatable feat taken twice sends its rows twice,
+  // told apart by it (F1).
+  featId?: number | null;
+  characterFeatId?: number | null;
   action: ActionDTO;
 }
 

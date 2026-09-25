@@ -110,10 +110,11 @@ export function dedupeAttacksByCatalogItem(
 function sourceKey(row: CharacterActionDTO): string {
   return row.sourceType === "ITEM"
     ? `ITEM-${row.inventoryEntryId}`
-    : `FEATURE-${row.featureId}-${row.classEntryId}`;
+    : `FEATURE-${row.featureId}-${row.classEntryId}-${row.characterFeatId ?? ""}`;
 }
 
-function rowKey(row: CharacterActionDTO): string {
+// Unique per row within one character's list; also the React key.
+export function rowKey(row: CharacterActionDTO): string {
   return `${sourceKey(row)}-${row.action.id}`;
 }
 
