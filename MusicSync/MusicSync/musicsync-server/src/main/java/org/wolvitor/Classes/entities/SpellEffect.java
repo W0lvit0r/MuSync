@@ -1,5 +1,6 @@
 package org.wolvitor.Classes.entities;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -33,4 +34,11 @@ public class SpellEffect extends Effect {
 
     @Enumerated(EnumType.STRING)
     private RegainAt regainAt;
+
+    // Seeding spec D3: how many of the owning feature's uses one use of this
+    // action spends (SpellEffect: only meaningful for LIMITED). A pool is a
+    // feature whose actions cost more than 1 (Flurry of Blows = 1 Ki,
+    // Quickened Spell = 2 Sorcery Points).
+    @Column(name = "use_cost", nullable = false)
+    private int useCost = 1;
 }

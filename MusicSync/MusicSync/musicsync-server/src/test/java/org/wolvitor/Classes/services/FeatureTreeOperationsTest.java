@@ -356,7 +356,7 @@ class FeatureTreeOperationsTest {
 
         assertThat(option.getName()).isEqualTo("Defense");
         assertThat(option.getDescription()).isEqualTo("+1 AC");
-        assertThat(option.getMaxUses()).isEqualTo(1);
+        assertThat(option.getUsesFlat()).isEqualTo(1);
         assertThat(option.getRegainAt()).isEqualTo(RegainAt.SHORT_REST);
         assertThat(option.getLevel()).isEqualTo(3);
     }

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.DamageDie;
@@ -11,6 +13,8 @@ import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.ValueSource;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -62,6 +66,13 @@ public class Damage implements Serializable {
     // The whole damage expression repeats this many times.
     @Column(nullable = false)
     private Integer castQuantity = 1;
+
+    // Seeding spec D7: per-class-level damage steps, carry-forward like
+    // spell_upcast_rows.
+    @OneToMany(mappedBy = "damage", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("classLevel ASC")
+    private List<DamageScalingRow> scalingRows = new ArrayList<>();
 
     // Hand-written rather than @AllArgsConstructor: the previous all-args
     // constructor's 6-arg shape is relied on by existing callers and

@@ -6,6 +6,7 @@ import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.List;
 
@@ -13,6 +14,13 @@ import java.util.List;
 public final class FeatureDtoMapper {
 
     private FeatureDtoMapper() {
+    }
+
+    // TEMPORARY bridge (Task 3): the DTO still carries the legacy flat
+    // maxUses field. Task 4 replaces this with the real uses-model DTO
+    // fields (usesSource/usesFlat/usesAbility/usesPerLevelMultiplier/useRows).
+    private static Integer legacyMaxUses(Feature entity) {
+        return entity.getUsesSource() == UsesSource.FLAT ? entity.getUsesFlat() : null;
     }
 
     public static FeatureDTO toDto(Feature entity) {
@@ -23,7 +31,7 @@ public final class FeatureDtoMapper {
                 .map(AbilityDtoMapper::toDto)
                 .toList();
         FeatureDTO dto = new FeatureDTO(entity.getId(), entity.getLevel(), entity.getDescription(),
-                entity.getMaxUses(), entity.getRegainAt(), actions, passives);
+                legacyMaxUses(entity), entity.getRegainAt(), actions, passives);
         dto.setName(entity.getName());
         dto.setKind(entity.getKind());
         dto.setOptions(entity.getOptions() == null ? List.of() : entity.getOptions().stream()

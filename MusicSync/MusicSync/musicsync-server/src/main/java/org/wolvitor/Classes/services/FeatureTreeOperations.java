@@ -26,6 +26,7 @@ import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -182,7 +183,7 @@ public class FeatureTreeOperations {
         }
         feature.setDescription(request.getDescription());
         feature.setName(request.getName().trim());
-        feature.setMaxUses(request.getMaxUses());
+        setLegacyMaxUses(feature, request.getMaxUses());
         feature.setRegainAt(request.getRegainAt());
         // An OPTION's level always follows its CHOICE parent's; the
         // request's level is ignored for it.
@@ -690,6 +691,19 @@ public class FeatureTreeOperations {
         // A6: for every kind but CHOICE this only rejects non-empty rows --
         // an OPTION edit included.
         return validatePickCounts(request.getKind(), request.getLevel(), request.getPickCounts());
+    }
+
+    // TEMPORARY bridge (Task 3): request.maxUses still maps to the FLAT uses
+    // formula. Task 4 replaces this call site with the real uses-model
+    // validation/mapping.
+    private static void setLegacyMaxUses(Feature feature, Integer maxUses) {
+        if (maxUses == null) {
+            feature.setUsesSource(null);
+            feature.setUsesFlat(null);
+        } else {
+            feature.setUsesSource(UsesSource.FLAT);
+            feature.setUsesFlat(maxUses);
+        }
     }
 
     private ResponseEntity<?> validateUses(Integer maxUses, RegainAt regainAt) {

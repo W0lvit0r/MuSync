@@ -1176,7 +1176,7 @@ class ClassManagementServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(existing.getLevel()).isEqualTo(2);
         assertThat(existing.getDescription()).isEqualTo("Rage (updated)");
-        assertThat(existing.getMaxUses()).isEqualTo(3);
+        assertThat(existing.getUsesFlat()).isEqualTo(3);
     }
 
     @Test

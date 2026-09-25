@@ -9,8 +9,10 @@ import org.hibernate.annotations.FetchMode;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.UsesSource;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -48,17 +50,46 @@ public class Feature implements Serializable {
     private String name = "Unnamed";
 
     // Nullable: a purely passive feature (e.g. Unarmored Defense) has no
-    // limited-use resource at all, so both maxUses and regainAt stay null
+    // limited-use resource at all, so both usesSource and regainAt stay null
     // together -- enforced by ClassManagementService, not the schema.
-    // TEMPORARY bridge for V32 (which drops max_uses and copies it to
-    // uses_flat): Task 3 replaces this with the real uses model. Mapped to
-    // uses_flat so ddl-auto=validate passes and existing behavior is
-    // unchanged.
-    @Column(name = "uses_flat")
-    private Integer maxUses;
-
     @Enumerated(EnumType.STRING)
     private RegainAt regainAt;
+
+    // Seeding spec D3. usesSource null = no limited-use resource (regainAt is
+    // then null too, enforced by FeatureTreeOperations). The pairing rules per
+    // source live in FeatureTreeOperations.validateUses.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "uses_source", length = 16)
+    private UsesSource usesSource;
+
+    @Column(name = "uses_flat")
+    private Integer usesFlat;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "uses_ability", length = 16)
+    private Ability usesAbility;
+
+    @Column(name = "uses_per_level_multiplier")
+    private Integer usesPerLevelMultiplier;
+
+    @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("level ASC")
+    private List<FeatureUseRow> useRows = new ArrayList<>();
+
+    // Seeding spec D4: PROFICIENCY Selections only.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proficiency_category", length = 16)
+    private ProficiencyCategory proficiencyCategory;
+
+    // Seeding spec D13: stable seed identity ("barbarian.rage"); null on
+    // everything the seeders don't own. Never exposed for writing.
+    @Column(name = "source_key", length = 64)
+    private String sourceKey;
+
+    public boolean hasUses() {
+        return usesSource != null;
+    }
 
     // D1. Defaults to GRANTED so the ~100 existing constructor callers keep
     // producing what they always did.
@@ -164,7 +195,11 @@ public class Feature implements Serializable {
         this.characterClass = characterClass;
         this.level = level;
         this.description = description;
-        this.maxUses = maxUses;
+        // Legacy parameter: a flat count. ~100 callers rely on this shape.
+        if (maxUses != null) {
+            this.usesSource = UsesSource.FLAT;
+            this.usesFlat = maxUses;
+        }
         this.regainAt = regainAt;
         this.actions = actions;
         this.passives = passives;

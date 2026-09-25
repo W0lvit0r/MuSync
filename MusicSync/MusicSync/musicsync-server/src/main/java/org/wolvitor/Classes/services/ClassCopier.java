@@ -5,8 +5,10 @@ import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -54,7 +56,13 @@ public class ClassCopier {
         copy.setName(source.getName());
         copy.setLevel(source.getLevel());
         copy.setDescription(source.getDescription());
-        copy.setMaxUses(source.getMaxUses());
+        copy.setUsesSource(source.getUsesSource());
+        copy.setUsesFlat(source.getUsesFlat());
+        copy.setUsesAbility(source.getUsesAbility());
+        copy.setUsesPerLevelMultiplier(source.getUsesPerLevelMultiplier());
+        copy.setUseRows(copyAll(source.getUseRows(), r -> new FeatureUseRow(null, copy, r.getLevel(), r.getMaxUses())));
+        copy.setProficiencyCategory(source.getProficiencyCategory());
+        // sourceKey stays null: a copy is homebrew, not the seeded global (D13).
         copy.setRegainAt(source.getRegainAt());
 
         // Two passes: copy every action first, then re-point each copied
@@ -113,6 +121,7 @@ public class ClassCopier {
         copy.setRange(source.getRange());
         copy.setDurationAmount(source.getDurationAmount());
         copy.setDurationUnit(source.getDurationUnit());
+        copy.setUseCost(source.getUseCost());
         copy.setDamages(copyAll(source.getDamages(), d -> copyDamage(d, copy)));
         return copy;
     }
@@ -127,6 +136,8 @@ public class ClassCopier {
         copy.setValueSource(source.getValueSource());
         copy.setAbilityRef(source.getAbilityRef());
         copy.setCastQuantity(source.getCastQuantity());
+        copy.setScalingRows(copyAll(source.getScalingRows(),
+                r -> new DamageScalingRow(null, copy, r.getClassLevel(), r.getAmount(), r.getDie(), r.getFlatDamage())));
         return copy;
     }
 
@@ -174,6 +185,7 @@ public class ClassCopier {
         copy.setAccessType(source.getAccessType());
         copy.setMaxUses(source.getMaxUses());
         copy.setRegainAt(source.getRegainAt());
+        copy.setUseCost(source.getUseCost());
         return copy;
     }
 

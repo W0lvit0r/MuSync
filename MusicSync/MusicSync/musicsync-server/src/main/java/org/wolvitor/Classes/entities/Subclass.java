@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.CasterProgression;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -40,6 +41,12 @@ public class Subclass implements Serializable, FeatureRoot {
     @OneToMany(mappedBy = "subclass", cascade = CascadeType.ALL, orphanRemoval = true)
     @Fetch(FetchMode.SUBSELECT)
     private List<Feature> features = new ArrayList<>();
+
+    // Seeding spec D5: a subclass that grants spellcasting (Eldritch Knight,
+    // Arcane Trickster = THIRD). Null = the class's own progression applies.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "caster_progression", length = 16)
+    private CasterProgression casterProgression;
 
     public Subclass(Long id, CharacterClass parentClass, Long campaignId, String name) {
         this.id = id;

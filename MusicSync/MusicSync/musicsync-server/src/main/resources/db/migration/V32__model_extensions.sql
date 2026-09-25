@@ -36,7 +36,7 @@ CREATE TABLE damage_scaling_rows (
     damage_id bigint NOT NULL REFERENCES damages (id) ON DELETE CASCADE,
     class_level integer NOT NULL,
     amount integer,
-    die varchar(8),
+    die varchar(8) CHECK (die IN ('NONE', 'D4', 'D6', 'D8', 'D10', 'D12', 'D20')),
     flat_damage integer,
     CONSTRAINT damage_scaling_rows_level_range CHECK (class_level BETWEEN 1 AND 20),
     CONSTRAINT damage_scaling_rows_level_key UNIQUE (damage_id, class_level)

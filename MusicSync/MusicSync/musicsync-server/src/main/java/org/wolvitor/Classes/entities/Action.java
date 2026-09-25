@@ -95,6 +95,13 @@ public class Action implements Serializable {
     @Fetch(FetchMode.SUBSELECT)
     private List<Damage> damages;
 
+    // Seeding spec D3: how many of the owning feature's uses one use of this
+    // action spends (SpellEffect: only meaningful for LIMITED). A pool is a
+    // feature whose actions cost more than 1 (Flurry of Blows = 1 Ki,
+    // Quickened Spell = 2 Sorcery Points).
+    @Column(name = "use_cost", nullable = false)
+    private int useCost = 1;
+
     // Hand-written instead of @AllArgsConstructor: keeps the 11-arg shape
     // the class code and its tests use. Item-owned Actions set catalogItem
     // and requiresAttunement via setters.

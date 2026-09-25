@@ -43,6 +43,7 @@ import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.enums.TimeUnit;
+import org.wolvitor.enums.UsesSource;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
@@ -92,7 +93,8 @@ class ClassCopierTest {
         feature.setName("Channel Divinity");
         feature.setLevel(2);
         feature.setDescription("Channel divine energy.");
-        feature.setMaxUses(1);
+        feature.setUsesSource(UsesSource.FLAT);
+        feature.setUsesFlat(1);
         feature.setRegainAt(RegainAt.SHORT_REST);
         feature.setSelectionType(SelectionType.ABILITY);
         feature.setAbilityPurpose(AbilityPurpose.SPELLCASTING);

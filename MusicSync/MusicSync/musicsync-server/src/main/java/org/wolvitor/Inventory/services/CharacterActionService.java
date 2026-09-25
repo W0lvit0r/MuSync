@@ -19,6 +19,7 @@ import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.Comparator;
 import java.util.List;
@@ -50,6 +51,12 @@ public class CharacterActionService {
     private final InventoryItemRepository inventoryItemRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
     private final CharacterFeatRepository characterFeatRepository;
+
+    // TEMPORARY bridge (Task 3): CharacterActionDTO.featureMaxUses is still
+    // the legacy flat count. Task 4 replaces this with the real uses model.
+    private static Integer legacyMaxUses(Feature feature) {
+        return feature.getUsesSource() == UsesSource.FLAT ? feature.getUsesFlat() : null;
+    }
 
     public ResponseEntity<?> listCharacterActions(Long campaignId, Long userId, Long characterId) {
         Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
@@ -97,7 +104,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureMaxUses(legacyMaxUses(feature));
         dto.setFeatureRegainAt(feature.getRegainAt());
         dto.setClassName(species.getName());
         dto.setSpeciesId(species.getId());
@@ -151,7 +158,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureMaxUses(legacyMaxUses(feature));
         dto.setFeatureRegainAt(feature.getRegainAt());
         dto.setClassName(row.getFeat().getName());
         dto.setFeatId(row.getFeat().getId());
@@ -175,7 +182,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(feature.getMaxUses());
+        dto.setFeatureMaxUses(legacyMaxUses(feature));
         dto.setFeatureRegainAt(feature.getRegainAt());
         dto.setClassEntryId(classEntry.getId());
         // The linked class, not classEntry.getName() (the character's

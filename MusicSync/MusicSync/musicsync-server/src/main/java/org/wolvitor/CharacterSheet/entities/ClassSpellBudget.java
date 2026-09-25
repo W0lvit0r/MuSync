@@ -1,11 +1,11 @@
 package org.wolvitor.CharacterSheet.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 
 // How many cantrips/spells a class knows at a given class level. One row
 // per (class, classLevel) -- V28 enforces that pairing unique. Global
@@ -21,7 +21,6 @@ import org.wolvitor.Classes.entities.CharacterClass;
 @Entity
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
 @Table(name = "class_spell_budgets",
         uniqueConstraints = @UniqueConstraint(columnNames = {"class_id", "class_level"}))
@@ -43,4 +42,20 @@ public class ClassSpellBudget {
 
     @Column(name = "spells_known")
     private Integer spellsKnown;
+
+    // Seeding spec D5: EK/AT known-spell rows. Null = the class's own row.
+    @ManyToOne
+    @JoinColumn(name = "subclass_id")
+    private Subclass subclass;
+
+    // Hand-written instead of @AllArgsConstructor: keeps the 5-arg shape
+    // existing callers (ClassManagementService.copyClass, seeders, tests)
+    // use. subclass is set via its setter.
+    public ClassSpellBudget(Long id, CharacterClass characterClass, int classLevel, Integer cantripsKnown, Integer spellsKnown) {
+        this.id = id;
+        this.characterClass = characterClass;
+        this.classLevel = classLevel;
+        this.cantripsKnown = cantripsKnown;
+        this.spellsKnown = spellsKnown;
+    }
 }
