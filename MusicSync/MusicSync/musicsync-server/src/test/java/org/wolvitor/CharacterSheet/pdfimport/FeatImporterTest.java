@@ -337,6 +337,27 @@ class FeatImporterTest {
                         + "Feat 'Magic Initiate': 1 pick(s) missing for 'Wizard Level 1 Spell'");
     }
 
+    // Seeding spec D4 (model-extensions Task 7): PROFICIENCY isn't matched
+    // by any pick line yet (Character Creation epic), so it imports cleanly
+    // with the feat still linked and its pick simply noted missing -- the
+    // same "not yet supported" outcome as an unparsed pick, never a throw.
+    @Test
+    void aProficiencySelectionIsNeverMatchedAndSurfacesAsMissing() { // D14
+        Feat feat = new Feat(null, null, "Skilled");
+        Feature proficiency = selection("Skill Proficiency", SelectionType.PROFICIENCY, 1);
+        proficiency.setProficiencyCategory(ProficiencyCategory.SKILL);
+        top(feat, proficiency);
+        persist(feat);
+        Character character = character(10, 10, 10);
+
+        importer.apply(feats("* Skilled ·", "| Persuasion ·"), character);
+
+        assertThat(character.getFeats().get(0).getFeat()).isNotNull();
+        assertThat(character.getFeats().get(0).getPicks()).isEmpty();
+        assertThat(character.getManualReviewReason())
+                .isEqualTo("Feat 'Skilled': 1 pick(s) missing for 'Skill Proficiency'");
+    }
+
     // --- D15 prerequisites ---
 
     @Test

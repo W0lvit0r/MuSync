@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.UsesSource;
@@ -56,6 +57,9 @@ public class FeatureDTO {
     private List<Ability> abilities = new ArrayList<>();
     private Integer spellLevel;
     private Long spellClassId;
+
+    // Seeding spec D4: a Proficiency Selection's category (null elsewhere).
+    private ProficiencyCategory proficiencyCategory;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

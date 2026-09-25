@@ -289,19 +289,17 @@ public class FeatureTreeOperations {
         return null;
     }
 
-    // Feats D6-D8, D22: the Selection fields of a CHOICE request; ignored for
-    // every other kind (D7). Outside feats a CHOICE is always an Options
-    // Selection. validateFeatureRequest has already run, so a CHOICE has
-    // pickCounts.
+    // Feats D6-D8, D22, seeding spec D4: the Selection fields of a CHOICE
+    // request; ignored for every other kind (D7). Every SelectionType is
+    // allowed on every FeatureRoot -- only a feat's own single-row pickCounts
+    // rule (D8) is root-specific. validateFeatureRequest has already run, so
+    // a CHOICE has pickCounts.
     public ResponseEntity<?> selectionProblem(FeatureRoot root, FeatureRequestDTO request) {
         if (request.getKind() != FeatureKind.CHOICE) {
             return null;
         }
         SelectionType type = requestedType(request);
         boolean feat = root instanceof Feat;
-        if (!feat && type != SelectionType.OPTIONS) {
-            return badRequest("Ability and Spells Selections exist on feats only");
-        }
         boolean abilityFields = (request.getAbilities() != null && !request.getAbilities().isEmpty())
                 || request.getAbilityPurpose() != null || Boolean.TRUE.equals(request.getAllowRepeat());
         boolean spellFields = request.getSpellLevel() != null || request.getSpellClassId() != null;
@@ -310,6 +308,17 @@ public class FeatureTreeOperations {
         }
         if (type != SelectionType.SPELLS && spellFields) {
             return badRequest("spellLevel and spellClassId belong to a Spells Selection");
+        }
+        // D4: a Proficiency Selection needs its category; FEAT and every
+        // other type take none of their own (this narrowing plus the
+        // ability/spell ones above are FEAT's whole fence -- it has no
+        // fields of its own).
+        boolean proficiencyFields = request.getProficiencyCategory() != null;
+        if (type != SelectionType.PROFICIENCY && proficiencyFields) {
+            return badRequest("proficiencyCategory belongs to a Proficiency Selection");
+        }
+        if (type == SelectionType.PROFICIENCY && request.getProficiencyCategory() == null) {
+            return badRequest("a Proficiency Selection needs a proficiencyCategory");
         }
         List<PickCountRowDTO> rows = request.getPickCounts() == null ? List.of() : request.getPickCounts();
         // D8.
@@ -380,6 +389,7 @@ public class FeatureTreeOperations {
         }
         feature.setSpellLevel(type == SelectionType.SPELLS ? request.getSpellLevel() : null);
         feature.setSpellClass(type == SelectionType.SPELLS ? spellClass : null);
+        feature.setProficiencyCategory(type == SelectionType.PROFICIENCY ? request.getProficiencyCategory() : null);
     }
 
     // The rows passed validatePickCounts, so they are already in level order.

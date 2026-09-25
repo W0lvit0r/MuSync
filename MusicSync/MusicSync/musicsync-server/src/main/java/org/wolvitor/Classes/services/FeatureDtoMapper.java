@@ -51,6 +51,7 @@ public final class FeatureDtoMapper {
         dto.setSpellLevel(entity.getSpellLevel());
         // LAZY: the proxy answers getId() without a query.
         dto.setSpellClassId(entity.getSpellClass() == null ? null : entity.getSpellClass().getId());
+        dto.setProficiencyCategory(entity.getProficiencyCategory());
         dto.setUsesSource(entity.getUsesSource());
         dto.setUsesFlat(entity.getUsesFlat());
         dto.setUsesAbility(entity.getUsesAbility());

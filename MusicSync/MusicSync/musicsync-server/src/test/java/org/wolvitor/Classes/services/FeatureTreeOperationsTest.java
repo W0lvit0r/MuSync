@@ -646,17 +646,22 @@ class FeatureTreeOperationsTest {
         return r;
     }
 
+    // Seeding spec D4 (model-extensions Task 7): the feats-only gate is
+    // gone -- every SelectionType is now allowed on every FeatureRoot.
     @Test
-    void aClassOrSpeciesChoiceCantBeAnAbilityOrSpellsSelection() { // D7 [mutate]
+    void aClassOrSpeciesChoiceCanNowBeAnAbilityOrSpellsSelection() { // D7 superseded by seeding spec D4 [mutate]
+        stubFeatureSave();
         FeatureRequestDTO spells = request(FeatureKind.CHOICE, 1, List.of(row(1, 1)));
         spells.setSelectionType(SelectionType.SPELLS);
         spells.setSpellLevel(0);
+        CharacterClass classRoot = homebrewClass();
+        Species speciesRoot = new Species(20L, 1L, null, "Goblin");
 
-        assertBadRequest(ops.addFeature(homebrewClass(), abilitySelection()),
-                "Ability and Spells Selections exist on feats only");
-        assertBadRequest(ops.addFeature(new Species(20L, 1L, null, "Goblin"), spells),
-                "Ability and Spells Selections exist on feats only");
-        verify(featureRepository, never()).save(any());
+        assertThat(ops.addFeature(classRoot, abilitySelection())).isNull();
+        assertThat(ops.addFeature(speciesRoot, spells)).isNull();
+
+        assertThat(classRoot.getFeatures().get(0).getSelectionType()).isEqualTo(SelectionType.ABILITY);
+        assertThat(speciesRoot.getFeatures().get(0).getSelectionType()).isEqualTo(SelectionType.SPELLS);
     }
 
     @Test
