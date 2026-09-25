@@ -2,13 +2,20 @@ package org.wolvitor.Classes.services;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.dtos.Classes.ActionDTO;
+import org.wolvitor.dtos.Classes.DamageDTO;
+import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.SpellEffectDTO;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.SpellAccessType;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -50,5 +57,34 @@ class AbilityDtoMapperTest {
         SpellEffectDTO dto = AbilityDtoMapper.toDto(effect);
 
         assertThat(dto.getUseCost()).isEqualTo(3);
+    }
+
+    // Task 6: scalingRows was added to both the entity and DamageDTO --
+    // asserted here up front, following the Task 5 review lesson above
+    // (mapper additions need assertions, not just a wired-up field).
+    @Test
+    void theDamagesScalingRowsAreCarriedOntoTheDto() {
+        Damage damage = new Damage(5L, null, DamageDie.D6, 1, null, DamageTypes.SLASHING);
+        DamageScalingRow row1 = new DamageScalingRow(null, damage, 5, 2, null, null);
+        DamageScalingRow row2 = new DamageScalingRow(null, damage, 11, null, DamageDie.D8, null);
+        damage.setScalingRows(List.of(row1, row2));
+
+        DamageDTO dto = AbilityDtoMapper.toDto(damage);
+
+        assertThat(dto.getScalingRows()).extracting(DamageScalingRowDTO::getClassLevel)
+                .containsExactly(5, 11);
+        assertThat(dto.getScalingRows()).extracting(DamageScalingRowDTO::getAmount)
+                .containsExactly(2, null);
+        assertThat(dto.getScalingRows()).extracting(DamageScalingRowDTO::getDie)
+                .containsExactly(null, DamageDie.D8);
+    }
+
+    @Test
+    void aDamageWithNoScalingRowsMapsToAnEmptyList() {
+        Damage damage = new Damage(5L, null, DamageDie.D6, 1, null, DamageTypes.SLASHING);
+
+        DamageDTO dto = AbilityDtoMapper.toDto(damage);
+
+        assertThat(dto.getScalingRows()).isEmpty();
     }
 }
