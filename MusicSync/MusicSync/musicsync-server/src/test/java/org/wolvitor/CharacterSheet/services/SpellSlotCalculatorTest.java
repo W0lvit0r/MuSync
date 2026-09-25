@@ -3,6 +3,7 @@ package org.wolvitor.CharacterSheet.services;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.dtos.CharacterSheet.SpellSlotsDTO;
 import org.wolvitor.enums.CasterProgression;
 
@@ -20,6 +21,19 @@ class SpellSlotCalculatorTest {
         Class entry = new Class();
         entry.setLinkedClass(linked);
         entry.setLevel(level);
+        return entry;
+    }
+
+    // Same fixture, plus a linked subclass carrying its own progression --
+    // for exercising CasterProgressionResolver's subclass-overrides-class
+    // precedence through the real calculate() path, not just the resolver
+    // in isolation.
+    private static Class classEntryWithSubclass(CasterProgression classProgression,
+                                                 CasterProgression subclassProgression, int level) {
+        Class entry = classEntry(classProgression, level);
+        Subclass subclass = new Subclass(null, entry.getLinkedClass(), null, "Eldritch Knight");
+        subclass.setCasterProgression(subclassProgression);
+        entry.setLinkedSubclass(subclass);
         return entry;
     }
 
@@ -201,6 +215,21 @@ class SpellSlotCalculatorTest {
                 .containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
         assertThat(calculator.calculate(List.of(classEntry(CasterProgression.THIRD, 3))).getSlotsByLevel())
                 .containsExactly(2, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    // End-to-end through the real slot path, not just the resolver in
+    // isolation: a Fighter (class progression NONE) whose linked subclass is
+    // an Eldritch Knight (subclass progression THIRD) must still get slots.
+    // Fighter 7 / Eldritch Knight -> effective caster level ceil(7/3) = 3,
+    // same PHB row as aSingleClassThirdCasterRoundsUp's level-7 case
+    // (model-extensions Task 8: CasterProgressionResolver precedence).
+    @Test
+    void aSubclassCasterProgressionOverridesItsNonCastingClassThroughTheRealSlotPath() {
+        Class eldritchKnight = classEntryWithSubclass(CasterProgression.NONE, CasterProgression.THIRD, 7);
+
+        SpellSlotsDTO slots = calculator.calculate(List.of(eldritchKnight));
+
+        assertThat(slots.getSlotsByLevel()).containsExactly(4, 2, 0, 0, 0, 0, 0, 0, 0);
     }
 
     // ceil(1/3) and ceil(2/3) are both 1, so the below-3 guard is what

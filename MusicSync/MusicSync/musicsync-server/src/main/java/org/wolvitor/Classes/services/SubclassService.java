@@ -139,7 +139,16 @@ public class SubclassService {
         }
 
         subclass.setName(request.getName().trim());
-        subclass.setCasterProgression(request.getCasterProgression());
+        // Same null-means-unchanged rule as CharacterClass.casterProgression
+        // on ClassManagementService.editClass: null means "leave it," not
+        // "clear it," so a name-only PUT (the DM rename flow's actual body)
+        // doesn't silently wipe a subclass's own spellcasting override.
+        // There's deliberately no way to clear it back to null through this
+        // API -- NONE is the explicit value for "this subclass grants no
+        // casting of its own."
+        if (request.getCasterProgression() != null) {
+            subclass.setCasterProgression(request.getCasterProgression());
+        }
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
     }

@@ -245,12 +245,13 @@ class SubclassServiceTest {
     }
 
     @Test
-    void renameSubclassAppliesCasterProgressionAndNullClearsIt() {
+    void renameSubclassAppliesCasterProgressionButANullValueLeavesItUnchanged() {
         CharacterClass globalFighter = persistClass(null, "Fighter");
         addSelectionFeature(globalFighter, "Martial Archetype", 3);
         Subclass eldritchKnight = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
         flushAndClear();
 
+        // A non-null value updates it, same as name.
         SubclassRequestDTO withProgression = new SubclassRequestDTO(null, "Eldritch Knight");
         withProgression.setCasterProgression(CasterProgression.THIRD);
         ResponseEntity<?> setResponse = service.renameSubclass(campaign.getId(), dm.getId(), eldritchKnight.getId(),
@@ -261,14 +262,19 @@ class SubclassServiceTest {
         assertThat(subclassRepository.findById(eldritchKnight.getId()).orElseThrow().getCasterProgression())
                 .isEqualTo(CasterProgression.THIRD);
 
-        SubclassRequestDTO clearing = new SubclassRequestDTO(null, "Eldritch Knight");
-        clearing.setCasterProgression(null);
-        ResponseEntity<?> clearResponse = service.renameSubclass(campaign.getId(), dm.getId(), eldritchKnight.getId(),
-                clearing);
-        assertThat(clearResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(((SubclassDTO) clearResponse.getBody()).getCasterProgression()).isNull();
+        // A name-only PUT (casterProgression left null/absent, the DM
+        // rename flow's actual body) must not wipe the stored progression --
+        // same null-means-unchanged convention as
+        // CharacterClass.casterProgression on ClassManagementService.editClass.
+        SubclassRequestDTO nameOnly = new SubclassRequestDTO(null, "Eldritch Knight Renamed");
+        ResponseEntity<?> renameResponse = service.renameSubclass(campaign.getId(), dm.getId(), eldritchKnight.getId(),
+                nameOnly);
+        assertThat(renameResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) renameResponse.getBody()).getCasterProgression()).isEqualTo(CasterProgression.THIRD);
         flushAndClear();
-        assertThat(subclassRepository.findById(eldritchKnight.getId()).orElseThrow().getCasterProgression()).isNull();
+        Subclass reloaded = subclassRepository.findById(eldritchKnight.getId()).orElseThrow();
+        assertThat(reloaded.getName()).isEqualTo("Eldritch Knight Renamed");
+        assertThat(reloaded.getCasterProgression()).isEqualTo(CasterProgression.THIRD);
     }
 
     @Test
