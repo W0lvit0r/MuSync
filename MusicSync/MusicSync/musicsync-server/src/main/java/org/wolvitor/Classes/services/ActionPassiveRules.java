@@ -248,6 +248,9 @@ public class ActionPassiveRules {
                     return badRequest("flatValue and sourceAbility must be omitted when valueSource is PROFICIENCY_BONUS");
                 }
             }
+            case LEVEL -> {
+                return badRequest("valueSource LEVEL is not supported here yet");
+            }
         }
         if (request.getLabel() == null || request.getLabel().isBlank()) {
             return badRequest("label is required");

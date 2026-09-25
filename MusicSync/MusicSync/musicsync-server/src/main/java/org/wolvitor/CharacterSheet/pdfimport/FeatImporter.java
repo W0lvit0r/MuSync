@@ -159,6 +159,7 @@ public class FeatImporter {
             case OPTIONS -> option(selection, line).isPresent();
             case ABILITY -> FeatPickRules.parseAbility(line).isPresent();
             case SPELLS -> pickRules.findSpell(character.getCampaignId(), line, selection).isPresent();
+            case PROFICIENCY, FEAT -> false; // Not yet supported in PDF import (Character Creation epic)
         };
     }
 
@@ -185,6 +186,9 @@ public class FeatImporter {
                 if (existing.stream().noneMatch(pick -> pick.getSpell() == spell)) {
                     row.getPicks().add(CharacterFeatPick.spell(row, selection, spell));
                 }
+            }
+            case PROFICIENCY, FEAT -> {
+                // Not yet supported in PDF import (Character Creation epic)
             }
         }
     }

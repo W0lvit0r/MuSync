@@ -40,6 +40,7 @@ public final class FeatPrerequisites {
             case ARMOR -> ArmorProficiency.values();
             case WEAPON -> WeaponProficiency.values();
             case TOOL -> ToolProficiency.values();
+            case SKILL, LANGUAGE -> new Enum<?>[0]; // Not used in feat prerequisites (seeding spec D4)
         };
         return Arrays.stream(constants).anyMatch(constant -> constant.name().equals(value));
     }
@@ -113,6 +114,7 @@ public final class FeatPrerequisites {
             case ARMOR -> character.getArmorProficiencies().contains(ArmorProficiency.valueOf(value));
             case WEAPON -> character.getWeaponProficiencies().contains(WeaponProficiency.valueOf(value));
             case TOOL -> character.getToolProficiencies().contains(ToolProficiency.valueOf(value));
+            case SKILL, LANGUAGE -> false; // Not used in feat prerequisites (seeding spec D4)
         };
     }
 
@@ -137,6 +139,7 @@ public final class FeatPrerequisites {
             case ARMOR -> ArmorProficiency.valueOf(value).getDisplayName();
             case WEAPON -> WeaponProficiency.valueOf(value).getDisplayName();
             case TOOL -> ToolProficiency.valueOf(value).getDisplayName();
+            case SKILL, LANGUAGE -> value; // Not used in feat prerequisites (seeding spec D4)
         };
     }
 }
