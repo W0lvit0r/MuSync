@@ -15,13 +15,23 @@ import PickCountsEditor from "./PickCountsEditor";
 import { selectionSummary } from "./selectionFields";
 import { FeatureTreeApi } from "./FeatureTree";
 
-function deleteConfirmText(feature: FeatureDTO): string {
+function deleteConfirmText(feature: FeatureDTO, featMode?: FeatTreeContext): string {
   switch (feature.kind) {
-    case "CHOICE":
+    case "CHOICE": {
+      // An ABILITY or SPELLS Selection has no options (P4), so don't imply it does.
+      const selectionType = feature.selectionType ?? "OPTIONS";
+      if (featMode && selectionType !== "OPTIONS") {
+        return `Delete "${feature.name}" and every Action, Passive and Effect under it?`;
+      }
       return `Delete "${feature.name}", all its options, and every Action, Passive and Effect under them?`;
+    }
     case "SUBCLASS_SELECTION":
       return `Delete "${feature.name}"? Subclasses depend on it; this fails while the class has subclasses.`;
     default:
+      // An OPTION with nested Selections (feats D6) loses them too.
+      if (featMode && feature.kind === "OPTION" && feature.options.length > 0) {
+        return `Delete "${feature.name}", its nested Selections, and every Action, Passive and Effect under it?`;
+      }
       return `Delete "${feature.name}" and every Action, Passive and Effect under it?`;
   }
 }
@@ -124,7 +134,7 @@ export default function FeatureCard(props: FeatureCardProps) {
               aria-label={`Delete feature ${feature.name}`}
               onClick={(e) => {
                 e.stopPropagation();
-                if (window.confirm(deleteConfirmText(feature))) {
+                if (window.confirm(deleteConfirmText(feature, featMode))) {
                   onDelete(feature);
                 }
               }}
@@ -224,7 +234,10 @@ export default function FeatureCard(props: FeatureCardProps) {
                 }
                 onError={onError}
               />
-              {featMode && feature.kind === "OPTION" && selectionDepth === 0 && (
+              {featMode &&
+                feature.kind === "OPTION" &&
+                selectionDepth === 0 &&
+                (feature.options.length > 0 || (!readOnly && onAddSelection)) && (
                 <div className="ml-4 flex flex-col gap-2 pb-2">
                   {feature.options.map((selection) => (
                     <FeatureCard

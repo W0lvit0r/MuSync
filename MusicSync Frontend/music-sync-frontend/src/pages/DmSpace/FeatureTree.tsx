@@ -170,6 +170,7 @@ export default function FeatureTree({
         />
       )}
 
+      {/* Invariant: every featMode caller supplies api.createSelection (FeatDetail passes a FeatTreeApi where it's required). */}
       {optionForNewSelection && featMode && api.createSelection && (
         <FeatureFormModal
           allowedKinds={["CHOICE"]}

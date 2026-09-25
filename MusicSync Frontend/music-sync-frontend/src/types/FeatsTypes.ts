@@ -34,6 +34,10 @@ export interface FeatPrerequisiteDTO {
   proficiencyValue: string | null;
   requiredFeatId: number | null;
   text: string | null;
+  // Response-only: the required feat's current name, so a rename shows and
+  // an off-list feat (e.g. deleted) can still be labelled. toPrerequisiteRequest
+  // never sends it back.
+  requiredFeatName?: string | null;
 }
 
 // GET /{campaignId}/feats/{featId} and every feat mutation. global = SRD,

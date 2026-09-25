@@ -65,4 +65,16 @@ describe("PrerequisiteListEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove prerequisite 1" }));
     expect(onChange).toHaveBeenLastCalledWith([other]);
   });
+
+  it("labels a FEAT prerequisite not in the list with its requiredFeatName, falling back to Feat #id", () => {
+    const named: FeatPrerequisiteDTO = {
+      ...emptyPrerequisite("FEAT"), requiredFeatId: 99, requiredFeatName: "Deleted Feat (Nox)",
+    };
+    renderEditor([named]);
+    expect(screen.getByRole("option", { name: "Deleted Feat (Nox)" })).toBeInTheDocument();
+
+    const unnamed: FeatPrerequisiteDTO = { ...emptyPrerequisite("FEAT"), requiredFeatId: 98 };
+    renderEditor([unnamed]);
+    expect(screen.getByRole("option", { name: "Feat #98" })).toBeInTheDocument();
+  });
 });

@@ -150,7 +150,9 @@ export default function PrerequisiteListEditor({
                 {f.name}
               </option>
             ))}
-            {missing && <option value={p.requiredFeatId!}>{`Feat #${p.requiredFeatId}`}</option>}
+            {missing && (
+              <option value={p.requiredFeatId!}>{p.requiredFeatName ?? `Feat #${p.requiredFeatId}`}</option>
+            )}
           </select>
         );
       }

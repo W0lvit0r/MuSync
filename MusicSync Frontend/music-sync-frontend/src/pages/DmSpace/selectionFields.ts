@@ -68,6 +68,7 @@ export function selectionRequestFields(value: SelectionFieldsValue): SelectionRe
 // Controller ruling 1: the backend also rejects an allowRepeat ABILITY
 // Selection whose picks exceed 2x the number of allowed abilities.
 export function validateSelection(value: SelectionFieldsValue, picks: number): string | null {
+  if (!Number.isInteger(picks)) return "Picks must be a whole number.";
   if (value.selectionType === "ABILITY") {
     const n = value.abilities.length;
     const noun = `abilit${n === 1 ? "y" : "ies"}`;

@@ -433,4 +433,58 @@ describe("FeatureTree", () => {
     fireEvent.click(screen.getByText("Level 1 — Wizard"));
     expect(screen.queryByRole("button", { name: /^Add a Selection to/ })).toBeNull();
   });
+
+  it("in feat mode, deleting an ABILITY or SPELLS Selection doesn't mention options it doesn't have", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const ability: FeatureDTO = {
+      id: 60, kind: "CHOICE", name: "Ability Bump", level: 1, description: "x",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 1 }], selectionType: "ABILITY",
+      abilities: ["STR"], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
+    };
+    render(<FeatureTree {...baseProps()} features={[ability]} featMode={FEAT_MODE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete feature Ability Bump" }));
+    expect(confirm).toHaveBeenCalledWith('Delete "Ability Bump" and every Action, Passive and Effect under it?');
+  });
+
+  it("in feat mode, an OPTIONS Selection keeps the 'all its options' wording", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<FeatureTree {...baseProps()} features={featTree()} featMode={FEAT_MODE} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete feature Spell List" }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Delete "Spell List", all its options, and every Action, Passive and Effect under them?',
+    );
+  });
+
+  it("in feat mode, deleting an OPTION with nested Selections warns they're deleted too", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<FeatureTree {...baseProps()} features={featTree()} featMode={FEAT_MODE} />);
+    fireEvent.click(screen.getByText("Spell List (Selection)"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete feature Wizard" }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Delete "Wizard", its nested Selections, and every Action, Passive and Effect under it?',
+    );
+  });
+
+  it("in feat mode, doesn't render the empty Selection spacer under a leaf option with no nested Selections", () => {
+    const leaf: FeatureDTO = {
+      id: 70, kind: "OPTION", name: "Leaf", level: 1, description: "x",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [], pickCounts: [],
+    };
+    const topChoice: FeatureDTO = {
+      id: 71, kind: "CHOICE", name: "Bonus", level: 1, description: "x",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [leaf],
+      pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+    };
+    const { container } = render(
+      <FeatureTree {...baseProps()} features={[topChoice]} featMode={FEAT_MODE} readOnly />,
+    );
+    fireEvent.click(screen.getByText("Bonus (Selection)"));
+    fireEvent.click(screen.getByText("Leaf"));
+    // Only the Selection's own OPTIONS wrapper (holding Leaf) should exist;
+    // Leaf has no nested Selections and, being read-only, no "+ Selection"
+    // button either, so it must not render an empty spacer of its own.
+    const wrappers = container.querySelectorAll('div[class="ml-4 flex flex-col gap-2 pb-2"]');
+    expect(wrappers).toHaveLength(1);
+  });
 });

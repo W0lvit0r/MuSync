@@ -47,6 +47,10 @@ describe("validateSelection", () => {
     );
   });
 
+  it("rejects a non-integer pick count", () => {
+    expect(validateSelection(defaultSelectionFields(), 1.5)).toBe("Picks must be a whole number.");
+  });
+
   it("checks the spell level", () => {
     const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS" };
     expect(validateSelection({ ...v, spellLevel: 10 }, 1)).toBe("The spell level must be between 0 and 9.");

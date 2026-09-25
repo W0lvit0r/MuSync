@@ -19,6 +19,17 @@ describe("toPrerequisiteRequest", () => {
       proficiencyValue: null, requiredFeatId: null, text: "Elf or half-elf",
     });
   });
+
+  it("never sends the response-only requiredFeatName back", () => {
+    const request = toPrerequisiteRequest({
+      ...emptyPrerequisite("FEAT"), requiredFeatId: 2, requiredFeatName: "Grappler (Nox)",
+    });
+    expect(request).toEqual({
+      type: "FEAT", value: null, abilities: [], proficiencyCategory: null,
+      proficiencyValue: null, requiredFeatId: 2, text: null,
+    });
+    expect(request).not.toHaveProperty("requiredFeatName");
+  });
 });
 
 describe("validatePrerequisites", () => {

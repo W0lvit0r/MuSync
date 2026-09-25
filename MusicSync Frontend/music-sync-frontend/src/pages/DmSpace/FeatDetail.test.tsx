@@ -26,8 +26,11 @@ function renderDetail(f: FeatDTO, extra: Partial<FeatDetailProps> = {}) {
     referenceError: null,
     ...extra,
   };
-  render(<FeatDetail {...props} />);
-  return props;
+  const view = render(<FeatDetail {...props} />);
+  // Rerenders with the same props except a new `feat` object, the way a tree
+  // mutation or a save response replaces it in useFeatsData.
+  const rerenderWithFeat = (nextFeat: FeatDTO) => view.rerender(<FeatDetail {...props} feat={nextFeat} />);
+  return { ...props, rerenderWithFeat };
 }
 
 describe("FeatDetail", () => {
@@ -95,5 +98,47 @@ describe("FeatDetail", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Add Feature" }));
     expect(screen.queryByLabelText("Level")).toBeNull();
     expect(screen.getByRole("option", { name: "Selection" })).toBeInTheDocument();
+  });
+
+  // Regression coverage for the savedKey effect (FeatDetail.tsx ~61-70): keyed
+  // on the saved field values, not the FeatDTO object, so a tree mutation
+  // (which replaces `feat` with a new object) doesn't clobber an unsaved
+  // draft. This is the species fix-wave bug, reintroduced here as a test.
+  it("keeps an unsaved name and prerequisite edit when a tree mutation replaces the feat with an unchanged-but-new object", () => {
+    const original = feat({ prerequisites: [emptyPrerequisite("MIN_LEVEL")] });
+    const props = renderDetail(original);
+
+    fireEvent.change(screen.getByLabelText("Feat name"), { target: { value: "Tougher (Nox)" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add prerequisite" }));
+    fireEvent.change(screen.getByLabelText("Prerequisite 2 type"), { target: { value: "TEXT" } });
+    fireEvent.change(screen.getByLabelText("Prerequisite 2 text"), { target: { value: "unsaved text" } });
+
+    // A fresh FeatDTO object, same saved fields, but `features` changed --
+    // exactly what a feature-tree mutation's response looks like.
+    const afterTreeMutation: FeatDTO = {
+      ...original,
+      features: [
+        {
+          id: 1, kind: "GRANTED", name: "New Part", level: 1, description: "x",
+          maxUses: null, regainAt: null, actions: [], passives: [], options: [], pickCounts: [],
+        },
+      ],
+    };
+    props.rerenderWithFeat(afterTreeMutation);
+
+    expect(screen.getByLabelText("Feat name")).toHaveValue("Tougher (Nox)");
+    expect(screen.getByLabelText("Prerequisite 2 text")).toHaveValue("unsaved text");
+  });
+
+  it("resets the name input to the server's new value after a save response changes it", () => {
+    const original = feat();
+    const props = renderDetail(original);
+
+    fireEvent.change(screen.getByLabelText("Feat name"), { target: { value: "Draft name, not yet saved" } });
+
+    const afterSave: FeatDTO = { ...original, name: "Tough II (Nox)" };
+    props.rerenderWithFeat(afterSave);
+
+    expect(screen.getByLabelText("Feat name")).toHaveValue("Tough II (Nox)");
   });
 });
