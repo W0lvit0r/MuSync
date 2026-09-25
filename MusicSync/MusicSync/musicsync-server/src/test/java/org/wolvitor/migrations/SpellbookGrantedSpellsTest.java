@@ -135,6 +135,13 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         return effect;
     }
 
+    private SpellEffect expandedListEffect(Spell spell) {
+        SpellEffect effect = new SpellEffect();
+        effect.setSpell(spell);
+        effect.setAccessType(SpellAccessType.EXPANDED_LIST);
+        return effect;
+    }
+
     private void useState(Character character, SpellEffect effect, CharacterFeat characterFeat, int used) {
         entityManager.persist(new CharacterUseState(null, character, null, effect, characterFeat, used));
     }
@@ -213,7 +220,7 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
     // --- scenario 3: feat effect, characterFeatId + per-copy used ---------
 
     @Test
-    void feaEffectCarriesCharacterFeatIdAndPerCopyUsed() {
+    void featEffectCarriesCharacterFeatIdAndPerCopyUsed() {
         Character pc = character("Feat Caster");
         Feat warCaster = entityManager.persist(new Feat(null, null, "War Caster"));
         warCaster.setRepeatable(true);
@@ -314,5 +321,54 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         SpellbookDTO book = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
 
         assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellName).containsExactly("Low Level Spell");
+    }
+
+    // --- scenario 6: EXPANDED_LIST row shape + cross-source ordering ------
+
+    // Pins EXPANDED_LIST alongside PERMANENT/ALWAYS_PREPARED for the
+    // null-fields rule (D5: "Both behave like PERMANENT for maxUses/
+    // regainAt/useCost"). The two effects deliberately share ONE spell name
+    // across TWO different sources (a class feature and a species feature),
+    // so `granted`'s order falls through past spellName to its tiebreak --
+    // spellEffectId, ascending -- closing that ordering gap too.
+    @Test
+    void expandedListEffectHasNullUsesAndOrdersAcrossSourcesBySpellEffectIdOnNameTie() {
+        Character pc = character("Expanded List Caster");
+
+        CharacterClass cleric = entityManager.persist(new CharacterClass(null, null, "Cleric", new ArrayList<>()));
+        Spell tiedSpell = spell("Tied Spell", 1);
+        SpellEffect classEffect = permanentEffect(tiedSpell);
+        featureWithSpellEffect(1, "Class Feature", "Class Passive", classEffect, f -> f.setCharacterClass(cleric));
+
+        Class entry = new Class();
+        entry.setCharacter(pc);
+        entry.setName(cleric.getName());
+        entry.setLinkedClass(cleric);
+        entry.setLevel(2);
+        entityManager.persist(entry);
+
+        Species gnome = entityManager.persist(new Species(null, null, null, "Gnome"));
+        SpellEffect speciesEffect = expandedListEffect(tiedSpell);
+        featureWithSpellEffect(1, "Species Feature", "Species Passive", speciesEffect, f -> f.setSpecies(gnome));
+        pc.setLinkedSpecies(gnome);
+        entityManager.persist(pc);
+        flushAndClear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+
+        assertThat(book.getGranted()).hasSize(2);
+        assertThat(book.getGranted()).allSatisfy(row -> assertThat(row.getSpellName()).isEqualTo("Tied Spell"));
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellEffectId).isSorted();
+
+        GrantedSpellDTO expandedRow = book.getGranted().stream()
+                .filter(row -> row.getAccessType() == SpellAccessType.EXPANDED_LIST)
+                .findFirst().orElseThrow();
+        assertThat(expandedRow.getSourceName()).isEqualTo("Gnome");
+        assertThat(expandedRow.getFeatureName()).isEqualTo("Species Feature");
+        assertThat(expandedRow.getUseCost()).isEqualTo(1);
+        assertThat(expandedRow.getMaxUses()).isNull();
+        assertThat(expandedRow.getRegainAt()).isNull();
+        assertThat(expandedRow.getUsed()).isNull();
+        assertThat(expandedRow.getCharacterFeatId()).isNull();
     }
 }
