@@ -26,9 +26,9 @@ CREATE INDEX feature_use_rows_feature_id_idx ON feature_use_rows (feature_id);
 
 -- D3: what an action / limited spell effect spends.
 ALTER TABLE actions ADD COLUMN use_cost integer NOT NULL DEFAULT 1;
-ALTER TABLE actions ADD CONSTRAINT actions_use_cost_positive CHECK (use_cost >= 1);
+ALTER TABLE actions ADD CONSTRAINT actions_use_cost_positive CHECK (use_cost >= 1) NOT VALID;
 ALTER TABLE spell_effects ADD COLUMN use_cost integer NOT NULL DEFAULT 1;
-ALTER TABLE spell_effects ADD CONSTRAINT spell_effects_use_cost_positive CHECK (use_cost >= 1);
+ALTER TABLE spell_effects ADD CONSTRAINT spell_effects_use_cost_positive CHECK (use_cost >= 1) NOT VALID;
 
 -- D7: per-class-level damage steps, carry-forward like spell_upcast_rows.
 CREATE TABLE damage_scaling_rows (
