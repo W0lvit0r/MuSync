@@ -166,6 +166,30 @@ public class SubclassService {
         return ResponseEntity.ok(toDto(saved, false));
     }
 
+    // The only way back to "inherit from class" once renameSubclass has set
+    // an override -- renameSubclass's own null-means-unchanged rule (see
+    // above) means a PUT can never clear casterProgression back to null.
+    // Same guard order as renameSubclass/deleteSubclass: campaign 404 ->
+    // DM-only -> findWritable (global or another campaign's subclass ->
+    // 404). Clearing an already-null progression is a 200 no-op, not an
+    // error.
+    @Transactional
+    public ResponseEntity<?> clearCasterProgression(Long campaignId, Long userId, Long subclassId) {
+        ResponseEntity<?> authError = dmOnly(campaignId, userId);
+        if (authError != null) {
+            return authError;
+        }
+
+        Optional<Subclass> found = findWritable(campaignId, subclassId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Subclass subclass = found.get();
+        subclass.setCasterProgression(null);
+        Subclass saved = subclassRepository.save(subclass);
+        return ResponseEntity.ok(toDto(saved, false));
+    }
+
     @Transactional
     public ResponseEntity<?> deleteSubclass(Long campaignId, Long userId, Long subclassId) {
         ResponseEntity<?> authError = dmOnly(campaignId, userId);

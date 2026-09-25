@@ -69,6 +69,17 @@ public class SubclassController {
         return subclassService.deleteSubclass(campaignId, userId, subclassId);
     }
 
+    // Clears casterProgression back to null ("inherit from class") -- the
+    // only way back, since renameSubclass treats a null casterProgression
+    // in its request body as "leave it unchanged" (SubclassRequestDTO).
+    @DeleteMapping("/{campaignId}/subclasses/{subclassId}/caster-progression")
+    public ResponseEntity<?> clearCasterProgression(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("subclassId") Long subclassId,
+            @RequestParam("userId") Long userId) {
+        return subclassService.clearCasterProgression(campaignId, userId, subclassId);
+    }
+
     // Mirrors ClassController.setBudgets, one for one, under a subclass
     // (Task 9).
     @PutMapping("/{campaignId}/subclasses/{subclassId}/budgets")

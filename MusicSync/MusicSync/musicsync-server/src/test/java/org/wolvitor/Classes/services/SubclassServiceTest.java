@@ -119,6 +119,7 @@ class SubclassServiceTest {
         assertThat(service.createSubclass(999L, dm.getId(), request).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(service.renameSubclass(999L, dm.getId(), 1L, request).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(service.deleteSubclass(999L, dm.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.clearCasterProgression(999L, dm.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -131,6 +132,7 @@ class SubclassServiceTest {
         assertThat(service.createSubclass(campaign.getId(), member.getId(), request).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(service.renameSubclass(campaign.getId(), member.getId(), 1L, request).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(service.deleteSubclass(campaign.getId(), member.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.clearCasterProgression(campaign.getId(), member.getId(), 1L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -320,6 +322,77 @@ class SubclassServiceTest {
                 new SubclassRequestDTO(null, "life domain"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    // --- clearCasterProgression (Task 5): the only way back to "inherit
+    // from class" once renameSubclass has set an override -- renameSubclass
+    // itself treats a null casterProgression in the request body as "leave
+    // it unchanged," so this is a dedicated route, not a PUT with a null. ---
+
+    @Test
+    void clearCasterProgressionNullsAStoredValueAndTheDtoReflectsIt() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass eldritchKnight = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
+        eldritchKnight.setCasterProgression(CasterProgression.THIRD);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.clearCasterProgression(campaign.getId(), dm.getId(), eldritchKnight.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        SubclassDTO body = (SubclassDTO) response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.getCasterProgression()).isNull();
+        flushAndClear();
+        assertThat(subclassRepository.findById(eldritchKnight.getId()).orElseThrow().getCasterProgression())
+                .isNull();
+    }
+
+    @Test
+    void clearCasterProgressionOnAnAlreadyNullProgressionIsANoOp() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass lifeDomain = persistSubclass(globalCleric, campaign.getId(), "Life Domain");
+        flushAndClear();
+
+        ResponseEntity<?> response = service.clearCasterProgression(campaign.getId(), dm.getId(), lifeDomain.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        SubclassDTO body = (SubclassDTO) response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.getCasterProgression()).isNull();
+        flushAndClear();
+        assertThat(subclassRepository.findById(lifeDomain.getId()).orElseThrow().getCasterProgression())
+                .isNull();
+    }
+
+    @Test
+    void clearCasterProgressionIs404OnAGlobalSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass globalLifeDomain = persistSubclass(globalCleric, null, "Life Domain");
+        globalLifeDomain.setCasterProgression(CasterProgression.FULL);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.clearCasterProgression(campaign.getId(), dm.getId(), globalLifeDomain.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        flushAndClear();
+        assertThat(subclassRepository.findById(globalLifeDomain.getId()).orElseThrow().getCasterProgression())
+                .isEqualTo(CasterProgression.FULL);
+    }
+
+    @Test
+    void clearCasterProgressionIs404OnAnotherCampaignsSubclass() {
+        CharacterClass globalCleric = persistClass(null, "Cleric");
+        addSelectionFeature(globalCleric, "Divine Domain", 1);
+        Subclass otherCampaignSubclass = persistSubclass(globalCleric, otherCampaign.getId(), "Storm Domain");
+        otherCampaignSubclass.setCasterProgression(CasterProgression.HALF);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.clearCasterProgression(campaign.getId(), dm.getId(), otherCampaignSubclass.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

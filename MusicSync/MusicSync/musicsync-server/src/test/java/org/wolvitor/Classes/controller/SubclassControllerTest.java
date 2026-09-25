@@ -152,6 +152,39 @@ class SubclassControllerTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void clearCasterProgressionDeletesAndReturnsUpdated() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        SubclassDTO dto = new SubclassDTO(7L, 1L, "Cleric", 1L, "Life Domain", false, List.of());
+        doReturn(ResponseEntity.ok(dto))
+                .when(subclassService).clearCasterProgression(eq(1L), eq(99L), eq(7L));
+
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Life Domain"));
+
+        verify(subclassService).clearCasterProgression(1L, 99L, 7L);
+    }
+
+    @Test
+    void clearCasterProgressionReturnsNotFoundFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.notFound().build()).when(subclassService).clearCasterProgression(eq(1L), eq(99L), eq(7L));
+
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "99"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void clearCasterProgressionReturnsForbiddenFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "only the campaign's DM can access DM-Space")))
+                .when(subclassService).clearCasterProgression(eq(1L), eq(5L), eq(7L));
+
+        mockMvc.perform(delete("/api/1/subclasses/7/caster-progression").param("userId", "5"))
+                .andExpect(status().isForbidden());
+    }
+
     // --- feature-tree routes (Task 5) ---
 
     @Test
