@@ -123,9 +123,12 @@ class SelectionTypesTest {
 
     @Test
     void abilitySelectionNowAllowedOnClassRoot() {
+        // Two allowed abilities, so the level-5 row's 2 picks stay valid
+        // under M2's per-row cap check (every row is checked now, not just
+        // rows.get(0)).
         FeatureRequestDTO request = request(1, List.of(row(1, 1), row(5, 2)));
         request.setSelectionType(SelectionType.ABILITY);
-        request.setAbilities(List.of(Ability.CON));
+        request.setAbilities(List.of(Ability.CON, Ability.STR));
         request.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
 
         assertThat(ops.selectionProblem(homebrewClass(), request)).isNull();
@@ -146,6 +149,38 @@ class SelectionTypesTest {
 
         assertBadRequest(ops.selectionProblem(homebrewFeat(), request),
                 "a feat's Selection has exactly one pickCounts row, at level 1");
+    }
+
+    // --- M2: ABILITY pick caps apply to EVERY pickCounts row ---
+
+    @Test
+    void aLaterRowExceedingTheAllowedCountIsRejected() {
+        // rows.get(0) (level 1, 1 pick) is within the single allowed
+        // ability, but the level-5 row raises picks to 2 -- exceeding it.
+        // The old code only checked rows.get(0) and would have let this
+        // through.
+        FeatureRequestDTO request = request(1, List.of(row(1, 1), row(5, 2)));
+        request.setSelectionType(SelectionType.ABILITY);
+        request.setAbilities(List.of(Ability.CON));
+        request.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "picks can't exceed the number of allowed abilities unless allowRepeat is on");
+    }
+
+    @Test
+    void aLaterRowExceedingTwiceTheAllowedCountIsRejectedEvenWithAllowRepeat() {
+        // Ruling F1: allowRepeat still caps picks at 2x the allowed set.
+        // rows.get(0) (level 1, 2 picks) is within 2x the single allowed
+        // ability, but the level-5 row raises picks to 3 -- exceeding it.
+        FeatureRequestDTO request = request(1, List.of(row(1, 2), row(5, 3)));
+        request.setSelectionType(SelectionType.ABILITY);
+        request.setAbilities(List.of(Ability.CON));
+        request.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        request.setAllowRepeat(true);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "picks can't exceed twice the number of allowed abilities, even with allowRepeat on");
     }
 
     // --- I2: spellClassId is feat-only for now ---
