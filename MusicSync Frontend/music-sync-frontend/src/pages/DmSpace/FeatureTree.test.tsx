@@ -69,6 +69,38 @@ function baseProps() {
   };
 }
 
+// Magic Initiate's shape (spec example): Spell List -> Wizard -> two nested
+// Selections, one SPELLS and one OPTIONS with its own option.
+function featTree(): FeatureDTO[] {
+  const cantrips: FeatureDTO = {
+    id: 40, kind: "CHOICE", name: "Cantrips", level: 1, description: "Two Wizard cantrips.",
+    maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+    pickCounts: [{ level: 1, picks: 2 }], selectionType: "SPELLS", spellLevel: 0, spellClassId: 4,
+  };
+  const arcane: FeatureDTO = {
+    id: 51, kind: "OPTION", name: "Arcane", level: 1, description: "Arcane focus.",
+    maxUses: null, regainAt: null, actions: [], passives: [], options: [], pickCounts: [],
+  };
+  const focus: FeatureDTO = {
+    id: 50, kind: "CHOICE", name: "Focus", level: 1, description: "Pick a focus.",
+    maxUses: null, regainAt: null, actions: [], passives: [], options: [arcane],
+    pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+  };
+  const wizard: FeatureDTO = {
+    id: 21, kind: "OPTION", name: "Wizard", level: 1, description: "The Wizard list.",
+    maxUses: null, regainAt: null, actions: [], passives: [], options: [cantrips, focus], pickCounts: [],
+  };
+  return [
+    {
+      id: 20, kind: "CHOICE", name: "Spell List", level: 1, description: "Pick a class list.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [wizard],
+      pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+    },
+  ];
+}
+
+const FEAT_MODE = { classes: [{ id: 4, name: "Wizard" }] };
+
 describe("FeatureTree", () => {
   it("renders every feature with its level and name", () => {
     render(<FeatureTree {...baseProps()} />);
@@ -335,7 +367,7 @@ describe("FeatureTree", () => {
     expect(screen.getByText("Rage")).toBeInTheDocument();
     expect(screen.queryByText("Level 1 — Rage")).toBeNull();
     fireEvent.click(screen.getByText("Spell List (Selection)"));
-    expect(screen.getByText("Pick 1")).toBeInTheDocument();
+    expect(screen.getByText("Pick 1 option")).toBeInTheDocument();
   });
 
   it("in feat mode the edit modal has no level field", () => {
@@ -343,5 +375,62 @@ describe("FeatureTree", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit feature Rage" }));
     expect(screen.getByText("Edit Feature")).toBeInTheDocument();
     expect(screen.queryByLabelText("Level")).toBeNull();
+  });
+
+  it("in feat mode shows summaries and an option's nested Selections (D6)", () => {
+    render(<FeatureTree {...baseProps()} features={featTree()} featMode={FEAT_MODE} />);
+
+    fireEvent.click(screen.getByText("Spell List (Selection)"));
+    expect(screen.getByText("Pick 1 option")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Wizard"));
+    fireEvent.click(screen.getByText("Cantrips (Selection)"));
+    expect(screen.getByText("Pick 2 cantrips from Wizard")).toBeInTheDocument();
+    // A SPELLS Selection has no options (P4): only Spell List offers one so far.
+    expect(screen.getAllByRole("button", { name: "+ Add Option" })).toHaveLength(1);
+
+    fireEvent.click(screen.getByText("Focus (Selection)"));
+    fireEvent.click(screen.getByText("Arcane"));
+    // Only an option of a top-level Selection can hold a Selection.
+    expect(screen.getAllByRole("button", { name: /^Add a Selection to/ })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Add a Selection to Wizard" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a Selection to Arcane" })).toBeNull();
+  });
+
+  it("+ Selection opens a Selection-only modal and calls api.createSelection", () => {
+    const props = baseProps();
+    const createSelection = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureTree {...props} api={{ ...props.api, createSelection }} features={featTree()} featMode={FEAT_MODE} />);
+
+    fireEvent.click(screen.getByText("Spell List (Selection)"));
+    fireEvent.click(screen.getByText("Wizard"));
+    fireEvent.click(screen.getByRole("button", { name: "Add a Selection to Wizard" }));
+    expect(screen.getByText("New Selection")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Kind")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Level 1 Spell" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "One level-1 spell." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "SPELLS" } });
+    fireEvent.change(screen.getByLabelText("Spell level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Spell class"), { target: { value: "4" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(createSelection).toHaveBeenCalledWith(21, {
+      kind: "CHOICE",
+      level: 1,
+      name: "Level 1 Spell",
+      description: "One level-1 spell.",
+      pickCounts: [{ level: 1, picks: 1 }],
+      selectionType: "SPELLS",
+      spellLevel: 1,
+      spellClassId: 4,
+    });
+  });
+
+  it("offers no nested Selection outside feat mode", () => {
+    const [top] = featTree();
+    render(<FeatureTree {...baseProps()} features={[{ ...top, options: [{ ...top.options[0], options: [] }] }]} />);
+    fireEvent.click(screen.getByText("Level 1 — Spell List"));
+    fireEvent.click(screen.getByText("Level 1 — Wizard"));
+    expect(screen.queryByRole("button", { name: /^Add a Selection to/ })).toBeNull();
   });
 });

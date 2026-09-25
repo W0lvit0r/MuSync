@@ -5,6 +5,7 @@ import {
   defaultSelectionFields,
   selectionFieldsOf,
   selectionRequestFields,
+  selectionSummary,
   validateSelection,
 } from "./selectionFields";
 
@@ -64,5 +65,37 @@ describe("selectionFieldsOf", () => {
       selectionType: "SPELLS", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
       spellLevel: 1, spellClassId: 4,
     });
+  });
+});
+
+describe("selectionSummary", () => {
+  function choice(overrides: Partial<FeatureDTO>): FeatureDTO {
+    return {
+      id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+      actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }], ...overrides,
+    };
+  }
+  const CLASSES = [{ id: 4, name: "Wizard" }];
+
+  it("describes each type", () => {
+    expect(selectionSummary(choice({}), CLASSES)).toBe("Pick 1 option");
+    expect(
+      selectionSummary(
+        choice({
+          pickCounts: [{ level: 1, picks: 2 }], selectionType: "ABILITY", abilities: ["STR", "CON"],
+          abilityPurpose: "SCORE_INCREASE", allowRepeat: true,
+        }),
+        CLASSES,
+      ),
+    ).toBe("Pick 2 of STR, CON · Score increase · the same ability may be picked twice");
+    expect(
+      selectionSummary(
+        choice({ pickCounts: [{ level: 1, picks: 2 }], selectionType: "SPELLS", spellLevel: 0, spellClassId: 4 }),
+        CLASSES,
+      ),
+    ).toBe("Pick 2 cantrips from Wizard");
+    expect(
+      selectionSummary(choice({ selectionType: "SPELLS", spellLevel: 1, spellClassId: null }), CLASSES),
+    ).toBe("Pick 1 level-1 spell from any class");
   });
 });

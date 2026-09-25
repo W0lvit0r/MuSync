@@ -24,6 +24,9 @@ export interface FeatureTreeApi {
   updateFeature: (featureId: number, dto: FeatureRequestDTO) => Promise<void>;
   deleteFeature: (featureId: number) => Promise<void>;
   createOption: (choiceId: number, dto: OptionRequestDTO) => Promise<void>;
+  // Feats only (D6): a nested Selection under an OPTION of a top-level
+  // Selection. Class, subclass and species APIs leave it out.
+  createSelection?: (optionId: number, dto: FeatureRequestDTO) => Promise<void>;
   createAction: (featureId: number, dto: ActionRequestDTO) => Promise<void>;
   updateAction: (featureId: number, actionId: number, dto: ActionRequestDTO) => Promise<void>;
   deleteAction: (featureId: number, actionId: number) => Promise<void>;
@@ -79,6 +82,7 @@ export default function FeatureTree({
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
   const [choiceForNewOption, setChoiceForNewOption] = useState<FeatureDTO | null>(null);
+  const [optionForNewSelection, setOptionForNewSelection] = useState<FeatureDTO | null>(null);
   const [actionModalFeature, setActionModalFeature] = useState<FeatureDTO | null>(null);
   const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -135,6 +139,7 @@ export default function FeatureTree({
             referenceError={referenceError}
             onError={setActionError}
             featMode={featMode}
+            onAddSelection={featMode ? (option) => setOptionForNewSelection(option) : undefined}
           />
         ))}
       </div>
@@ -162,6 +167,15 @@ export default function FeatureTree({
               ...(dto.maxUses != null ? { maxUses: dto.maxUses, regainAt: dto.regainAt ?? null } : {}),
             })
           }
+        />
+      )}
+
+      {optionForNewSelection && featMode && api.createSelection && (
+        <FeatureFormModal
+          allowedKinds={["CHOICE"]}
+          featMode={featMode}
+          onClose={() => setOptionForNewSelection(null)}
+          onSubmit={(dto) => api.createSelection!(optionForNewSelection.id, dto)}
         />
       )}
 

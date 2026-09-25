@@ -1,4 +1,12 @@
-import { AbilityPurpose, FeatureDTO, FeatureRequestDTO, MainAbility, SelectionType } from "@/types/ClassesTypes";
+import {
+  ABILITY_PURPOSE_LABELS,
+  AbilityPurpose,
+  FeatureDTO,
+  FeatureRequestDTO,
+  MainAbility,
+  SelectionType,
+} from "@/types/ClassesTypes";
+import type { SelectionClassOption } from "@/types/FeatsTypes";
 
 // The editable Selection fields of a feat's CHOICE (D7), all types at once so
 // switching the type in the create modal keeps what was typed.
@@ -76,4 +84,27 @@ export function validateSelection(value: SelectionFieldsValue, picks: number): s
     if (!Number.isInteger(level) || level < 0 || level > 9) return "The spell level must be between 0 and 9.";
   }
   return null;
+}
+
+// One line under a Selection's card, e.g. "Pick 2 cantrips from Wizard".
+export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOption[]): string {
+  const picks = feature.pickCounts[0]?.picks ?? 1;
+  const plural = picks === 1 ? "" : "s";
+  const v = selectionFieldsOf(feature);
+  switch (v.selectionType) {
+    case "OPTIONS":
+      return `Pick ${picks} option${plural}`;
+    case "ABILITY": {
+      const repeat = v.allowRepeat ? " · the same ability may be picked twice" : "";
+      return `Pick ${picks} of ${v.abilities.join(", ")} · ${ABILITY_PURPOSE_LABELS[v.abilityPurpose]}${repeat}`;
+    }
+    case "SPELLS": {
+      const what = v.spellLevel === 0 ? `cantrip${plural}` : `level-${v.spellLevel} spell${plural}`;
+      const from =
+        v.spellClassId === null
+          ? "any class"
+          : classes.find((c) => c.id === v.spellClassId)?.name ?? `class #${v.spellClassId}`;
+      return `Pick ${picks} ${what} from ${from}`;
+    }
+  }
 }

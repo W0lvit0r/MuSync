@@ -12,6 +12,7 @@ import type { FeatTreeContext } from "@/types/FeatsTypes";
 import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
 import PickCountsEditor from "./PickCountsEditor";
+import { selectionSummary } from "./selectionFields";
 import { FeatureTreeApi } from "./FeatureTree";
 
 function deleteConfirmText(feature: FeatureDTO): string {
@@ -52,6 +53,11 @@ export interface FeatureCardProps {
   onError: (message: string | null) => void;
   // Feats: no level in the label, CHOICE shown as a Selection (D5, D7).
   featMode?: FeatTreeContext;
+  // 0 for the root's own features and the options of its Selections, 1 inside
+  // a nested Selection. Feats D6 caps nesting at Feat -> Selection -> Option
+  // -> Selection, so only depth-0 options offer "+ Selection".
+  selectionDepth?: number;
+  onAddSelection?: (option: FeatureDTO) => void;
 }
 
 export default function FeatureCard(props: FeatureCardProps) {
@@ -73,6 +79,8 @@ export default function FeatureCard(props: FeatureCardProps) {
     referenceError,
     onError,
     featMode,
+    selectionDepth = 0,
+    onAddSelection,
   } = props;
   const expanded = expandedIds.has(feature.id);
   const label = featMode
@@ -135,25 +143,30 @@ export default function FeatureCard(props: FeatureCardProps) {
             <>
               <div className="pb-2">
                 {featMode ? (
-                  <p className="text-xs text-gray-400">{`Pick ${feature.pickCounts[0]?.picks ?? 1}`}</p>
+                  <p className="text-xs text-gray-400">{selectionSummary(feature, featMode.classes)}</p>
                 ) : (
                   <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
                 )}
               </div>
-              <div className="ml-4 flex flex-col gap-2 pb-2">
-                {feature.options.map((option) => (
-                  <FeatureCard key={option.id} {...props} feature={option} />
-                ))}
-              </div>
-              {!readOnly && (
-                <div className="flex justify-end pb-2">
-                  <button
-                    onClick={() => onAddOption(feature)}
-                    className="text-xs text-gray-400 hover:text-[#EDEDED]"
-                  >
-                    + Add Option
-                  </button>
-                </div>
+              {/* P4: ABILITY and SPELLS Selections have no options. */}
+              {(feature.selectionType ?? "OPTIONS") === "OPTIONS" && (
+                <>
+                  <div className="ml-4 flex flex-col gap-2 pb-2">
+                    {feature.options.map((option) => (
+                      <FeatureCard key={option.id} {...props} feature={option} />
+                    ))}
+                  </div>
+                  {!readOnly && (
+                    <div className="flex justify-end pb-2">
+                      <button
+                        onClick={() => onAddOption(feature)}
+                        className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                      >
+                        + Add Option
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </>
           ) : feature.kind === "SUBCLASS_SELECTION" ? (
@@ -211,6 +224,29 @@ export default function FeatureCard(props: FeatureCardProps) {
                 }
                 onError={onError}
               />
+              {featMode && feature.kind === "OPTION" && selectionDepth === 0 && (
+                <div className="ml-4 flex flex-col gap-2 pb-2">
+                  {feature.options.map((selection) => (
+                    <FeatureCard
+                      key={selection.id}
+                      {...props}
+                      feature={selection}
+                      selectionDepth={selectionDepth + 1}
+                    />
+                  ))}
+                  {!readOnly && onAddSelection && (
+                    <div className="flex justify-end">
+                      <button
+                        aria-label={`Add a Selection to ${feature.name}`}
+                        onClick={() => onAddSelection(feature)}
+                        className="text-xs text-gray-400 hover:text-[#EDEDED]"
+                      >
+                        + Selection
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>
