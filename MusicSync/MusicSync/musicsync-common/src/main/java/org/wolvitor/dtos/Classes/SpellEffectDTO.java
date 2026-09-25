@@ -14,4 +14,8 @@ public class SpellEffectDTO extends EffectDTO {
     private SpellAccessType accessType;
     private Integer maxUses;
     private RegainAt regainAt;
+
+    // Mirrors SpellEffect.useCost (Task 5); only meaningful when accessType
+    // is LIMITED.
+    private int useCost;
 }

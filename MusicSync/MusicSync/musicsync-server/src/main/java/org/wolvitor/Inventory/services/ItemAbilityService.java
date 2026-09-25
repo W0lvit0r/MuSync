@@ -271,6 +271,13 @@ public class ItemAbilityService {
         if (validation != null) {
             return validation;
         }
+        // Mirrors how requiresAttunement is rejected on the class routes:
+        // useCost (seeding spec D3) is a feature-action concept only. Left
+        // null here (rather than "1 always"), applyActionEdit's own null ->
+        // 1 default still keeps an edited item action at useCost 1.
+        if (request.getUseCost() != null) {
+            return badRequest("useCost is only allowed on feature actions");
+        }
         return validateAttunement(item, request.getRequiresAttunement());
     }
 

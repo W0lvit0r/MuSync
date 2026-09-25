@@ -76,6 +76,7 @@ public final class AbilityDtoMapper {
         dto.setAccessType(entity.getAccessType());
         dto.setMaxUses(entity.getMaxUses());
         dto.setRegainAt(entity.getRegainAt());
+        dto.setUseCost(entity.getUseCost());
         return dto;
     }
 
@@ -90,6 +91,7 @@ public final class AbilityDtoMapper {
         dto.setAttackModifier(entity.getAttackModifier());
         dto.setWeaponAttack(entity.isWeaponAttack());
         dto.setName(entity.getName());
+        dto.setUseCost(entity.getUseCost());
         return dto;
     }
 

@@ -44,6 +44,9 @@ public class ActionDTO {
     // True for the Action a WEAPON item generates from its stats (read-only).
     private boolean weaponAttack;
 
+    // Mirrors Action.useCost (Task 5); always 1 on an item-owned Action.
+    private int useCost;
+
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; requiresAttunement is set via its setter.
     public ActionDTO(Long id, ActionType actionType, boolean attack, String description, Long parentActionId,

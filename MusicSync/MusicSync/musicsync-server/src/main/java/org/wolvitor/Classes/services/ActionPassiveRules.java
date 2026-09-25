@@ -184,6 +184,12 @@ public class ActionPassiveRules {
         if (isAttack) {
             action.getDamages().addAll(buildDamages(request.getDamages(), action));
         }
+        // Routed through here (not left to each caller) so the edit path
+        // can't forget it: null means 1, same as the add path and the
+        // entity's own column default. Item actions' useCost is validated
+        // null before reaching this point (ItemAbilityService), so they
+        // stay at 1 too.
+        action.setUseCost(request.getUseCost() == null ? 1 : request.getUseCost());
     }
 
     // --- Passives ---
@@ -338,9 +344,15 @@ public class ActionPassiveRules {
             if (request.getRegainAt() == null) {
                 return badRequest("regainAt is required when accessType is LIMITED");
             }
+            if (request.getUseCost() != null && request.getUseCost() < 1) {
+                return badRequest("useCost must be a positive integer");
+            }
         } else {
-            if (request.getMaxUses() != null || request.getRegainAt() != null) {
-                return badRequest("maxUses and regainAt must be omitted when accessType is PERMANENT");
+            // Reworded (Task 5) to cover every non-LIMITED accessType, not
+            // just PERMANENT -- ALWAYS_PREPARED and EXPANDED_LIST (Task 7)
+            // hit this branch too.
+            if (request.getMaxUses() != null || request.getRegainAt() != null || request.getUseCost() != null) {
+                return badRequest("maxUses, regainAt and useCost must be omitted when accessType is " + request.getAccessType());
             }
         }
         return spell;
@@ -389,6 +401,7 @@ public class ActionPassiveRules {
             effect.setAccessType(spellRequest.getAccessType());
             effect.setMaxUses(spellRequest.getMaxUses());
             effect.setRegainAt(spellRequest.getRegainAt());
+            effect.setUseCost(spellRequest.getUseCost() == null ? 1 : spellRequest.getUseCost());
             SpellEffect saved = spellEffectRepository.save(effect);
             passive.getSpellEffects().add(saved);
         } else {
@@ -460,6 +473,7 @@ public class ActionPassiveRules {
                 existing.setAccessType(spellRequest.getAccessType());
                 existing.setMaxUses(spellRequest.getMaxUses());
                 existing.setRegainAt(spellRequest.getRegainAt());
+                existing.setUseCost(spellRequest.getUseCost() == null ? 1 : spellRequest.getUseCost());
                 spellEffectRepository.save(existing);
             }
         }

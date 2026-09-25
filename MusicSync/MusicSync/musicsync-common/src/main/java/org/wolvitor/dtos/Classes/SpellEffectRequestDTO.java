@@ -14,4 +14,8 @@ public class SpellEffectRequestDTO extends EffectRequestDTO {
     private SpellAccessType accessType;
     private Integer maxUses;
     private RegainAt regainAt;
+
+    // Only meaningful when accessType is LIMITED (Task 5). Null = 1
+    // (SpellEffect.useCost's own default).
+    private Integer useCost;
 }

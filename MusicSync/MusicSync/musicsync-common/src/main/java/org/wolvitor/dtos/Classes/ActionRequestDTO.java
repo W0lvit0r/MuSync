@@ -45,6 +45,10 @@ public class ActionRequestDTO {
     // Attack Actions only.
     private Integer attackModifier;
 
+    // Feature actions only (Task 5); item routes reject non-null. Null = 1
+    // (Action.useCost's own default).
+    private Integer useCost;
+
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; requiresAttunement is set via its setter.
     public ActionRequestDTO(ActionType actionType, Boolean attack, String description, Long parentActionId,

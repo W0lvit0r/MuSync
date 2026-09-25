@@ -464,6 +464,10 @@ public class FeatureTreeOperations {
         if (fieldValidation != null) {
             return fieldValidation;
         }
+        ResponseEntity<?> useCostValidation = validateUseCost(request.getUseCost(), feature);
+        if (useCostValidation != null) {
+            return useCostValidation;
+        }
         Object parentOrError = actionPassiveRules.resolveParent(request.getParentActionId(), null,
                 candidate -> candidate.getFeature() != null && candidate.getFeature().getId().equals(feature.getId()), "feature");
         if (parentOrError instanceof ResponseEntity<?> error) {
@@ -475,6 +479,7 @@ public class FeatureTreeOperations {
         Action action = new Action(null, feature, request.getActionType(), isAttack, request.getDescription(), parent,
                 request.getMainAbility(), request.getRange(), request.getDurationAmount(), request.getDurationUnit(), new ArrayList<>());
         action.setName(request.getName().trim());
+        action.setUseCost(request.getUseCost() == null ? 1 : request.getUseCost());
         action.setAttackModifier(isAttack ? request.getAttackModifier() : null);
         if (isAttack) {
             action.setDamages(actionPassiveRules.buildDamages(request.getDamages(), action));
@@ -503,6 +508,10 @@ public class FeatureTreeOperations {
         ResponseEntity<?> fieldValidation = actionPassiveRules.validateActionRequest(request);
         if (fieldValidation != null) {
             return fieldValidation;
+        }
+        ResponseEntity<?> useCostValidation = validateUseCost(request.getUseCost(), feature);
+        if (useCostValidation != null) {
+            return useCostValidation;
         }
         ResponseEntity<?> subActionValidation = actionPassiveRules.validateSubActionRules(actionId, request);
         if (subActionValidation != null) {
@@ -897,6 +906,19 @@ public class FeatureTreeOperations {
         if (lowest.isPresent() && lowest.get() < level) {
             return conflict("the Subclass Selection can't be above level " + lowest.get()
                     + ": a subclass feature starts there");
+        }
+        return null;
+    }
+
+    // Seeding spec D3 (Task 5): shared by addAction and editAction, both of
+    // which already have the owning feature resolved. null useCost (=> 1)
+    // always passes.
+    private ResponseEntity<?> validateUseCost(Integer requestedCost, Feature feature) {
+        if (requestedCost != null && requestedCost < 1) {
+            return badRequest("useCost must be a positive integer");
+        }
+        if (requestedCost != null && requestedCost > 1 && !feature.hasUses()) {
+            return badRequest("useCost above 1 needs a feature with uses");
         }
         return null;
     }
