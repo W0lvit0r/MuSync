@@ -50,6 +50,11 @@ public class Feature implements Serializable {
     // Nullable: a purely passive feature (e.g. Unarmored Defense) has no
     // limited-use resource at all, so both maxUses and regainAt stay null
     // together -- enforced by ClassManagementService, not the schema.
+    // TEMPORARY bridge for V32 (which drops max_uses and copies it to
+    // uses_flat): Task 3 replaces this with the real uses model. Mapped to
+    // uses_flat so ddl-auto=validate passes and existing behavior is
+    // unchanged.
+    @Column(name = "uses_flat")
     private Integer maxUses;
 
     @Enumerated(EnumType.STRING)
