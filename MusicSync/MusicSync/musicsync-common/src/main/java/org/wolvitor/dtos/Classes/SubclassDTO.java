@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.CasterProgression;
 
+import java.util.ArrayList;
 import java.util.List;
 
 // One subclass, on its own (GET .../subclasses/{id}) or inside a
@@ -30,6 +31,12 @@ public class SubclassDTO {
     // pattern as OptionRequestDTO (model-extensions Task 4): this field is
     // set via its setter so the existing 7-arg callers don't break.
     private CasterProgression casterProgression;
+
+    // Task 9 (Subclasses D5): this subclass's own spell-budget rows, empty
+    // by default. Set via its setter, same pattern as casterProgression --
+    // most callers never touch it, only getSubclass and the new
+    // setBudgets route.
+    private List<ClassSpellBudgetRowDTO> budgets = new ArrayList<>();
 
     public SubclassDTO(Long id, Long classId, String className, Long campaignId, String name, boolean inherited,
                         List<FeatureDTO> features) {

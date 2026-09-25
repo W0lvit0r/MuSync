@@ -124,7 +124,7 @@ public class ClassManagementService {
         }
         CharacterClass characterClass = classOptional.get();
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     // @Transactional (BE-3): this method now performs multiple writes -- the
@@ -276,7 +276,7 @@ public class ClassManagementService {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "a class named '" + characterClass.getName() + "' already exists in this campaign"));
         }
-        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(saved.getId())));
+        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(saved.getId())));
     }
 
     // Task 6: a global class copied into the campaign as homebrew, feature
@@ -317,9 +317,19 @@ public class ClassManagementService {
             copy.setReplacesClass(source.get());
         }
         CharacterClass saved = characterClassRepository.save(copy);
+        // findByCharacterClass_Id, not the SubclassIsNull variant: a
+        // subclass-scoped row is copied too, carrying its subclass
+        // reference as-is. D9 -- the copy inherits the global's subclasses
+        // -- keeps that reference valid; it is never rewritten to point at
+        // some subclass of the new homebrew class (homebrew classes don't
+        // get their own subclasses copied here at all, only their budgets).
         List<ClassSpellBudget> budgets = classSpellBudgetRepository.saveAll(
                 classSpellBudgetRepository.findByCharacterClass_Id(classId).stream()
-                        .map(b -> new ClassSpellBudget(null, saved, b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
+                        .map(b -> {
+                            ClassSpellBudget copyRow = new ClassSpellBudget(null, saved, b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown());
+                            copyRow.setSubclass(b.getSubclass());
+                            return copyRow;
+                        })
                         .toList());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, budgets));
     }
@@ -374,17 +384,23 @@ public class ClassManagementService {
         }
         homebrew.setReplacesClass(newReplaces);
         CharacterClass saved = characterClassRepository.save(homebrew);
-        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_Id(classId)));
+        return ResponseEntity.ok(toDto(saved, classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(classId)));
     }
 
     // @Transactional: this performs multiple writes on the success path
-    // (deleteByCharacterClass_Id, then saveAll) -- both or neither. The
-    // flush between them matters: class_spell_budgets has a unique
-    // constraint on (class_id, class_level), and the incoming rows usually
-    // reuse the same levels the deleted rows had (that's the whole point of
-    // "replace the budgets"). Without a flush, the delete and the inserts
-    // could be reordered by Hibernate and the insert would violate the
-    // constraint against rows that hadn't actually been removed yet.
+    // (deleteByCharacterClass_IdAndSubclassIsNull, then saveAll) -- both or
+    // neither. The flush between them matters: class_spell_budgets has a
+    // unique index on (class_id, class_level) WHERE subclass_id IS NULL
+    // (V32), and the incoming rows usually reuse the same levels the deleted
+    // rows had (that's the whole point of "replace the budgets"). Without a
+    // flush, the delete and the inserts could be reordered by Hibernate and
+    // the insert would violate the constraint against rows that hadn't
+    // actually been removed yet.
+    //
+    // The delete is scoped to subclass IS NULL (Task 9): this route edits
+    // the CLASS's own budget rows only, and must never wipe a subclass's
+    // rows that happen to live under the same class -- those belong to
+    // SubclassService.setBudgets instead.
     @Transactional
     public ResponseEntity<?> setBudgets(Long campaignId, Long userId, Long classId, ClassSpellBudgetsRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -417,7 +433,7 @@ public class ClassManagementService {
             }
         }
         CharacterClass characterClass = found.get();
-        classSpellBudgetRepository.deleteByCharacterClass_Id(classId);
+        classSpellBudgetRepository.deleteByCharacterClass_IdAndSubclassIsNull(classId);
         classSpellBudgetRepository.flush();
         List<ClassSpellBudget> saved = classSpellBudgetRepository.saveAll(request.getRows().stream()
                 .map(r -> new ClassSpellBudget(null, characterClass, r.getClassLevel(), r.getCantripsKnown(), r.getSpellsKnown()))
@@ -426,7 +442,13 @@ public class ClassManagementService {
     }
 
     // @Transactional: this now performs multiple writes on the success path
-    // (deleteByCharacterClass_Id, then delete) -- both or neither.
+    // (deleteByCharacterClass_Id, then delete) -- both or neither. The
+    // delete here is deliberately the UNSCOPED variant, not
+    // deleteByCharacterClass_IdAndSubclassIsNull: class_spell_budgets has no
+    // ON DELETE CASCADE for the class_id FK (V32 only cascades on
+    // subclass_id), so every row referencing this class -- the class's own
+    // AND any subclass-scoped rows under it -- must go before the class row
+    // itself, or the class delete below violates that FK.
     @Transactional
     public ResponseEntity<?> deleteClass(Long campaignId, Long userId, Long classId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -504,7 +526,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> editFeature(Long campaignId, Long userId, Long classId, Long featureId, FeatureRequestDTO request) {
@@ -531,7 +553,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long classId, Long featureId) {
@@ -554,7 +576,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> addOption(Long campaignId, Long userId, Long classId, Long choiceId, OptionRequestDTO request) {
@@ -577,7 +599,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> addAction(Long campaignId, Long userId, Long classId, Long featureId, ActionRequestDTO request) {
@@ -600,7 +622,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> editAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId, ActionRequestDTO request) {
@@ -623,7 +645,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeAction(Long campaignId, Long userId, Long classId, Long featureId, Long actionId) {
@@ -646,7 +668,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> addPassive(Long campaignId, Long userId, Long classId, Long featureId, PassiveRequestDTO request) {
@@ -676,7 +698,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> editPassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, PassiveRequestDTO request) {
@@ -706,7 +728,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> removePassive(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId) {
@@ -729,7 +751,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> addEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId, EffectRequestDTO request) {
@@ -752,7 +774,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> editEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
@@ -785,7 +807,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     public ResponseEntity<?> removeEffect(Long campaignId, Long userId, Long classId, Long featureId, Long passiveId,
@@ -815,7 +837,7 @@ public class ClassManagementService {
         }
 
         return ResponseEntity.ok(toDto(characterClass,
-                classSpellBudgetRepository.findByCharacterClass_Id(characterClass.getId())));
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(characterClass.getId())));
     }
 
     // Mutations only ever find the campaign's own classes: a global class
@@ -858,10 +880,16 @@ public class ClassManagementService {
     }
 
     // Every budget row for a set of classes, in one query rather than one
-    // per class -- listClasses maps a whole campaign's worth at once.
+    // per class -- listClasses maps a whole campaign's worth at once. No
+    // bulk "AndSubclassIsNull" repository method exists for the IN-variant
+    // (Task 9 deliberately adds only the four single-class methods), so the
+    // subclass rows this query also returns are filtered out here in
+    // memory: listClasses builds the CLASS DTO's budget list, and a
+    // subclass's rows belong to the subclass DTO/endpoint, not this one.
     private Map<Long, List<ClassSpellBudget>> budgetsByClass(List<CharacterClass> classes) {
         List<Long> ids = classes.stream().map(CharacterClass::getId).toList();
         return classSpellBudgetRepository.findByCharacterClass_IdIn(ids).stream()
+                .filter(b -> b.getSubclass() == null)
                 .collect(Collectors.groupingBy(b -> b.getCharacterClass().getId()));
     }
 

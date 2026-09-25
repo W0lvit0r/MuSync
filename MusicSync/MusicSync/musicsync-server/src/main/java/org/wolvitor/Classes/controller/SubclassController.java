@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.wolvitor.Classes.services.SubclassService;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
@@ -66,6 +67,17 @@ public class SubclassController {
             @PathVariable("subclassId") Long subclassId,
             @RequestParam("userId") Long userId) {
         return subclassService.deleteSubclass(campaignId, userId, subclassId);
+    }
+
+    // Mirrors ClassController.setBudgets, one for one, under a subclass
+    // (Task 9).
+    @PutMapping("/{campaignId}/subclasses/{subclassId}/budgets")
+    public ResponseEntity<?> setBudgets(
+            @PathVariable("campaignId") Long campaignId,
+            @PathVariable("subclassId") Long subclassId,
+            @RequestParam("userId") Long userId,
+            @RequestBody ClassSpellBudgetsRequestDTO request) {
+        return subclassService.setBudgets(campaignId, userId, subclassId, request);
     }
 
     // The subclass's own feature tree: ClassController's feature, option,

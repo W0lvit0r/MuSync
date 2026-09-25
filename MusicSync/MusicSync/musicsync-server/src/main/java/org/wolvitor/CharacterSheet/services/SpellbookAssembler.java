@@ -11,6 +11,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.ClassSpellRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
@@ -137,12 +138,7 @@ public class SpellbookAssembler {
             dto.setClassName(nameOf(entry));
             dto.setSpellcastingAbility(spellClass == null ? null : spellClass.getSpellcastingAbility());
             dto.setSpellcasting(spellcastingCalculator.calculate(character, spellClass));
-            // Map.of().get(null) throws, so an entry with no linked
-            // class or no readable level never reaches the map -- its
-            // budget is simply unknown.
-            BudgetKey budgetKey = budgetKeyOf(entry);
-            dto.setBudget(spellBudgetCalculator.calculate(character, entry,
-                    budgetKey == null ? null : budgets.get(budgetKey)));
+            dto.setBudget(spellBudgetCalculator.calculate(character, entry, resolveBudget(budgets, entry)));
             dto.setPreparedCantrips(countPrepared(preparedRows, entry, true));
             dto.setPreparedSpells(countPrepared(preparedRows, entry, false));
             dtos.add(dto);
@@ -161,20 +157,45 @@ public class SpellbookAssembler {
                 .count();
     }
 
-    private record BudgetKey(Long classId, int classLevel) {
+    // subclassId is null for the class's own row -- the cross product below
+    // returns both kinds of row for the same (classId, classLevel), and the
+    // key must tell them apart or one would silently overwrite the other.
+    private record BudgetKey(Long classId, Long subclassId, int classLevel) {
     }
 
-    private static BudgetKey budgetKeyOf(Class entry) {
+    // Selection rule (seeding spec D5, Task 9): an entry with a linked
+    // subclass reads that subclass's (class, subclass, level) row when one
+    // exists, else falls back to the class's own (class, null, level) row.
+    // An entry with no linked class or no readable level has no budget at
+    // all -- Map.of().get(null) would throw, so this returns null before
+    // ever touching the map, the same guard budgetKeyOf used to provide.
+    // entry.getLinkedSubclass() costs no extra statement here: it is the
+    // SAME managed entity progressionResolver.resolve already read this
+    // field off, earlier in assemble()'s casterEntries filter.
+    private static ClassSpellBudget resolveBudget(Map<BudgetKey, ClassSpellBudget> budgets, Class entry) {
         if (entry.getLinkedClass() == null || entry.getLevel() == null) {
             return null;
         }
-        return new BudgetKey(entry.getLinkedClass().getId(), entry.getLevel());
+        Long classId = entry.getLinkedClass().getId();
+        int level = entry.getLevel();
+        Subclass linkedSubclass = entry.getLinkedSubclass();
+        if (linkedSubclass != null) {
+            ClassSpellBudget subclassRow = budgets.get(new BudgetKey(classId, linkedSubclass.getId(), level));
+            if (subclassRow != null) {
+                return subclassRow;
+            }
+        }
+        return budgets.get(new BudgetKey(classId, null, level));
     }
 
-    // One query for every class entry's budget row. The repository returns
-    // the cross product of the classes and the levels asked for, so the map
-    // is keyed by the PAIR -- keying by class alone would let a Cleric 3 /
-    // Bard 2 read the cleric's level-2 row as the cleric's budget.
+    // One query for every class entry's budget row -- both the class's own
+    // rows and any subclass-scoped rows for the same class/level, since the
+    // repository method filters on characterClass only. The map is keyed by
+    // the (class, subclass, level) TRIPLE -- keying by (class, level) alone
+    // would let a Cleric 3 / Bard 2 read the cleric's level-2 row as the
+    // cleric's budget, and keying by (class, level) without the subclass
+    // would let a subclass row silently clobber the class's own row (or vice
+    // versa) for the same class/level pair.
     private Map<BudgetKey, ClassSpellBudget> budgetRows(List<Class> casterEntries) {
         Set<Long> classIds = linkedClassIds(casterEntries);
         Set<Integer> levels = casterEntries.stream()
@@ -188,7 +209,8 @@ public class SpellbookAssembler {
         for (ClassSpellBudget row : classSpellBudgetRepository
                 .findByCharacterClass_IdInAndClassLevelIn(classIds, levels)) {
             if (row.getCharacterClass() != null) {
-                byKey.put(new BudgetKey(row.getCharacterClass().getId(), row.getClassLevel()), row);
+                Long subclassId = row.getSubclass() == null ? null : row.getSubclass().getId();
+                byKey.put(new BudgetKey(row.getCharacterClass().getId(), subclassId, row.getClassLevel()), row);
             }
         }
         return byKey;

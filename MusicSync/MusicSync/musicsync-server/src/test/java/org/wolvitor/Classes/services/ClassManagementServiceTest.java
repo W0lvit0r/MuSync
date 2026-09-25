@@ -856,7 +856,10 @@ class ClassManagementServiceTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         InOrder inOrder = inOrder(classSpellBudgetRepository);
-        inOrder.verify(classSpellBudgetRepository).deleteByCharacterClass_Id(5L);
+        // Task 9: the class-budget replace deletes only the class's own
+        // rows (subclass IS NULL) -- deleteByCharacterClass_Id alone would
+        // also wipe any subclass-scoped rows under this class.
+        inOrder.verify(classSpellBudgetRepository).deleteByCharacterClass_IdAndSubclassIsNull(5L);
         inOrder.verify(classSpellBudgetRepository).flush();
         inOrder.verify(classSpellBudgetRepository).saveAll(any());
         ClassDTO body = (ClassDTO) response.getBody();
@@ -881,7 +884,7 @@ class ClassManagementServiceTest {
             ResponseEntity<?> response = service().setBudgets(1L, 99L, 5L, badRequest);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         }
-        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_Id(any());
+        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_IdAndSubclassIsNull(any());
     }
 
     @Test
@@ -894,7 +897,7 @@ class ClassManagementServiceTest {
                 new ClassSpellBudgetsRequestDTO(List.of(new ClassSpellBudgetRowDTO(1, 2, null))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_Id(any());
+        verify(classSpellBudgetRepository, never()).deleteByCharacterClass_IdAndSubclassIsNull(any());
     }
 
     // --- deleteClass ---

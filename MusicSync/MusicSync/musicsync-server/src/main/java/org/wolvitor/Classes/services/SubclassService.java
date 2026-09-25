@@ -5,7 +5,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Subclass;
@@ -15,6 +17,8 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetRowDTO;
+import org.wolvitor.dtos.Classes.ClassSpellBudgetsRequestDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.FeatureRequestDTO;
@@ -26,9 +30,12 @@ import org.wolvitor.dtos.Classes.SubclassRequestDTO;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -46,6 +53,11 @@ public class SubclassService {
     private final SubclassCatalog catalog;
     private final FeatureTreeOperations featureTree;
     private final ActionPassiveRules actionPassiveRules;
+    // Task 9 (Subclasses D5): this subclass's own spell-budget rows --
+    // getSubclass reads them, and setBudgets replaces them. Same
+    // cross-module dependency direction as ClassManagementService's own
+    // ClassSpellBudgetRepository field.
+    private final ClassSpellBudgetRepository classSpellBudgetRepository;
 
     public ResponseEntity<?> listGroups(Long campaignId, Long userId) {
         ResponseEntity<?> authError = dmOnly(campaignId, userId);
@@ -75,7 +87,8 @@ public class SubclassService {
         if (found.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(toDto(found.get(), false));
+        Subclass subclass = found.get();
+        return ResponseEntity.ok(toDto(subclass, false, classSpellBudgetRepository.findBySubclass_Id(subclass.getId())));
     }
 
     @Transactional
@@ -172,6 +185,59 @@ public class SubclassService {
         }
         subclassRepository.delete(found.get());
         return ResponseEntity.ok().build();
+    }
+
+    // Mirrors ClassManagementService.setBudgets exactly -- same validation,
+    // same replace pattern, same flush-between-delete-and-saveAll reasoning
+    // (class_spell_budgets' V32 partial unique index on
+    // (class_id, subclass_id, class_level) WHERE subclass_id IS NOT NULL
+    // makes the same reordering hazard possible here). @Transactional: the
+    // delete and the saveAll are both or neither.
+    //
+    // deleteBySubclass_Id, not deleteByCharacterClass_IdAndSubclassIsNull:
+    // this route owns exactly one subclass's rows, never the class's own
+    // rows and never another subclass's rows under the same class.
+    @Transactional
+    public ResponseEntity<?> setBudgets(Long campaignId, Long userId, Long subclassId, ClassSpellBudgetsRequestDTO request) {
+        ResponseEntity<?> authError = dmOnly(campaignId, userId);
+        if (authError != null) {
+            return authError;
+        }
+
+        // findWritable, not findReadable: a global (read-only) subclass
+        // never matches, so this is a 404, never a silent no-op on shared
+        // SRD data -- same contract as ClassManagementService.setBudgets
+        // against a global class.
+        Optional<Subclass> found = findWritable(campaignId, subclassId);
+        if (found.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (request == null || request.getRows() == null) {
+            return badRequest("rows is required");
+        }
+        Set<Integer> levels = new HashSet<>();
+        for (ClassSpellBudgetRowDTO row : request.getRows()) {
+            if (row == null || row.getClassLevel() == null || row.getClassLevel() < 1 || row.getClassLevel() > 20
+                    || !levels.add(row.getClassLevel())) {
+                return badRequest("each row needs a unique classLevel from 1 to 20");
+            }
+            if ((row.getCantripsKnown() != null && row.getCantripsKnown() < 0)
+                    || (row.getSpellsKnown() != null && row.getSpellsKnown() < 0)) {
+                return badRequest("counts must be 0 or more");
+            }
+        }
+        Subclass subclass = found.get();
+        classSpellBudgetRepository.deleteBySubclass_Id(subclassId);
+        classSpellBudgetRepository.flush();
+        List<ClassSpellBudget> saved = classSpellBudgetRepository.saveAll(request.getRows().stream()
+                .map(r -> {
+                    ClassSpellBudget row = new ClassSpellBudget(null, subclass.getParentClass(), r.getClassLevel(),
+                            r.getCantripsKnown(), r.getSpellsKnown());
+                    row.setSubclass(subclass);
+                    return row;
+                })
+                .toList());
+        return ResponseEntity.ok(toDto(subclass, false, saved));
     }
 
     // --- The subclass's own feature tree: the ClassManagementService
@@ -321,12 +387,20 @@ public class SubclassService {
     }
 
     SubclassDTO toDto(Subclass subclass, boolean inherited) {
+        return toDto(subclass, inherited, List.of());
+    }
+
+    SubclassDTO toDto(Subclass subclass, boolean inherited, List<ClassSpellBudget> budgets) {
         List<FeatureDTO> features = subclass.getFeatures() == null ? List.of() : subclass.getFeatures().stream()
                 .map(FeatureDtoMapper::toDto)
                 .toList();
         SubclassDTO dto = new SubclassDTO(subclass.getId(), subclass.getParentClass().getId(),
                 subclass.getParentClass().getName(), subclass.getCampaignId(), subclass.getName(), inherited, features);
         dto.setCasterProgression(subclass.getCasterProgression());
+        dto.setBudgets(budgets.stream()
+                .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
+                .map(b -> new ClassSpellBudgetRowDTO(b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
+                .toList());
         return dto;
     }
 

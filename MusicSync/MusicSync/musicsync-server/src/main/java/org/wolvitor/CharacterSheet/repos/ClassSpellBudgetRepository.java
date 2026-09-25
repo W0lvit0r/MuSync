@@ -23,7 +23,24 @@ public interface ClassSpellBudgetRepository extends JpaRepository<ClassSpellBudg
 
     List<ClassSpellBudget> findByCharacterClass_Id(Long classId);
 
+    // The class's OWN rows, excluding any subclass-scoped row (D5/Task 9).
+    // Every read that builds the CLASS DTO's budget list uses this, not
+    // findByCharacterClass_Id: a subclass row belongs to the subclass
+    // DTO/endpoint, not the class editor.
+    List<ClassSpellBudget> findByCharacterClass_IdAndSubclassIsNull(Long classId);
+
+    // One subclass's own rows (the new PUT .../subclasses/{id}/budgets).
+    List<ClassSpellBudget> findBySubclass_Id(Long subclassId);
+
     @Modifying
     @Query("delete from ClassSpellBudget b where b.characterClass.id = :classId")
     void deleteByCharacterClass_Id(@Param("classId") Long classId);
+
+    // The class-budget replace path (ClassManagementService.setBudgets) uses
+    // THIS, not deleteByCharacterClass_Id: a class-budget edit must not wipe
+    // the subclass rows that live under the same class.
+    void deleteByCharacterClass_IdAndSubclassIsNull(Long classId);
+
+    // The subclass-budget replace path (SubclassService.setBudgets).
+    void deleteBySubclass_Id(Long subclassId);
 }
