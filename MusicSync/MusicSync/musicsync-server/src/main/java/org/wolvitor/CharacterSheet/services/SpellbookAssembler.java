@@ -3,30 +3,47 @@ package org.wolvitor.CharacterSheet.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.FeatFeatures;
+import org.wolvitor.Classes.services.SpeciesFeatures;
+import org.wolvitor.Inventory.entities.InventoryItem;
+import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.ClassSpellRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SpellAccessType;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,6 +83,11 @@ public class SpellbookAssembler {
     private final SpellBudgetCalculator spellBudgetCalculator;
     private final SpellcastingCalculator spellcastingCalculator;
     private final SpellUpcastResolver spellUpcastResolver;
+    // E2 task 4: `granted` -- feature/item-granted spells, kept apart from
+    // the character's own CharacterSpell rows above.
+    private final CharacterUseStateRepository characterUseStateRepository;
+    private final CharacterFeatRepository characterFeatRepository;
+    private final InventoryItemRepository inventoryItemRepository;
 
     // Class entry first, then the spell's own order -- the same ordering
     // the spell routes use (level, then name, then id). Applied to both
@@ -82,6 +104,19 @@ public class SpellbookAssembler {
     // through the Wizard.
     private record PreparedKey(Long classId, Long spellId) {
     }
+
+    // E2 task 4: matches a CharacterUseState row to its granted-spell row.
+    // characterFeatId is null for class/subclass/species/item rows and
+    // non-null for a feat-owned SpellEffect, so two copies of a repeatable
+    // feat keep separate counters -- same idiom as CharacterActionService's
+    // UseStateKey, keyed on spellEffectId here instead of featureId.
+    private record SpellUseKey(Long spellEffectId, Long characterFeatId) {
+    }
+
+    // `granted` order: spell name, then spellEffectId as the tiebreaker.
+    private static final Comparator<GrantedSpellDTO> GRANTED_ORDER = Comparator
+            .comparing(GrantedSpellDTO::getSpellName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+            .thenComparing(GrantedSpellDTO::getSpellEffectId, Comparator.nullsLast(Comparator.naturalOrder()));
 
     // Who the trail can name, fixed once per read. `dm` is the campaign's
     // owner as already loaded with the campaign (SpellbookService) -- NOT
@@ -122,6 +157,10 @@ public class SpellbookAssembler {
         book.setClasses(classDtos(character, casterEntries, preparedRows));
         book.setPrepared(preparedEntries(preparedRows, characterLevel, trail));
         book.setAvailable(availableEntries(character, casterEntries, preparedRows, allRows, characterLevel, trail));
+        // classEntries, not casterEntries: a GRANTED feature's SpellEffect
+        // reaches the sheet regardless of whether its class entry casts --
+        // same rule CharacterActionService's feature-action walk applies.
+        book.setGranted(grantedSpells(character, classEntries, characterLevel));
         return book;
     }
 
@@ -429,6 +468,174 @@ public class SpellbookAssembler {
         }
         entries.sort(ENTRY_ORDER);
         return entries;
+    }
+
+    // --- granted -----------------------------------------------------------
+
+    // E2 task 4: every SpellEffect reachable through the SAME sources
+    // CharacterActionService's feature-action walk reaches -- class entries'
+    // linked class + linked subclass GRANTED features gated by the entry's
+    // level, the linked species leaf's GRANTED features gated by total
+    // level, each CharacterFeat's GRANTED/picked-option features (per copy),
+    // and an ATTUNED item's passives. Mirrors that walk's four sources
+    // exactly, one row per SpellEffect found rather than per Action.
+    private List<GrantedSpellDTO> grantedSpells(Character character, List<Class> classEntries, int characterLevel) {
+        Map<SpellUseKey, Integer> usedByKey = usedBySpellEffectKey(character.getId());
+        List<GrantedSpellDTO> rows = new ArrayList<>();
+        for (Class entry : classEntries) {
+            addClassEntryGrantedSpells(rows, entry, usedByKey);
+        }
+        addSpeciesGrantedSpells(rows, character, characterLevel, usedByKey);
+        addFeatGrantedSpells(rows, character.getId(), usedByKey);
+        addItemGrantedSpells(rows, character.getId(), usedByKey);
+        rows.sort(GRANTED_ORDER);
+        return rows;
+    }
+
+    // ONE query for the whole payload's use-state, same shape as
+    // CharacterActionService.applyFeatureUsed -- mapped in memory rather
+    // than looked up per row. Feature-scoped rows (spellEffect null) are
+    // ignored; they belong to the actions payload, not this one.
+    private Map<SpellUseKey, Integer> usedBySpellEffectKey(Long characterId) {
+        Map<SpellUseKey, Integer> usedByKey = new HashMap<>();
+        for (CharacterUseState row : characterUseStateRepository.findByCharacter_Id(characterId)) {
+            if (row.getSpellEffect() == null) {
+                continue;
+            }
+            Long characterFeatId = row.getCharacterFeat() == null ? null : row.getCharacterFeat().getId();
+            usedByKey.put(new SpellUseKey(row.getSpellEffect().getId(), characterFeatId), row.getUsed());
+        }
+        return usedByKey;
+    }
+
+    // D17 mirrored exactly (CharacterActionService.grantedFeatures): the
+    // class's and the linked subclass's GRANTED features up to the entry's
+    // level. Kept as two separate loops, not one concatenated stream, so
+    // each side can carry its OWN sourceName -- a subclass-owned feature's
+    // spells are sourced to the subclass, not the class.
+    private void addClassEntryGrantedSpells(List<GrantedSpellDTO> rows, Class entry,
+                                            Map<SpellUseKey, Integer> usedByKey) {
+        if (entry.getLinkedClass() == null || entry.getLevel() == null) {
+            return;
+        }
+        String className = nameOf(entry);
+        for (Feature feature : entry.getLinkedClass().getFeatures()) {
+            if (feature.getKind() == FeatureKind.GRANTED && feature.getLevel() <= entry.getLevel()) {
+                addFeatureGrantedSpells(rows, feature, className, null, usedByKey);
+            }
+        }
+        if (entry.getLinkedSubclass() != null) {
+            String subclassName = entry.getLinkedSubclass().getName();
+            for (Feature feature : entry.getLinkedSubclass().getFeatures()) {
+                if (feature.getKind() == FeatureKind.GRANTED && feature.getLevel() <= entry.getLevel()) {
+                    addFeatureGrantedSpells(rows, feature, subclassName, null, usedByKey);
+                }
+            }
+        }
+    }
+
+    // Species D13/A3, same gate SpeciesFeatures.grantedFeatures already
+    // enforces for the actions payload: GRANTED features at/below total
+    // level. `characterLevel` is the SAME sum SpellbookAssembler already
+    // computed for cantrip scaling (every class entry, linked or not, ONLY
+    // in memory) -- equal to CharacterActionService's query-based
+    // sumLevelsByCharacterId, so reusing it here costs no extra statement.
+    private void addSpeciesGrantedSpells(List<GrantedSpellDTO> rows, Character character, int characterLevel,
+                                         Map<SpellUseKey, Integer> usedByKey) {
+        Species species = character.getLinkedSpecies();
+        if (species == null) {
+            return;
+        }
+        int totalLevel = SpeciesFeatures.totalLevel(characterLevel);
+        SpeciesFeatures.grantedFeatures(species, totalLevel)
+                .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, usedByKey));
+    }
+
+    // Feats D18, A4, A3 mirrored exactly (CharacterActionService.featRowsFor
+    // / FeatFeatures.grantedFeatures): every linked feat's GRANTED parts plus
+    // its picked options, no level gate, one CharacterFeat row per copy so a
+    // repeatable feat taken twice contributes two independently-countered
+    // rows (characterFeatId tells them apart).
+    private void addFeatGrantedSpells(List<GrantedSpellDTO> rows, Long characterId,
+                                      Map<SpellUseKey, Integer> usedByKey) {
+        for (CharacterFeat row : characterFeatRepository.findWithFeatByCharacterId(characterId)) {
+            if (row.getFeat() == null) {
+                continue;
+            }
+            String featName = row.getFeat().getName();
+            FeatFeatures.grantedFeatures(row)
+                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, featName, row.getId(), usedByKey));
+        }
+    }
+
+    // Same attunement rule as CharacterActionService.itemRow's Action filter
+    // (!requiresAttunement || attuned), applied to Passives instead: a
+    // passive that needs attunement contributes only while its entry is
+    // attuned; one that doesn't contributes regardless.
+    private void addItemGrantedSpells(List<GrantedSpellDTO> rows, Long characterId,
+                                      Map<SpellUseKey, Integer> usedByKey) {
+        for (InventoryItem entry : inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId)) {
+            CatalogItem item = entry.getCatalogItem();
+            if (item.getPassives() == null) {
+                continue;
+            }
+            for (Passive passive : item.getPassives()) {
+                if (passive.isRequiresAttunement() && !entry.isAttuned()) {
+                    continue;
+                }
+                // Item-owned passive: no owning Feature, so featureName is
+                // the passive's OWN name (D5's "for an item-owned passive,
+                // the passive's name" rule).
+                addPassiveGrantedSpells(rows, passive, passive.getName(), item.getName(), null, usedByKey);
+            }
+        }
+    }
+
+    private void addFeatureGrantedSpells(List<GrantedSpellDTO> rows, Feature feature, String sourceName,
+                                         Long characterFeatId, Map<SpellUseKey, Integer> usedByKey) {
+        if (feature.getPassives() == null) {
+            return;
+        }
+        for (Passive passive : feature.getPassives()) {
+            addPassiveGrantedSpells(rows, passive, feature.getName(), sourceName, characterFeatId, usedByKey);
+        }
+    }
+
+    private void addPassiveGrantedSpells(List<GrantedSpellDTO> rows, Passive passive, String featureName,
+                                         String sourceName, Long characterFeatId,
+                                         Map<SpellUseKey, Integer> usedByKey) {
+        if (passive.getSpellEffects() == null) {
+            return;
+        }
+        for (SpellEffect effect : passive.getSpellEffects()) {
+            rows.add(grantedRow(effect, featureName, sourceName, characterFeatId, usedByKey));
+        }
+    }
+
+    // ALWAYS_PREPARED/EXPANDED_LIST/PERMANENT rows carry no uses counter of
+    // their own (SpellEffect's own enforcement mirrors this: maxUses/
+    // regainAt are both set iff accessType == LIMITED); only a LIMITED row
+    // reads the use-state map, keyed the same way CharacterUseState's own
+    // per-feat-copy independence works.
+    private static GrantedSpellDTO grantedRow(SpellEffect effect, String featureName, String sourceName,
+                                              Long characterFeatId, Map<SpellUseKey, Integer> usedByKey) {
+        GrantedSpellDTO dto = new GrantedSpellDTO();
+        dto.setSpellEffectId(effect.getId());
+        Spell spell = effect.getSpell();
+        dto.setSpellId(spell.getId());
+        dto.setSpellName(spell.getName());
+        dto.setSpellLevel(spell.getLevel());
+        dto.setAccessType(effect.getAccessType());
+        dto.setUseCost(effect.getUseCost());
+        dto.setFeatureName(featureName);
+        dto.setSourceName(sourceName);
+        dto.setCharacterFeatId(characterFeatId);
+        if (effect.getAccessType() == SpellAccessType.LIMITED) {
+            dto.setMaxUses(effect.getMaxUses());
+            dto.setRegainAt(effect.getRegainAt());
+            dto.setUsed(usedByKey.get(new SpellUseKey(effect.getId(), characterFeatId)));
+        }
+        return dto;
     }
 
     // One query for every class whose spell lists the caster entries reach.

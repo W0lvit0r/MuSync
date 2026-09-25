@@ -22,6 +22,9 @@ import org.wolvitor.CharacterSheet.services.SpellbookService;
 import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
@@ -33,6 +36,7 @@ import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
+import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CastingTime;
@@ -128,6 +132,21 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // .resolve's linkedSubclass.getCasterProgression() read lazy-loads once
     // per subclass-linked entry, and multi has two where single has one) and
     // failed exactly this assertion.
+    //
+    // 19 for every fixture as of E2 task 4: `granted`'s walk adds five
+    // CONSTANT statements regardless of fixture shape --
+    // characterUseStateRepository.findByCharacter_Id (the use-state map,
+    // once), one SUBSELECT for every loaded class's linkedClass.features,
+    // one for every loaded linkedSubclass.features, characterFeatRepository
+    // .findWithFeatByCharacterId (empty here) and inventoryItemRepository
+    // .findByCharacterIdOrderByIdAsc (empty here) -- moving every fixture
+    // from 12 to 17, PLUS two more from the granted-spell-bearing feature
+    // seed() now adds to the first entry (feature.passives and
+    // passive.spellEffects, which only fire once real Feature rows exist to
+    // walk), landing on 19. Added to i == 0 only, so it costs the SAME one
+    // statement in the two-class fixture as in the one-class fixture, and
+    // small/large (same classCount, different spellsPerList) are untouched
+    // by it entirely -- both equalities below still hold, now at 19/19.
     @Test
     void theSpellbookTakesTheSameNumberOfStatementsForOneAndTwoClasses() {
         Fixture oneClass = seed("one-class", 1, 5);
@@ -262,6 +281,17 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 .filteredOn(entry -> !entry.isUnlisted() && !entry.isChangedByNonOwner())
                 .hasSize(fixture.classes() * fixture.spellsPerList() - dmRows)
                 .allSatisfy(entry -> assertThat(entry.isPrepared()).isFalse());
+        // E2 task 4: the one GRANTED class feature seed() adds to the first
+        // entry surfaces as exactly one `granted` row, constant regardless of
+        // classCount or spellsPerList -- proving the walk's three extra
+        // SUBSELECTs (linkedClass.features / feature.passives /
+        // passive.spellEffects) actually return the row rather than merely
+        // firing empty. It never appears in `prepared`/`available`: it is on
+        // no SpellList and has no CharacterSpell row of its own.
+        assertThat(book.getGranted()).hasSize(1);
+        assertThat(book.getGranted().get(0).getSpellName()).startsWith("Granted Spell ");
+        assertThat(book.getGranted().get(0).getFeatureName()).startsWith("Granted Feature ");
+        assertThat(book.getGranted().get(0).getAccessType()).isEqualTo(SpellAccessType.ALWAYS_PREPARED);
         return book.getAvailable().size();
     }
 
@@ -419,6 +449,31 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 subclassBudget.setClassLevel(level);
                 subclassBudget.setCantripsKnown(7);
                 entityManager.persist(subclassBudget);
+
+                // E2 task 4: ONE GRANTED feature on the first class entry,
+                // carrying a Passive+SpellEffect, so `granted`'s reachability
+                // walk (linkedClass.features -> feature.passives ->
+                // passive.spellEffects) is really exercised here -- without
+                // it, every fixture's features list stays empty and those
+                // three SUBSELECTs never fire, so a regression that turned
+                // any of them into a per-entry query would go uncaught. Added
+                // once, on i == 0 only, so it costs the SAME statement in
+                // every fixture this file seeds (single class, two classes,
+                // small, large) and never disturbs the equalities below.
+                if (i == 0) {
+                    Feature grantedFeature = new Feature(null, linked, 1, "d", null, null,
+                            new ArrayList<>(), new ArrayList<>());
+                    grantedFeature.setName("Granted Feature " + name);
+                    entityManager.persist(grantedFeature);
+                    Passive grantedPassive = new Passive(null, grantedFeature, "Granted Passive " + name, "d",
+                            new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+                    entityManager.persist(grantedPassive);
+                    SpellEffect grantedEffect = new SpellEffect();
+                    grantedEffect.setPassive(grantedPassive);
+                    grantedEffect.setSpell(spell(campaign.getId(), "Granted Spell " + name, 0));
+                    grantedEffect.setAccessType(SpellAccessType.ALWAYS_PREPARED);
+                    entityManager.persist(grantedEffect);
+                }
             }
 
             Class entry = new Class();

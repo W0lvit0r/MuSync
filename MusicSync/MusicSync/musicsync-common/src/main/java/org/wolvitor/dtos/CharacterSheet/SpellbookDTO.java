@@ -37,6 +37,12 @@ public class SpellbookDTO {
     // instead of it.
     private List<SpellbookEntryDTO> available = new ArrayList<>();
 
+    // E2 task 4: spells the character has through a feature or an attuned
+    // item's passive, never through their own CharacterSpell rows -- so this
+    // NEVER joins `prepared` (budget honesty: SpellBudgetCalculator counts
+    // `prepared` alone). Ordered by spell name then spellEffectId.
+    private List<GrantedSpellDTO> granted = new ArrayList<>();
+
     // Whether this character can cast at all: false only when every class
     // entry resolves to CasterProgression.NONE. Computed here so the rule
     // lives in one place; the frontend hides the Spells buttons on this

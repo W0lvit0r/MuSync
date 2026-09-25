@@ -11,10 +11,13 @@ import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.ClassSpellRow;
@@ -66,6 +69,12 @@ class SpellbookAssemblerTest {
     private SpellRepository spellRepository;
     @Mock
     private ClassSpellBudgetRepository classSpellBudgetRepository;
+    @Mock
+    private CharacterUseStateRepository characterUseStateRepository;
+    @Mock
+    private CharacterFeatRepository characterFeatRepository;
+    @Mock
+    private InventoryItemRepository inventoryItemRepository;
 
     private final CasterProgressionResolver progressionResolver = new CasterProgressionResolver();
 
@@ -80,7 +89,10 @@ class SpellbookAssemblerTest {
                 new SpellSlotCalculator(progressionResolver),
                 new SpellBudgetCalculator(),
                 new SpellcastingCalculator(),
-                new SpellUpcastResolver());
+                new SpellUpcastResolver(),
+                characterUseStateRepository,
+                characterFeatRepository,
+                inventoryItemRepository);
     }
 
     // --- slots -----------------------------------------------------------
