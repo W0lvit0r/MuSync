@@ -28,8 +28,11 @@ public class GrantedSpellDTO {
     private SpellAccessType accessType;
 
     // As stored on the SpellEffect: 1 for everything but a LIMITED pool
-    // effect (Flurry-of-Blows-style, where one use costs more than 1 of the
-    // owning feature's own uses).
+    // effect (Flurry-of-Blows-style, where one use costs more than 1). Final
+    // review I1: a LIMITED effect spends this effect's OWN counter today --
+    // it does NOT draw from the owning feature's pool. Feature-pool-fueled
+    // casting (where this cost would matter) is deferred to a later epic;
+    // featureId below is carried now so that epic won't need a wire change.
     private int useCost;
 
     // LIMITED only -- both null for PERMANENT/ALWAYS_PREPARED/EXPANDED_LIST,
@@ -47,6 +50,12 @@ public class GrantedSpellDTO {
     // The owning feature's own name -- for an item-owned passive, the
     // passive's OWN name (the item has no feature).
     private String featureName;
+
+    // The owning Feature's id -- null for an item-owned passive (no owning
+    // Feature). Final review I1: carried now so a later feature-pool epic
+    // can find the counter this effect's useCost would spend against
+    // without a wire change.
+    private Long featureId;
 
     // The owning root's display name: the class's or subclass's name, the
     // species' name, the feat's name, or the item's catalog name.
