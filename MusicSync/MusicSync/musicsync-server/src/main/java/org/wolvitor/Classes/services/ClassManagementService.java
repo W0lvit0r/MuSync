@@ -317,19 +317,16 @@ public class ClassManagementService {
             copy.setReplacesClass(source.get());
         }
         CharacterClass saved = characterClassRepository.save(copy);
-        // findByCharacterClass_Id, not the SubclassIsNull variant: a
-        // subclass-scoped row is copied too, carrying its subclass
-        // reference as-is. D9 -- the copy inherits the global's subclasses
-        // -- keeps that reference valid; it is never rewritten to point at
-        // some subclass of the new homebrew class (homebrew classes don't
-        // get their own subclasses copied here at all, only their budgets).
+        // findByCharacterClass_IdAndSubclassIsNull, not the unscoped
+        // variant (I1): a subclass-scoped row is NOT copied. D9 -- the copy
+        // inherits the global's subclasses -- means the global subclass's
+        // own row already resolves for the copy through
+        // SpellbookAssembler.resolveBudget's subclass-id lookup, so copying
+        // it here would leak that campaign's-worth-only row into every
+        // other campaign that also copies this global class.
         List<ClassSpellBudget> budgets = classSpellBudgetRepository.saveAll(
-                classSpellBudgetRepository.findByCharacterClass_Id(classId).stream()
-                        .map(b -> {
-                            ClassSpellBudget copyRow = new ClassSpellBudget(null, saved, b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown());
-                            copyRow.setSubclass(b.getSubclass());
-                            return copyRow;
-                        })
+                classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(classId).stream()
+                        .map(b -> new ClassSpellBudget(null, saved, b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
                         .toList());
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, budgets));
     }

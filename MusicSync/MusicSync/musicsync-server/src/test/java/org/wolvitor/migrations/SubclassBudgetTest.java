@@ -248,8 +248,15 @@ class SubclassBudgetTest extends PostgresMigrationTestBase {
 
     // --- copyClass ---------------------------------------------------------
 
+    // I1: copyClass now copies ONLY the class's own (subclass IS NULL) row.
+    // A subclass-scoped row is deliberately NOT copied -- it stays
+    // resolvable through the global subclass itself (see
+    // homebrewReplacementEntryStillResolvesGlobalSubclassRow below), so
+    // copying it too would leak one campaign's copy into every other
+    // campaign's copy of the same global class, all sharing the same
+    // (subclass_id, level) key.
     @Test
-    void copyClassKeepsSubclassRowsPointingAtGlobalSubclass() {
+    void copyClassCopiesOnlyItsOwnRowNotSubclassRows() {
         CharacterClass globalFighter = entityManager.persist(new CharacterClass(null, null, "Fighter", new ArrayList<>()));
         Subclass eldritchKnight = entityManager.persist(new Subclass(null, globalFighter, null, "Eldritch Knight"));
         persistBudget(globalFighter, null, 3, 0);
@@ -266,18 +273,44 @@ class SubclassBudgetTest extends PostgresMigrationTestBase {
 
         flushAndClear();
         List<ClassSpellBudget> copiedRows = classSpellBudgetRepository.findByCharacterClass_Id(copyId);
-        assertThat(copiedRows).hasSize(2);
-        // The copy's subclass-scoped row still references the GLOBAL
-        // subclass -- D9's inheritance means that reference stays valid, so
-        // it is carried over as-is rather than dropped or left dangling.
-        assertThat(copiedRows).filteredOn(row -> row.getSubclass() != null)
-                .singleElement()
+        assertThat(copiedRows).singleElement()
                 .satisfies(row -> {
-                    assertThat(row.getSubclass().getId()).isEqualTo(eldritchKnight.getId());
-                    assertThat(row.getCantripsKnown()).isEqualTo(2);
+                    assertThat(row.getSubclass()).isNull();
+                    assertThat(row.getCantripsKnown()).isEqualTo(0);
                 });
-        assertThat(copiedRows).filteredOn(row -> row.getSubclass() == null)
-                .singleElement()
-                .satisfies(row -> assertThat(row.getCantripsKnown()).isEqualTo(0));
+    }
+
+    // I1: a homebrew class created by copyClass, linked through to the
+    // global subclass eldritchKnight belongs to (D9's inheritance -- a
+    // homebrew class never gets its own subclasses copied), must still
+    // resolve that global subclass's budget row through
+    // SpellbookAssembler.resolveBudget's new subclass-id-only lookup, even
+    // though the row's characterClass points at the GLOBAL Fighter, not at
+    // the homebrew copy.
+    @Test
+    void homebrewReplacementEntryStillResolvesGlobalSubclassRow() {
+        CharacterClass globalFighter = entityManager.persist(new CharacterClass(null, null, "Fighter", new ArrayList<>()));
+        globalFighter.setCasterProgression(CasterProgression.THIRD);
+        Subclass eldritchKnight = entityManager.persist(new Subclass(null, globalFighter, null, "Eldritch Knight"));
+        persistBudget(globalFighter, null, 3, 0);
+        persistBudget(globalFighter, eldritchKnight, 3, 2);
+        flushAndClear();
+
+        ResponseEntity<?> response = classManagementService.copyClass(campaign.getId(), dm.getId(),
+                globalFighter.getId(), new ClassCopyRequestDTO(null));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body).isNotNull();
+        Long homebrewId = body.getId();
+        flushAndClear();
+
+        CharacterClass homebrewFighter = entityManager.find(CharacterClass.class, homebrewId);
+        Character character = character("Homebrew EK");
+        linkEntry(character, homebrewFighter, eldritchKnight, 3);
+        flushAndClear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(character, dm);
+        assertThat(book.getClasses()).singleElement()
+                .satisfies(dto -> assertThat(dto.getBudget().getMaxCantrips()).isEqualTo(2));
     }
 }

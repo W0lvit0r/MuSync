@@ -129,7 +129,8 @@ public class SpellbookAssembler {
 
     private List<SpellbookClassDTO> classDtos(Character character, List<Class> casterEntries,
                                               List<CharacterSpell> preparedRows) {
-        Map<BudgetKey, ClassSpellBudget> budgets = budgetRows(casterEntries);
+        Map<BudgetKey, ClassSpellBudget> classBudgets = budgetRows(casterEntries);
+        Map<SubclassBudgetKey, ClassSpellBudget> subclassBudgets = subclassBudgetRows(casterEntries);
         List<SpellbookClassDTO> dtos = new ArrayList<>();
         for (Class entry : casterEntries) {
             SpellClass spellClass = spellClassOf(entry);
@@ -138,7 +139,8 @@ public class SpellbookAssembler {
             dto.setClassName(nameOf(entry));
             dto.setSpellcastingAbility(spellClass == null ? null : spellClass.getSpellcastingAbility());
             dto.setSpellcasting(spellcastingCalculator.calculate(character, spellClass));
-            dto.setBudget(spellBudgetCalculator.calculate(character, entry, resolveBudget(budgets, entry)));
+            dto.setBudget(spellBudgetCalculator.calculate(character, entry,
+                    resolveBudget(subclassBudgets, classBudgets, entry)));
             dto.setPreparedCantrips(countPrepared(preparedRows, entry, true));
             dto.setPreparedSpells(countPrepared(preparedRows, entry, false));
             dtos.add(dto);
@@ -157,22 +159,33 @@ public class SpellbookAssembler {
                 .count();
     }
 
-    // subclassId is null for the class's own row -- the cross product below
-    // returns both kinds of row for the same (classId, classLevel), and the
-    // key must tell them apart or one would silently overwrite the other.
-    private record BudgetKey(Long classId, Long subclassId, int classLevel) {
+    // The class's own (subclass IS NULL) row for a (classId, classLevel)
+    // pair -- the fallback half of resolveBudget.
+    private record BudgetKey(Long classId, int classLevel) {
+    }
+
+    // A subclass's own row for a (subclassId, classLevel) pair -- looked up
+    // by subclass id ALONE (I1), never joined against the entry's linked
+    // class id. A homebrew class that replaces a global class and links to
+    // that global's subclass stores no budget rows of its own: the row it
+    // must resolve still lives under the GLOBAL parent class
+    // (SubclassService.setBudgets never rewrites characterClass), so keying
+    // by the entry's linkedClass id -- as the class fallback below still
+    // correctly does for the class's OWN rows -- would never find it.
+    private record SubclassBudgetKey(Long subclassId, int classLevel) {
     }
 
     // Selection rule (seeding spec D5, Task 9): an entry with a linked
-    // subclass reads that subclass's (class, subclass, level) row when one
-    // exists, else falls back to the class's own (class, null, level) row.
-    // An entry with no linked class or no readable level has no budget at
-    // all -- Map.of().get(null) would throw, so this returns null before
-    // ever touching the map, the same guard budgetKeyOf used to provide.
+    // subclass reads that subclass's (subclass, level) row when one exists,
+    // else falls back to the class's own (class, null, level) row. An entry
+    // with no linked class or no readable level has no budget at all --
+    // Map.of().get(null) would throw, so this returns null before ever
+    // touching either map, the same guard budgetKeyOf used to provide.
     // entry.getLinkedSubclass() costs no extra statement here: it is the
     // SAME managed entity progressionResolver.resolve already read this
     // field off, earlier in assemble()'s casterEntries filter.
-    private static ClassSpellBudget resolveBudget(Map<BudgetKey, ClassSpellBudget> budgets, Class entry) {
+    private static ClassSpellBudget resolveBudget(Map<SubclassBudgetKey, ClassSpellBudget> subclassBudgets,
+                                                   Map<BudgetKey, ClassSpellBudget> classBudgets, Class entry) {
         if (entry.getLinkedClass() == null || entry.getLevel() == null) {
             return null;
         }
@@ -180,40 +193,66 @@ public class SpellbookAssembler {
         int level = entry.getLevel();
         Subclass linkedSubclass = entry.getLinkedSubclass();
         if (linkedSubclass != null) {
-            ClassSpellBudget subclassRow = budgets.get(new BudgetKey(classId, linkedSubclass.getId(), level));
+            ClassSpellBudget subclassRow = subclassBudgets.get(new SubclassBudgetKey(linkedSubclass.getId(), level));
             if (subclassRow != null) {
                 return subclassRow;
             }
         }
-        return budgets.get(new BudgetKey(classId, null, level));
+        return classBudgets.get(new BudgetKey(classId, level));
     }
 
-    // One query for every class entry's budget row -- both the class's own
-    // rows and any subclass-scoped rows for the same class/level, since the
-    // repository method filters on characterClass only. The map is keyed by
-    // the (class, subclass, level) TRIPLE -- keying by (class, level) alone
-    // would let a Cleric 3 / Bard 2 read the cleric's level-2 row as the
-    // cleric's budget, and keying by (class, level) without the subclass
-    // would let a subclass row silently clobber the class's own row (or vice
-    // versa) for the same class/level pair.
+    // One query for every class entry's OWN budget row (subclass IS NULL).
+    // The repository method still returns any subclass-scoped rows stored
+    // under the same class ids too (it filters on characterClass only), so
+    // those are dropped here in memory -- this map exists purely for the
+    // class-fallback half of resolveBudget, and a subclass row answering
+    // through it would bypass subclassBudgetRows' own-subclass-id lookup
+    // entirely.
     private Map<BudgetKey, ClassSpellBudget> budgetRows(List<Class> casterEntries) {
         Set<Long> classIds = linkedClassIds(casterEntries);
-        Set<Integer> levels = casterEntries.stream()
-                .map(Class::getLevel)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Integer> levels = classLevels(casterEntries);
         if (classIds.isEmpty() || levels.isEmpty()) {
             return Map.of();
         }
         Map<BudgetKey, ClassSpellBudget> byKey = new LinkedHashMap<>();
         for (ClassSpellBudget row : classSpellBudgetRepository
                 .findByCharacterClass_IdInAndClassLevelIn(classIds, levels)) {
-            if (row.getCharacterClass() != null) {
-                Long subclassId = row.getSubclass() == null ? null : row.getSubclass().getId();
-                byKey.put(new BudgetKey(row.getCharacterClass().getId(), subclassId, row.getClassLevel()), row);
+            if (row.getCharacterClass() != null && row.getSubclass() == null) {
+                byKey.put(new BudgetKey(row.getCharacterClass().getId(), row.getClassLevel()), row);
             }
         }
         return byKey;
+    }
+
+    // One query for every class entry's linked-subclass budget row, keyed by
+    // subclass id rather than by the entry's linked class id (I1) -- see
+    // SubclassBudgetKey for why that distinction matters.
+    private Map<SubclassBudgetKey, ClassSpellBudget> subclassBudgetRows(List<Class> casterEntries) {
+        Set<Long> subclassIds = casterEntries.stream()
+                .map(Class::getLinkedSubclass)
+                .filter(Objects::nonNull)
+                .map(Subclass::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<Integer> levels = classLevels(casterEntries);
+        if (subclassIds.isEmpty() || levels.isEmpty()) {
+            return Map.of();
+        }
+        Map<SubclassBudgetKey, ClassSpellBudget> byKey = new LinkedHashMap<>();
+        for (ClassSpellBudget row : classSpellBudgetRepository
+                .findBySubclass_IdInAndClassLevelIn(subclassIds, levels)) {
+            if (row.getSubclass() != null) {
+                byKey.put(new SubclassBudgetKey(row.getSubclass().getId(), row.getClassLevel()), row);
+            }
+        }
+        return byKey;
+    }
+
+    private static Set<Integer> classLevels(List<Class> entries) {
+        return entries.stream()
+                .map(Class::getLevel)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     private static Set<Long> linkedClassIds(List<Class> entries) {

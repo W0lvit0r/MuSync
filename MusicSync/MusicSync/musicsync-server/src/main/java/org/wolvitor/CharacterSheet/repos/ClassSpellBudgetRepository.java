@@ -32,6 +32,15 @@ public interface ClassSpellBudgetRepository extends JpaRepository<ClassSpellBudg
     // One subclass's own rows (the new PUT .../subclasses/{id}/budgets).
     List<ClassSpellBudget> findBySubclass_Id(Long subclassId);
 
+    // Every subclass-scoped budget row a whole character might need, keyed
+    // by subclass rather than by class (SpellbookAssembler, I1). A
+    // subclass's rows are looked up by subclass id alone: a homebrew class
+    // that replaces a global class and links to that global's subclass must
+    // still find the row stored under the GLOBAL parent class, which
+    // findByCharacterClass_IdIn(the homebrew's id) can never return.
+    List<ClassSpellBudget> findBySubclass_IdInAndClassLevelIn(Collection<Long> subclassIds,
+                                                              Collection<Integer> classLevels);
+
     @Modifying
     @Query("delete from ClassSpellBudget b where b.characterClass.id = :classId")
     void deleteByCharacterClass_Id(@Param("classId") Long classId);

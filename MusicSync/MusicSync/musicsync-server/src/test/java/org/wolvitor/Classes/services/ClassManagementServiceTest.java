@@ -2473,7 +2473,7 @@ class ClassManagementServiceTest {
         CharacterClass cleric = globalClericWithAFeature();
         when(characterClassRepository.findById(10L)).thenReturn(Optional.of(cleric));
         when(characterClassRepository.save(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(classSpellBudgetRepository.findByCharacterClass_Id(10L)).thenReturn(List.of(
+        when(classSpellBudgetRepository.findByCharacterClass_IdAndSubclassIsNull(10L)).thenReturn(List.of(
                 new ClassSpellBudget(1L, cleric, 1, 3, null),
                 new ClassSpellBudget(2L, cleric, 2, 3, null)));
         when(classSpellBudgetRepository.saveAll(any())).thenAnswer(inv -> inv.getArgument(0));
