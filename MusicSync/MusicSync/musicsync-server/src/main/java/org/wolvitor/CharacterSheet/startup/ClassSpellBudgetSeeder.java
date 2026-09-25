@@ -91,7 +91,8 @@ public class ClassSpellBudgetSeeder {
                 log.warn("Class-Spell-Budget seed skipped {}: no global class with that source key.", table.sourceKey());
                 continue;
             }
-            Map<Integer, ClassSpellBudget> existing = classSpellBudgetRepository.findByCharacterClass_Id(global.get().getId())
+            Map<Integer, ClassSpellBudget> existing = classSpellBudgetRepository
+                    .findByCharacterClass_IdAndSubclassIsNull(global.get().getId())
                     .stream().collect(Collectors.toMap(ClassSpellBudget::getClassLevel, Function.identity()));
             for (int level = 1; level <= MAX_LEVEL; level++) {
                 ClassSpellBudget row = existing.getOrDefault(level, new ClassSpellBudget(null, global.get(), level, null, null));
