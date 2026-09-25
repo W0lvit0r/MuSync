@@ -101,8 +101,16 @@ public final class AbilityDtoMapper {
         List<DamageScalingRowDTO> scalingRows = entity.getScalingRows() == null ? List.of() : entity.getScalingRows().stream()
                 .map(AbilityDtoMapper::toDto)
                 .toList();
-        return new DamageDTO(entity.getId(), entity.getDie(), entity.getAmount(), entity.getBaseDamage(),
-                entity.getDamageType(), scalingRows);
+        DamageDTO dto = new DamageDTO(entity.getId(), entity.getDie(), entity.getAmount(), entity.getBaseDamage(),
+                entity.getDamageType());
+        // Bonus-damage passthrough (Task 6 fix): these were readable on the
+        // request DTO via buildDamages, but never came back on the response
+        // DTO -- write-only until now.
+        dto.setValueSource(entity.getValueSource());
+        dto.setAbilityRef(entity.getAbilityRef());
+        dto.setCastQuantity(entity.getCastQuantity());
+        dto.setScalingRows(scalingRows);
+        return dto;
     }
 
     private static DamageScalingRowDTO toDto(DamageScalingRow entity) {

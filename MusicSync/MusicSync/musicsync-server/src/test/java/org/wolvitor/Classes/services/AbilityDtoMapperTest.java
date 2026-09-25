@@ -9,10 +9,12 @@ import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
 import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.SpellEffectDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,5 +88,24 @@ class AbilityDtoMapperTest {
         DamageDTO dto = AbilityDtoMapper.toDto(damage);
 
         assertThat(dto.getScalingRows()).isEmpty();
+    }
+
+    // Fix report follow-up: valueSource/abilityRef/castQuantity were
+    // write-only on the action Damage path -- buildDamages (ActionPassiveRules)
+    // set them on the entity from DamageRequestDTO, but AbilityDtoMapper never
+    // read them back onto DamageDTO. Non-default values throughout so a
+    // silently-dropped field can't hide behind a default/null match.
+    @Test
+    void theDamagesBonusDamageFieldsAreCarriedOntoTheDto() {
+        Damage damage = new Damage(5L, null, DamageDie.D6, 1, null, DamageTypes.SLASHING);
+        damage.setValueSource(ValueSource.ABILITY_MODIFIER);
+        damage.setAbilityRef(Ability.DEX);
+        damage.setCastQuantity(3);
+
+        DamageDTO dto = AbilityDtoMapper.toDto(damage);
+
+        assertThat(dto.getValueSource()).isEqualTo(ValueSource.ABILITY_MODIFIER);
+        assertThat(dto.getAbilityRef()).isEqualTo(Ability.DEX);
+        assertThat(dto.getCastQuantity()).isEqualTo(3);
     }
 }
