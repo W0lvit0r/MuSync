@@ -196,12 +196,11 @@ class UseCostValidationTest {
     }
 
     @Test
-    void editActionOmittingUseCostResetsItToOne() {
-        // applyActionEdit is a full-replace, like every other field it
-        // writes (isAttack, damages, ...): a request that omits useCost
-        // means "1", not "leave whatever was stored" -- so a feature
-        // action's cost can't get stuck above 1 after an edit that no
-        // longer sends it.
+    void editActionOmittingUseCostPreservesExistingValue() {
+        // I3 (controller ruling, overriding Task 5's original "full-replace"
+        // choice): null useCost on an EDIT means UNCHANGED, not "reset to
+        // 1" -- an edit that simply doesn't resend useCost must not silently
+        // clobber a value a previous request set.
         CharacterClass root = homebrewClass();
         Feature feat = feature(20L, root);
         feat.setUsesSource(UsesSource.FLAT);
@@ -219,7 +218,7 @@ class UseCostValidationTest {
 
         assertThat(ops.editAction(root, 20L, 30L, request)).isNull();
 
-        assertThat(action.getUseCost()).isEqualTo(1);
+        assertThat(action.getUseCost()).isEqualTo(2);
     }
 
     // --- spell effect useCost (ActionPassiveRules via FeatureTreeOperations.addEffect) ---
@@ -275,6 +274,38 @@ class UseCostValidationTest {
 
         assertThat(passive.getSpellEffects()).singleElement()
                 .satisfies(e -> assertThat(e.getUseCost()).isEqualTo(2));
+    }
+
+    @Test
+    void spellEffectEditOmittingUseCostPreservesExistingValue() {
+        // I3: same UNCHANGED-on-null rule as the action edit path above,
+        // applied to the spell-effect edit path (ActionPassiveRules.editEffect).
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        Passive passive = passiveOn(feat);
+        SpellEffect existing = new SpellEffect();
+        existing.setId(50L);
+        existing.setPassive(passive);
+        existing.setSpell(globalSpell(7L));
+        existing.setAccessType(SpellAccessType.LIMITED);
+        existing.setMaxUses(3);
+        existing.setRegainAt(RegainAt.LONG_REST);
+        existing.setUseCost(2);
+        passive.getSpellEffects().add(existing);
+        when(spellRepository.findById(7L)).thenReturn(Optional.of(globalSpell(7L)));
+        when(spellEffectRepository.save(any(SpellEffect.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SpellEffectRequestDTO edit = new SpellEffectRequestDTO();
+        edit.setEffectType(EffectType.SPELL);
+        edit.setSpellId(7L);
+        edit.setAccessType(SpellAccessType.LIMITED);
+        edit.setMaxUses(3);
+        edit.setRegainAt(RegainAt.LONG_REST);
+        // useCost left unset on purpose.
+
+        assertThat(ops.editEffect(root, 20L, 40L, EffectType.SPELL, 50L, edit)).isNull();
+
+        assertThat(existing.getUseCost()).isEqualTo(2);
     }
 
     // --- item actions reject useCost (ItemAbilityService) ---

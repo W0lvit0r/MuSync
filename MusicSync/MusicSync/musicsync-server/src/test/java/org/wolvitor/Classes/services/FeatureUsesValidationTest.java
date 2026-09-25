@@ -7,6 +7,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
@@ -17,10 +20,13 @@ import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.UsesSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 // The uses-formula validation matrix (model-extensions Task 4):
 // FeatureTreeOperations.validateUses replaces the old (Integer maxUses,
@@ -157,6 +163,90 @@ class FeatureUsesValidationTest {
         assertBadRequest(
                 ops.validateUses(null, UsesSource.FLAT, 2, null, null, List.of(new UseRowDTO(5, 0)), RegainAt.LONG_REST),
                 "a use row's maxUses must be at least 1, or null for unlimited");
+    }
+
+    // --- I3: editing a formula-only feature without resending the formula
+    // fields must not silently downgrade it (FeatureTreeOperations.editFeature) ---
+
+    private static CharacterClass homebrewClass() {
+        return new CharacterClass(10L, 1L, "Fighter (Homebrew)", new ArrayList<>());
+    }
+
+    private static Feature feature(long id, CharacterClass owner) {
+        Feature f = new Feature(id, owner, 1, "desc", null, null, new ArrayList<>(), new ArrayList<>());
+        f.setName("Feature " + id);
+        f.setKind(FeatureKind.GRANTED);
+        owner.getFeatures().add(f);
+        return f;
+    }
+
+    @Test
+    void editingAnAbilityModifierFeatureWithNoUsesFieldsIsRejected() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.ABILITY_MODIFIER);
+        feat.setUsesAbility(Ability.WIS);
+        feat.setRegainAt(RegainAt.LONG_REST);
+
+        FeatureRequestDTO request = base();
+        // No uses fields sent at all -- a legacy-only client editing just
+        // the name/description.
+
+        assertBadRequest(ops.editFeature(root, 20L, request),
+                "this feature uses a uses formula; resend it with the formula fields");
+    }
+
+    @Test
+    void editingAFeatureWithUseRowsButLegacyMaxUsesOnlyIsRejected() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.FLAT);
+        feat.setUsesFlat(3);
+        feat.setRegainAt(RegainAt.LONG_REST);
+        feat.getUseRows().add(new FeatureUseRow(null, feat, 5, 4));
+
+        FeatureRequestDTO request = base();
+        request.setMaxUses(3);
+        request.setRegainAt(RegainAt.LONG_REST);
+
+        assertBadRequest(ops.editFeature(root, 20L, request),
+                "this feature uses a uses formula; resend it with the formula fields");
+    }
+
+    @Test
+    void editingAFormulaFeatureWithFormulaFieldsBehavesAsToday() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.ABILITY_MODIFIER);
+        feat.setUsesAbility(Ability.WIS);
+        feat.setRegainAt(RegainAt.LONG_REST);
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FeatureRequestDTO request = base();
+        request.setUsesSource(UsesSource.PER_LEVEL);
+        request.setUsesPerLevelMultiplier(2);
+        request.setRegainAt(RegainAt.SHORT_REST);
+
+        assertThat(ops.editFeature(root, 20L, request)).isNull();
+        assertThat(feat.getUsesSource()).isEqualTo(UsesSource.PER_LEVEL);
+        assertThat(feat.getUsesPerLevelMultiplier()).isEqualTo(2);
+    }
+
+    @Test
+    void editingALegacyOnlyFeatureWithNoFormulaFieldsStaysAllowed() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.FLAT);
+        feat.setUsesFlat(3);
+        feat.setRegainAt(RegainAt.LONG_REST);
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FeatureRequestDTO request = base();
+        request.setMaxUses(5);
+        request.setRegainAt(RegainAt.SHORT_REST);
+
+        assertThat(ops.editFeature(root, 20L, request)).isNull();
+        assertThat(feat.getUsesFlat()).isEqualTo(5);
     }
 
     @Test

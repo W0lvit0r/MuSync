@@ -181,6 +181,58 @@ class DamageScalingValidationTest {
         });
     }
 
+    // --- I3: applyActionEdit's damages rebuild carries scalingRows across
+    // when the request row's scalingRows is null (unchanged); an explicit
+    // [] still clears them. Matched by list position, same as damages are
+    // already correlated between request and entity. ---
+
+    @Test
+    void editActionWithNullScalingRowsKeepsExistingRows() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        Action action = new Action(30L, feat, ActionType.ACTION, true, "Swing", null, Ability.STR, 5, 1,
+                TimeUnit.ROUNDS, new ArrayList<>());
+        action.setName("Swing");
+        Damage existingDamage = new Damage(60L, action, DamageDie.D6, 1, null, DamageTypes.SLASHING);
+        existingDamage.getScalingRows().add(new DamageScalingRow(null, existingDamage, 5, 2, null, null));
+        action.getDamages().add(existingDamage);
+        feat.getActions().add(action);
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // scalingRows left unset (null) on the request row -- the edit
+        // doesn't mention scaling at all.
+        ActionRequestDTO request = attackRequest(damage());
+
+        assertThat(ops.editAction(root, 20L, 30L, request)).isNull();
+
+        assertThat(action.getDamages()).singleElement()
+                .satisfies(d -> assertThat(d.getScalingRows()).extracting(DamageScalingRow::getClassLevel)
+                        .containsExactly(5));
+    }
+
+    @Test
+    void editActionWithExplicitEmptyScalingRowsClearsExistingRows() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        Action action = new Action(30L, feat, ActionType.ACTION, true, "Swing", null, Ability.STR, 5, 1,
+                TimeUnit.ROUNDS, new ArrayList<>());
+        action.setName("Swing");
+        Damage existingDamage = new Damage(60L, action, DamageDie.D6, 1, null, DamageTypes.SLASHING);
+        existingDamage.getScalingRows().add(new DamageScalingRow(null, existingDamage, 5, 2, null, null));
+        action.getDamages().add(existingDamage);
+        feat.getActions().add(action);
+        when(actionRepository.save(any(Action.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        DamageRequestDTO editedDamage = damage();
+        editedDamage.setScalingRows(List.of());
+        ActionRequestDTO request = attackRequest(editedDamage);
+
+        assertThat(ops.editAction(root, 20L, 30L, request)).isNull();
+
+        assertThat(action.getDamages()).singleElement()
+                .satisfies(d -> assertThat(d.getScalingRows()).isEmpty());
+    }
+
     // --- ValueSource.LEVEL on ModificationEffect (validateModificationEffectRequest via addEffect) ---
 
     private static CharacterClass homebrewClass() {

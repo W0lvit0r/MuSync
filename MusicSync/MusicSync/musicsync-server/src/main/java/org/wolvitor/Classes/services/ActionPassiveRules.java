@@ -181,12 +181,24 @@ public class ActionPassiveRules {
         return parent;
     }
 
+    // ADD path: no existing damages to carry rows over from, so a null
+    // scalingRows simply produces none -- same as always.
     public List<Damage> buildDamages(List<DamageRequestDTO> requests, Action owner) {
+        return buildDamages(requests, owner, List.of());
+    }
+
+    // EDIT path (I3): a null scalingRows on a request row means UNCHANGED,
+    // not "clear" -- the matched EXISTING damage's rows (by list position,
+    // the same way damages are already correlated between request and
+    // entity here) are carried over onto the freshly-built replacement
+    // Damage. An explicit [] still clears them, same as always.
+    public List<Damage> buildDamages(List<DamageRequestDTO> requests, Action owner, List<Damage> existingDamages) {
         if (requests == null) {
             return new ArrayList<>();
         }
         List<Damage> damages = new ArrayList<>();
-        for (DamageRequestDTO request : requests) {
+        for (int i = 0; i < requests.size(); i++) {
+            DamageRequestDTO request = requests.get(i);
             Damage damage = new Damage(null, owner, request.getDie(), request.getAmount(), request.getBaseDamage(), request.getDamageType());
             // Bonus-damage passthrough (Task 6): same defaulting as
             // SpellManagementService.applyDamages, so a FLAT-only weapon
@@ -194,9 +206,18 @@ public class ActionPassiveRules {
             damage.setValueSource(request.getValueSource() == null ? ValueSource.FLAT : request.getValueSource());
             damage.setAbilityRef(request.getAbilityRef());
             damage.setCastQuantity(request.getCastQuantity() == null ? 1 : request.getCastQuantity());
-            List<DamageScalingRowDTO> rows = request.getScalingRows() == null ? List.of() : request.getScalingRows();
-            for (DamageScalingRowDTO row : rows) {
-                damage.getScalingRows().add(new DamageScalingRow(null, damage, row.getClassLevel(), row.getAmount(), row.getDie(), row.getFlatDamage()));
+            if (request.getScalingRows() == null) {
+                Damage existing = i < existingDamages.size() ? existingDamages.get(i) : null;
+                if (existing != null) {
+                    for (DamageScalingRow row : existing.getScalingRows()) {
+                        damage.getScalingRows().add(new DamageScalingRow(null, damage, row.getClassLevel(),
+                                row.getAmount(), row.getDie(), row.getFlatDamage()));
+                    }
+                }
+            } else {
+                for (DamageScalingRowDTO row : request.getScalingRows()) {
+                    damage.getScalingRows().add(new DamageScalingRow(null, damage, row.getClassLevel(), row.getAmount(), row.getDie(), row.getFlatDamage()));
+                }
             }
             damages.add(damage);
         }
@@ -218,16 +239,23 @@ public class ActionPassiveRules {
         action.setRange(isAttack ? request.getRange() : null);
         action.setDurationAmount(isAttack ? request.getDurationAmount() : null);
         action.setDurationUnit(isAttack ? request.getDurationUnit() : null);
+        // Captured before clearing: buildDamages' edit overload matches
+        // these against the request's damage rows by list position to
+        // carry a null scalingRows' rows across (I3).
+        List<Damage> previousDamages = new ArrayList<>(action.getDamages());
         action.getDamages().clear();
         if (isAttack) {
-            action.getDamages().addAll(buildDamages(request.getDamages(), action));
+            action.getDamages().addAll(buildDamages(request.getDamages(), action, previousDamages));
         }
-        // Routed through here (not left to each caller) so the edit path
-        // can't forget it: null means 1, same as the add path and the
-        // entity's own column default. Item actions' useCost is validated
-        // null before reaching this point (ItemAbilityService), so they
-        // stay at 1 too.
-        action.setUseCost(request.getUseCost() == null ? 1 : request.getUseCost());
+        // I3 (controller ruling): null useCost on an EDIT means UNCHANGED,
+        // not "reset to 1" -- only the ADD path (FeatureTreeOperations.
+        // addAction) defaults a null to 1, since there is no existing value
+        // to preserve there. Item actions' useCost is validated null before
+        // reaching this point (ItemAbilityService), so they are never
+        // affected either way.
+        if (request.getUseCost() != null) {
+            action.setUseCost(request.getUseCost());
+        }
     }
 
     // --- Passives ---
@@ -513,7 +541,12 @@ public class ActionPassiveRules {
                 existing.setAccessType(spellRequest.getAccessType());
                 existing.setMaxUses(spellRequest.getMaxUses());
                 existing.setRegainAt(spellRequest.getRegainAt());
-                existing.setUseCost(spellRequest.getUseCost() == null ? 1 : spellRequest.getUseCost());
+                // I3: null useCost on an EDIT means UNCHANGED, same rule as
+                // applyActionEdit above -- only addEffect's ADD path
+                // defaults a null to 1.
+                if (spellRequest.getUseCost() != null) {
+                    existing.setUseCost(spellRequest.getUseCost());
+                }
                 spellEffectRepository.save(existing);
             }
         }

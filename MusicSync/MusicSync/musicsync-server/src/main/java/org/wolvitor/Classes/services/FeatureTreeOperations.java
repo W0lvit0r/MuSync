@@ -187,6 +187,21 @@ public class FeatureTreeOperations {
                 return aboveSubclassFeature;
             }
         }
+        // I3: applyUses is a full-replace of the feature's uses. A stored
+        // feature whose uses can't be expressed in the legacy maxUses shape
+        // -- a formula source (ABILITY_MODIFIER/PER_LEVEL), or any useRows --
+        // must not be silently downgraded by an edit that resends only
+        // legacy/no uses fields at all (e.g. a client that only knows the
+        // legacy shape, editing just the name). Require the formula fields
+        // to be resent explicitly; a request that DOES send them behaves as
+        // today (full replace), and a legacy-only feature is unaffected.
+        boolean storedHasFormulaOnlyUses = (feature.getUsesSource() != null && feature.getUsesSource() != UsesSource.FLAT)
+                || !feature.getUseRows().isEmpty();
+        boolean requestHasFormulaFields = formulaSent(request.getUsesSource(), request.getUsesAbility(),
+                request.getUsesPerLevelMultiplier(), request.getUseRows());
+        if (storedHasFormulaOnlyUses && !requestHasFormulaFields) {
+            return badRequest("this feature uses a uses formula; resend it with the formula fields");
+        }
         feature.setDescription(request.getDescription());
         feature.setName(request.getName().trim());
         applyUses(feature, request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
