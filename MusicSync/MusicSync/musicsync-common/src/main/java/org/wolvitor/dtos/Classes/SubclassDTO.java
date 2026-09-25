@@ -1,9 +1,9 @@
 package org.wolvitor.dtos.Classes;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.CasterProgression;
 
 import java.util.List;
 
@@ -15,7 +15,6 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 public class SubclassDTO {
     private Long id;
     private Long classId;
@@ -24,4 +23,22 @@ public class SubclassDTO {
     private String name;
     private boolean inherited;
     private List<FeatureDTO> features;
+
+    // Seeding spec D5 (model-extensions Task 8): null when this subclass
+    // defers to its class's progression -- see CasterProgressionResolver.
+    // Hand-written 7-arg constructor rather than @AllArgsConstructor, same
+    // pattern as OptionRequestDTO (model-extensions Task 4): this field is
+    // set via its setter so the existing 7-arg callers don't break.
+    private CasterProgression casterProgression;
+
+    public SubclassDTO(Long id, Long classId, String className, Long campaignId, String name, boolean inherited,
+                        List<FeatureDTO> features) {
+        this.id = id;
+        this.classId = classId;
+        this.className = className;
+        this.campaignId = campaignId;
+        this.name = name;
+        this.inherited = inherited;
+        this.features = features;
+    }
 }

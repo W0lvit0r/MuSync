@@ -107,7 +107,9 @@ public class SubclassService {
             return problem.get();
         }
 
-        Subclass saved = subclassRepository.save(new Subclass(null, cls, campaignId, request.getName().trim()));
+        Subclass subclass = new Subclass(null, cls, campaignId, request.getName().trim());
+        subclass.setCasterProgression(request.getCasterProgression());
+        Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, false));
     }
 
@@ -137,6 +139,7 @@ public class SubclassService {
         }
 
         subclass.setName(request.getName().trim());
+        subclass.setCasterProgression(request.getCasterProgression());
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
     }
@@ -312,8 +315,10 @@ public class SubclassService {
         List<FeatureDTO> features = subclass.getFeatures() == null ? List.of() : subclass.getFeatures().stream()
                 .map(FeatureDtoMapper::toDto)
                 .toList();
-        return new SubclassDTO(subclass.getId(), subclass.getParentClass().getId(), subclass.getParentClass().getName(),
-                subclass.getCampaignId(), subclass.getName(), inherited, features);
+        SubclassDTO dto = new SubclassDTO(subclass.getId(), subclass.getParentClass().getId(),
+                subclass.getParentClass().getName(), subclass.getCampaignId(), subclass.getName(), inherited, features);
+        dto.setCasterProgression(subclass.getCasterProgression());
+        return dto;
     }
 
     private SubclassGroupDTO toGroupDto(CharacterClass cls, Feature selectionFeature, Long campaignId, List<Subclass> readable) {

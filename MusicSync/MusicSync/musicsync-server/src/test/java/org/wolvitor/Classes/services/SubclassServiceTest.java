@@ -34,6 +34,7 @@ import org.wolvitor.dtos.Classes.SubclassDTO;
 import org.wolvitor.dtos.Classes.SubclassGroupDTO;
 import org.wolvitor.dtos.Classes.SubclassRequestDTO;
 import org.wolvitor.enums.ActionType;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.EffectType;
@@ -153,6 +154,26 @@ class SubclassServiceTest {
     }
 
     @Test
+    void createSubclassWithCasterProgressionStoresAndReturnsIt() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        flushAndClear();
+        CharacterClass fighter = reloadClass(globalFighter.getId());
+
+        SubclassRequestDTO request = new SubclassRequestDTO(fighter.getId(), "Eldritch Knight");
+        request.setCasterProgression(CasterProgression.THIRD);
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        SubclassDTO body = (SubclassDTO) response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.getCasterProgression()).isEqualTo(CasterProgression.THIRD);
+        flushAndClear();
+        assertThat(subclassRepository.findById(body.getId()).orElseThrow().getCasterProgression())
+                .isEqualTo(CasterProgression.THIRD);
+    }
+
+    @Test
     void createSubclassIsBadRequestWhenTheClassHasNoSelectionFeature() {
         CharacterClass globalFighter = persistClass(null, "Fighter");
         flushAndClear();
@@ -224,16 +245,48 @@ class SubclassServiceTest {
     }
 
     @Test
+    void renameSubclassAppliesCasterProgressionAndNullClearsIt() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass eldritchKnight = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
+        flushAndClear();
+
+        SubclassRequestDTO withProgression = new SubclassRequestDTO(null, "Eldritch Knight");
+        withProgression.setCasterProgression(CasterProgression.THIRD);
+        ResponseEntity<?> setResponse = service.renameSubclass(campaign.getId(), dm.getId(), eldritchKnight.getId(),
+                withProgression);
+        assertThat(setResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) setResponse.getBody()).getCasterProgression()).isEqualTo(CasterProgression.THIRD);
+        flushAndClear();
+        assertThat(subclassRepository.findById(eldritchKnight.getId()).orElseThrow().getCasterProgression())
+                .isEqualTo(CasterProgression.THIRD);
+
+        SubclassRequestDTO clearing = new SubclassRequestDTO(null, "Eldritch Knight");
+        clearing.setCasterProgression(null);
+        ResponseEntity<?> clearResponse = service.renameSubclass(campaign.getId(), dm.getId(), eldritchKnight.getId(),
+                clearing);
+        assertThat(clearResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) clearResponse.getBody()).getCasterProgression()).isNull();
+        flushAndClear();
+        assertThat(subclassRepository.findById(eldritchKnight.getId()).orElseThrow().getCasterProgression()).isNull();
+    }
+
+    @Test
     void renameSubclassIs404OnAGlobalSubclass() {
         CharacterClass globalCleric = persistClass(null, "Cleric");
         addSelectionFeature(globalCleric, "Divine Domain", 1);
         Subclass globalLifeDomain = persistSubclass(globalCleric, null, "Life Domain");
         flushAndClear();
 
+        SubclassRequestDTO request = new SubclassRequestDTO(null, "New Name");
+        request.setCasterProgression(CasterProgression.FULL);
         ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), globalLifeDomain.getId(),
-                new SubclassRequestDTO(null, "New Name"));
+                request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        flushAndClear();
+        assertThat(subclassRepository.findById(globalLifeDomain.getId()).orElseThrow().getCasterProgression())
+                .isNull();
     }
 
     @Test

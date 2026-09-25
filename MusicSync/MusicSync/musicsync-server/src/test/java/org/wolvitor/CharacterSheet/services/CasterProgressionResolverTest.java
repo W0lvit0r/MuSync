@@ -3,6 +3,7 @@ package org.wolvitor.CharacterSheet.services;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.enums.CasterProgression;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +20,12 @@ class CasterProgressionResolverTest {
         Class entry = new Class();
         entry.setLinkedClass(linked);
         return entry;
+    }
+
+    private static Subclass subclassWithProgression(CharacterClass parent, String name, CasterProgression progression) {
+        Subclass subclass = new Subclass(null, parent, null, name);
+        subclass.setCasterProgression(progression);
+        return subclass;
     }
 
     @Test
@@ -41,5 +48,27 @@ class CasterProgressionResolverTest {
     @Test
     void aClassEntryWithNoLinkIsANonCaster() {
         assertThat(resolver.resolve(new Class())).isEqualTo(CasterProgression.NONE);
+    }
+
+    @Test
+    void subclassProgressionOverridesClass() {
+        Class entry = linkedTo(null, "Fighter", CasterProgression.NONE);
+        Subclass eldritchKnight = subclassWithProgression(entry.getLinkedClass(), "Eldritch Knight", CasterProgression.THIRD);
+        entry.setLinkedSubclass(eldritchKnight);
+
+        assertThat(resolver.resolve(entry)).isEqualTo(CasterProgression.THIRD);
+    }
+
+    @Test
+    void subclassWithoutProgressionFallsBackToClass() {
+        Class noneEntry = linkedTo(null, "Fighter", CasterProgression.NONE);
+        Subclass champion = subclassWithProgression(noneEntry.getLinkedClass(), "Champion", null);
+        noneEntry.setLinkedSubclass(champion);
+        assertThat(resolver.resolve(noneEntry)).isEqualTo(CasterProgression.NONE);
+
+        Class fullEntry = linkedTo(null, "Cleric", CasterProgression.FULL);
+        Subclass lifeDomain = subclassWithProgression(fullEntry.getLinkedClass(), "Life Domain", null);
+        fullEntry.setLinkedSubclass(lifeDomain);
+        assertThat(resolver.resolve(fullEntry)).isEqualTo(CasterProgression.FULL);
     }
 }
