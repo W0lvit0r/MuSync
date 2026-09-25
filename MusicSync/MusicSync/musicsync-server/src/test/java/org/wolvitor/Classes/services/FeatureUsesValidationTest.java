@@ -82,6 +82,15 @@ class FeatureUsesValidationTest {
         assertBadRequest(response, "maxUses and the uses formula are mutually exclusive");
     }
 
+    // M1: usesFlat alone -- no usesSource -- must also trip the exclusivity
+    // check; before the fix, formulaSent (used here) never looked at
+    // usesFlat, so maxUses:2 + usesFlat:5 slipped past this check entirely.
+    @Test
+    void legacyMaxUsesAndUsesFlatAloneAreAlsoExclusive() {
+        ResponseEntity<?> response = ops.validateUses(2, null, 5, null, null, null, null);
+        assertBadRequest(response, "maxUses and the uses formula are mutually exclusive");
+    }
+
     @Test
     void formulaRequiresRegainAt() {
         ResponseEntity<?> response = ops.validateUses(null, UsesSource.FLAT, 2, null, null, null, null);

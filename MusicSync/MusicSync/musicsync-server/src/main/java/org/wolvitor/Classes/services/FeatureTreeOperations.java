@@ -755,7 +755,15 @@ public class FeatureTreeOperations {
                                    Ability usesAbility, Integer usesPerLevelMultiplier,
                                    List<UseRowDTO> useRows, RegainAt regainAt) {
         boolean formulaSent = formulaSent(usesSource, usesAbility, usesPerLevelMultiplier, useRows);
-        if (legacyMaxUses != null && formulaSent) {
+        // M1: usesFlat alone (with no usesSource) still counts as sending
+        // the formula shape for THIS check -- maxUses + usesFlat is an
+        // attempt at both shapes at once even though usesFlat by itself
+        // isn't enough to satisfy formulaSent's broader "was any formula
+        // field sent" definition (used elsewhere by the CHOICE/SUBCLASS_
+        // SELECTION rejection and the I3 edit guard, where usesFlat alone
+        // is already rejected by the usesFlat-needs-a-usesSource check
+        // below, so it never needs to count there).
+        if (legacyMaxUses != null && (formulaSent || usesFlat != null)) {
             return badRequest("maxUses and the uses formula are mutually exclusive");
         }
         UsesSource source = usesSource;
