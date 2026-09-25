@@ -572,8 +572,14 @@ public class SpellbookAssembler {
     // (!requiresAttunement || attuned), applied to Passives instead: a
     // passive that needs attunement contributes only while its entry is
     // attuned; one that doesn't contributes regardless.
+    //
+    // M1: two attuned inventory entries of the SAME catalog item both walk
+    // this loop and would otherwise emit two rows for the item's own
+    // passive -- deduped by spellEffectId across the WHOLE item walk (one
+    // set, declared outside the entry loop), first attuned copy wins.
     private void addItemGrantedSpells(List<GrantedSpellDTO> rows, Long characterId,
                                       Map<SpellUseKey, Integer> usedByKey) {
+        Set<Long> seenSpellEffectIds = new LinkedHashSet<>();
         for (InventoryItem entry : inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId)) {
             CatalogItem item = entry.getCatalogItem();
             if (item.getPassives() == null) {
@@ -583,10 +589,11 @@ public class SpellbookAssembler {
                 if (passive.isRequiresAttunement() && !entry.isAttuned()) {
                     continue;
                 }
-                // Item-owned passive: no owning Feature, so featureName is
-                // the passive's OWN name (D5's "for an item-owned passive,
-                // the passive's name" rule).
-                addPassiveGrantedSpells(rows, passive, passive.getName(), item.getName(), null, usedByKey);
+                // Item-owned passive: no owning Feature, so featureId is
+                // null and featureName is the passive's OWN name (D5's "for
+                // an item-owned passive, the passive's name" rule).
+                addPassiveGrantedSpells(rows, passive, passive.getName(), item.getName(), null, null,
+                        seenSpellEffectIds, usedByKey);
             }
         }
     }
@@ -597,18 +604,36 @@ public class SpellbookAssembler {
             return;
         }
         for (Passive passive : feature.getPassives()) {
-            addPassiveGrantedSpells(rows, passive, feature.getName(), sourceName, characterFeatId, usedByKey);
+            addPassiveGrantedSpells(rows, passive, feature.getName(), sourceName, feature.getId(), characterFeatId,
+                    null, usedByKey);
         }
     }
 
+    // `dedupeSpellEffectIds` is null for every feature-sourced call (class,
+    // subclass, species, feat): those walks never revisit the same Feature
+    // twice, so nothing to dedupe (a repeatable feat's two copies are meant
+    // to produce two rows, kept apart by characterFeatId, not collapsed).
+    // Only the item walk passes a set, to dedupe M1's two-attuned-copies
+    // case; see addItemGrantedSpells.
+    //
+    // M2: a legacy SpellEffect can carry a null Spell (spell_id is nullable
+    // in V1) -- skipped here, the one point every source (class, subclass,
+    // species, feat, item) funnels through, rather than guarded separately
+    // in grantedRow where a null spell would already have thrown.
     private void addPassiveGrantedSpells(List<GrantedSpellDTO> rows, Passive passive, String featureName,
-                                         String sourceName, Long characterFeatId,
-                                         Map<SpellUseKey, Integer> usedByKey) {
+                                         String sourceName, Long featureId, Long characterFeatId,
+                                         Set<Long> dedupeSpellEffectIds, Map<SpellUseKey, Integer> usedByKey) {
         if (passive.getSpellEffects() == null) {
             return;
         }
         for (SpellEffect effect : passive.getSpellEffects()) {
-            rows.add(grantedRow(effect, featureName, sourceName, characterFeatId, usedByKey));
+            if (effect.getSpell() == null) {
+                continue;
+            }
+            if (dedupeSpellEffectIds != null && !dedupeSpellEffectIds.add(effect.getId())) {
+                continue;
+            }
+            rows.add(grantedRow(effect, featureName, sourceName, featureId, characterFeatId, usedByKey));
         }
     }
 
@@ -618,7 +643,8 @@ public class SpellbookAssembler {
     // reads the use-state map, keyed the same way CharacterUseState's own
     // per-feat-copy independence works.
     private static GrantedSpellDTO grantedRow(SpellEffect effect, String featureName, String sourceName,
-                                              Long characterFeatId, Map<SpellUseKey, Integer> usedByKey) {
+                                              Long featureId, Long characterFeatId,
+                                              Map<SpellUseKey, Integer> usedByKey) {
         GrantedSpellDTO dto = new GrantedSpellDTO();
         dto.setSpellEffectId(effect.getId());
         Spell spell = effect.getSpell();
@@ -628,6 +654,7 @@ public class SpellbookAssembler {
         dto.setAccessType(effect.getAccessType());
         dto.setUseCost(effect.getUseCost());
         dto.setFeatureName(featureName);
+        dto.setFeatureId(featureId);
         dto.setSourceName(sourceName);
         dto.setCharacterFeatId(characterFeatId);
         if (effect.getAccessType() == SpellAccessType.LIMITED) {

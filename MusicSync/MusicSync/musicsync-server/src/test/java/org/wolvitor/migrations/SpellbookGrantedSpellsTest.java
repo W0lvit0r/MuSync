@@ -5,11 +5,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.services.CasterProgressionResolver;
+import org.wolvitor.CharacterSheet.services.CharacterUseStateService;
 import org.wolvitor.CharacterSheet.services.SpellBudgetCalculator;
 import org.wolvitor.CharacterSheet.services.SpellSlotCalculator;
 import org.wolvitor.CharacterSheet.services.SpellbookAssembler;
@@ -22,6 +26,7 @@ import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.entities.InventoryItem;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
 import org.wolvitor.common.entitites.Campaign;
@@ -29,7 +34,9 @@ import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
+import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
+import org.wolvitor.dtos.CharacterSheet.UseStateRequestDTO;
 import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.FeatureKind;
@@ -41,6 +48,7 @@ import org.wolvitor.enums.SpellSchool;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,14 +59,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 // real Postgres -- same base as SubclassBudgetTest/CharacterUseStateServiceTest,
 // because the walk reads real Feature/Passive/SpellEffect trees and the
 // use-state map off persisted CharacterUseState rows.
+// M6 pulls in CharacterUseStateService/CharacterInventoryService too, so the
+// use-state seam test below can drive setUseState/rest through the SERVICE
+// rather than writing CharacterUseState rows directly.
 @Import({SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class,
-        SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class})
+        SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class,
+        CharacterUseStateService.class, CharacterInventoryService.class})
+// M8: this @Import set is unique among the Postgres-backed test classes (see
+// CharacterUseStateServiceTest, which shares the same reasoning), so it gets
+// its own cached Spring context and its own HikariCP pool alongside every
+// other one that stays open for the rest of the suite -- capped the same way
+// FeatTreeFlushTest caps its own.
+@TestPropertySource(properties = {
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=1"
+})
 class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
 
     @Autowired
     private TestEntityManager entityManager;
     @Autowired
     private SpellbookAssembler spellbookAssembler;
+    @Autowired
+    private CharacterUseStateService characterUseStateService;
 
     private User dm;
     private Campaign campaign;
@@ -161,7 +184,7 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         CharacterClass wizard = entityManager.persist(new CharacterClass(null, null, "Wizard", new ArrayList<>()));
         Subclass lore = entityManager.persist(new Subclass(null, wizard, null, "Lore"));
         Spell subclassSpell = spell("Subclass Spell", 2);
-        featureWithSpellEffect(3, "Subclass Feature", "Subclass Passive",
+        Feature subclassFeature = featureWithSpellEffect(3, "Subclass Feature", "Subclass Passive",
                 alwaysPreparedEffect(subclassSpell), f -> f.setSubclass(lore));
 
         Class entry = new Class();
@@ -185,6 +208,8 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         assertThat(row.getRegainAt()).isNull();
         assertThat(row.getUsed()).isNull();
         assertThat(row.getCharacterFeatId()).isNull();
+        // I1a: a feature-sourced row carries its owning Feature's id.
+        assertThat(row.getFeatureId()).isEqualTo(subclassFeature.getId());
 
         // Budget honesty: a granted row never joins `prepared`.
         assertThat(book.getPrepared()).noneMatch(entry2 -> "Subclass Spell".equals(entry2.getSpell().getName()));
@@ -198,7 +223,8 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         Species elf = entityManager.persist(new Species(null, null, null, "Elf"));
         Spell speciesSpell = spell("Species Spell", 1);
         SpellEffect effect = limitedEffect(speciesSpell, 2, RegainAt.LONG_REST);
-        featureWithSpellEffect(1, "Species Feature", "Species Passive", effect, f -> f.setSpecies(elf));
+        Feature speciesFeature = featureWithSpellEffect(1, "Species Feature", "Species Passive", effect,
+                f -> f.setSpecies(elf));
         pc.setLinkedSpecies(elf);
         entityManager.persist(pc);
         useState(pc, effect, null, 1);
@@ -215,6 +241,8 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         assertThat(row.getRegainAt()).isEqualTo(RegainAt.LONG_REST);
         assertThat(row.getUseCost()).isEqualTo(1);
         assertThat(row.getUsed()).isEqualTo(1);
+        // I1a: a feature-sourced row carries its owning Feature's id.
+        assertThat(row.getFeatureId()).isEqualTo(speciesFeature.getId());
     }
 
     // --- scenario 3: feat effect, characterFeatId + per-copy used ---------
@@ -226,7 +254,8 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         warCaster.setRepeatable(true);
         Spell featSpell = spell("Feat Spell", 0);
         SpellEffect effect = limitedEffect(featSpell, 1, RegainAt.SHORT_REST);
-        featureWithSpellEffect(1, "Feat Part", "Feat Passive", effect, f -> f.setFeat(warCaster));
+        Feature featFeature = featureWithSpellEffect(1, "Feat Part", "Feat Passive", effect,
+                f -> f.setFeat(warCaster));
 
         CharacterFeat copyOne = entityManager.persist(new CharacterFeat(null, pc, warCaster.getName(), warCaster, 0));
         CharacterFeat copyTwo = entityManager.persist(new CharacterFeat(null, pc, warCaster.getName(), warCaster, 1));
@@ -254,6 +283,10 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
                 .findFirst().orElseThrow();
         assertThat(rowOne.getUsed()).isEqualTo(1);
         assertThat(rowTwo.getUsed()).isNull();
+        // I1a: both copies' rows carry the SAME owning Feature's id -- the
+        // per-copy split is characterFeatId's job, not featureId's.
+        assertThat(rowOne.getFeatureId()).isEqualTo(featFeature.getId());
+        assertThat(rowTwo.getFeatureId()).isEqualTo(featFeature.getId());
     }
 
     // --- scenario 4: item passive, attunement gate -------------------------
@@ -295,6 +328,8 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         assertThat(row.getFeatureName()).isEqualTo("Item Passive");
         assertThat(row.getAccessType()).isEqualTo(SpellAccessType.PERMANENT);
         assertThat(row.getCharacterFeatId()).isNull();
+        // I1a: an item-owned passive has no owning Feature.
+        assertThat(row.getFeatureId()).isNull();
     }
 
     // --- scenario 5: level gate ---------------------------------------------
@@ -370,5 +405,111 @@ class SpellbookGrantedSpellsTest extends PostgresMigrationTestBase {
         assertThat(expandedRow.getRegainAt()).isNull();
         assertThat(expandedRow.getUsed()).isNull();
         assertThat(expandedRow.getCharacterFeatId()).isNull();
+    }
+
+    // --- M1: two attuned copies of one item dedupe to one row -------------
+
+    @Test
+    void twoAttunedCopiesOfSameItemProduceOneGrantedRow() {
+        Character pc = character("Duplicate Item Caster");
+        CatalogItem item = entityManager.persist(
+                new CatalogItem(null, "Cloak of Sparks", "d", null, null, 1.0));
+        item.setAttunable(true);
+        Spell itemSpell = spell("Spark Bolt", 0);
+        Passive passive = new Passive(null, null, "Spark Passive", "d", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
+        passive.setCatalogItem(item);
+        passive.setRequiresAttunement(true);
+        entityManager.persist(passive);
+        SpellEffect effect = permanentEffect(itemSpell);
+        effect.setPassive(passive);
+        entityManager.persist(effect);
+
+        InventoryItem copyOne = new InventoryItem(null, campaign.getId(), dm.getId(), item, 1);
+        copyOne.setCharacterId(pc.getId());
+        copyOne.setStackable(false);
+        copyOne.setAttuned(true);
+        entityManager.persist(copyOne);
+
+        InventoryItem copyTwo = new InventoryItem(null, campaign.getId(), dm.getId(), item, 1);
+        copyTwo.setCharacterId(pc.getId());
+        copyTwo.setStackable(false);
+        copyTwo.setAttuned(true);
+        entityManager.persist(copyTwo);
+        flushAndClear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+
+        // First attuned copy wins -- the walk never produces a second row
+        // for the same spellEffectId.
+        assertThat(book.getGranted()).hasSize(1);
+        GrantedSpellDTO row = grantedRowFor(book, "Spark Bolt");
+        assertThat(row.getSourceName()).isEqualTo("Cloak of Sparks");
+        assertThat(row.getSpellEffectId()).isEqualTo(effect.getId());
+    }
+
+    // --- M2: a legacy null-spell effect is skipped, not thrown -------------
+
+    @Test
+    void reachableFeatureWithNullSpellEffectProducesNoRowAndNoException() {
+        Character pc = character("Null Spell Caster");
+        CharacterClass barbarian = entityManager.persist(new CharacterClass(null, null, "Barbarian", new ArrayList<>()));
+        SpellEffect nullSpellEffect = new SpellEffect();
+        nullSpellEffect.setAccessType(SpellAccessType.PERMANENT);
+        featureWithSpellEffect(1, "Legacy Feature", "Legacy Passive", nullSpellEffect,
+                f -> f.setCharacterClass(barbarian));
+
+        Class entry = new Class();
+        entry.setCharacter(pc);
+        entry.setName(barbarian.getName());
+        entry.setLinkedClass(barbarian);
+        entry.setLevel(1);
+        entityManager.persist(entry);
+        flushAndClear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+
+        assertThat(book.getGranted()).isEmpty();
+    }
+
+    // --- M6: use-state set/rest through the SERVICE, read back off the -----
+    // --- spellbook (not through the repository) -----------------------------
+
+    @Test
+    void useStateSetThroughServiceReflectsOnSpellbookAndRestClearsIt() {
+        Character pc = character("Use State Seam Caster");
+        CharacterClass wizard = entityManager.persist(new CharacterClass(null, null, "Wizard", new ArrayList<>()));
+        Spell seamSpell = spell("Seam Spell", 1);
+        SpellEffect effect = limitedEffect(seamSpell, 2, RegainAt.LONG_REST);
+        featureWithSpellEffect(1, "Seam Feature", "Seam Passive", effect, f -> f.setCharacterClass(wizard));
+
+        Class entry = new Class();
+        entry.setCharacter(pc);
+        entry.setName(wizard.getName());
+        entry.setLinkedClass(wizard);
+        entry.setLevel(1);
+        entityManager.persist(entry);
+        flushAndClear();
+
+        UseStateRequestDTO setRequest = new UseStateRequestDTO();
+        setRequest.setSpellEffectId(effect.getId());
+        setRequest.setUsed(1);
+        ResponseEntity<?> setResponse =
+                characterUseStateService.setUseState(campaign.getId(), dm.getId(), pc.getId(), setRequest);
+        assertThat(setResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        flushAndClear();
+
+        SpellbookDTO afterUse = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+        assertThat(grantedRowFor(afterUse, "Seam Spell").getUsed()).isEqualTo(1);
+
+        RestRequestDTO restRequest = new RestRequestDTO();
+        restRequest.setRestType(RegainAt.LONG_REST);
+        ResponseEntity<?> restResponse =
+                characterUseStateService.rest(campaign.getId(), dm.getId(), pc.getId(), restRequest);
+        assertThat(restResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        flushAndClear();
+
+        SpellbookDTO afterRest = spellbookAssembler.assemble(entityManager.find(Character.class, pc.getId()), dm);
+        assertThat(grantedRowFor(afterRest, "Seam Spell").getUsed()).isNull();
     }
 }
