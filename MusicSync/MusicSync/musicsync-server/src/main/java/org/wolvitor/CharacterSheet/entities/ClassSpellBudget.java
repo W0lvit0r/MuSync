@@ -18,12 +18,19 @@ import org.wolvitor.Classes.entities.Subclass;
 // cantrips, seeded as 0). spellsKnown is null for every PREPARED caster
 // (Cleric, Druid, Wizard, Paladin, Artificer) -- those classes compute
 // their count from SpellBudgetCalculator instead of reading a table value.
+// I6: no @UniqueConstraint element here (V32 dropped the old full
+// (class_id, class_level) constraint in favor of two partial unique
+// indexes -- one WHERE subclass_id IS NULL, one on (subclass_id,
+// class_level) -- exactly so a class's own row and its subclasses' rows
+// can share a class_level). Under ddl-auto=update, Hibernate diffs this
+// annotation against the schema and would recreate the old full
+// constraint if it were still declared here, blocking every subclass
+// budget row this epic adds.
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "class_spell_budgets",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"class_id", "class_level"}))
+@Table(name = "class_spell_budgets")
 public class ClassSpellBudget {
 
     @Id
