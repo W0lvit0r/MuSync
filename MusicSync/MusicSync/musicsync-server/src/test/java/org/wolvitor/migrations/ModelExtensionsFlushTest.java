@@ -111,11 +111,15 @@ class ModelExtensionsFlushTest extends PostgresMigrationTestBase {
         assertThat(reloadedDamage.getScalingRows()).extracting(DamageScalingRow::getClassLevel).containsExactly(3, 5);
         assertThat(reloadedDamage.getScalingRows()).extracting(DamageScalingRow::getAmount).containsExactly(2, 3);
         Long damageId = reloadedDamage.getId();
+        Long scalingRowId = reloadedDamage.getScalingRows().get(0).getId();
 
-        // Deleting the Damage cascades its rows away.
+        // Deleting the Damage cascades its scaling rows away (Damage.scalingRows'
+        // own orphanRemoval, not just the pre-existing Action.damages cascade or
+        // the DB's ON DELETE CASCADE on damage_scaling_rows.damage_id).
         reloaded.getFeatures().get(0).getActions().get(0).getDamages().clear();
         flushAndClear();
         assertThat(entityManager.find(Damage.class, damageId)).isNull();
+        assertThat(entityManager.find(DamageScalingRow.class, scalingRowId)).isNull();
     }
 
     @Test
