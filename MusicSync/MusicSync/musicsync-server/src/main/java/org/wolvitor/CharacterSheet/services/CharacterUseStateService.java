@@ -19,6 +19,7 @@ import org.wolvitor.Inventory.services.CharacterInventoryService.CharacterAccess
 import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
 import org.wolvitor.dtos.CharacterSheet.UseStateRequestDTO;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SpellAccessType;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -47,6 +48,15 @@ public class CharacterUseStateService {
     static final String USED_NON_NEGATIVE = "used must be zero or a positive integer";
     static final String FEAT_NOT_OWNED = "characterFeatId does not belong to this character";
     static final String INVALID_REST_TYPE = "restType must be SHORT_REST, LONG_REST or DAWN";
+    // M3: a spell effect's uses counter only exists for accessType ==
+    // LIMITED (SpellEffect's own enforcement: maxUses/regainAt are both set
+    // iff LIMITED) -- setting a counter on an ALWAYS_PREPARED/EXPANDED_LIST/
+    // PERMANENT effect would create a CharacterUseState row the spellbook
+    // never reads (SpellbookAssembler.grantedRow only consults usedByKey for
+    // a LIMITED row), so it is rejected here instead. Features are
+    // unaffected -- a Feature's regainAt/maxUses formula has no accessType
+    // gate to check.
+    static final String NOT_LIMITED_SPELL_EFFECT = "useState is only tracked for LIMITED spell effects";
 
     private final CharacterInventoryService characterInventoryService;
     private final CharacterUseStateRepository characterUseStateRepository;
@@ -97,6 +107,9 @@ public class CharacterUseStateService {
                 return ResponseEntity.notFound().build();
             }
             spellEffect = spellEffectOptional.get();
+            if (spellEffect.getAccessType() != SpellAccessType.LIMITED) {
+                return badRequest(NOT_LIMITED_SPELL_EFFECT);
+            }
             existing = request.getCharacterFeatId() != null
                     ? characterUseStateRepository.findByCharacter_IdAndSpellEffect_IdAndCharacterFeat_Id(
                             characterId, spellEffect.getId(), request.getCharacterFeatId())

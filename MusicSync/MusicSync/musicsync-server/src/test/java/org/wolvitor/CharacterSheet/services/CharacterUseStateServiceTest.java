@@ -7,6 +7,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
@@ -36,7 +37,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 // the upsert's find-or-create relies on V33's partial unique indexes
 // (per-feat-copy independence) and the rest routes lazily read
 // Feature.regainAt/SpellEffect.regainAt off real persisted rows.
+// M8: this @Import set is unique among the Postgres-backed test classes, so
+// it gets its own cached Spring context and its own HikariCP pool alongside
+// every other one that stays open for the rest of the suite -- capped the
+// same way FeatTreeFlushTest caps its own, to keep this context's share of
+// the shared container's max_connections modest.
 @Import({CharacterUseStateService.class, CharacterInventoryService.class})
+@TestPropertySource(properties = {
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=1"
+})
 class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
 
     @Autowired
@@ -89,6 +99,14 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
         spellEffect.setAccessType(SpellAccessType.LIMITED);
         spellEffect.setMaxUses(3);
         spellEffect.setRegainAt(regainAt);
+        return entityManager.persist(spellEffect);
+    }
+
+    // M3: a non-LIMITED spell effect (no maxUses/regainAt of its own --
+    // SpellEffect's own enforcement: both set iff accessType == LIMITED).
+    private SpellEffect nonLimitedSpellEffect(SpellAccessType accessType) {
+        SpellEffect spellEffect = new SpellEffect();
+        spellEffect.setAccessType(accessType);
         return entityManager.persist(spellEffect);
     }
 
@@ -211,6 +229,37 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
         assertThat(characterUseStateRepository
                 .findByCharacter_IdAndSpellEffect_IdAndCharacterFeatIsNull(pc.getId(), effect.getId()))
                 .get().extracting(CharacterUseState::getUsed).isEqualTo(2);
+    }
+
+    // --- M3: LIMITED gate on spell effects ------------------------------------
+
+    @Test
+    void nonLimitedSpellEffectIsBadRequest() {
+        Character pc = character("Non Limited Pip", player.getId());
+        SpellEffect effect = nonLimitedSpellEffect(SpellAccessType.PERMANENT);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                useState(null, effect.getId(), null, 1));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat((Map<String, Object>) response.getBody())
+                .containsEntry("message", "useState is only tracked for LIMITED spell effects");
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).isEmpty();
+    }
+
+    @Test
+    void limitedSpellEffectStillWorks() {
+        Character pc = character("Limited Pip", player.getId());
+        SpellEffect effect = spellEffect(RegainAt.LONG_REST);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                useState(null, effect.getId(), null, 1));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((Map<String, Object>) response.getBody()).containsEntry("used", 1);
     }
 
     // --- validation ----------------------------------------------------------
