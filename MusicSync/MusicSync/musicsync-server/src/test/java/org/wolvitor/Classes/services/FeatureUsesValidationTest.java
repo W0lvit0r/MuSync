@@ -1,0 +1,173 @@
+package org.wolvitor.Classes.services;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.repos.ActionRepository;
+import org.wolvitor.Classes.repos.FeatureRepository;
+import org.wolvitor.Classes.repos.PassiveRepository;
+import org.wolvitor.dtos.Classes.FeatureRequestDTO;
+import org.wolvitor.dtos.Classes.UseRowDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.UsesSource;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// The uses-formula validation matrix (model-extensions Task 4):
+// FeatureTreeOperations.validateUses replaces the old (Integer maxUses,
+// RegainAt regainAt) overload with the five formula fields, while keeping
+// the legacy maxUses request shape mapped to (FLAT, that value) exactly as
+// before -- FeatureTreeOperationsTest and every other existing caller of the
+// legacy shape must stay green unchanged.
+@ExtendWith(MockitoExtension.class)
+class FeatureUsesValidationTest {
+
+    @Mock
+    private FeatureRepository featureRepository;
+    @Mock
+    private ActionRepository actionRepository;
+    @Mock
+    private PassiveRepository passiveRepository;
+    @Mock
+    private ActionPassiveRules actionPassiveRules;
+    @Mock
+    private SubclassCatalog catalog;
+
+    private FeatureTreeOperations ops;
+
+    @BeforeEach
+    void setUp() {
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, actionPassiveRules, catalog);
+    }
+
+    private static FeatureRequestDTO base() {
+        FeatureRequestDTO r = new FeatureRequestDTO(1, "desc", null, null);
+        r.setName("Feature");
+        r.setKind(FeatureKind.GRANTED);
+        return r;
+    }
+
+    private static void assertBadRequest(ResponseEntity<?> response, String message) {
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        Map<String, String> body = (Map<String, String>) response.getBody();
+        assertThat(body.get("message")).isEqualTo(message);
+    }
+
+    @Test
+    void legacyMaxUsesStillValidatesAsFlat() {
+        ResponseEntity<?> response = ops.validateUses(2, null, null, null, null, null, RegainAt.LONG_REST);
+        assertThat(response).isNull();
+    }
+
+    @Test
+    void legacyMaxUsesAndFormulaAreExclusive() {
+        ResponseEntity<?> response = ops.validateUses(2, UsesSource.FLAT, null, null, null, null, RegainAt.LONG_REST);
+        assertBadRequest(response, "maxUses and the uses formula are mutually exclusive");
+    }
+
+    @Test
+    void formulaRequiresRegainAt() {
+        ResponseEntity<?> response = ops.validateUses(null, UsesSource.FLAT, 2, null, null, null, null);
+        assertBadRequest(response, "regainAt is required when uses are set");
+    }
+
+    @Test
+    void regainAtRequiresFormula() {
+        ResponseEntity<?> response = ops.validateUses(null, null, null, null, null, null, RegainAt.LONG_REST);
+        assertBadRequest(response, "uses are required when regainAt is set");
+    }
+
+    @Test
+    void flatRequiresPositiveFlatValue() {
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, null, null, null, null, RegainAt.LONG_REST),
+                "usesFlat is required when usesSource is FLAT");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 0, null, null, null, RegainAt.LONG_REST),
+                "usesFlat must be a positive integer");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, Ability.STR, null, null, RegainAt.LONG_REST),
+                "usesAbility must be omitted when usesSource is FLAT");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, null, 2, null, RegainAt.LONG_REST),
+                "usesPerLevelMultiplier must be omitted when usesSource is FLAT");
+    }
+
+    @Test
+    void abilityModifierRules() {
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.ABILITY_MODIFIER, null, null, null, null, RegainAt.LONG_REST),
+                "usesAbility is required when usesSource is ABILITY_MODIFIER");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.ABILITY_MODIFIER, -1, Ability.WIS, null, null, RegainAt.LONG_REST),
+                "usesFlat must be zero or positive when usesSource is ABILITY_MODIFIER");
+        assertThat(ops.validateUses(null, UsesSource.ABILITY_MODIFIER, null, Ability.WIS, null, null, RegainAt.LONG_REST))
+                .isNull();
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.ABILITY_MODIFIER, null, Ability.WIS, 2, null, RegainAt.LONG_REST),
+                "usesPerLevelMultiplier must be omitted when usesSource is ABILITY_MODIFIER");
+    }
+
+    @Test
+    void perLevelRules() {
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.PER_LEVEL, null, null, null, null, RegainAt.LONG_REST),
+                "usesPerLevelMultiplier is required when usesSource is PER_LEVEL");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.PER_LEVEL, null, null, 0, null, RegainAt.LONG_REST),
+                "usesPerLevelMultiplier must be a positive integer");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.PER_LEVEL, 1, null, 2, null, RegainAt.LONG_REST),
+                "usesFlat must be omitted when usesSource is PER_LEVEL");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.PER_LEVEL, null, Ability.WIS, 2, null, RegainAt.LONG_REST),
+                "usesAbility must be omitted when usesSource is PER_LEVEL");
+    }
+
+    @Test
+    void useRowRules() {
+        assertBadRequest(
+                ops.validateUses(null, null, null, null, null, List.of(new UseRowDTO(1, 5)), null),
+                "useRows need a uses formula");
+
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, null, null, List.of(new UseRowDTO(0, 5)), RegainAt.LONG_REST),
+                "use row levels must be between 1 and 20");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, null, null, List.of(new UseRowDTO(21, 5)), RegainAt.LONG_REST),
+                "use row levels must be between 1 and 20");
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, null, null,
+                        List.of(new UseRowDTO(5, 5), new UseRowDTO(5, 6)), RegainAt.LONG_REST),
+                "use row levels must be strictly increasing");
+        assertThat(ops.validateUses(null, UsesSource.FLAT, 2, null, null,
+                        List.of(new UseRowDTO(5, null)), RegainAt.LONG_REST))
+                .isNull();
+        assertBadRequest(
+                ops.validateUses(null, UsesSource.FLAT, 2, null, null, List.of(new UseRowDTO(5, 0)), RegainAt.LONG_REST),
+                "a use row's maxUses must be at least 1, or null for unlimited");
+    }
+
+    @Test
+    void choiceAndSubclassSelectionStillRejectUses() {
+        FeatureRequestDTO request = base();
+        request.setKind(FeatureKind.CHOICE);
+        request.setUsesSource(UsesSource.FLAT);
+        request.setUsesFlat(2);
+        request.setRegainAt(RegainAt.LONG_REST);
+
+        ResponseEntity<?> response = ops.validateFeatureRequest(request);
+        assertBadRequest(response, "a choice or subclass selection feature has no uses of its own");
+    }
+}

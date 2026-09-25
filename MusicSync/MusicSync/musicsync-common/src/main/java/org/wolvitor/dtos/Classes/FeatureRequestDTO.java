@@ -8,6 +8,7 @@ import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.List;
 
@@ -23,8 +24,22 @@ public class FeatureRequestDTO {
     // parameter list callers use.
     private String name;
 
+    // Legacy shape: maxUses (+ regainAt) means (FLAT, that value). Sending
+    // maxUses together with any of the five formula fields below is a 400
+    // (FeatureTreeOperations.validateUses) -- back-compat for the
+    // un-updated FE until the editor-parity epic switches it to the formula
+    // fields.
     private Integer maxUses;
     private RegainAt regainAt;
+
+    // Seeding spec D3: the uses formula. Set via setters, like the legacy
+    // fields above; validated together with them by
+    // FeatureTreeOperations.validateUses.
+    private UsesSource usesSource;
+    private Integer usesFlat;
+    private Ability usesAbility;
+    private Integer usesPerLevelMultiplier;
+    private List<UseRowDTO> useRows;
 
     // Subclasses spec D1/D4: set via setters, like name. kind is required
     // (A5); pickCounts only on a CHOICE (A6).

@@ -5,6 +5,7 @@ import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.UsesSource;
 
@@ -16,11 +17,11 @@ public final class FeatureDtoMapper {
     private FeatureDtoMapper() {
     }
 
-    // TEMPORARY bridge (Task 3): the DTO still carries the legacy flat
-    // maxUses field. Task 4 replaces this with the real uses-model DTO
-    // fields (usesSource/usesFlat/usesAbility/usesPerLevelMultiplier/useRows).
+    // Legacy read alias until the FE editor-parity epic: only a plain flat
+    // count still shows as maxUses.
     private static Integer legacyMaxUses(Feature entity) {
-        return entity.getUsesSource() == UsesSource.FLAT ? entity.getUsesFlat() : null;
+        return entity.getUsesSource() == UsesSource.FLAT && entity.getUseRows().isEmpty()
+                ? entity.getUsesFlat() : null;
     }
 
     public static FeatureDTO toDto(Feature entity) {
@@ -50,6 +51,13 @@ public final class FeatureDtoMapper {
         dto.setSpellLevel(entity.getSpellLevel());
         // LAZY: the proxy answers getId() without a query.
         dto.setSpellClassId(entity.getSpellClass() == null ? null : entity.getSpellClass().getId());
+        dto.setUsesSource(entity.getUsesSource());
+        dto.setUsesFlat(entity.getUsesFlat());
+        dto.setUsesAbility(entity.getUsesAbility());
+        dto.setUsesPerLevelMultiplier(entity.getUsesPerLevelMultiplier());
+        dto.setUseRows(entity.getUseRows() == null ? List.of() : entity.getUseRows().stream()
+                .map(r -> new UseRowDTO(r.getLevel(), r.getMaxUses()))
+                .toList());
         return dto;
     }
 }

@@ -8,6 +8,7 @@ import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +26,21 @@ public class FeatureDTO {
     // callers use.
     private String name;
 
+    // Legacy read alias: populated iff usesSource == FLAT && useRows is
+    // empty (FeatureDtoMapper.legacyMaxUses), so the un-updated FE keeps
+    // reading a flat count. Removed in the editor-parity epic (E2).
     private Integer maxUses;
     private RegainAt regainAt;
     private List<ActionDTO> actions;
     private List<PassiveDTO> passives;
+
+    // Seeding spec D3: the uses formula (null/empty on a feature with no
+    // uses of its own).
+    private UsesSource usesSource;
+    private Integer usesFlat;
+    private Ability usesAbility;
+    private Integer usesPerLevelMultiplier;
+    private List<UseRowDTO> useRows = new ArrayList<>();
 
     // Subclasses spec D1/D4: set via setters, like name. options holds a
     // CHOICE's OPTION features; pickCounts is its step table.

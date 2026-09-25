@@ -11,6 +11,7 @@ import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
+import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.ActionRepository;
@@ -22,6 +23,8 @@ import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
+import org.wolvitor.dtos.Classes.UseRowDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RegainAt;
@@ -128,9 +131,12 @@ public class FeatureTreeOperations {
         }
 
         Feature feature = new Feature(null, null, request.getLevel(), request.getDescription(),
-                request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
+                null, null, new ArrayList<>(), new ArrayList<>());
         feature.setName(request.getName().trim());
         feature.setKind(request.getKind());
+        applyUses(feature, request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
+                request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),
+                request.getRegainAt());
         if (request.getKind() == FeatureKind.CHOICE) {
             feature.setSelectionType(requestedType(request));
             applySelection(feature, request, spellClass);
@@ -183,8 +189,9 @@ public class FeatureTreeOperations {
         }
         feature.setDescription(request.getDescription());
         feature.setName(request.getName().trim());
-        setLegacyMaxUses(feature, request.getMaxUses());
-        feature.setRegainAt(request.getRegainAt());
+        applyUses(feature, request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
+                request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),
+                request.getRegainAt());
         // An OPTION's level always follows its CHOICE parent's; the
         // request's level is ignored for it.
         if (feature.getKind() != FeatureKind.OPTION) {
@@ -213,7 +220,9 @@ public class FeatureTreeOperations {
         if (request.getDescription() == null || request.getDescription().isBlank()) {
             return badRequest("description is required");
         }
-        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getRegainAt());
+        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
+                request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),
+                request.getRegainAt());
         if (uses != null) {
             return uses;
         }
@@ -230,10 +239,13 @@ public class FeatureTreeOperations {
             return badRequest("options can only be added to an Options Selection");
         }
         Feature option = new Feature(null, null, parent.getLevel(), request.getDescription(),
-                request.getMaxUses(), request.getRegainAt(), new ArrayList<>(), new ArrayList<>());
+                null, null, new ArrayList<>(), new ArrayList<>());
         option.setName(request.getName().trim());
         option.setKind(FeatureKind.OPTION);
         option.setParentFeature(parent);
+        applyUses(option, request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
+                request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),
+                request.getRegainAt());
         Feature saved = featureRepository.save(option);
         parent.getOptions().add(saved);
         return null;
@@ -680,12 +692,15 @@ public class FeatureTreeOperations {
         if (request.getName().trim().length() > 120) {
             return badRequest("name must be at most 120 characters");
         }
-        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getRegainAt());
+        ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
+                request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),
+                request.getRegainAt());
         if (uses != null) {
             return uses;
         }
         if ((request.getKind() == FeatureKind.CHOICE || request.getKind() == FeatureKind.SUBCLASS_SELECTION)
-                && (request.getMaxUses() != null || request.getRegainAt() != null)) {
+                && (request.getMaxUses() != null || formulaSent(request.getUsesSource(), request.getUsesAbility(),
+                        request.getUsesPerLevelMultiplier(), request.getUseRows()))) {
             return badRequest("a choice or subclass selection feature has no uses of its own");
         }
         // A6: for every kind but CHOICE this only rejects non-empty rows --
@@ -693,30 +708,139 @@ public class FeatureTreeOperations {
         return validatePickCounts(request.getKind(), request.getLevel(), request.getPickCounts());
     }
 
-    // TEMPORARY bridge (Task 3): request.maxUses still maps to the FLAT uses
-    // formula. Task 4 replaces this call site with the real uses-model
-    // validation/mapping.
-    private static void setLegacyMaxUses(Feature feature, Integer maxUses) {
-        if (maxUses == null) {
-            feature.setUsesSource(null);
-            feature.setUsesFlat(null);
-        } else {
-            feature.setUsesSource(UsesSource.FLAT);
-            feature.setUsesFlat(maxUses);
+    // Seeding spec D3. The legacy maxUses field means (FLAT, that value) until
+    // the FE editor parity epic replaces it; sending both shapes is a 400.
+    ResponseEntity<?> validateUses(Integer legacyMaxUses, UsesSource usesSource, Integer usesFlat,
+                                   Ability usesAbility, Integer usesPerLevelMultiplier,
+                                   List<UseRowDTO> useRows, RegainAt regainAt) {
+        boolean formulaSent = formulaSent(usesSource, usesAbility, usesPerLevelMultiplier, useRows);
+        if (legacyMaxUses != null && formulaSent) {
+            return badRequest("maxUses and the uses formula are mutually exclusive");
         }
+        UsesSource source = usesSource;
+        Integer flat = usesFlat;
+        if (legacyMaxUses != null) {
+            source = UsesSource.FLAT;
+            flat = legacyMaxUses;
+        }
+        if (useRows != null && !useRows.isEmpty() && source == null) {
+            return badRequest("useRows need a uses formula");
+        }
+        if (source == null) {
+            if (flat != null) {
+                return badRequest("usesFlat needs a usesSource");
+            }
+            if (regainAt != null) {
+                return badRequest("uses are required when regainAt is set");
+            }
+            return null;
+        }
+        if (regainAt == null) {
+            return badRequest("regainAt is required when uses are set");
+        }
+        switch (source) {
+            case FLAT -> {
+                if (flat == null) return badRequest("usesFlat is required when usesSource is FLAT");
+                if (flat < 1) return badRequest("usesFlat must be a positive integer");
+                if (usesAbility != null) return badRequest("usesAbility must be omitted when usesSource is FLAT");
+                if (usesPerLevelMultiplier != null) return badRequest("usesPerLevelMultiplier must be omitted when usesSource is FLAT");
+            }
+            case ABILITY_MODIFIER -> {
+                if (usesAbility == null) return badRequest("usesAbility is required when usesSource is ABILITY_MODIFIER");
+                if (flat != null && flat < 0) return badRequest("usesFlat must be zero or positive when usesSource is ABILITY_MODIFIER");
+                if (usesPerLevelMultiplier != null) return badRequest("usesPerLevelMultiplier must be omitted when usesSource is ABILITY_MODIFIER");
+            }
+            case PER_LEVEL -> {
+                if (usesPerLevelMultiplier == null) return badRequest("usesPerLevelMultiplier is required when usesSource is PER_LEVEL");
+                if (usesPerLevelMultiplier < 1) return badRequest("usesPerLevelMultiplier must be a positive integer");
+                if (flat != null) return badRequest("usesFlat must be omitted when usesSource is PER_LEVEL");
+                if (usesAbility != null) return badRequest("usesAbility must be omitted when usesSource is PER_LEVEL");
+            }
+        }
+        return validateUseRows(useRows);
     }
 
-    private ResponseEntity<?> validateUses(Integer maxUses, RegainAt regainAt) {
-        if (maxUses != null && regainAt == null) {
-            return badRequest("regainAt is required when maxUses is set");
+    // Whether the request sent any part of the formula shape (as opposed to
+    // the legacy maxUses shape) -- shared by validateUses' mutual-exclusion
+    // check and validateFeatureRequest's CHOICE/SUBCLASS_SELECTION rule.
+    private static boolean formulaSent(UsesSource usesSource, Ability usesAbility,
+                                        Integer usesPerLevelMultiplier, List<UseRowDTO> useRows) {
+        return usesSource != null || usesAbility != null
+                || usesPerLevelMultiplier != null || (useRows != null && !useRows.isEmpty());
+    }
+
+    private ResponseEntity<?> validateUseRows(List<UseRowDTO> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return null;
         }
-        if (maxUses == null && regainAt != null) {
-            return badRequest("maxUses is required when regainAt is set");
-        }
-        if (maxUses != null && maxUses < 1) {
-            return badRequest("maxUses must be a positive integer");
+        Integer previous = null;
+        for (UseRowDTO row : rows) {
+            if (row == null || row.getLevel() == null) {
+                return badRequest("every use row needs a level");
+            }
+            if (row.getLevel() < 1 || row.getLevel() > 20) {
+                return badRequest("use row levels must be between 1 and 20");
+            }
+            if (row.getMaxUses() != null && row.getMaxUses() < 1) {
+                return badRequest("a use row's maxUses must be at least 1, or null for unlimited");
+            }
+            if (previous != null && row.getLevel() <= previous) {
+                return badRequest("use row levels must be strictly increasing");
+            }
+            previous = row.getLevel();
         }
         return null;
+    }
+
+    // Mirrors validateUses' legacy mapping (legacyMaxUses wins and means
+    // (FLAT, that value)), then writes the four formula fields + regainAt
+    // and replaces useRows with the keep-matching-levels idiom of
+    // replacePickCounts (same unique (feature_id, level) key, same flush
+    // hazard: clearing and re-adding everything would insert the new rows
+    // before Hibernate deletes the orphaned old ones, and a level held by
+    // both would collide). The caller has already validated this shape.
+    private static void applyUses(Feature feature, Integer legacyMaxUses, UsesSource usesSource, Integer usesFlat,
+                                   Ability usesAbility, Integer usesPerLevelMultiplier, List<UseRowDTO> useRows,
+                                   RegainAt regainAt) {
+        UsesSource source = usesSource;
+        Integer flat = usesFlat;
+        if (legacyMaxUses != null) {
+            source = UsesSource.FLAT;
+            flat = legacyMaxUses;
+        }
+        feature.setUsesSource(source);
+        feature.setUsesFlat(flat);
+        feature.setUsesAbility(usesAbility);
+        feature.setUsesPerLevelMultiplier(usesPerLevelMultiplier);
+        feature.setRegainAt(regainAt);
+        replaceUseRows(feature, useRows);
+    }
+
+    // Same idiom as replacePickCounts: keeps the row at every level that
+    // stays (only its maxUses changes) instead of clearing and re-adding
+    // everything, which would insert the new rows (IDENTITY ids) before
+    // Hibernate deletes the orphaned old ones -- a level held by both the
+    // old and new sets would then trip the (feature_id, level) unique key.
+    // A new row's level is never held by an old row, so its early insert
+    // can't collide.
+    private static void replaceUseRows(Feature feature, List<UseRowDTO> rows) {
+        List<UseRowDTO> requested = rows == null ? List.of() : rows;
+        Map<Integer, FeatureUseRow> byLevel = new HashMap<>();
+        for (FeatureUseRow existing : feature.getUseRows()) {
+            byLevel.put(existing.getLevel(), existing);
+        }
+        List<FeatureUseRow> replaced = new ArrayList<>();
+        for (UseRowDTO row : requested) {
+            FeatureUseRow kept = byLevel.get(row.getLevel());
+            if (kept == null) {
+                replaced.add(new FeatureUseRow(null, feature, row.getLevel(), row.getMaxUses()));
+            } else {
+                kept.setMaxUses(row.getMaxUses());
+                replaced.add(kept);
+            }
+        }
+        feature.getUseRows().clear();
+        feature.getUseRows().addAll(replaced);
     }
 
     // D4 as A6: the step table of a CHOICE feature.
