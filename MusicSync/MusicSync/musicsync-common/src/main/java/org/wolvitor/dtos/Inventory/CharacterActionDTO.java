@@ -57,5 +57,10 @@ public class CharacterActionDTO {
     // copies of a repeatable feat apart; the sheet keys rows on it.
     private Long featId;
     private Long characterFeatId;
+    // E2 sheet parity: spent uses for this row's counter (CharacterUseState,
+    // matched by featureId + characterFeatId). Null when no counter row
+    // exists yet -- the FE treats null the same as 0 spent. Feature-side,
+    // same null rule as featureId etc; never set on an ITEM row.
+    private Integer featureUsed;
     private ActionDTO action;
 }

@@ -1,5 +1,6 @@
 package org.wolvitor.Inventory.services;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -9,10 +10,12 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
@@ -45,6 +48,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -70,12 +74,22 @@ class CharacterActionServiceTest {
     private CharacterClassEntryRepository characterClassEntryRepository;
     @Mock
     private CharacterFeatRepository characterFeatRepository;
+    @Mock
+    private CharacterUseStateRepository characterUseStateRepository;
 
     private CharacterActionService service() {
         CharacterInventoryService inventoryService = new CharacterInventoryService(inventoryItemRepository,
                 catalogItemRepository, campaignRepository, characterRepository, userRepository);
         return new CharacterActionService(inventoryService, inventoryItemRepository, characterClassEntryRepository,
-                characterFeatRepository);
+                characterFeatRepository, characterUseStateRepository);
+    }
+
+    // E2: no use-state rows by default -- every test that reaches row
+    // assembly calls this once, so it's stubbed lenient here rather than
+    // repeated in every test; tests that care about featureUsed override it.
+    @BeforeEach
+    void givenNoUseStateByDefault() {
+        lenient().when(characterUseStateRepository.findByCharacter_Id(CHARACTER_ID)).thenReturn(List.of());
     }
 
     // No linked classes by default; tests that exercise feature rows override
@@ -578,5 +592,62 @@ class CharacterActionServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody()).isEqualTo(Map.of("message",
                 "only the character's owner or the campaign's DM can view this character's actions"));
+    }
+
+    // --- E2: featureUsed, matched by (featureId, characterFeatId) ---
+
+    @Test
+    void aFeatureRowCarriesFeatureUsedFromItsUseStateRow() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, 2, RegainAt.LONG_REST, featureAction(400L, "Rage"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+        when(characterUseStateRepository.findByCharacter_Id(CHARACTER_ID))
+                .thenReturn(List.of(new CharacterUseState(1L, null, rage, null, null, 2)));
+
+        CharacterActionDTO row = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID)).get(0);
+
+        assertThat(row.getFeatureUsed()).isEqualTo(2);
+    }
+
+    @Test
+    void aFeatureWithoutAUseStateRowHasNullFeatureUsed() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        CharacterActionDTO row = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID)).get(0);
+
+        assertThat(row.getFeatureUsed()).isNull();
+    }
+
+    // A3/A4: two copies of a repeatable feat each carry their own counter --
+    // the use-state rows are told apart by characterFeatId, not just
+    // featureId, so copy 80L and copy 81L must not share a count.
+    @Test
+    void twoCopiesOfARepeatableFeatMapTheirOwnUseStateCounters() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        givenNoLinkedClasses();
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = featPart(71L, FeatureKind.GRANTED, "Luck Points", featureAction(710L, "Reroll"));
+        granted.setFeat(lucky);
+        lucky.getFeatures().add(granted);
+        CharacterFeat first = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        CharacterFeat second = new CharacterFeat(81L, null, "Lucky", lucky, 1);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(first, second));
+        when(characterUseStateRepository.findByCharacter_Id(CHARACTER_ID)).thenReturn(List.of(
+                new CharacterUseState(1L, null, granted, null, first, 1),
+                new CharacterUseState(2L, null, granted, null, second, 3)));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(CharacterActionDTO::getCharacterFeatId, CharacterActionDTO::getFeatureUsed)
+                .containsExactly(tuple(80L, 1), tuple(81L, 3));
     }
 }

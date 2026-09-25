@@ -5,9 +5,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
@@ -23,7 +25,9 @@ import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.FeatureKind;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 // The Actions a character has because of their inventory and their class
@@ -52,6 +56,14 @@ public class CharacterActionService {
     private final InventoryItemRepository inventoryItemRepository;
     private final CharacterClassEntryRepository characterClassEntryRepository;
     private final CharacterFeatRepository characterFeatRepository;
+    private final CharacterUseStateRepository characterUseStateRepository;
+
+    // E2: matches a CharacterUseState row to its action rows. characterFeatId
+    // is null for class/species/species-granted rows and non-null for
+    // feat-owned counters, so two copies of a repeatable feat (A3) keep
+    // separate counters instead of colliding on featureId alone.
+    private record UseStateKey(Long featureId, Long characterFeatId) {
+    }
 
     // I4: additively sets the real uses-formula fields alongside the
     // legacy featureMaxUses/featureRegainAt pair -- same FLAT-and-no-rows
@@ -92,7 +104,27 @@ public class CharacterActionService {
         Stream<CharacterActionDTO> featRows = featRowsFor(characterId);
         List<CharacterActionDTO> actions = Stream.concat(
                 Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
+        applyFeatureUsed(actions, characterId);
         return ResponseEntity.ok(actions);
+    }
+
+    // E2: ONE query for the whole payload, mapped in-memory rather than a
+    // per-row lookup. Spell-effect-scoped rows (feature null) are ignored --
+    // they don't correspond to any action row here.
+    private void applyFeatureUsed(List<CharacterActionDTO> actions, Long characterId) {
+        Map<UseStateKey, Integer> usedByKey = new HashMap<>();
+        for (CharacterUseState row : characterUseStateRepository.findByCharacter_Id(characterId)) {
+            if (row.getFeature() == null) {
+                continue;
+            }
+            Long characterFeatId = row.getCharacterFeat() == null ? null : row.getCharacterFeat().getId();
+            usedByKey.put(new UseStateKey(row.getFeature().getId(), characterFeatId), row.getUsed());
+        }
+        for (CharacterActionDTO dto : actions) {
+            if (dto.getFeatureId() != null) {
+                dto.setFeatureUsed(usedByKey.get(new UseStateKey(dto.getFeatureId(), dto.getCharacterFeatId())));
+            }
+        }
     }
 
     // Species D13: the linked species' GRANTED features up to the character's

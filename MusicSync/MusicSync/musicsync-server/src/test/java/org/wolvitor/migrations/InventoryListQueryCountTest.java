@@ -421,15 +421,18 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
         long conditionsLarge = statementsFor(() -> featConditionsOf(large));
 
         // Measured on PostgreSQL 16: actionsSmall/Large 24/24,
-        // conditionsSmall/Large 13/13.
+        // conditionsSmall/Large 13/13 (before E2's one-time
+        // CharacterUseStateRepository.findByCharacter_Id lookup added a
+        // constant +1 to the actions call: 25/25).
         assertThat(actionsLarge).isEqualTo(actionsSmall).isLessThanOrEqualTo(FEAT_MAX_STATEMENTS);
         assertThat(conditionsLarge).isEqualTo(conditionsSmall).isLessThanOrEqualTo(FEAT_MAX_STATEMENTS);
     }
 
     // The feat fixture adds a join-fetch query plus one SUBSELECT per tree
     // level on top of the class and item statements, so it gets its own
-    // ceiling; equality between 2 and 6 feats is the real guard.
-    private static final long FEAT_MAX_STATEMENTS = MAX_STATEMENTS + 8;
+    // ceiling; equality between 2 and 6 feats is the real guard. +9, not +8:
+    // E2 added one constant query (findByCharacter_Id) to the actions call.
+    private static final long FEAT_MAX_STATEMENTS = MAX_STATEMENTS + 9;
 
     // D18, A3, A4: granted parts and picked options, once per feat, with the
     // feat's id and row id; the unpicked option never appears.
