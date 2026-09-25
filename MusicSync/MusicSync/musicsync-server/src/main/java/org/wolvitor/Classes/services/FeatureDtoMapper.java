@@ -18,8 +18,13 @@ public final class FeatureDtoMapper {
     }
 
     // Legacy read alias until the FE editor-parity epic: only a plain flat
-    // count still shows as maxUses.
-    private static Integer legacyMaxUses(Feature entity) {
+    // count still shows as maxUses. Public (I4): the single shared
+    // definition of "legacy shape", also used by
+    // CharacterActionService.featureRow/speciesRow/featRow to fill
+    // CharacterActionDTO.featureMaxUses -- there must be exactly one place
+    // that decides FLAT-and-no-rows means a legacy count, since the two
+    // call sites read the same Feature.
+    public static Integer legacyMaxUses(Feature entity) {
         return entity.getUsesSource() == UsesSource.FLAT && entity.getUseRows().isEmpty()
                 ? entity.getUsesFlat() : null;
     }

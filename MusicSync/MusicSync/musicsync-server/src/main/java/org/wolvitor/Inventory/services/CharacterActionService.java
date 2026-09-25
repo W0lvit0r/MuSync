@@ -13,13 +13,14 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.AbilityDtoMapper;
 import org.wolvitor.Classes.services.FeatFeatures;
+import org.wolvitor.Classes.services.FeatureDtoMapper;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
+import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.FeatureKind;
-import org.wolvitor.enums.UsesSource;
 
 import java.util.Comparator;
 import java.util.List;
@@ -52,10 +53,21 @@ public class CharacterActionService {
     private final CharacterClassEntryRepository characterClassEntryRepository;
     private final CharacterFeatRepository characterFeatRepository;
 
-    // TEMPORARY bridge (Task 3): CharacterActionDTO.featureMaxUses is still
-    // the legacy flat count. Task 4 replaces this with the real uses model.
-    private static Integer legacyMaxUses(Feature feature) {
-        return feature.getUsesSource() == UsesSource.FLAT ? feature.getUsesFlat() : null;
+    // I4: additively sets the real uses-formula fields alongside the
+    // legacy featureMaxUses/featureRegainAt pair -- same FLAT-and-no-rows
+    // legacy alias as FeatureDtoMapper.toDto uses for FeatureDTO.maxUses,
+    // via the one shared helper (FeatureDtoMapper.legacyMaxUses) so the two
+    // read paths can't drift apart on what counts as "legacy shape".
+    private static void applyUses(CharacterActionDTO dto, Feature feature) {
+        dto.setFeatureMaxUses(FeatureDtoMapper.legacyMaxUses(feature));
+        dto.setFeatureRegainAt(feature.getRegainAt());
+        dto.setUsesSource(feature.getUsesSource());
+        dto.setUsesFlat(feature.getUsesFlat());
+        dto.setUsesAbility(feature.getUsesAbility());
+        dto.setUsesPerLevelMultiplier(feature.getUsesPerLevelMultiplier());
+        dto.setUseRows(feature.getUseRows() == null ? List.of() : feature.getUseRows().stream()
+                .map(r -> new UseRowDTO(r.getLevel(), r.getMaxUses()))
+                .toList());
     }
 
     public ResponseEntity<?> listCharacterActions(Long campaignId, Long userId, Long characterId) {
@@ -104,8 +116,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(legacyMaxUses(feature));
-        dto.setFeatureRegainAt(feature.getRegainAt());
+        applyUses(dto, feature);
         dto.setClassName(species.getName());
         dto.setSpeciesId(species.getId());
         dto.setAction(AbilityDtoMapper.toDto(action));
@@ -158,8 +169,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(legacyMaxUses(feature));
-        dto.setFeatureRegainAt(feature.getRegainAt());
+        applyUses(dto, feature);
         dto.setClassName(row.getFeat().getName());
         dto.setFeatId(row.getFeat().getId());
         dto.setCharacterFeatId(row.getId());
@@ -182,8 +192,7 @@ public class CharacterActionService {
         dto.setSourceType(ActionSourceType.FEATURE);
         dto.setFeatureId(feature.getId());
         dto.setFeatureName(feature.getName());
-        dto.setFeatureMaxUses(legacyMaxUses(feature));
-        dto.setFeatureRegainAt(feature.getRegainAt());
+        applyUses(dto, feature);
         dto.setClassEntryId(classEntry.getId());
         // The linked class, not classEntry.getName() (the character's
         // parsed class name): the linked class is what actually owns the

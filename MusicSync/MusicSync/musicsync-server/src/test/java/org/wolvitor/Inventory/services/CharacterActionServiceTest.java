@@ -17,6 +17,7 @@ import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -26,6 +27,7 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
 import org.wolvitor.common.repos.UserRepository;
+import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.ActionType;
@@ -34,6 +36,7 @@ import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -226,6 +229,13 @@ class CharacterActionServiceTest {
         assertThat(row.getFeatureRegainAt()).isNull();
         assertThat(row.getClassEntryId()).isNull();
         assertThat(row.getClassName()).isNull();
+        // I4: the formula fields follow the same ITEM-row-is-null rule as
+        // featureMaxUses/featureRegainAt.
+        assertThat(row.getUsesSource()).isNull();
+        assertThat(row.getUsesFlat()).isNull();
+        assertThat(row.getUsesAbility()).isNull();
+        assertThat(row.getUsesPerLevelMultiplier()).isNull();
+        assertThat(row.getUseRows()).isNull();
     }
 
     // --- feature-side fixtures ---
@@ -264,6 +274,57 @@ class CharacterActionServiceTest {
     private static Action featureAction(long id, String description) {
         return new Action(id, null, ActionType.ACTION, false, description, null, null, null, null, null,
                 new ArrayList<>());
+    }
+
+    // --- I4: the uses-formula fields, additively alongside the legacy pair ---
+
+    @Test
+    void aFeatureRowCarriesTheFullUsesFormula() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, null, null, featureAction(400L, "Rage"));
+        rage.setUsesSource(UsesSource.PER_LEVEL);
+        rage.setUsesPerLevelMultiplier(2);
+        rage.setRegainAt(RegainAt.LONG_REST);
+        rage.getUseRows().add(new FeatureUseRow(null, rage, 5, 3));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        CharacterActionDTO row = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID)).get(0);
+
+        // Not FLAT -- and it also has useRows -- so the legacy alias is null,
+        // matching FeatureDtoMapper.legacyMaxUses' semantics exactly (not
+        // the stale bridge's, which only checked usesSource == FLAT).
+        assertThat(row.getFeatureMaxUses()).isNull();
+        assertThat(row.getFeatureRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(row.getUsesSource()).isEqualTo(UsesSource.PER_LEVEL);
+        assertThat(row.getUsesPerLevelMultiplier()).isEqualTo(2);
+        assertThat(row.getUsesAbility()).isNull();
+        assertThat(row.getUseRows()).extracting(UseRowDTO::getLevel, UseRowDTO::getMaxUses)
+                .containsExactly(tuple(5, 3));
+    }
+
+    @Test
+    void legacyMaxUsesIsNullWhenAFlatFeatureAlsoHasUseRows() {
+        // The stale bridge (Task 3) only checked usesSource == FLAT, so a
+        // FLAT feature with useRows would still have reported its flat
+        // count -- wrong, since useRows means the flat count no longer
+        // applies at every level. The shared FeatureDtoMapper.legacyMaxUses
+        // helper requires useRows to be empty too.
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature rage = feature(40L, "Rage", 1, 2, RegainAt.LONG_REST, featureAction(400L, "Rage"));
+        rage.getUseRows().add(new FeatureUseRow(null, rage, 5, 4));
+        CharacterClass barbarian = campaignClass(50L, "Barbarian", rage);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, barbarian, 5)));
+
+        CharacterActionDTO row = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID)).get(0);
+
+        assertThat(row.getFeatureMaxUses()).isNull();
+        assertThat(row.getUsesSource()).isEqualTo(UsesSource.FLAT);
+        assertThat(row.getUsesFlat()).isEqualTo(2);
     }
 
     // --- feats D18, A3, A4 ---

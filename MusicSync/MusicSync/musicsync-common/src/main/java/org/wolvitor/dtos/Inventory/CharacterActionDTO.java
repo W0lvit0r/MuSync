@@ -4,8 +4,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.dtos.Classes.ActionDTO;
+import org.wolvitor.dtos.Classes.UseRowDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ActionSourceType;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.UsesSource;
+
+import java.util.List;
 
 // One Action a character has, with where it comes from.
 // No @AllArgsConstructor: every construction site uses the no-arg
@@ -28,6 +33,16 @@ public class CharacterActionDTO {
     // the rule ClassManagementService enforces on write.
     private Integer featureMaxUses;
     private RegainAt featureRegainAt;
+    // I4: the formula fields behind featureMaxUses' legacy flat-count alias
+    // (FeatureDtoMapper.legacyMaxUses), added additively so a client that
+    // reads the real uses model doesn't have to reverse-engineer it from
+    // featureMaxUses/featureRegainAt alone. Same null rule as those two:
+    // set on a FEATURE row, null on an ITEM row.
+    private UsesSource usesSource;
+    private Integer usesFlat;
+    private Ability usesAbility;
+    private Integer usesPerLevelMultiplier;
+    private List<UseRowDTO> useRows;
     // The class entry (character_classes row) the Feature came through, and
     // that entry's campaign class name -- so a multiclassed character's rows
     // can be grouped and labeled by class. Feature-side, same null rule as
