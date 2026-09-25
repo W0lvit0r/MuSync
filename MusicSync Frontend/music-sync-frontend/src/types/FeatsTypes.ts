@@ -84,3 +84,27 @@ export function toggleInOrder<T>(all: T[], selected: T[], item: T): T[] {
   const next = selected.includes(item) ? selected.filter((s) => s !== item) : [...selected, item];
   return all.filter((a) => next.includes(a));
 }
+
+// Feats D18 + backend A9: the character payload's read-only feats list.
+// picks come in tree order. A Selection short of its count has one MISSING
+// row (value null) per missing pick. An OPTION or SPELL value is a name; an
+// ABILITY value is the enum name ("CON").
+export type FeatPickValueType = "OPTION" | "ABILITY" | "SPELL" | "MISSING";
+
+export interface CharacterFeatPickDTO {
+  selectionId: number;
+  selectionName: string;
+  value: string | null;
+  valueType: FeatPickValueType;
+}
+
+export interface CharacterFeatDTO {
+  id: number;
+  // The raw name from the PDF (D10).
+  featName: string;
+  featId: number | null;
+  // The linked feat's current name, so a rename shows (D21); null when unlinked.
+  linkedFeatName: string | null;
+  linked: boolean;
+  picks: CharacterFeatPickDTO[];
+}

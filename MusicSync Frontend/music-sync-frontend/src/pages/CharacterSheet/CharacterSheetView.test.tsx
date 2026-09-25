@@ -89,6 +89,17 @@ describe("CharacterSheetView", () => {
     expect(screen.getByText("19")).toBeInTheDocument();
   });
 
+  it("shows the character's feats", () => {
+    mockHook({
+      character: buildCharacterDTO({
+        feats: [{ id: 1, featName: "Tough", featId: 10, linkedFeatName: "Tough", linked: true, picks: [] }],
+      }),
+    });
+    renderAt("/charactersheet/7/1");
+    expect(screen.getByText("Feats")).toBeInTheDocument();
+    expect(screen.getByTestId("feat-1")).toHaveTextContent("Tough");
+  });
+
   it("shows the loaded character's skill panel tabs", () => {
     mockHook({ character: buildCharacterDTO() });
     renderAt("/charactersheet/7/1");

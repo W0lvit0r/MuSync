@@ -12,6 +12,7 @@
 import type { Die as DamageDie } from "./ClassesTypes";
 import type { SpellDTO, SpellDurationUnit } from "./SpellsTypes";
 import type { CreatureType } from "@/types/SpeciesTypes";
+import type { CharacterFeatDTO } from "@/types/FeatsTypes";
 
 export type Ability = "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";
 export type Die = "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
@@ -312,6 +313,8 @@ export interface CharacterDTO {
   linkedSpeciesName?: string | null;
   creatureType?: CreatureType | null;
   speciesSpellcastingAbility?: Ability | null;
+  // Feats D18: read-only. Optional so fixtures and older payloads compile.
+  feats?: CharacterFeatDTO[];
   background: string;
   gender: string;
   age: string;
