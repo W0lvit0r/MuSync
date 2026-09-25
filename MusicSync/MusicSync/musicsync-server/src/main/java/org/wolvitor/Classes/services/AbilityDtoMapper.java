@@ -3,12 +3,14 @@ package org.wolvitor.Classes.services;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
+import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.EffectDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
@@ -96,6 +98,14 @@ public final class AbilityDtoMapper {
     }
 
     public static DamageDTO toDto(Damage entity) {
-        return new DamageDTO(entity.getId(), entity.getDie(), entity.getAmount(), entity.getBaseDamage(), entity.getDamageType());
+        List<DamageScalingRowDTO> scalingRows = entity.getScalingRows() == null ? List.of() : entity.getScalingRows().stream()
+                .map(AbilityDtoMapper::toDto)
+                .toList();
+        return new DamageDTO(entity.getId(), entity.getDie(), entity.getAmount(), entity.getBaseDamage(),
+                entity.getDamageType(), scalingRows);
+    }
+
+    private static DamageScalingRowDTO toDto(DamageScalingRow entity) {
+        return new DamageScalingRowDTO(entity.getClassLevel(), entity.getAmount(), entity.getDie(), entity.getFlatDamage());
     }
 }

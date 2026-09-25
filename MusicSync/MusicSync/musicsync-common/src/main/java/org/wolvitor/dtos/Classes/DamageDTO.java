@@ -7,6 +7,8 @@ import lombok.Setter;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 
+import java.util.List;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -17,4 +19,7 @@ public class DamageDTO {
     private int amount;
     private Integer baseDamage;
     private DamageTypes damageType;
+
+    // Seeding spec D7: per-class-level damage steps (Task 6).
+    private List<DamageScalingRowDTO> scalingRows;
 }

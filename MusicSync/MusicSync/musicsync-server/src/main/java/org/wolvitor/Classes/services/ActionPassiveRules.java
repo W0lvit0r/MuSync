@@ -8,6 +8,7 @@ import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -20,6 +21,7 @@ import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectRequestDTO;
 import org.wolvitor.dtos.Classes.DamageRequestDTO;
+import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
@@ -27,6 +29,7 @@ import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +98,30 @@ public class ActionPassiveRules {
                 if (damage.getDamageType() == null) {
                     return badRequest("damageType is required for every Damage");
                 }
+                // Seeding spec D7: per-class-level scaling steps (Task 6).
+                // Carried forward like SpellUpcastRow -- levels 2-20 only
+                // (level 1 IS the base damage above), strictly increasing,
+                // and each row must actually change something.
+                List<DamageScalingRowDTO> rows = damage.getScalingRows() == null ? List.of() : damage.getScalingRows();
+                Integer previousLevel = null;
+                for (DamageScalingRowDTO row : rows) {
+                    if (row == null || row.getClassLevel() == null) {
+                        return badRequest("every scaling row needs a classLevel");
+                    }
+                    if (row.getClassLevel() == 1) {
+                        return badRequest("scaling rows start at class level 2 (level 1 is the base damage)");
+                    }
+                    if (row.getClassLevel() < 2 || row.getClassLevel() > 20) {
+                        return badRequest("scaling row levels must be between 2 and 20");
+                    }
+                    if (row.getAmount() == null && row.getDie() == null && row.getFlatDamage() == null) {
+                        return badRequest("a scaling row must change amount, die or flatDamage");
+                    }
+                    if (previousLevel != null && row.getClassLevel() <= previousLevel) {
+                        return badRequest("scaling row levels must be strictly increasing");
+                    }
+                    previousLevel = row.getClassLevel();
+                }
             }
         } else {
             if (request.getMainAbility() != null || request.getRange() != null
@@ -160,7 +187,18 @@ public class ActionPassiveRules {
         }
         List<Damage> damages = new ArrayList<>();
         for (DamageRequestDTO request : requests) {
-            damages.add(new Damage(null, owner, request.getDie(), request.getAmount(), request.getBaseDamage(), request.getDamageType()));
+            Damage damage = new Damage(null, owner, request.getDie(), request.getAmount(), request.getBaseDamage(), request.getDamageType());
+            // Bonus-damage passthrough (Task 6): same defaulting as
+            // SpellManagementService.applyDamages, so a FLAT-only weapon
+            // Damage keeps behaving exactly as before.
+            damage.setValueSource(request.getValueSource() == null ? ValueSource.FLAT : request.getValueSource());
+            damage.setAbilityRef(request.getAbilityRef());
+            damage.setCastQuantity(request.getCastQuantity() == null ? 1 : request.getCastQuantity());
+            List<DamageScalingRowDTO> rows = request.getScalingRows() == null ? List.of() : request.getScalingRows();
+            for (DamageScalingRowDTO row : rows) {
+                damage.getScalingRows().add(new DamageScalingRow(null, damage, row.getClassLevel(), row.getAmount(), row.getDie(), row.getFlatDamage()));
+            }
+            damages.add(damage);
         }
         return damages;
     }
@@ -255,7 +293,9 @@ public class ActionPassiveRules {
                 }
             }
             case LEVEL -> {
-                return badRequest("valueSource LEVEL is not supported here yet");
+                if (request.getFlatValue() != null || request.getSourceAbility() != null) {
+                    return badRequest("flatValue and sourceAbility must be omitted when valueSource is LEVEL");
+                }
             }
         }
         if (request.getLabel() == null || request.getLabel().isBlank()) {
