@@ -29,6 +29,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 // column must write the same constraint name and the same value set.
 class EnumCheckConstraintDriftTest extends PostgresMigrationTestBase {
 
+    // "<table>.<constraint>" -> the value set the migrated DB is allowed to
+    // enforce instead of Hibernate's full enum-derived list, for CHECKs that
+    // deliberately guard a narrower business rule than the shared enum
+    // itself allows. Add an entry here (with a comment explaining the
+    // narrowing) rather than widening the migration's CHECK to silence a
+    // failure -- the whole point of this test is to catch exactly that drift
+    // everywhere else.
+    private static final Map<String, Set<String>> INTENTIONALLY_NARROWER_THAN_ENUM = Map.of(
+            // Feats D9 / seeding spec D4: ProficiencyCategory has five
+            // members, but feat prerequisites only ever populate
+            // ARMOR/WEAPON/TOOL (V31) -- SKILL and LANGUAGE exist for
+            // PROFICIENCY Selections instead, a different feature. The
+            // service layer is the authority for that narrower rule; V32
+            // deliberately left this CHECK at V31's original list.
+            "feat_prerequisites.feat_prerequisites_proficiency_category_check", Set.of("ARMOR", "WEAPON", "TOOL")
+    );
+
     private static final Path HIBERNATE_CREATE_SCRIPT = createTempFile();
 
     private static final Pattern QUOTED_VALUE = Pattern.compile("'([^']*)'");
@@ -66,6 +83,7 @@ class EnumCheckConstraintDriftTest extends PostgresMigrationTestBase {
 
         Map<String, Set<String>> expected = checkConstraintValues(reference);
         Map<String, Set<String>> actual = checkConstraintValues(new JdbcTemplate(migratedDataSource));
+        expected.putAll(INTENTIONALLY_NARROWER_THAN_ENUM);
 
         assertThat(expected).as("Hibernate reference schema has enum CHECK constraints").isNotEmpty();
         assertThat(actual).as("enum CHECK constraints of the Flyway-migrated schema")

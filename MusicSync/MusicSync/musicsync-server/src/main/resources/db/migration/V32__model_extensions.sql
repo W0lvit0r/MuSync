@@ -73,13 +73,16 @@ CREATE UNIQUE INDEX class_spell_budgets_subclass_level_key
     ON class_spell_budgets (class_id, subclass_id, class_level) WHERE subclass_id IS NOT NULL;
 CREATE INDEX class_spell_budgets_subclass_id_idx ON class_spell_budgets (subclass_id);
 
--- EnumCheckConstraintDriftTest: Task 1 added ValueSource.LEVEL,
--- SpellAccessType.ALWAYS_PREPARED/EXPANDED_LIST and
--- ProficiencyCategory.SKILL/LANGUAGE to the shared enums, which widens what
--- Hibernate expects from every CHECK built off them -- including
--- feat_prerequisites_proficiency_category_check (V31), even though feat
--- prerequisites only ever populate ARMOR/WEAPON/TOOL in practice; the
--- service layer keeps enforcing that narrower rule.
+-- EnumCheckConstraintDriftTest: Task 1 added ValueSource.LEVEL and
+-- SpellAccessType.ALWAYS_PREPARED/EXPANDED_LIST to the shared enums, which
+-- widens what Hibernate expects from every CHECK built off them.
+-- feat_prerequisites_proficiency_category_check (V31) is deliberately NOT
+-- widened here even though ProficiencyCategory also gained SKILL/LANGUAGE:
+-- feat prerequisites only ever populate ARMOR/WEAPON/TOOL (SKILL/LANGUAGE
+-- exist for PROFICIENCY Selections instead, seeding spec D4, a different
+-- feature -- see features_proficiency_category_check above). The service
+-- layer is the authority for that narrower rule, and the drift test carries
+-- a matching exemption so it doesn't force this CHECK to the full enum.
 ALTER TABLE modification_effects DROP CONSTRAINT modification_effects_value_source_check;
 ALTER TABLE modification_effects ADD CONSTRAINT modification_effects_value_source_check
     CHECK (value_source IN ('FLAT', 'ABILITY_MODIFIER', 'PROFICIENCY_BONUS', 'LEVEL')) NOT VALID;
@@ -89,6 +92,3 @@ ALTER TABLE damages ADD CONSTRAINT damages_value_source_check
 ALTER TABLE spell_effects DROP CONSTRAINT spell_effects_access_type_check;
 ALTER TABLE spell_effects ADD CONSTRAINT spell_effects_access_type_check
     CHECK (access_type IN ('PERMANENT', 'LIMITED', 'ALWAYS_PREPARED', 'EXPANDED_LIST')) NOT VALID;
-ALTER TABLE feat_prerequisites DROP CONSTRAINT feat_prerequisites_proficiency_category_check;
-ALTER TABLE feat_prerequisites ADD CONSTRAINT feat_prerequisites_proficiency_category_check
-    CHECK (proficiency_category IN ('ARMOR', 'WEAPON', 'TOOL', 'SKILL', 'LANGUAGE')) NOT VALID;
