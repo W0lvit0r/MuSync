@@ -22,6 +22,7 @@ import org.wolvitor.CharacterSheet.services.SpellbookService;
 import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellList;
@@ -114,6 +115,19 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // and failed exactly this assertion; resolving the trail's editor name
     // with a per-entry userRepository.findById moved small/large from 11/11
     // to 14/26 (the unmatched "grant" editors, see seed) and failed both.
+    //
+    // 12 for both single and multi as of I5: every fixture's first class
+    // entry (and, in the two-class fixture, its second too) now links a
+    // subclass, adding subclassBudgetRows' one findBySubclass_IdInAnd-
+    // ClassLevelIn statement -- ONE per call regardless of how many
+    // subclass-linked entries feed its IN-clause, so single and multi both
+    // simply moved from 11 to 12 together. Proven to actually guard the
+    // regression it exists for: temporarily dropping
+    // findEntriesWithSpellcasting's `left join fetch entry.linkedSubclass`
+    // moved multi to 13 while single stayed at 12 (CasterProgressionResolver
+    // .resolve's linkedSubclass.getCasterProgression() read lazy-loads once
+    // per subclass-linked entry, and multi has two where single has one) and
+    // failed exactly this assertion.
     @Test
     void theSpellbookTakesTheSameNumberOfStatementsForOneAndTwoClasses() {
         Fixture oneClass = seed("one-class", 1, 5);
@@ -314,6 +328,12 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
             // the second entry (below), whose list names the global it
             // replaces.
             CharacterClass listClass;
+            // I5: set only in the "else" branch below (a plain, freshly
+            // created global class -- every fixture but the shared-class one
+            // takes it for its first entry), so linking a subclass here
+            // reaches every fixture this test seeds uniformly and can't
+            // break the small/large or one-class/two-classes equalities.
+            Subclass linkedSubclass = null;
             if (i == 0 && sharedClass != null) {
                 linked = sharedClass;
                 listClass = linked;
@@ -339,6 +359,29 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 budget.setClassLevel(level);
                 budget.setCantripsKnown(3);
                 entityManager.persist(budget);
+
+                // I5: this entry ALSO links a subclass, so the subclass-
+                // linked-entry count scales with classCount (1 for the
+                // one-class fixtures, 2 here) -- necessary for the one/two-
+                // class equality below to actually catch a per-entry N+1 if
+                // findEntriesWithSpellcasting's linkedSubclass fetch
+                // regressed (a constant one-subclass-per-fixture count, as
+                // the "else" branch alone would give every fixture, cannot:
+                // an extra query added equally to both sides of an equality
+                // assertion never fails it). D9: a homebrew class gets no
+                // subclasses of its own, so this mirrors
+                // SubclassBudgetTest.homebrewReplacementEntryStillResolves-
+                // GlobalSubclassRow -- the row lives under the GLOBAL class,
+                // resolved by I1's subclass-id-only lookup.
+                Subclass globalSubclass = new Subclass(null, global, null, "Subclass " + className);
+                entityManager.persist(globalSubclass);
+                ClassSpellBudget subclassBudget = new ClassSpellBudget();
+                subclassBudget.setCharacterClass(global);
+                subclassBudget.setSubclass(globalSubclass);
+                subclassBudget.setClassLevel(level);
+                subclassBudget.setCantripsKnown(9);
+                entityManager.persist(subclassBudget);
+                linkedSubclass = globalSubclass;
             } else {
                 linked = new CharacterClass(null, null, className, new ArrayList<>());
                 linked.setCasterProgression(CasterProgression.FULL);
@@ -350,12 +393,39 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
                 budget.setClassLevel(level);
                 budget.setCantripsKnown(3);
                 entityManager.persist(budget);
+
+                // I5: a subclass-linked entry, so findEntriesWithSpellcasting's
+                // left-joined linkedSubclass is really exercised -- without
+                // it, CasterProgressionResolver.resolve's
+                // linkedSubclass.getCasterProgression() read (a non-id field,
+                // unlike a bare getId()) would lazy-load the proxy once per
+                // such entry, an N+1 the small/large and one/two-class
+                // equalities below would catch. The subclass's own
+                // progression is left null on purpose -- it defers to the
+                // class's FULL (CasterProgressionResolver), so this entry
+                // stays a caster either way. Its budget row (I1: resolved by
+                // subclass id, exercising the new
+                // findBySubclass_IdInAndClassLevelIn query) carries a
+                // DIFFERENT cantrips count than the class's own row above, so
+                // a resolveBudget regression that fell back to the class row
+                // instead of preferring the subclass row would be visible if
+                // this test asserted the value (it doesn't; see spellbookOf's
+                // isNotNull check) -- kept anyway as the realistic shape.
+                linkedSubclass = new Subclass(null, linked, null, "Subclass " + className);
+                entityManager.persist(linkedSubclass);
+                ClassSpellBudget subclassBudget = new ClassSpellBudget();
+                subclassBudget.setCharacterClass(linked);
+                subclassBudget.setSubclass(linkedSubclass);
+                subclassBudget.setClassLevel(level);
+                subclassBudget.setCantripsKnown(7);
+                entityManager.persist(subclassBudget);
             }
 
             Class entry = new Class();
             entry.setCharacter(character);
             entry.setName(className);
             entry.setLinkedClass(linked);
+            entry.setLinkedSubclass(linkedSubclass);
             entry.setLevel(level);
             entityManager.persist(entry);
             entries.add(entry);

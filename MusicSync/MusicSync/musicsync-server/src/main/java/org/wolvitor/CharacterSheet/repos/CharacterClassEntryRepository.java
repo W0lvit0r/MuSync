@@ -106,6 +106,13 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
     // (caster progression, budget rows, spell lists). replacesClass is
     // fetched too because SpellBudgetCalculator reads rulesKey(), which
     // touches it; leaving it lazy would add a query per replacing class.
+    // linkedSubclass (I5) is fetched too: SpellbookAssembler.resolveBudget
+    // reads entry.getLinkedSubclass() for EVERY caster entry to select its
+    // subclass-scoped budget row, and that's a to-one, so fetching it here
+    // adds no bag (no MultipleBagFetchException risk) -- without it, that
+    // read would lazy-load once per entry instead of riding this one query,
+    // exactly the N+1 SpellbookQueryCountTest's constant-statement-count
+    // assertion exists to catch.
     //
     // Unfiltered, unlike findByCharacter_IdAndLinkedClassIsNotNull...: an
     // unlinked entry is still what SpellSlotCalculator needs to see to tell
@@ -117,6 +124,7 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
               left join fetch entry.spellcasting
               left join fetch entry.linkedClass linkedClass
               left join fetch linkedClass.replacesClass
+              left join fetch entry.linkedSubclass
             where entry.character.id = :characterId
             order by entry.id asc
             """)
