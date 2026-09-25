@@ -309,6 +309,13 @@ public class FeatureTreeOperations {
         if (type != SelectionType.SPELLS && spellFields) {
             return badRequest("spellLevel and spellClassId belong to a Spells Selection");
         }
+        // I2: spellClassId (a Spells Selection tied to a specific class's
+        // spell list) is a feat-only affordance for now -- a SPELLS
+        // Selection with no spellClassId stays allowed on every root, the
+        // same as spellsSelectionAllowedOnSpeciesRoot proves.
+        if (!feat && request.getSpellClassId() != null) {
+            return badRequest("spellClassId is only supported on feats for now");
+        }
         // D4: a Proficiency Selection needs its category; FEAT and every
         // other type take none of their own (this narrowing plus the
         // ability/spell ones above are FEAT's whole fence -- it has no

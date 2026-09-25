@@ -148,6 +148,46 @@ class SelectionTypesTest {
                 "a feat's Selection has exactly one pickCounts row, at level 1");
     }
 
+    // --- I2: spellClassId is feat-only for now ---
+
+    @Test
+    void spellClassIdRejectedOnNonFeatRoots() {
+        FeatureRequestDTO onClass = request(1, List.of(row(1, 1), row(5, 2)));
+        onClass.setSelectionType(SelectionType.SPELLS);
+        onClass.setSpellLevel(0);
+        onClass.setSpellClassId(5L);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), onClass),
+                "spellClassId is only supported on feats for now");
+
+        FeatureRequestDTO onSpecies = request(1, List.of(row(1, 1), row(5, 2)));
+        onSpecies.setSelectionType(SelectionType.SPELLS);
+        onSpecies.setSpellLevel(0);
+        onSpecies.setSpellClassId(5L);
+
+        assertBadRequest(ops.selectionProblem(homebrewSpecies(), onSpecies),
+                "spellClassId is only supported on feats for now");
+    }
+
+    @Test
+    void spellsSelectionWithNoSpellClassIdStaysAllowedOnEveryRoot() {
+        FeatureRequestDTO request = request(1, List.of(row(1, 1), row(5, 2)));
+        request.setSelectionType(SelectionType.SPELLS);
+        request.setSpellLevel(0);
+
+        assertThat(ops.selectionProblem(homebrewClass(), request)).isNull();
+    }
+
+    @Test
+    void spellClassIdAllowedOnFeatRoot() {
+        FeatureRequestDTO request = request(1, List.of(row(1, 1)));
+        request.setSelectionType(SelectionType.SPELLS);
+        request.setSpellLevel(0);
+        request.setSpellClassId(5L);
+
+        assertThat(ops.selectionProblem(homebrewFeat(), request)).isNull();
+    }
+
     // --- PROFICIENCY ---
 
     @Test
