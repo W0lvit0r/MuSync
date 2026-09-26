@@ -444,10 +444,18 @@ export function castingTimeFor(actionType: ActionType): CastingTime | null {
 // error SHOWS them -- the modal is where the error and its Retry live, and
 // hiding the buttons on a transient failure would silently remove spell
 // access.
+//
+// I1: also shows for a non-caster with at least one granted row -- the
+// Tiefling-Barbarian/Magic-Initiate scenario, where `caster` is false (no
+// class spellcasting) but the character still has spells to cast/use through
+// a species or feat grant. Gating on `caster` alone made those grants
+// unreachable: the modal that renders them (SpellsModal -> SpellView's
+// Granted section, and SpellSelectionView's) was never openable.
 export function showSpellsButton(loading: boolean, error: string | null, spellbook: Spellbook | null): boolean {
   if (loading) return false;
   if (error !== null) return true;
-  return spellbook?.caster === true;
+  if (spellbook === null) return false;
+  return spellbook.caster === true || grantedRows(spellbook).length > 0;
 }
 
 // R6: the Selection view's class. Defaults to the first of the character's

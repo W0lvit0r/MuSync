@@ -947,6 +947,18 @@ describe("showSpellsButton", () => {
   it("shows the button on error, even with no spellbook, so the error and Retry are reachable", () => {
     expect(showSpellsButton(false, "Failed to load spellbook.", null)).toBe(true);
   });
+
+  // I1: the Tiefling-Barbarian/Magic-Initiate scenario -- no class
+  // spellcasting (caster: false) but a species/feat grant still means there
+  // are spells to reach on the sheet.
+  it("shows the button for a non-caster with at least one granted row", () => {
+    const granted = [makeGrantedSpell({ accessType: "LIMITED" })];
+    expect(showSpellsButton(false, null, makeSpellbook({ caster: false, granted }))).toBe(true);
+  });
+
+  it("hides the button for a non-caster with no granted rows at all", () => {
+    expect(showSpellsButton(false, null, makeSpellbook({ caster: false, granted: [] }))).toBe(false);
+  });
 });
 
 // R6: default to the first class; after a (re)load, an id that's no longer one

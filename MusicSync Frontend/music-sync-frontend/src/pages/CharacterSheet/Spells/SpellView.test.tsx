@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
-import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { makeGrantedSpell, makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
+import { spellEffectCounterKey } from "@/hooks/useUseState";
 import { EMPTY_SPELL_FILTERS } from "./spellsUtils";
 import SpellView from "./SpellView";
 
@@ -344,5 +346,68 @@ describe("SpellView", () => {
     );
 
     expect(screen.queryByTestId("spell-cast")).not.toBeInTheDocument();
+  });
+
+  // I1: a non-caster (Tiefling-Barbarian/Magic-Initiate) has nowhere else on
+  // the default pane to see a species/feat grant -- the Granted section
+  // (shared with SpellSelectionView's) now renders here too.
+  describe("Granted section (I1)", () => {
+    function fakeCounters(overrides: Partial<UseCounterActions> = {}): UseCounterActions {
+      return {
+        usedFor: () => undefined,
+        spend: vi.fn(),
+        refund: vi.fn(),
+        pendingKey: null,
+        busy: false,
+        ...overrides,
+      };
+    }
+
+    it("renders every granted row, even with no prepared spells at all", () => {
+      const granted = [makeGrantedSpell({ spellEffectId: 9, spellName: "Misty Step", accessType: "PERMANENT", maxUses: null, regainAt: null, used: null })];
+      const spellbook = makeSpellbook({ caster: false, prepared: [], granted });
+
+      render(
+        <SpellView spellbook={spellbook} filters={EMPTY_SPELL_FILTERS} expandedIds={new Set()} onToggleExpand={vi.fn()} />,
+      );
+
+      const section = screen.getByTestId("selection-granted");
+      expect(within(section).getByText("Misty Step")).toBeInTheDocument();
+    });
+
+    it("shows hexagons and spends through the counters prop for a LIMITED granted row", () => {
+      const limited = makeGrantedSpell({ spellEffectId: 9, accessType: "LIMITED", maxUses: 2, used: 1 });
+      const spend = vi.fn();
+      const counters = fakeCounters({
+        usedFor: (key) => (key === spellEffectCounterKey(9, null) ? 1 : undefined),
+        spend,
+      });
+      const spellbook = makeSpellbook({ caster: false, granted: [limited] });
+
+      render(
+        <SpellView
+          spellbook={spellbook}
+          filters={EMPTY_SPELL_FILTERS}
+          expandedIds={new Set()}
+          onToggleExpand={vi.fn()}
+          counters={counters}
+        />,
+      );
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).getAllByTestId("use-hexagon")).toHaveLength(2);
+
+      fireEvent.click(within(row).getByTestId("granted-use"));
+      expect(spend).toHaveBeenCalledWith(spellEffectCounterKey(9, null), limited.useCost);
+    });
+
+    it("renders no Granted section when there are no granted rows", () => {
+      const spellbook = makeSpellbook({ granted: [] });
+      render(
+        <SpellView spellbook={spellbook} filters={EMPTY_SPELL_FILTERS} expandedIds={new Set()} onToggleExpand={vi.fn()} />,
+      );
+
+      expect(screen.queryByTestId("selection-granted")).not.toBeInTheDocument();
+    });
   });
 });

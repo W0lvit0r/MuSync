@@ -1,4 +1,6 @@
 import { Spellbook } from "@/types/CharacterSheetTypes";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
+import { GrantedSection } from "@/pages/CharacterSheet/Spells/SpellSelectionView";
 import SpellRow from "./SpellRow";
 import {
   applyFilters,
@@ -18,6 +20,13 @@ export interface SpellViewProps {
   filters: SpellFiltersValue;
   expandedIds: ReadonlySet<string>;
   onToggleExpand: (key: string) => void;
+  // I1: BattleView's ONE useUseState instance, threaded through from
+  // SpellsModal so a LIMITED granted row's Use button works from THIS pane
+  // too, not only Selection's -- see GrantedSection's own comment for why a
+  // non-caster needs it reachable here at all. Optional, same reasoning as
+  // SpellSelectionView's own counters prop: existing callers/tests that
+  // don't care about granted counters keep compiling.
+  counters?: UseCounterActions;
 }
 
 // The read-only Spell View: `spellbook.prepared` only, segmented by level,
@@ -27,12 +36,16 @@ export interface SpellViewProps {
 // Presentational only -- filters, expandedIds and onToggleExpand all come
 // from the parent (SpellsModal, Task 6), same as SpellRow. Lives at module
 // level, never inside a render body, per the plan's global constraint.
-export default function SpellView({ spellbook, filters, expandedIds, onToggleExpand }: SpellViewProps) {
+export default function SpellView({ spellbook, filters, expandedIds, onToggleExpand, counters }: SpellViewProps) {
   // R7: only `prepared` entries, never `available` -- applyFilters runs
   // before bucketByLevel so a level with nothing left after filtering
   // renders no segment at all.
   const buckets = bucketByLevel(applyFilters(spellbook.prepared, filters));
   const pactLabel = pactMagicLabel(spellbook.slots);
+  // I1: every granted row (not just ALWAYS_PREPARED), same source
+  // SpellSelectionView's own GrantedSection reads -- see that component's
+  // comment for why the whole granted array, unfiltered by class.
+  const granted = spellbook.granted ?? [];
 
   return (
     <div className="flex flex-col gap-4" data-testid="spell-view">
@@ -86,6 +99,8 @@ export default function SpellView({ spellbook, filters, expandedIds, onToggleExp
           </section>
         );
       })}
+
+      <GrantedSection granted={granted} counters={counters} />
     </div>
   );
 }

@@ -250,7 +250,7 @@ function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
   );
 }
 
-interface GrantedSectionProps {
+export interface GrantedSectionProps {
   granted: GrantedSpell[];
   counters?: UseCounterActions;
 }
@@ -258,7 +258,11 @@ interface GrantedSectionProps {
 // Lists EVERY granted row (spec: "a Granted section lists all granted
 // rows"), regardless of the selected class -- a granted spell has no classId
 // to filter by, unlike the class-scoped Available/Chosen columns above.
-function GrantedSection({ granted, counters }: GrantedSectionProps) {
+//
+// I1: exported so SpellView (the default/read-only pane) can reuse it too --
+// a non-caster with only granted spells (Tiefling-Barbarian/Magic-Initiate)
+// otherwise had nowhere on the sheet to see or spend a LIMITED grant.
+export function GrantedSection({ granted, counters }: GrantedSectionProps) {
   if (granted.length === 0) return null;
   return (
     <section data-testid="selection-granted" className="flex flex-col gap-3 border-t border-[#2A2A2A] pt-3">

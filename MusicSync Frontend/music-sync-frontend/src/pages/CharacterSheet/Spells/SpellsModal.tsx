@@ -152,6 +152,7 @@ export default function SpellsModal({ book, initialCastingTime, onClose, counter
                 filters={filters}
                 expandedIds={expandedIds}
                 onToggleExpand={toggleExpand}
+                counters={counters}
               />
             ) : (
               <>
