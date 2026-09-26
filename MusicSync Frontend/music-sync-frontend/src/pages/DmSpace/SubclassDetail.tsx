@@ -42,8 +42,16 @@ export interface SubclassDetailProps {
   // budgetsLoaded distinguishes "not fetched yet" from "genuinely no rows,"
   // remounting the budgets editor once real data replaces the initial []
   // (ClassBudgetsEditor only re-syncs from its cls.id, not its budgets).
+  // Saving is gated on budgetsLoaded (via ClassBudgetsEditor's `disabled`
+  // prop): while it's false -- still loading, or the load failed -- a Save
+  // click must not be able to PUT the still-blank [] and wipe stored rows.
   budgets: ClassSpellBudgetRowDTO[];
   budgetsLoaded: boolean;
+  // The caller's most recent load-failure message, or null once a load has
+  // succeeded. A failure keeps budgetsLoaded false forever until a retry
+  // succeeds, so this is shown instead of a silent blank editor.
+  budgetsError: string | null;
+  onRetryLoadBudgets: () => void;
   onSaveBudgets: (rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
 }
 
@@ -60,6 +68,8 @@ export default function SubclassDetail({
   onClearCasterProgression,
   budgets,
   budgetsLoaded,
+  budgetsError,
+  onRetryLoadBudgets,
   onSaveBudgets,
 }: SubclassDetailProps) {
   const readOnly = isReadOnlySubclass(subclass);
@@ -205,11 +215,28 @@ export default function SubclassDetail({
       )}
 
       {!readOnly && (
-        <ClassBudgetsEditor
-          key={`${subclass.id}-${budgetsLoaded}`}
-          cls={{ id: subclass.id, budgets }}
-          onSave={onSaveBudgets}
-        />
+        <>
+          {!budgetsLoaded && !budgetsError && (
+            <p className="mb-2 text-xs tracking-wide text-gray-500">Loading budgets…</p>
+          )}
+          {budgetsError && (
+            <div className="mb-2 flex items-center gap-2 text-xs text-red-500">
+              <span>{budgetsError}</span>
+              <button
+                onClick={onRetryLoadBudgets}
+                className="border border-[#2A2A2A] bg-[#151515] px-2 py-0.5 text-xs tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E]"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          <ClassBudgetsEditor
+            key={`${subclass.id}-${budgetsLoaded}`}
+            cls={{ id: subclass.id, budgets }}
+            onSave={onSaveBudgets}
+            disabled={!budgetsLoaded}
+          />
+        </>
       )}
 
       <FeatureTree

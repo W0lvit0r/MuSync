@@ -276,6 +276,76 @@ describe("useSubclassesData", () => {
 
     expect(subclassesService.getSubclass).toHaveBeenCalledWith(7, 5, 4);
     expect(result.current.subclassBudgets[4]).toEqual(rows);
+    expect(result.current.subclassBudgetsError[4] ?? null).toBeNull();
+  });
+
+  // Critical fix: a consumer gates "may this subclass save its budgets?" on
+  // `subclassId in subclassBudgets`. While the GET is still in flight, that
+  // key must stay absent -- otherwise a Save click during the pending
+  // window would PUT the still-blank editor state and the backend would
+  // delete every stored row.
+  it("keeps the subclass out of the budgets cache while the GET is still pending", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    let resolveGet!: (value: SubclassDTO) => void;
+    vi.mocked(subclassesService.getSubclass).mockReturnValue(
+      new Promise<SubclassDTO>((resolve) => {
+        resolveGet = resolve;
+      }),
+    );
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let loadPromise!: Promise<void>;
+    act(() => {
+      loadPromise = result.current.loadSubclassBudgets(4);
+    });
+
+    expect(4 in result.current.subclassBudgets).toBe(false);
+
+    const rows = [{ classLevel: 1, cantripsKnown: 1, spellsKnown: null }];
+    await act(async () => {
+      resolveGet(sub({ budgets: rows }));
+      await loadPromise;
+    });
+
+    expect(result.current.subclassBudgets[4]).toEqual(rows);
+  });
+
+  // Critical fix: a rejected load must leave the subclass out of the cache
+  // (so the save gate stays shut, not just "gets fixed on retry") and must
+  // surface something a UI can actually show, instead of only
+  // console.error swallowing it.
+  it("records an error and keeps the subclass out of the cache when the GET rejects", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.getSubclass).mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { message: "Failed to load spell budgets." } },
+    });
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.loadSubclassBudgets(4));
+
+    expect(result.current.subclassBudgets[4]).toBeUndefined();
+    expect(result.current.subclassBudgetsError[4]).toBe("Failed to load spell budgets.");
+  });
+
+  it("createSubclass sends an explicit null casterProgression (the Inherit-from-class default)", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue([group({})]);
+    const created = sub({ id: 12, name: "Path of the Zealot" });
+    vi.mocked(subclassesService.createSubclass).mockResolvedValue(created);
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createSubclass(3, "Path of the Zealot", null);
+    });
+
+    expect(subclassesService.createSubclass).toHaveBeenCalledWith(7, 5, {
+      classId: 3,
+      name: "Path of the Zealot",
+      casterProgression: null,
+    });
   });
 
   it("setSubclassBudgets PUTs the rows and replaces the subclass and cache", async () => {

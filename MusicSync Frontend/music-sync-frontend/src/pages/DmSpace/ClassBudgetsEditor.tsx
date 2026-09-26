@@ -9,6 +9,13 @@ export type BudgetsHost = Pick<ClassDTO, "id" | "budgets">;
 export interface ClassBudgetsEditorProps {
   cls: BudgetsHost;
   onSave: (rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
+  // Gates the Save action without touching the inputs -- a caller whose
+  // `cls.budgets` isn't genuinely loaded yet (SubclassDetail, while its
+  // async fetch of the real rows is pending or has failed) sets this so a
+  // click can't PUT a blank [] and wipe rows that exist server-side but
+  // haven't arrived in props. Defaults to false (every existing caller,
+  // e.g. ClassDetail, already has real budgets up front).
+  disabled?: boolean;
 }
 
 type BudgetCells = Record<number, { cantrips: string; spells: string }>;
@@ -53,7 +60,11 @@ function rowsFrom(cells: BudgetCells): ClassSpellBudgetRowDTO[] {
 const INPUT_CLASS =
   "w-20 border border-[#2A2A2A] bg-[#111111] px-2 py-0.5 text-sm text-[#EDEDED] focus:outline-none";
 
-export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorProps) {
+export default function ClassBudgetsEditor({
+  cls,
+  onSave,
+  disabled = false,
+}: ClassBudgetsEditorProps) {
   const [cells, setCells] = useState<BudgetCells>(() => cellsFrom(cls));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +79,9 @@ export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorPr
   }
 
   async function handleSave() {
+    // Belt-and-suspenders alongside the button's own `disabled` attribute:
+    // never PUT while the caller says its budgets prop isn't the real data.
+    if (disabled) return;
     setError(null);
     const hasInvalidCount = LEVELS.some(
       (level) => !isValidCount(cells[level].cantrips) || !isValidCount(cells[level].spells),
@@ -129,7 +143,7 @@ export default function ClassBudgetsEditor({ cls, onSave }: ClassBudgetsEditorPr
       </table>
       <button
         onClick={handleSave}
-        disabled={saving}
+        disabled={saving || disabled}
         className="mt-3 border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
       >
         {saving ? "Saving..." : "Save Budgets"}

@@ -53,6 +53,8 @@ function renderDetail(overrides: Partial<SubclassDetailProps> = {}) {
     onClearCasterProgression: vi.fn().mockResolvedValue(undefined),
     budgets: [],
     budgetsLoaded: true,
+    budgetsError: null,
+    onRetryLoadBudgets: vi.fn(),
     onSaveBudgets: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -215,5 +217,37 @@ describe("SubclassDetail", () => {
     renderDetail({ subclass: sub({ inherited: true }) });
     expect(screen.queryByLabelText("Caster progression")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
+  });
+
+  // Critical fix: while the real rows haven't arrived yet (pending fetch),
+  // Save must be gated -- otherwise a click PUTs the still-blank editor
+  // state and the backend deletes every stored row.
+  it("gates the budgets Save button and shows a loading placeholder before real rows arrive", () => {
+    renderDetail({ budgetsLoaded: false });
+    expect(screen.getByText("Loading budgets…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Budgets" })).toBeDisabled();
+  });
+
+  it("shows the loaded rows and enables Save once budgetsLoaded flips true", () => {
+    renderDetail({
+      budgetsLoaded: true,
+      budgets: [{ classLevel: 4, cantripsKnown: 1, spellsKnown: null }],
+    });
+    expect(screen.queryByText("Loading budgets…")).toBeNull();
+    expect(screen.getByLabelText("Level 4 cantrips")).toHaveValue(1);
+    expect(screen.getByRole("button", { name: "Save Budgets" })).not.toBeDisabled();
+  });
+
+  // Critical fix: a failed load must not silently re-enable saving with
+  // blank rows -- Save stays disabled and the DM sees why, with a retry.
+  it("keeps Save disabled and shows the error with a retry action when the load failed", () => {
+    const props = renderDetail({
+      budgetsLoaded: false,
+      budgetsError: "Failed to load spell budgets.",
+    });
+    expect(screen.getByText("Failed to load spell budgets.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save Budgets" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(props.onRetryLoadBudgets).toHaveBeenCalled();
   });
 });

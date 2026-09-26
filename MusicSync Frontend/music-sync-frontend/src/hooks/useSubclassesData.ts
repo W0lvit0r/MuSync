@@ -67,6 +67,12 @@ export interface UseSubclassesDataResult {
   // PUT response), so callers that need to show them fetch on demand and
   // read the result from this cache, keyed by subclassId.
   subclassBudgets: Record<number, ClassSpellBudgetRowDTO[]>;
+  // A load failure's message, keyed by subclassId -- absent/null once a
+  // load has succeeded. A consumer's "may this subclass save its budgets?"
+  // gate is `subclassId in subclassBudgets`, which a failed load must never
+  // satisfy (see loadSubclassBudgets), so this is the only way a UI learns
+  // the fetch failed instead of just staying silently blank forever.
+  subclassBudgetsError: Record<number, string | null>;
   loadSubclassBudgets: (subclassId: number) => Promise<void>;
   setSubclassBudgets: (subclassId: number, rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
 }
@@ -90,6 +96,9 @@ export function useSubclassesData(
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const [subclassBudgets, setSubclassBudgetsState] = useState<
     Record<number, ClassSpellBudgetRowDTO[]>
+  >({});
+  const [subclassBudgetsError, setSubclassBudgetsErrorState] = useState<
+    Record<number, string | null>
   >({});
 
   useEffect(() => {
@@ -264,16 +273,27 @@ export function useSubclassesData(
     [campaignId, dmUserId],
   );
 
-  // Non-fatal on failure: the budgets editor just shows blank/stale rows
-  // until it succeeds, rather than blocking the rest of the page.
+  // Non-fatal to the rest of the page on failure, but critically: the
+  // subclassId must NOT be added to subclassBudgets on failure. A consumer
+  // gates "may this subclass save its budgets?" on `subclassId in
+  // subclassBudgets` -- if a failed load left a stale/blank [] in the
+  // cache, a Save click would PUT that [] and the backend would delete
+  // every row the subclass actually has stored. The error is recorded
+  // separately so a UI can show it (and offer a retry) instead of the
+  // failure being silently swallowed.
   const loadSubclassBudgetsFn = useCallback(
     async (subclassId: number) => {
       if (dmUserId === null) return;
       try {
         const full = await getSubclassRequest(campaignId, dmUserId, subclassId);
         setSubclassBudgetsState((prev) => ({ ...prev, [subclassId]: full.budgets ?? [] }));
+        setSubclassBudgetsErrorState((prev) => ({ ...prev, [subclassId]: null }));
       } catch (err) {
         console.error("Failed to load subclass budgets:", err);
+        setSubclassBudgetsErrorState((prev) => ({
+          ...prev,
+          [subclassId]: getErrorMessage(err, "Failed to load spell budgets."),
+        }));
       }
     },
     [campaignId, dmUserId],
@@ -289,6 +309,7 @@ export function useSubclassesData(
         const updated = await setSubclassBudgetsRequest(campaignId, dmUserId, subclassId, rows);
         replaceSubclass(updated);
         setSubclassBudgetsState((prev) => ({ ...prev, [subclassId]: updated.budgets ?? [] }));
+        setSubclassBudgetsErrorState((prev) => ({ ...prev, [subclassId]: null }));
       } catch (err) {
         throw new Error(getErrorMessage(err, "Failed to save budgets."));
       }
@@ -406,6 +427,7 @@ export function useSubclassesData(
     setCasterProgression: setCasterProgressionFn,
     clearCasterProgression: clearCasterProgressionFn,
     subclassBudgets,
+    subclassBudgetsError,
     loadSubclassBudgets: loadSubclassBudgetsFn,
     setSubclassBudgets: setSubclassBudgetsFn,
   };

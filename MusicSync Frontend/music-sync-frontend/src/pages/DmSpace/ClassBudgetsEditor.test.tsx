@@ -87,4 +87,21 @@ describe("ClassBudgetsEditor", () => {
     expect(screen.getByText("Budgets must be whole numbers of 0 or more.")).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  // A caller (SubclassDetail) that hasn't yet loaded a subclass's real rows
+  // must be able to gate the Save action so a click can't PUT a blank []
+  // and wipe rows that exist server-side but haven't arrived in props yet.
+  it("disables Save when the disabled prop is set, without touching the inputs", () => {
+    const onSave = vi.fn();
+    render(<ClassBudgetsEditor cls={cls()} onSave={onSave} disabled />);
+    expect(screen.getByRole("button", { name: "Save Budgets" })).toBeDisabled();
+    expect(screen.getByLabelText("Level 1 cantrips")).not.toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("defaults to enabled when the disabled prop is omitted", () => {
+    render(<ClassBudgetsEditor cls={cls()} onSave={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Save Budgets" })).not.toBeDisabled();
+  });
 });

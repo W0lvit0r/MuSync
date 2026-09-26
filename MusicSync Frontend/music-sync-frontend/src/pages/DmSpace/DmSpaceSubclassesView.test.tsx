@@ -80,6 +80,7 @@ function hookResult(overrides: Partial<UseSubclassesDataResult> = {}): UseSubcla
     setCasterProgression: noop,
     clearCasterProgression: noop,
     subclassBudgets: {},
+    subclassBudgetsError: {},
     loadSubclassBudgets: noop,
     setSubclassBudgets: noop,
     ...overrides,

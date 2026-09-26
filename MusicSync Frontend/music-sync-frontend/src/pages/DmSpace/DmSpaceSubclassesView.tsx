@@ -27,6 +27,7 @@ export default function DmSpaceSubclassesView() {
     setCasterProgression,
     clearCasterProgression,
     subclassBudgets,
+    subclassBudgetsError,
     loadSubclassBudgets,
     setSubclassBudgets,
   } = useSubclassesData(Number(campaignId));
@@ -127,6 +128,8 @@ export default function DmSpaceSubclassesView() {
                 onClearCasterProgression={() => clearCasterProgression(selectedSubclass.id)}
                 budgets={subclassBudgets[selectedSubclass.id] ?? []}
                 budgetsLoaded={selectedSubclass.id in subclassBudgets}
+                budgetsError={subclassBudgetsError[selectedSubclass.id] ?? null}
+                onRetryLoadBudgets={() => loadSubclassBudgets(selectedSubclass.id)}
                 onSaveBudgets={(rows) => setSubclassBudgets(selectedSubclass.id, rows)}
               />
             ) : (
