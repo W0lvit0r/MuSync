@@ -18,6 +18,7 @@ import {
   SkillDefinitionDTO,
   SpellAccessType,
   SpellSummaryDTO,
+  SPELL_ACCESS_TYPE_LABELS,
   ValueSource,
 } from "@/types/ClassesTypes";
 
@@ -215,7 +216,7 @@ export function summarizeEffect(effect: EffectDTO, lookups: EffectLookups): stri
       const access =
         effect.accessType === "LIMITED"
           ? `${effect.maxUses}× / ${effect.regainAt}`
-          : "permanent";
+          : SPELL_ACCESS_TYPE_LABELS[effect.accessType].toLowerCase();
       return `${name} — ${access}`;
     }
   }

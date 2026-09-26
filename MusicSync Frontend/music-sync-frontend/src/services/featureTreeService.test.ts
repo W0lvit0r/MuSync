@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/services/authService";
 import {
   rootPath,
+  stripIrrelevantEffectFields,
   treeCreateAction,
   treeCreateOption,
   treeCreateSelection,
@@ -90,6 +91,36 @@ describe("featureTreeService", () => {
     await treeCreateSelection(7, 5, { kind: "feat", id: 3 }, 21, dto);
     expect(mockedApi.post).toHaveBeenCalledWith("/7/feats/3/features/21/selections", dto, {
       params: { userId: 5 },
+    });
+  });
+
+  it("stripIrrelevantEffectFields preserves ALWAYS_PREPARED accessType for non-LIMITED spell effects", () => {
+    const dto = {
+      effectType: "SPELL" as const,
+      spellId: 42,
+      accessType: "ALWAYS_PREPARED" as const,
+      maxUses: 1,
+      regainAt: "LONG_REST" as const,
+    };
+    const result = stripIrrelevantEffectFields(dto);
+    expect(result).toEqual({ effectType: "SPELL", spellId: 42, accessType: "ALWAYS_PREPARED" });
+  });
+
+  it("stripIrrelevantEffectFields includes maxUses and regainAt for LIMITED spell effects", () => {
+    const dto = {
+      effectType: "SPELL" as const,
+      spellId: 42,
+      accessType: "LIMITED" as const,
+      maxUses: 3,
+      regainAt: "SHORT_REST" as const,
+    };
+    const result = stripIrrelevantEffectFields(dto);
+    expect(result).toEqual({
+      effectType: "SPELL",
+      spellId: 42,
+      accessType: "LIMITED",
+      maxUses: 3,
+      regainAt: "SHORT_REST",
     });
   });
 });

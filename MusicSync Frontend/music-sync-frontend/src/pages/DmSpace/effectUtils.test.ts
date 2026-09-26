@@ -83,12 +83,14 @@ describe("summarizeEffect", () => {
     );
   });
 
-  it("summarizes permanent and limited spells, falling back to the id", () => {
+  it("summarizes permanent, always prepared, expanded list, and limited spells using labels", () => {
     const spell = (overrides: Partial<SpellEffectDTO>): SpellEffectDTO => ({
       id: 1, effectType: "SPELL", spellId: 42, accessType: "PERMANENT",
       maxUses: null, regainAt: null, ...overrides,
     });
     expect(summarizeEffect(spell({}), lookups)).toBe("Fireball — permanent");
+    expect(summarizeEffect(spell({ accessType: "ALWAYS_PREPARED" }), lookups)).toBe("Fireball — always prepared");
+    expect(summarizeEffect(spell({ accessType: "EXPANDED_LIST" }), lookups)).toBe("Fireball — expanded list");
     expect(
       summarizeEffect(spell({ accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST" }), lookups),
     ).toBe("Fireball — 1× / LONG_REST");

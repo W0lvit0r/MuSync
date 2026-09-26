@@ -88,18 +88,18 @@ export function validatePrerequisites(list: FeatPrerequisiteDTO[]): string | nul
 
 // The enum constants of one category (D9: ArmorProficiency, WeaponProficiency,
 // ToolProficiency), from GET /proficiencies/labels, sorted by display name.
+// Only supports feat prerequisite categories (ARMOR/WEAPON/TOOL).
 export function proficiencyChoices(
   category: ProficiencyCategory,
   labels: ProficiencyLabelsDTO | null,
 ): { value: string; label: string }[] {
   if (!labels) return [];
-  const map = {
+  const categoryMap: Record<string, Record<string, string> | undefined> = {
     ARMOR: labels.armorProficiencies,
     WEAPON: labels.weaponProficiencies,
     TOOL: labels.toolProficiencies,
-    SKILL: (labels as any).skillProficiencies,
-    LANGUAGE: labels.languages,
-  }[category];
+  };
+  const map = categoryMap[category];
   if (!map) return [];
   return Object.keys(map)
     .map((value) => ({ value, label: proficiencyLabel(value, map) }))
