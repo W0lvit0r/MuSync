@@ -113,13 +113,16 @@ describe("useUseState", () => {
     expect(result.current.error).toBeTruthy();
   });
 
-  it("refund PUTs the decremented value and never goes below zero", async () => {
+  it("refund PUTs the decremented value and clamps below zero to zero", async () => {
     vi.mocked(service.putUseState).mockResolvedValue({ used: 0 });
-    const rows = [featureRow({ featureUsed: 0 })];
+    // Refunding 2 off a used count of 1 would go negative -- clamped to 0,
+    // and since 0 !== the current used (1), this is a real change, not the
+    // no-op case (see "refund is a no-op..." below).
+    const rows = [featureRow({ featureUsed: 1 })];
     const { result } = renderHook(() => useUseState(1, 7, 3, rows));
 
     await act(async () => {
-      await result.current.refund(featureCounterKey(5, null), 1);
+      await result.current.refund(featureCounterKey(5, null), 2);
     });
 
     expect(service.putUseState).toHaveBeenCalledWith(1, 7, 3, {
@@ -271,5 +274,207 @@ describe("useUseState", () => {
     const noRows: CharacterActionDTO[] = [];
     const { result } = renderHook(() => useUseState(1, 7, 3, noRows));
     expect(result.current.usedFor(featureCounterKey(999, null))).toBeUndefined();
+  });
+
+  // --- Review round 2: rest()'s return value, `busy`, and interleavings ------
+
+  describe("rest()'s return value", () => {
+    it("resolves true when the rest actually runs and succeeds", async () => {
+      vi.mocked(service.postRest).mockResolvedValue({ cleared: 1 });
+      const rows = [featureRow({ featureId: 5, featureUsed: 2, featureRegainAt: "LONG_REST" })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows));
+
+      let ran: boolean | undefined;
+      await act(async () => {
+        ran = await result.current.rest("LONG_REST");
+      });
+
+      expect(ran).toBe(true);
+    });
+
+    it("resolves false when the POST fails", async () => {
+      vi.mocked(service.postRest).mockRejectedValue(new Error("down"));
+      const rows = [featureRow({ featureId: 5, featureUsed: 2, featureRegainAt: "LONG_REST" })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows));
+
+      let ran: boolean | undefined;
+      await act(async () => {
+        ran = await result.current.rest("LONG_REST");
+      });
+
+      expect(ran).toBe(false);
+    });
+
+    // Interleaving (a): a rest requested while a spend is still in flight
+    // must be a complete no-op -- no POST, no local clear, and (by never
+    // calling onRestCompleted) the caller never reloads off it either. Fix
+    // for the "spend-loss" bug: the old code let handleRest reload()
+    // unconditionally, so a GET racing the still-in-flight PUT could reseed
+    // 0 over the optimistic 1 and silently lose the spend.
+    it("resolves false and never POSTs when a spend is already in flight", async () => {
+      let resolveWrite: (v: { used: number }) => void = () => {};
+      vi.mocked(service.putUseState).mockReturnValue(
+        new Promise((r) => {
+          resolveWrite = r;
+        }),
+      );
+      const onRestCompleted = vi.fn();
+      const rows = [featureRow({ featureUsed: 0 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows, onRestCompleted));
+
+      act(() => {
+        void result.current.spend(featureCounterKey(5, null), 1);
+      });
+
+      let ran: boolean | undefined;
+      await act(async () => {
+        ran = await result.current.rest("LONG_REST");
+      });
+
+      expect(ran).toBe(false);
+      expect(service.postRest).not.toHaveBeenCalled();
+      expect(onRestCompleted).not.toHaveBeenCalled();
+      // The in-flight spend's own optimistic value survives untouched.
+      expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+
+      await act(async () => resolveWrite({ used: 1 }));
+      expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+    });
+  });
+
+  describe("busy", () => {
+    it("is true while a spend is pending and false once it resolves", async () => {
+      let resolveWrite: (v: { used: number }) => void = () => {};
+      vi.mocked(service.putUseState).mockReturnValue(
+        new Promise((r) => {
+          resolveWrite = r;
+        }),
+      );
+      const rows = [featureRow({ featureUsed: 0 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows));
+
+      expect(result.current.busy).toBe(false);
+      act(() => {
+        void result.current.spend(featureCounterKey(5, null), 1);
+      });
+      expect(result.current.busy).toBe(true);
+
+      await act(async () => resolveWrite({ used: 1 }));
+      expect(result.current.busy).toBe(false);
+    });
+
+    // Fix for the "post-rest reload window" spend-loss bug: `busy` must
+    // stay true not just through the POST, but through whatever
+    // onRestCompleted does too (BattleView wires it to await both the
+    // actions and spellbook reloads) -- otherwise the UI re-enables
+    // spend/refund before the reseed that follows the reload has landed.
+    it("stays true through onRestCompleted, not just through the POST", async () => {
+      vi.mocked(service.postRest).mockResolvedValue({ cleared: 1 });
+      let resolveReload: () => void = () => {};
+      const onRestCompleted = vi.fn(
+        () =>
+          new Promise<void>((r) => {
+            resolveReload = r;
+          }),
+      );
+      const rows = [featureRow({ featureId: 5, featureUsed: 2, featureRegainAt: "LONG_REST" })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows, onRestCompleted));
+
+      act(() => {
+        void result.current.rest("LONG_REST");
+      });
+      await waitFor(() => expect(service.postRest).toHaveBeenCalledTimes(1));
+      expect(result.current.busy).toBe(true);
+
+      await act(async () => resolveReload());
+      expect(result.current.busy).toBe(false);
+    });
+  });
+
+  // Interleaving (b): a fetch that started BEFORE a spend, but resolves
+  // AFTER it, must not reseed the spend's key back to the stale
+  // pre-spend value. Modeled with `rerender`: the second `rows` array
+  // stands in for a GET's response that predates the optimistic spend.
+  it("does not lose a spend to a reseed that lands while the spend is in flight", async () => {
+    let resolveWrite: (v: { used: number }) => void = () => {};
+    vi.mocked(service.putUseState).mockReturnValue(
+      new Promise((r) => {
+        resolveWrite = r;
+      }),
+    );
+    const staleRows = [featureRow({ featureUsed: 0 })];
+    const { result, rerender } = renderHook(({ rows }) => useUseState(1, 7, 3, rows), {
+      initialProps: { rows: staleRows },
+    });
+
+    act(() => {
+      void result.current.spend(featureCounterKey(5, null), 1);
+    });
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+
+    // A stale reseed lands while the spend's PUT is still in flight -- a
+    // fresh array, still reporting the pre-spend used: 0.
+    const staleReseed = [featureRow({ featureUsed: 0 })];
+    rerender({ rows: staleReseed });
+
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+
+    await act(async () => resolveWrite({ used: 1 }));
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+    expect(service.putUseState).toHaveBeenCalledTimes(1);
+
+    // Once the write has settled, a LATER reseed reflecting the truth
+    // (used: 1) is trusted normally.
+    const freshReseed = [featureRow({ featureUsed: 1 })];
+    rerender({ rows: freshReseed });
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+  });
+
+  // A per-key rollback: a reseed for an UNRELATED key must survive a
+  // different key's failed write rolling back -- rolling back the whole
+  // map (the pre-Task-8-review-fix bug) would silently discard it.
+  it("rolling back a failed write does not clobber a different key's freshly reseeded value", async () => {
+    vi.mocked(service.putUseState).mockRejectedValue(new Error("nope"));
+    const rows = [
+      featureRow({ featureId: 5, featureUsed: 0 }),
+      featureRow({ featureId: 6, featureName: "Second Wind", featureUsed: 0 }),
+    ];
+    const { result, rerender } = renderHook(({ rows }) => useUseState(1, 7, 3, rows), {
+      initialProps: { rows },
+    });
+
+    act(() => {
+      void result.current.spend(featureCounterKey(5, null), 1);
+    });
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+
+    // While that write is in flight, an unrelated key gets a legitimate
+    // fresh reseed (e.g. a DM edit reflected in a background refetch).
+    const reseeded = [
+      featureRow({ featureId: 5, featureUsed: 0 }),
+      featureRow({ featureId: 6, featureName: "Second Wind", featureUsed: 1 }),
+    ];
+    rerender({ rows: reseeded });
+    expect(result.current.usedFor(featureCounterKey(6, null))).toBe(1);
+
+    // The failed write's rollback must only touch key 5, not undo key 6's
+    // legitimate update.
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(0);
+    expect(result.current.usedFor(featureCounterKey(6, null))).toBe(1);
+  });
+
+  // MINOR A: refunding an already-empty counter is a no-op -- no pointless
+  // upsert PUT, and the local value is untouched.
+  it("refund is a no-op (no PUT) when the counter is already at zero", async () => {
+    const rows = [featureRow({ featureUsed: 0 })];
+    const { result } = renderHook(() => useUseState(1, 7, 3, rows));
+
+    await act(async () => {
+      await result.current.refund(featureCounterKey(5, null), 1);
+    });
+
+    expect(service.putUseState).not.toHaveBeenCalled();
+    expect(result.current.usedFor(featureCounterKey(5, null))).toBe(0);
   });
 });

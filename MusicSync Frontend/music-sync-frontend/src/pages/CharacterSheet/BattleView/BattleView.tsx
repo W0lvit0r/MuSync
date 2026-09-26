@@ -72,38 +72,53 @@ export default function BattleView({ campaignId, characterId, userId, character 
   // 9 feeds spellbook-granted counters through useUseState itself; this
   // callback is the seam it hooks into, already wired end-to-end today for
   // the spellbook's own re-read.
-  const counters = useUseState(campaignId, characterId, userId, actions, () => {
-    book.reload();
+  //
+  // Review round 2 (Important 1): this callback is AWAITED by useUseState's
+  // own `rest`, which keeps `busy` (and its shared in-flight guard) set for
+  // the whole thing -- not just the POST. That closes the "spend during the
+  // post-rest reload window" race at the guard level: reload()'s GET can't
+  // be in flight at the same time as a NEW spend/refund/rest, because the
+  // hook won't start one while busy. It's also why `reload` (actions) lives
+  // inside this callback rather than after `counters.rest(...)` resolves in
+  // a separate step -- a caller reloading unconditionally afterward is
+  // exactly the bug this fixes (rest() now returns whether it actually ran,
+  // and only calls this at all when it did).
+  const counters = useUseState(campaignId, characterId, userId, actions, async () => {
+    await Promise.all([reload(), book.reload()]);
   });
 
-  async function handleRest(restType: RestType) {
-    await counters.rest(restType);
-    // Server-cleared rows (and any other row data) become authoritative
-    // again once this reload lands -- see useUseState's own reseed-on-
-    // reference-change effect for why re-fetching is enough to reconcile.
-    await reload();
+  function handleRest(restType: RestType) {
+    void counters.rest(restType);
   }
 
   return (
     <section aria-label="Battle View" className="flex w-full max-w-2xl flex-col gap-2">
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => handleRest("SHORT_REST")}
-          className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
-        >
-          Short rest
-        </button>
-        <button
-          type="button"
-          onClick={() => handleRest("LONG_REST")}
-          className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E]"
-        >
-          Long rest
-        </button>
-        {/* Deliberate choice (task brief): DAWN counters exist on the wire
-            (a Feature can be regainAt DAWN), but the UI only offers the two
-            common tabletop rests -- there is no "Dawn" button. */}
+      <div className="flex flex-col items-end gap-1">
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => handleRest("SHORT_REST")}
+            disabled={counters.busy}
+            className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#151515]"
+          >
+            Short rest
+          </button>
+          <button
+            type="button"
+            onClick={() => handleRest("LONG_REST")}
+            disabled={counters.busy}
+            className="border border-[#2A2A2A] bg-[#151515] px-3 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#151515]"
+          >
+            Long rest
+          </button>
+          {/* Deliberate choice (task brief): DAWN counters exist on the wire
+              (a Feature can be regainAt DAWN), but the UI only offers the two
+              common tabletop rests -- there is no "Dawn" button. */}
+        </div>
+        {/* Review round 2 (Important 2): a spend/refund/rest failure surfaces
+            here rather than silently -- small, dark-palette, doesn't compete
+            with the (larger) actions-load error below. */}
+        {counters.error && <p className="text-xs text-red-500">{counters.error}</p>}
       </div>
 
       {error ? (

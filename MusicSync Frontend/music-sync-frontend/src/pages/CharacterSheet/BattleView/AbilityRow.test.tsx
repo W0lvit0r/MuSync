@@ -32,6 +32,7 @@ function useCounters(overrides: {
   spend?: (key: string, cost: number) => void;
   refund?: (key: string, cost: number) => void;
   pendingKey?: string | null;
+  busy?: boolean;
 } = {}): UseCounterContext {
   const infoByActionId = overrides.infoByActionId ?? {};
   const used = overrides.used ?? {};
@@ -41,6 +42,7 @@ function useCounters(overrides: {
     spend: overrides.spend ?? vi.fn(),
     refund: overrides.refund ?? vi.fn(),
     pendingKey: overrides.pendingKey ?? null,
+    busy: overrides.busy ?? false,
   };
 }
 
@@ -240,5 +242,56 @@ describe("AbilityRow", () => {
     fireEvent.click(screen.getByTestId("use-button"));
 
     expect(screen.queryByText("Reckless Attack")).not.toBeInTheDocument();
+  });
+
+  // --- Review round 2 (Important 2): consume busy/pendingKey in the UI --------
+
+  it("disables the Use button while the counters context is busy, even with uses remaining", () => {
+    const node: BattleActionNode = { row: featureRow({ id: 1, useCost: 1 }), children: [] };
+    const counters = useCounters({
+      infoByActionId: { 1: { key: "feature:5:", max: 3, showHexagons: true } },
+      used: { "feature:5:": 0 },
+      busy: true,
+    });
+    render(<AbilityRow node={node} useCounters={counters} />);
+
+    expect(screen.getByTestId("use-button")).toBeDisabled();
+  });
+
+  it("disables the refund affordance while the counters context is busy", () => {
+    const node: BattleActionNode = { row: featureRow({ id: 1 }), children: [] };
+    const counters = useCounters({
+      infoByActionId: { 1: { key: "feature:5:", max: 2, showHexagons: true } },
+      used: { "feature:5:": 1 },
+      busy: true,
+    });
+    render(<AbilityRow node={node} useCounters={counters} />);
+
+    expect(screen.getByTestId("use-refund")).toBeDisabled();
+  });
+
+  // Minor A: refunding at 0 used would be a no-op (the hook itself already
+  // skips the PUT) -- the button reflects that by disabling too, rather
+  // than inviting a click that does nothing.
+  it("disables the refund affordance when used is already zero", () => {
+    const node: BattleActionNode = { row: featureRow({ id: 1 }), children: [] };
+    const counters = useCounters({
+      infoByActionId: { 1: { key: "feature:5:", max: 2, showHexagons: true } },
+      used: { "feature:5:": 0 },
+    });
+    render(<AbilityRow node={node} useCounters={counters} />);
+
+    expect(screen.getByTestId("use-refund")).toBeDisabled();
+  });
+
+  it("enables the refund affordance when used is above zero and not busy", () => {
+    const node: BattleActionNode = { row: featureRow({ id: 1 }), children: [] };
+    const counters = useCounters({
+      infoByActionId: { 1: { key: "feature:5:", max: 2, showHexagons: true } },
+      used: { "feature:5:": 1 },
+    });
+    render(<AbilityRow node={node} useCounters={counters} />);
+
+    expect(screen.getByTestId("use-refund")).not.toBeDisabled();
   });
 });

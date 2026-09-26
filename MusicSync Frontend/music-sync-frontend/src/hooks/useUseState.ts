@@ -36,11 +36,22 @@ export interface UseUseStateResult {
   usedFor: (key: string) => number | undefined;
   spend: (key: string, cost: number) => Promise<void>;
   refund: (key: string, cost: number) => Promise<void>;
-  rest: (restType: RestType) => Promise<void>;
+  // Resolves true iff the rest actually ran (POST succeeded); false when it
+  // was dropped (another write already in flight) or the POST failed. A
+  // caller that reloads off a successful rest should check this rather than
+  // reloading unconditionally -- see the review-round-2 fix note on `rest`.
+  rest: (restType: RestType) => Promise<boolean>;
   // The key currently mid-write; null when idle. Mirrors useSpellbook's
   // pendingSpellId, for a caller that wants to disable a button while its
   // own write is in flight.
   pendingKey: string | null;
+  // True while ANY write is in flight -- a spend/refund (pendingKey set) or
+  // a rest (through its whole POST + onRestCompleted chain, review-round-2
+  // fix -- see rest's comment). Since the hook only ever runs one write at
+  // a time (the shared inFlight guard below), this is also "is it safe to
+  // start a new write right now" from the UI's point of view: every
+  // spend/refund/rest button should disable while this is true.
+  busy: boolean;
   error: string | null;
 }
 
@@ -92,21 +103,24 @@ function bodyFor(entry: CounterEntry, used: number) {
 // a use-state PUT answers with the same `used` value being sent, there is
 // nothing server-side to reconcile against for a single counter. `rest` is
 // different: it clears potentially many counters and the caller
-// (BattleView) re-fetches actions afterward on its own, matching the task
-// brief.
+// (BattleView) re-fetches actions afterward, awaited through
+// onRestCompleted -- see `rest`'s own comment.
 export function useUseState(
   campaignId: number,
   characterId: number,
   userId: number,
   initialRows: CharacterActionDTO[],
-  // Task 9 wires this to the spellbook hook's reload -- a rest clears spell
-  // effects' uses too, which live in the spellbook payload, not here.
-  onRestCompleted?: (restType: RestType) => void,
+  // Review round 2: awaited by `rest` before it releases `busy` -- BattleView
+  // wires this to reload BOTH the actions list and (Task 9's seam) the
+  // spellbook, so a rest reads as fully settled, not just "the POST landed",
+  // to every caller watching `busy`.
+  onRestCompleted?: (restType: RestType) => void | Promise<void>,
 ): UseUseStateResult {
   const [countersState, setCountersState] = useState<Map<string, CounterEntry>>(() =>
     seedCounters(initialRows),
   );
   const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const [resting, setResting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Same reasoning as useSpellbook's spellbookRef: a functional setState
@@ -119,6 +133,19 @@ export function useUseState(
     setCountersState(value);
   }, []);
 
+  // Review round 2 (Important 1): keys with a write in flight right now --
+  // an optimistic spend/refund not yet confirmed, or a key rest just
+  // cleared optimistically and hasn't heard back on yet. The reseed effect
+  // below (triggered by a fresh `initialRows`) must not stomp any of these:
+  // a GET that was dispatched BEFORE this write and resolves AFTER it would
+  // otherwise reseed the pre-write value straight over the optimistic one,
+  // silently losing the write once its own request lands server-side (the
+  // "spend-loss" bug this guards against). A key is removed from this set
+  // the moment its write settles either way (success or rollback), at which
+  // point the CURRENT local value is trusted to match the server again, and
+  // a later reseed is safe to apply normally.
+  const dirtyKeys = useRef<Set<string>>(new Set());
+
   // BattleView's `initialRows` is useCharacterActions' own `actions` state,
   // which starts as `[]` and only becomes real data once its fetch resolves
   // -- so the lazy useState above alone would permanently seed off an empty
@@ -129,9 +156,16 @@ export function useUseState(
   // fetched rows' featureUsed values (now cleared server-side) become the
   // new seed -- the same server-is-authoritative principle useSpellbook
   // applies via its own post-write reload, just triggered by the caller
-  // here instead of by this hook itself.
+  // here instead of by this hook itself. MERGES rather than replaces
+  // wholesale: any key in `dirtyKeys` keeps its current (in-flight) local
+  // value instead of being overwritten by this seed.
   useEffect(() => {
-    setCounters(seedCounters(initialRows));
+    const freshSeed = seedCounters(initialRows);
+    for (const key of dirtyKeys.current) {
+      const localEntry = countersRef.current.get(key);
+      if (localEntry) freshSeed.set(key, localEntry);
+    }
+    setCounters(freshSeed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialRows]);
 
@@ -152,9 +186,9 @@ export function useUseState(
 
       inFlight.current = true;
       setPendingKey(key);
+      dirtyKeys.current.add(key);
 
-      const snapshot = countersRef.current;
-      const optimistic = new Map(snapshot);
+      const optimistic = new Map(countersRef.current);
       optimistic.set(key, { ...entry, used: nextUsed });
       setCounters(optimistic);
 
@@ -163,9 +197,17 @@ export function useUseState(
         setError(null);
       } catch (err) {
         console.error("Failed to update use counter:", err);
-        setCounters(snapshot);
+        // Per-key rollback onto whatever the CURRENT map is, not the
+        // whole-map snapshot from write-start: another key may have been
+        // legitimately reseeded (e.g. a background refetch) while this
+        // write was in flight, and restoring the old snapshot wholesale
+        // would silently discard that too.
+        const reverted = new Map(countersRef.current);
+        reverted.set(key, entry);
+        setCounters(reverted);
         setError(getErrorMessage(err, "Failed to update this counter."));
       } finally {
+        dirtyKeys.current.delete(key);
         inFlight.current = false;
         setPendingKey(null);
       }
@@ -188,26 +230,45 @@ export function useUseState(
   );
 
   // Floored at zero: refunding more than is spent clamps rather than going
-  // negative.
+  // negative. Review round 2 (Minor A): a refund that wouldn't actually
+  // change anything (already at zero) skips the write entirely -- no
+  // pointless PUT, no upsert row for a no-op.
   const refund = useCallback(
     (key: string, cost: number) => {
       const entry = countersRef.current.get(key);
       if (!entry) return Promise.resolve();
-      return writeUsed(key, Math.max(0, entry.used - cost));
+      const nextUsed = Math.max(0, entry.used - cost);
+      if (nextUsed === entry.used) return Promise.resolve();
+      return writeUsed(key, nextUsed);
     },
     [writeUsed],
   );
 
+  // Review round 2 (Important 1): returns whether the rest actually ran, so
+  // a caller (BattleView) only reloads off a rest that really happened --
+  // the old code reloaded unconditionally, so a rest dropped by the
+  // in-flight guard (another write already running) still triggered a GET
+  // that could race that OTHER write's own PUT and reseed a stale value
+  // over it. `busy` (and the shared `inFlight` guard) stay set for the
+  // ENTIRE call, including `await onRestCompleted?.(...)` -- not just the
+  // POST -- so a caller that wires onRestCompleted to reload actions keeps
+  // every write blocked until that reload has actually landed, closing the
+  // "spend during the post-rest reload window" race at the guard level too
+  // (the dirtyKeys merge above is the second, independent layer of defense
+  // for it).
   const rest = useCallback(
-    async (restType: RestType) => {
-      if (inFlight.current) return;
+    async (restType: RestType): Promise<boolean> => {
+      if (inFlight.current) return false;
       inFlight.current = true;
+      setResting(true);
 
-      const snapshot = countersRef.current;
-      const cleared = new Map(snapshot);
+      const preRestValues = new Map<string, CounterEntry>();
+      const cleared = new Map(countersRef.current);
       for (const [key, entry] of cleared) {
         if (clearsOn(entry.regainAt, restType)) {
+          preRestValues.set(key, entry);
           cleared.set(key, { ...entry, used: 0 });
+          dirtyKeys.current.add(key);
         }
       }
       setCounters(cleared);
@@ -215,17 +276,25 @@ export function useUseState(
       try {
         await postRest(campaignId, characterId, userId, restType);
         setError(null);
-        onRestCompleted?.(restType);
+        await onRestCompleted?.(restType);
+        return true;
       } catch (err) {
         console.error("Failed to rest:", err);
-        setCounters(snapshot);
+        // Per-key rollback, same reasoning as writeUsed's: only the keys
+        // THIS rest touched, onto the current map.
+        const reverted = new Map(countersRef.current);
+        for (const [key, entry] of preRestValues) reverted.set(key, entry);
+        setCounters(reverted);
         setError(getErrorMessage(err, "Failed to rest."));
+        return false;
       } finally {
+        for (const key of preRestValues.keys()) dirtyKeys.current.delete(key);
         inFlight.current = false;
+        setResting(false);
       }
     },
     [campaignId, characterId, userId, onRestCompleted, setCounters],
   );
 
-  return { usedFor, spend, refund, rest, pendingKey, error };
+  return { usedFor, spend, refund, rest, pendingKey, busy: pendingKey !== null || resting, error };
 }

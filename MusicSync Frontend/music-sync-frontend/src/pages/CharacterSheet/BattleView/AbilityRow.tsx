@@ -24,6 +24,11 @@ export interface UseCounterContext {
   spend: (key: string, cost: number) => void;
   refund: (key: string, cost: number) => void;
   pendingKey: string | null;
+  // Review round 2 (Important 2): true while ANY write is in flight
+  // (useUseState's own `busy`) -- every Use/refund button disables while
+  // this is true, not just the one for the key actually mid-write, since
+  // the hook only ever runs one write at a time anyway.
+  busy: boolean;
 }
 
 // What BattleView's useUseState instance actually provides -- everything in
@@ -44,6 +49,7 @@ export const NO_USE_COUNTERS: UseCounterContext = {
   spend: () => {},
   refund: () => {},
   pendingKey: null,
+  busy: false,
 };
 
 interface AbilityRowProps {
@@ -69,6 +75,11 @@ function IconPlaceholder() {
 function UseCounterDisplay({ info, useCounters }: { info: UseCounterInfo; useCounters: UseCounterContext }) {
   if (!info.showHexagons || info.max === undefined) return null;
   const used = useCounters.usedFor(info.key) ?? 0;
+  // Minor A: refunding at 0 used is a no-op (the hook itself already skips
+  // the PUT for it) -- disable rather than invite a click that does
+  // nothing. Also disabled for the whole duration of ANY in-flight write
+  // (Important 2), not just one already targeting this key.
+  const disabled = used === 0 || useCounters.busy;
 
   return (
     <div className="flex items-center gap-1">
@@ -76,13 +87,14 @@ function UseCounterDisplay({ info, useCounters }: { info: UseCounterInfo; useCou
       <button
         type="button"
         data-testid="use-refund"
+        disabled={disabled}
         title="Refund a use"
         aria-label="Refund a use"
         onClick={(e) => {
           e.stopPropagation();
           useCounters.refund(info.key, 1);
         }}
-        className="px-1 text-sm text-gray-500 transition hover:text-gray-300"
+        className="px-1 text-sm text-gray-500 transition hover:text-gray-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-gray-500"
       >
         +
       </button>
@@ -106,14 +118,22 @@ function UseButton({
   const cost = row.action.useCost ?? 1;
   const used = useCounters.usedFor(info.key) ?? 0;
   const remaining = info.max === null ? Infinity : info.max - used;
-  const disabled = remaining < cost;
+  const belowCost = remaining < cost;
+  // Review round 2 (Important 2): disabled while ANY write is in flight,
+  // not just a write already targeting this row's own key -- the hook only
+  // ever runs one write at a time, so a second click anywhere would be
+  // dropped anyway; disabling here is what actually surfaces that to the
+  // player instead of a click that silently does nothing. The tooltip stays
+  // scoped to the cost reason specifically -- "needs N uses" would be
+  // misleading while the button is merely busy, not actually short of uses.
+  const disabled = belowCost || useCounters.busy;
 
   return (
     <button
       type="button"
       data-testid="use-button"
       disabled={disabled}
-      title={disabled ? `needs ${cost} uses` : undefined}
+      title={belowCost ? `needs ${cost} uses` : undefined}
       onClick={(e) => {
         e.stopPropagation();
         useCounters.spend(info.key, cost);

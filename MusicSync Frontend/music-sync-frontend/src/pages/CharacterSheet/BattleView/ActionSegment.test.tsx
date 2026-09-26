@@ -418,6 +418,7 @@ describe("ActionSegment", () => {
         spend: vi.fn(),
         refund: vi.fn(),
         pendingKey: null,
+        busy: false,
         ...overrides,
       };
     }
@@ -517,6 +518,27 @@ describe("ActionSegment", () => {
 
       expect(screen.queryByTestId("use-hexagon")).not.toBeInTheDocument();
       expect(screen.queryByTestId("use-button")).not.toBeInTheDocument();
+    });
+
+    // Review round 2 (Important 2): ActionSegment doesn't own `busy` -- it
+    // just has to carry it through to AbilityRow unmodified, alongside the
+    // `infoFor` it computes itself.
+    it("passes busy through to the Use button", () => {
+      const ability = featureRow({ id: 10, useCost: 1 }, { featureId: 5, characterFeatId: null });
+      const maxUsesByKey = new Map([[featureCounterKey(5, null), 3]]);
+      render(
+        <ActionSegment
+          segment={emptySegment({ abilities: buildActionTree([ability]) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          maxUsesByKey={maxUsesByKey}
+          counters={counters({ busy: true })}
+        />,
+      );
+
+      expect(screen.getByTestId("use-button")).toBeDisabled();
     });
   });
 });

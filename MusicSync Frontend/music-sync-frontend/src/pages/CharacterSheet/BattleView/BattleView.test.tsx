@@ -468,9 +468,16 @@ describe("BattleView", () => {
   describe("use counters", () => {
     // The task brief's acceptance case: Rage's useRows, resolved through the
     // real classes/levelBasisFor pipeline (not a mocked maxUsesByKey), show
-    // 4 hexagons at class entry level 6.
-    it("resolves Rage's useRows through levelBasisFor -- 4 hexagons at class entry level 6", () => {
+    // 4 hexagons at class entry level 6. Minor B: a second class entry
+    // (Cleric 3) makes total character level (9) differ from the Barbarian
+    // entry's own level (6), so this at least exercises a multiclass
+    // character rather than a single-class one where the two numbers
+    // coincide. The next test below is the one that actually DISCRIMINATES
+    // a classEntryId join from a total-level fallback (9 still falls in the
+    // same useRows tier as 6 here, so this case alone doesn't prove it).
+    it("resolves Rage's useRows through levelBasisFor -- 4 hexagons at class entry level 6, total level 9", () => {
       const barbarian = linkedClass({ id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6 });
+      const cleric = linkedClass({ id: 4, classId: 4, className: "Cleric", hitDie: "D8", level: 3 });
       const rage = featureRow({
         classEntryId: 9,
         featureMaxUses: null,
@@ -491,7 +498,46 @@ describe("BattleView", () => {
           campaignId={1}
           characterId={7}
           userId={3}
-          character={character({ classes: [barbarian] })}
+          character={character({ classes: [barbarian, cleric] })}
+        />,
+      );
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      // At total level 9, the level-6 tier is still the eligible one, same
+      // as at the Barbarian entry's own level 6 -- so this alone doesn't
+      // discriminate. See "actually diverges" below for the case that does.
+      expect(action.getAllByTestId("use-hexagon")).toHaveLength(4);
+    });
+
+    // The genuinely discriminating case: total level (6 + 11 = 17) crosses
+    // into the useRows' level-17 tier (6 max uses), while the Barbarian
+    // entry's OWN level stays 6 (level-6 tier, 4 max uses). A join on
+    // classEntryId resolves to 4; a bug that used total level instead would
+    // resolve to 6.
+    it("stays at 4 hexagons (entry level 6) even when total level (17) would resolve to a different tier", () => {
+      const barbarian = linkedClass({ id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6 });
+      const cleric = linkedClass({ id: 4, classId: 4, className: "Cleric", hitDie: "D8", level: 11 });
+      const rage = featureRow({
+        classEntryId: 9,
+        featureMaxUses: null,
+        featureUsesSource: undefined,
+        featureUsesFlat: undefined,
+        featureUseRows: [
+          { level: 1, maxUses: 2 },
+          { level: 3, maxUses: 3 },
+          { level: 6, maxUses: 4 },
+          { level: 17, maxUses: 6 },
+          { level: 20, maxUses: null },
+        ],
+      });
+      mockHook({ actions: [rage] });
+
+      render(
+        <BattleView
+          campaignId={1}
+          characterId={7}
+          userId={3}
+          character={character({ classes: [barbarian, cleric] })}
         />,
       );
 
@@ -586,6 +632,86 @@ describe("BattleView", () => {
           used: 1,
         }),
       );
+    });
+
+    // --- Review round 2 (Important 2): consume busy/pendingKey/error in the UI --
+
+    it("double-clicking Use sends exactly one PUT and disables the button while pending", async () => {
+      let resolveWrite: (v: { used: number }) => void = () => {};
+      vi.mocked(characterSheetService.putUseState).mockReturnValue(
+        new Promise((r) => {
+          resolveWrite = r;
+        }),
+      );
+      mockHook({ actions: [featureRow({ action: makeAction({ id: 10, actionType: "ACTION", useCost: 1 }) })] });
+      renderBattleView();
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      const useButton = action.getByTestId("use-button");
+      fireEvent.click(useButton);
+      fireEvent.click(useButton);
+
+      expect(characterSheetService.putUseState).toHaveBeenCalledTimes(1);
+      expect(useButton).toBeDisabled();
+
+      await act(async () => resolveWrite({ used: 1 }));
+    });
+
+    it("disables the rest buttons while a spend is in flight", async () => {
+      vi.mocked(characterSheetService.putUseState).mockReturnValue(new Promise(() => {}));
+      mockHook({ actions: [featureRow({ action: makeAction({ id: 10, actionType: "ACTION", useCost: 1 }) })] });
+      renderBattleView();
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      fireEvent.click(action.getByTestId("use-button"));
+
+      expect(screen.getByRole("button", { name: "Short rest" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Long rest" })).toBeDisabled();
+    });
+
+    it("shows a spend failure's error text near the rest buttons", async () => {
+      vi.mocked(characterSheetService.putUseState).mockRejectedValue(new Error("nope"));
+      vi.mocked(characterSheetService.getErrorMessage).mockImplementation((_err, fallback) => fallback);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mockHook({ actions: [featureRow({ action: makeAction({ id: 10, actionType: "ACTION", useCost: 1 }) })] });
+      renderBattleView();
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      fireEvent.click(action.getByTestId("use-button"));
+
+      await waitFor(() => expect(screen.getByText("Failed to update this counter.")).toBeInTheDocument());
+    });
+
+    // Interleaving (a), exercised end to end: with a spend in flight, the
+    // rest button disables (see above) AND -- the useUseState hook test
+    // "resolves false and never POSTs when a spend is already in flight"
+    // proves the GUARD independently of the UI -- so together, neither the
+    // disabled button nor a hypothetical bypass of it can reach postRest.
+    // Confirms the wiring here: no POST, and (since reload/book.reload now
+    // live INSIDE onRestCompleted, only called when the rest actually ran)
+    // no reload either. The old code called reload() unconditionally after
+    // `counters.rest(...)`, so a GET could race the still-in-flight PUT and
+    // reseed a stale value over it.
+    it("does not POST rest or reload actions while a spend is in flight (rest button disabled)", async () => {
+      vi.mocked(characterSheetService.putUseState).mockReturnValue(new Promise(() => {}));
+      const reload = vi.fn().mockResolvedValue(undefined);
+      mockHook({
+        actions: [featureRow({ action: makeAction({ id: 10, actionType: "ACTION", useCost: 1 }) })],
+        reload,
+      });
+      renderBattleView();
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      fireEvent.click(action.getByTestId("use-button"));
+
+      // fireEvent.click on a disabled button is a no-op in jsdom, matching
+      // real browser behavior -- this asserts the end state (nothing fired),
+      // not that this click specifically triggered the guard.
+      fireEvent.click(screen.getByRole("button", { name: "Long rest" }));
+      await settle();
+
+      expect(characterSheetService.postRest).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
     });
   });
 });
