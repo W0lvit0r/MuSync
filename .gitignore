@@ -1,0 +1,14 @@
+# Production database exports (real user data) -- never commit
+DB-Dumps/
+
+# Old source snapshot and players' character sheets
+MusicSync/MusicSync.zip
+MusicSync/TestData/
+
+# Local tooling state
+.claude/
+.idea/
+*.lnk
+
+# Stray local output
+test-output.txt
