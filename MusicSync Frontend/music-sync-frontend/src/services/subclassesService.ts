@@ -17,6 +17,8 @@ import {
 } from "@/services/featureTreeService";
 import {
   ActionRequestDTO,
+  CasterProgression,
+  ClassSpellBudgetRowDTO,
   CreateSubclassRequestDTO,
   EffectRequestDTO,
   EffectType,
@@ -52,15 +54,68 @@ export async function createSubclass(
   return response.data;
 }
 
+// casterProgression is omitted from the body entirely unless the caller
+// passes it explicitly -- the backend's rename PUT treats a present-but-null
+// casterProgression as "leave it unchanged," so the FE must never send the
+// key just to describe "no change." The dedicated DELETE route (below) is
+// the only way to clear it back to null ("inherit from class").
 export async function renameSubclass(
   campaignId: number,
   dmId: number,
   subclassId: number,
   name: string,
+  casterProgression?: CasterProgression,
 ): Promise<SubclassDTO> {
+  const body =
+    casterProgression !== undefined ? { name, casterProgression } : { name };
   const response = await api.put<SubclassDTO>(
     `/${campaignId}/subclasses/${subclassId}`,
-    { name },
+    body,
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// GET .../subclasses/{subclassId}: unlike getSubclassGroups, this returns
+// the subclass's real spell-budget rows (the group listing always attaches
+// an empty array -- see SubclassDTO.budgets).
+export async function getSubclass(
+  campaignId: number,
+  dmId: number,
+  subclassId: number,
+): Promise<SubclassDTO> {
+  const response = await api.get<SubclassDTO>(`/${campaignId}/subclasses/${subclassId}`, {
+    params: { userId: dmId },
+  });
+  return response.data;
+}
+
+// The only way to clear a subclass's own casterProgression override back to
+// null ("inherit from class") -- renameSubclass's null-means-unchanged rule
+// means a PUT can never do this.
+export async function clearSubclassCasterProgression(
+  campaignId: number,
+  dmId: number,
+  subclassId: number,
+): Promise<SubclassDTO> {
+  const response = await api.delete<SubclassDTO>(
+    `/${campaignId}/subclasses/${subclassId}/caster-progression`,
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
+// Full-replace of this subclass's own spell-budget rows (mirrors
+// classesService.setClassBudgets one for one, under a subclass).
+export async function setSubclassBudgets(
+  campaignId: number,
+  dmId: number,
+  subclassId: number,
+  rows: ClassSpellBudgetRowDTO[],
+): Promise<SubclassDTO> {
+  const response = await api.put<SubclassDTO>(
+    `/${campaignId}/subclasses/${subclassId}/budgets`,
+    { rows },
     { params: { userId: dmId } },
   );
   return response.data;

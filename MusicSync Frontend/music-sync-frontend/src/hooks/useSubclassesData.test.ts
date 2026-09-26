@@ -13,9 +13,12 @@ vi.mock("@/services/subclassesService", async (importOriginal) => {
   return {
     ...actual,
     getSubclassGroups: vi.fn(),
+    getSubclass: vi.fn(),
     createSubclass: vi.fn(),
     renameSubclass: vi.fn(),
     deleteSubclass: vi.fn(),
+    clearSubclassCasterProgression: vi.fn(),
+    setSubclassBudgets: vi.fn(),
     createSubclassFeature: vi.fn(),
   };
 });
@@ -195,5 +198,96 @@ describe("useSubclassesData", () => {
     await expect(act(async () => result.current.deleteSubclass(4))).rejects.toThrow(
       "Subclass is used by a character's class entry",
     );
+  });
+
+  it("createSubclass omits casterProgression when the caller doesn't pass it", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue([group({})]);
+    const created = sub({ id: 12, name: "Path of the Zealot" });
+    vi.mocked(subclassesService.createSubclass).mockResolvedValue(created);
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createSubclass(3, "Path of the Zealot");
+    });
+
+    expect(subclassesService.createSubclass).toHaveBeenCalledWith(7, 5, {
+      classId: 3,
+      name: "Path of the Zealot",
+    });
+  });
+
+  it("createSubclass forwards an explicit (possibly null) casterProgression", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue([group({})]);
+    const created = sub({ id: 12, name: "Path of the Zealot" });
+    vi.mocked(subclassesService.createSubclass).mockResolvedValue(created);
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createSubclass(3, "Path of the Zealot", "THIRD");
+    });
+
+    expect(subclassesService.createSubclass).toHaveBeenCalledWith(7, 5, {
+      classId: 3,
+      name: "Path of the Zealot",
+      casterProgression: "THIRD",
+    });
+  });
+
+  it("setCasterProgression looks up the subclass's current name and PUTs both fields", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.renameSubclass).mockResolvedValue(
+      sub({ casterProgression: "THIRD" }),
+    );
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setCasterProgression(4, "THIRD"));
+
+    expect(subclassesService.renameSubclass).toHaveBeenCalledWith(
+      7, 5, 4, "Path of the Storm", "THIRD",
+    );
+    expect(result.current.groups[0].subclasses[0].casterProgression).toBe("THIRD");
+  });
+
+  it("clearCasterProgression calls the DELETE route and replaces the subclass", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.clearSubclassCasterProgression).mockResolvedValue(
+      sub({ casterProgression: null }),
+    );
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.clearCasterProgression(4));
+
+    expect(subclassesService.clearSubclassCasterProgression).toHaveBeenCalledWith(7, 5, 4);
+    expect(result.current.groups[0].subclasses[0].casterProgression).toBeNull();
+  });
+
+  it("loadSubclassBudgets caches the real rows from the single-subclass GET", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    const rows = [{ classLevel: 3, cantripsKnown: 2, spellsKnown: null }];
+    vi.mocked(subclassesService.getSubclass).mockResolvedValue(sub({ budgets: rows }));
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.loadSubclassBudgets(4));
+
+    expect(subclassesService.getSubclass).toHaveBeenCalledWith(7, 5, 4);
+    expect(result.current.subclassBudgets[4]).toEqual(rows);
+  });
+
+  it("setSubclassBudgets PUTs the rows and replaces the subclass and cache", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    const rows = [{ classLevel: 5, cantripsKnown: null, spellsKnown: 1 }];
+    vi.mocked(subclassesService.setSubclassBudgets).mockResolvedValue(sub({ budgets: rows }));
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setSubclassBudgets(4, rows));
+
+    expect(subclassesService.setSubclassBudgets).toHaveBeenCalledWith(7, 5, 4, rows);
+    expect(result.current.subclassBudgets[4]).toEqual(rows);
   });
 });

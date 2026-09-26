@@ -77,6 +77,11 @@ function hookResult(overrides: Partial<UseSubclassesDataResult> = {}): UseSubcla
     skillDefinitions: [],
     spells: [],
     referenceError: null,
+    setCasterProgression: noop,
+    clearCasterProgression: noop,
+    subclassBudgets: {},
+    loadSubclassBudgets: noop,
+    setSubclassBudgets: noop,
     ...overrides,
   };
 }
@@ -152,7 +157,21 @@ describe("DmSpaceSubclassesView", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Subclass name")).toHaveValue("Path of the Zealot"),
     );
-    expect(createSubclass).toHaveBeenCalledWith(3, "Path of the Zealot");
+    expect(createSubclass).toHaveBeenCalledWith(3, "Path of the Zealot", null);
+  });
+
+  it("loads real budgets when selecting an editable subclass, but not a read-only one", () => {
+    const loadSubclassBudgets = vi.fn();
+    vi.mocked(useSubclassesData).mockReturnValue(hookResult({ loadSubclassBudgets }));
+    renderView("/dm-space/7/1/subclasses");
+    const storms = screen.getAllByRole("button", { name: /Path of the Storm/ });
+
+    fireEvent.click(storms[0]);
+    expect(loadSubclassBudgets).toHaveBeenCalledWith(4);
+
+    loadSubclassBudgets.mockClear();
+    fireEvent.click(storms[1]);
+    expect(loadSubclassBudgets).not.toHaveBeenCalled();
   });
 
   it("navigates back to DM-Space", () => {

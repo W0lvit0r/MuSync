@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { ClassDTO, ClassSpellBudgetRowDTO } from "@/types/ClassesTypes";
 
+// Narrowed to just what this editor reads, rather than the full ClassDTO,
+// so a subclass (which has no hitDie/mainAbilities/replacesClassId) can
+// reuse this component unforked -- see SubclassDetail.
+export type BudgetsHost = Pick<ClassDTO, "id" | "budgets">;
+
 export interface ClassBudgetsEditorProps {
-  cls: ClassDTO;
+  cls: BudgetsHost;
   onSave: (rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
 }
 
@@ -10,7 +15,7 @@ type BudgetCells = Record<number, { cantrips: string; spells: string }>;
 
 const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
 
-function cellsFrom(cls: ClassDTO): BudgetCells {
+function cellsFrom(cls: BudgetsHost): BudgetCells {
   const cells: BudgetCells = {};
   for (const level of LEVELS) cells[level] = { cantrips: "", spells: "" };
   for (const row of cls.budgets) {

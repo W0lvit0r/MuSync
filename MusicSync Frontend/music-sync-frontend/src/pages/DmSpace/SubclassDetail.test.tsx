@@ -49,6 +49,11 @@ function renderDetail(overrides: Partial<SubclassDetailProps> = {}) {
     skillDefinitions: [],
     spells: [],
     referenceError: null,
+    onSetCasterProgression: vi.fn().mockResolvedValue(undefined),
+    onClearCasterProgression: vi.fn().mockResolvedValue(undefined),
+    budgets: [],
+    budgetsLoaded: true,
+    onSaveBudgets: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
   render(<SubclassDetail {...props} />);
@@ -142,5 +147,73 @@ describe("SubclassDetail", () => {
     expect(
       await screen.findByText("Subclass is used by a character's class entry"),
     ).toBeInTheDocument();
+  });
+
+  it("defaults the caster-progression select to Inherit from class and lists every option", () => {
+    renderDetail();
+    const select = screen.getByLabelText("Caster progression") as HTMLSelectElement;
+    expect(select).toHaveValue("");
+    expect(Array.from(select.options).map((o) => o.text)).toEqual([
+      "Inherit from class",
+      "Non-caster",
+      "Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)",
+      "Half caster (Paladin, Ranger)",
+      "Half caster, rounded up (Artificer)",
+      "Third caster (Eldritch Knight, Arcane Trickster)",
+      "Pact Magic (Warlock)",
+    ]);
+  });
+
+  it("shows the subclass's own override selected", () => {
+    renderDetail({ subclass: sub({ casterProgression: "THIRD" }) });
+    expect(screen.getByLabelText("Caster progression")).toHaveValue("THIRD");
+  });
+
+  it("selecting a progression PUTs it through onSetCasterProgression", async () => {
+    const props = renderDetail();
+    fireEvent.change(screen.getByLabelText("Caster progression"), {
+      target: { value: "THIRD" },
+    });
+    await waitFor(() =>
+      expect(props.onSetCasterProgression).toHaveBeenCalledWith("THIRD"),
+    );
+    expect(props.onClearCasterProgression).not.toHaveBeenCalled();
+  });
+
+  it("selecting Inherit from class calls onClearCasterProgression, never a PUT with null", async () => {
+    const props = renderDetail({ subclass: sub({ casterProgression: "HALF" }) });
+    fireEvent.change(screen.getByLabelText("Caster progression"), {
+      target: { value: "" },
+    });
+    await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
+    expect(props.onSetCasterProgression).not.toHaveBeenCalled();
+  });
+
+  it("shows the Spell budgets editor for a non-global subclass and saves through onSaveBudgets", async () => {
+    const props = renderDetail({
+      budgets: [{ classLevel: 3, cantripsKnown: 2, spellsKnown: null }],
+    });
+    expect(screen.getByLabelText("Level 3 cantrips")).toHaveValue(2);
+    fireEvent.change(screen.getByLabelText("Level 5 spells"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save Budgets" }));
+    await waitFor(() =>
+      expect(props.onSaveBudgets).toHaveBeenCalledWith([
+        { classLevel: 3, cantripsKnown: 2, spellsKnown: null },
+        { classLevel: 5, cantripsKnown: null, spellsKnown: 1 },
+      ]),
+    );
+  });
+
+  it("a global subclass shows no caster-progression select and no budgets editor", () => {
+    renderDetail({ subclass: sub({ campaignId: null }) });
+    expect(screen.queryByLabelText("Caster progression")).toBeNull();
+    expect(screen.queryByText("Spell budgets")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
+  });
+
+  it("an inherited subclass shows no caster-progression select and no budgets editor", () => {
+    renderDetail({ subclass: sub({ inherited: true }) });
+    expect(screen.queryByLabelText("Caster progression")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save Budgets" })).toBeNull();
   });
 });

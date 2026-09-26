@@ -1,13 +1,22 @@
 import { useEffect, useState } from "react";
 import {
+  CASTER_PROGRESSIONS,
+  CASTER_PROGRESSION_LABELS,
+  CasterProgression,
+  ClassSpellBudgetRowDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
   SubclassDTO,
   isReadOnlySubclass,
 } from "@/types/ClassesTypes";
 import type { SubclassTreeApi } from "@/hooks/useSubclassesData";
+import ClassBudgetsEditor from "./ClassBudgetsEditor";
 import FeatureFormModal from "./FeatureFormModal";
 import FeatureTree from "./FeatureTree";
+
+// The select's sentinel for "no override" -- distinct from every real
+// CasterProgression value, which are all non-empty enum names.
+const INHERIT_VALUE = "";
 
 export interface SubclassDetailProps {
   // The occurrence selected in the list: its `inherited` flag is the one
@@ -22,6 +31,20 @@ export interface SubclassDetailProps {
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
   referenceError: string | null;
+  // Caster-progression override (Task 7). Selecting a real value PUTs it;
+  // selecting "Inherit from class" always clears through the dedicated
+  // DELETE route -- a PUT can never send null to mean "clear."
+  onSetCasterProgression: (casterProgression: CasterProgression) => Promise<void>;
+  onClearCasterProgression: () => Promise<void>;
+  // The subclass's real spell-budget rows, fetched by the caller (the
+  // group listing this subclass came from never carries them -- see
+  // useSubclassesData.loadSubclassBudgets) and cached there.
+  // budgetsLoaded distinguishes "not fetched yet" from "genuinely no rows,"
+  // remounting the budgets editor once real data replaces the initial []
+  // (ClassBudgetsEditor only re-syncs from its cls.id, not its budgets).
+  budgets: ClassSpellBudgetRowDTO[];
+  budgetsLoaded: boolean;
+  onSaveBudgets: (rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
 }
 
 export default function SubclassDetail({
@@ -33,6 +56,11 @@ export default function SubclassDetail({
   skillDefinitions,
   spells,
   referenceError,
+  onSetCasterProgression,
+  onClearCasterProgression,
+  budgets,
+  budgetsLoaded,
+  onSaveBudgets,
 }: SubclassDetailProps) {
   const readOnly = isReadOnlySubclass(subclass);
   const [nameValue, setNameValue] = useState(subclass.name);
@@ -40,6 +68,8 @@ export default function SubclassDetail({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [casterProgressionError, setCasterProgressionError] = useState<string | null>(null);
+  const [savingCasterProgression, setSavingCasterProgression] = useState(false);
 
   useEffect(() => {
     setNameValue(subclass.name);
@@ -75,6 +105,22 @@ export default function SubclassDetail({
     } catch (err) {
       setError((err as Error).message);
       setDeleting(false);
+    }
+  }
+
+  async function handleCasterProgressionChange(value: string) {
+    setCasterProgressionError(null);
+    setSavingCasterProgression(true);
+    try {
+      if (value === INHERIT_VALUE) {
+        await onClearCasterProgression();
+      } else {
+        await onSetCasterProgression(value as CasterProgression);
+      }
+    } catch (err) {
+      setCasterProgressionError((err as Error).message);
+    } finally {
+      setSavingCasterProgression(false);
     }
   }
 
@@ -132,6 +178,39 @@ export default function SubclassDetail({
       )}
 
       {error && <p className="mb-4 text-xs text-red-500">{error}</p>}
+
+      {!readOnly && (
+        <div className="mb-4 flex items-center gap-2">
+          <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+            Caster progression
+            <select
+              aria-label="Caster progression"
+              value={subclass.casterProgression ?? INHERIT_VALUE}
+              disabled={savingCasterProgression}
+              onChange={(e) => handleCasterProgressionChange(e.target.value)}
+              className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            >
+              <option value={INHERIT_VALUE}>Inherit from class</option>
+              {CASTER_PROGRESSIONS.map((p) => (
+                <option key={p} value={p}>
+                  {CASTER_PROGRESSION_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {casterProgressionError && (
+        <p className="mb-4 text-xs text-red-500">{casterProgressionError}</p>
+      )}
+
+      {!readOnly && (
+        <ClassBudgetsEditor
+          key={`${subclass.id}-${budgetsLoaded}`}
+          cls={{ id: subclass.id, budgets }}
+          onSave={onSaveBudgets}
+        />
+      )}
 
       <FeatureTree
         features={subclass.features}

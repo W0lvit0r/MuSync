@@ -344,6 +344,13 @@ export interface SubclassDTO {
   inherited: boolean;
   features: FeatureDTO[];
   casterProgression?: CasterProgression | null;
+  // Task 9 (Subclasses D5): this subclass's own spell-budget rows. Always
+  // empty on the listGroups/rename/tree-mutation responses (the backend
+  // only attaches real rows to the single-subclass GET and the budgets PUT
+  // response) -- see subclassesService.getSubclass/setSubclassBudgets.
+  // Optional (like casterProgression) so existing fixtures predating it
+  // still type-check.
+  budgets?: ClassSpellBudgetRowDTO[];
 }
 
 // GET /{campaignId}/subclasses: one group per class that has a

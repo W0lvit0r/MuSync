@@ -2,9 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api } from "@/services/authService";
 import {
   getSubclassGroups,
+  getSubclass,
   createSubclass,
   renameSubclass,
   deleteSubclass,
+  clearSubclassCasterProgression,
+  setSubclassBudgets,
   createSubclassAction,
   createSubclassFeature,
 } from "./subclassesService";
@@ -64,6 +67,62 @@ describe("subclassesService", () => {
     expect(mockedApi.delete).toHaveBeenCalledWith("/7/subclasses/4", {
       params: { userId: 5 },
     });
+  });
+
+  it("renameSubclass omits casterProgression from the body when not given", async () => {
+    const updated = { id: 4, name: "Renamed" };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    await renameSubclass(7, 5, 4, "Renamed");
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Renamed" },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("renameSubclass sends casterProgression explicitly when given", async () => {
+    const updated = { id: 4, name: "Path of the Storm", casterProgression: "THIRD" };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    const result = await renameSubclass(7, 5, 4, "Path of the Storm", "THIRD");
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Path of the Storm", casterProgression: "THIRD" },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
+  });
+
+  it("getSubclass fetches the single subclass's URL", async () => {
+    const fetched = { id: 4, name: "Path of the Storm", budgets: [] };
+    mockedApi.get.mockResolvedValue({ data: fetched });
+    const result = await getSubclass(7, 5, 4);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/subclasses/4", {
+      params: { userId: 5 },
+    });
+    expect(result).toBe(fetched);
+  });
+
+  it("clearSubclassCasterProgression deletes the caster-progression route", async () => {
+    const updated = { id: 4, casterProgression: null };
+    mockedApi.delete.mockResolvedValue({ data: updated });
+    const result = await clearSubclassCasterProgression(7, 5, 4);
+    expect(mockedApi.delete).toHaveBeenCalledWith("/7/subclasses/4/caster-progression", {
+      params: { userId: 5 },
+    });
+    expect(result).toBe(updated);
+  });
+
+  it("setSubclassBudgets puts the rows to the subclass's budgets route", async () => {
+    const rows = [{ classLevel: 1, cantripsKnown: 2, spellsKnown: null }];
+    const updated = { id: 4, budgets: rows };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    const result = await setSubclassBudgets(7, 5, 4, rows);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4/budgets",
+      { rows },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
   });
 
   it("createSubclassFeature posts under the subclass root", async () => {

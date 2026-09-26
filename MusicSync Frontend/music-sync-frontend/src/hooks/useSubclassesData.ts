@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  clearSubclassCasterProgression as clearSubclassCasterProgressionRequest,
   createSubclass as createSubclassRequest,
   createSubclassAction,
   createSubclassEffect,
@@ -11,8 +12,10 @@ import {
   deleteSubclassEffect,
   deleteSubclassFeature,
   deleteSubclassPassive,
+  getSubclass as getSubclassRequest,
   getSubclassGroups,
   renameSubclass as renameSubclassRequest,
+  setSubclassBudgets as setSubclassBudgetsRequest,
   updateSubclassAction,
   updateSubclassEffect,
   updateSubclassFeature,
@@ -22,6 +25,8 @@ import { getErrorMessage } from "@/services/classesService";
 import { getSkillDefinitions } from "@/services/characterSheetService";
 import { getSpells } from "@/services/spellsService";
 import {
+  CasterProgression,
+  ClassSpellBudgetRowDTO,
   FeatureRequestDTO,
   SkillDefinitionDTO,
   SpellSummaryDTO,
@@ -40,7 +45,11 @@ export interface UseSubclassesDataResult {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  createSubclass: (classId: number, name: string) => Promise<SubclassDTO>;
+  createSubclass: (
+    classId: number,
+    name: string,
+    casterProgression?: CasterProgression | null,
+  ) => Promise<SubclassDTO>;
   renameSubclass: (subclassId: number, name: string) => Promise<void>;
   deleteSubclass: (subclassId: number) => Promise<void>;
   treeApiFor: (subclassId: number) => SubclassTreeApi;
@@ -48,6 +57,18 @@ export interface UseSubclassesDataResult {
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
   referenceError: string | null;
+  // Sets/clears a subclass's own casterProgression override (Task 7). Both
+  // replace the subclass in every group it appears in, same as
+  // renameSubclass -- see replaceSubclass.
+  setCasterProgression: (subclassId: number, casterProgression: CasterProgression) => Promise<void>;
+  clearCasterProgression: (subclassId: number) => Promise<void>;
+  // getSubclassGroups never carries a subclass's real budget rows (the
+  // backend only attaches them to the single-subclass GET and the budgets
+  // PUT response), so callers that need to show them fetch on demand and
+  // read the result from this cache, keyed by subclassId.
+  subclassBudgets: Record<number, ClassSpellBudgetRowDTO[]>;
+  loadSubclassBudgets: (subclassId: number) => Promise<void>;
+  setSubclassBudgets: (subclassId: number, rows: ClassSpellBudgetRowDTO[]) => Promise<void>;
 }
 
 export interface UseSubclassesDataOptions {
@@ -67,6 +88,9 @@ export function useSubclassesData(
   const [skillDefinitions, setSkillDefinitions] = useState<SkillDefinitionDTO[]>([]);
   const [spells, setSpells] = useState<SpellSummaryDTO[]>([]);
   const [referenceError, setReferenceError] = useState<string | null>(null);
+  const [subclassBudgets, setSubclassBudgetsState] = useState<
+    Record<number, ClassSpellBudgetRowDTO[]>
+  >({});
 
   useEffect(() => {
     let cancelled = false;
@@ -150,12 +174,23 @@ export function useSubclassesData(
 
   // createSubclass and deleteSubclass reload instead of patching locally: a
   // subclass can appear in two groups, and a reload is simply correct.
+  // casterProgression is omitted from the request entirely when the caller
+  // doesn't pass it (undefined) -- only an explicit call (including an
+  // explicit null, "no override") puts the key on the wire.
   const createSubclassFn = useCallback(
-    async (classId: number, name: string): Promise<SubclassDTO> => {
+    async (
+      classId: number,
+      name: string,
+      casterProgression?: CasterProgression | null,
+    ): Promise<SubclassDTO> => {
       if (dmUserId === null) throw new Error("Failed to create subclass.");
       let created: SubclassDTO;
       try {
-        created = await createSubclassRequest(campaignId, dmUserId, { classId, name });
+        created = await createSubclassRequest(campaignId, dmUserId, {
+          classId,
+          name,
+          ...(casterProgression !== undefined ? { casterProgression } : {}),
+        });
       } catch (err) {
         throw new Error(getErrorMessage(err, "Failed to create subclass."));
       }
@@ -189,6 +224,76 @@ export function useSubclassesData(
       await reload();
     },
     [campaignId, dmUserId, reload],
+  );
+
+  // Looks up the subclass's current name across every group (the same
+  // subclass can appear twice) so the PUT can send it explicitly, since the
+  // backend's rename PUT requires name and only treats a present-but-null
+  // casterProgression as "unchanged."
+  const setCasterProgressionFn = useCallback(
+    async (subclassId: number, casterProgression: CasterProgression) => {
+      if (dmUserId === null) return;
+      let current: SubclassDTO | undefined;
+      for (const group of groups) {
+        current = group.subclasses.find((s) => s.id === subclassId);
+        if (current) break;
+      }
+      if (!current) return;
+      try {
+        const updated = await renameSubclassRequest(
+          campaignId, dmUserId, subclassId, current.name, casterProgression,
+        );
+        replaceSubclass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save caster progression."));
+      }
+    },
+    [campaignId, dmUserId, groups],
+  );
+
+  const clearCasterProgressionFn = useCallback(
+    async (subclassId: number) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await clearSubclassCasterProgressionRequest(campaignId, dmUserId, subclassId);
+        replaceSubclass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to clear caster progression."));
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  // Non-fatal on failure: the budgets editor just shows blank/stale rows
+  // until it succeeds, rather than blocking the rest of the page.
+  const loadSubclassBudgetsFn = useCallback(
+    async (subclassId: number) => {
+      if (dmUserId === null) return;
+      try {
+        const full = await getSubclassRequest(campaignId, dmUserId, subclassId);
+        setSubclassBudgetsState((prev) => ({ ...prev, [subclassId]: full.budgets ?? [] }));
+      } catch (err) {
+        console.error("Failed to load subclass budgets:", err);
+      }
+    },
+    [campaignId, dmUserId],
+  );
+
+  // The budgets PUT returns the full updated subclass with its real rows,
+  // so this both replaces the subclass (for casterProgression/features
+  // consumers) and refreshes the budgets cache from the same response.
+  const setSubclassBudgetsFn = useCallback(
+    async (subclassId: number, rows: ClassSpellBudgetRowDTO[]) => {
+      if (dmUserId === null) return;
+      try {
+        const updated = await setSubclassBudgetsRequest(campaignId, dmUserId, subclassId, rows);
+        replaceSubclass(updated);
+        setSubclassBudgetsState((prev) => ({ ...prev, [subclassId]: updated.budgets ?? [] }));
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save budgets."));
+      }
+    },
+    [campaignId, dmUserId],
   );
 
   const treeApiFor = useCallback(
@@ -298,5 +403,10 @@ export function useSubclassesData(
     skillDefinitions,
     spells,
     referenceError,
+    setCasterProgression: setCasterProgressionFn,
+    clearCasterProgression: clearCasterProgressionFn,
+    subclassBudgets,
+    loadSubclassBudgets: loadSubclassBudgetsFn,
+    setSubclassBudgets: setSubclassBudgetsFn,
   };
 }

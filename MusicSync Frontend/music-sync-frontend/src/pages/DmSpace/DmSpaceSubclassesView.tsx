@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useSubclassesData } from "@/hooks/useSubclassesData";
+import { CasterProgression, isReadOnlySubclass } from "@/types/ClassesTypes";
 import SubclassList, { SubclassSelection } from "./SubclassList";
 import SubclassDetail from "./SubclassDetail";
 import CreateSubclassModal from "./CreateSubclassModal";
@@ -23,6 +24,11 @@ export default function DmSpaceSubclassesView() {
     skillDefinitions,
     spells,
     referenceError,
+    setCasterProgression,
+    clearCasterProgression,
+    subclassBudgets,
+    loadSubclassBudgets,
+    setSubclassBudgets,
   } = useSubclassesData(Number(campaignId));
   // Group and subclass together: the same subclass can be listed in two
   // groups with different `inherited` flags.
@@ -45,8 +51,23 @@ export default function DmSpaceSubclassesView() {
     ? selectedGroup.subclasses.find((s) => s.id === selection!.subclassId) ?? null
     : null;
 
-  async function handleCreate(classId: number, name: string) {
-    const created = await createSubclass(classId, name);
+  // getSubclassGroups never carries a subclass's real budget rows (only the
+  // single-subclass GET and the budgets PUT response do -- see
+  // useSubclassesData), so the real rows are fetched on demand whenever the
+  // selection lands on a subclass that can actually edit them.
+  useEffect(() => {
+    if (selectedSubclass && !isReadOnlySubclass(selectedSubclass)) {
+      loadSubclassBudgets(selectedSubclass.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSubclass?.id]);
+
+  async function handleCreate(
+    classId: number,
+    name: string,
+    casterProgression: CasterProgression | null,
+  ) {
+    const created = await createSubclass(classId, name, casterProgression);
     setSelection({ groupClassId: classId, subclassId: created.id });
   }
 
@@ -102,6 +123,11 @@ export default function DmSpaceSubclassesView() {
                 skillDefinitions={skillDefinitions}
                 spells={spells}
                 referenceError={referenceError}
+                onSetCasterProgression={(cp) => setCasterProgression(selectedSubclass.id, cp)}
+                onClearCasterProgression={() => clearCasterProgression(selectedSubclass.id)}
+                budgets={subclassBudgets[selectedSubclass.id] ?? []}
+                budgetsLoaded={selectedSubclass.id in subclassBudgets}
+                onSaveBudgets={(rows) => setSubclassBudgets(selectedSubclass.id, rows)}
               />
             ) : (
               <p className="px-8 py-6 text-sm text-gray-500">
