@@ -358,6 +358,79 @@ describe("ActionFormModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("resubmits an existing damage's scalingRows/valueSource/abilityRef/castQuantity untouched on edit", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const editing = action({
+      isAttack: true,
+      mainAbility: "INT",
+      range: 30,
+      durationAmount: 1,
+      durationUnit: "ROUNDS",
+      damages: [
+        {
+          id: 1,
+          die: "D10",
+          amount: 1,
+          baseDamage: null,
+          damageType: "FIRE",
+          valueSource: "ABILITY_MODIFIER",
+          abilityRef: "INT",
+          castQuantity: 2,
+          scalingRows: [
+            { classLevel: 5, amount: 3, die: null, flatDamage: null },
+            { classLevel: 11, amount: 4, die: null, flatDamage: null },
+          ],
+        },
+      ],
+    });
+    render(
+      <ActionFormModal initial={editing} siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        damages: [
+          {
+            die: "D10",
+            amount: 1,
+            baseDamage: null,
+            damageType: "FIRE",
+            valueSource: "ABILITY_MODIFIER",
+            abilityRef: "INT",
+            castQuantity: 2,
+            scalingRows: [
+              { classLevel: 5, amount: 3, die: null, flatDamage: null },
+              { classLevel: 11, amount: 4, die: null, flatDamage: null },
+            ],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("clears abilityRef to null when valueSource is switched away from ABILITY_MODIFIER", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Value source 1"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "INT" } });
+    fireEvent.change(screen.getByLabelText("Value source 1"), { target: { value: "FLAT" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        damages: [expect.objectContaining({ valueSource: "FLAT", abilityRef: null })],
+      }),
+    );
+  });
+
   it("offers LEVEL as a damage value source, with a total-character-level tooltip on item actions", () => {
     render(
       <ActionFormModal
