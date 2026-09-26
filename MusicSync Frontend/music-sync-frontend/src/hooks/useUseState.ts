@@ -213,15 +213,53 @@ export function useUseState(
   // here instead of by this hook itself. MERGES rather than replaces
   // wholesale: any key in `dirtyKeys` keeps its current (in-flight) local
   // value instead of being overwritten by this seed.
+  //
+  // C2 fix: SPLIT into two effects, one per source, each touching only its
+  // own key prefix (feature:* / spellEffect:*). The original single effect
+  // was keyed on [initialRows, initialGrantedRows] together, so EITHER
+  // source changing rebuilt BOTH kinds of counters from THEIR OWN initial
+  // values -- and useSpellbook hands BattleView a fresh `granted` array
+  // reference after every prepare/unprepare (Task 9's reload), independent
+  // of whether `actions` changed at all. By the time that reload lands, a
+  // settled feature spend's key is long gone from `dirtyKeys` (the write
+  // finished) and `initialRows` is the same stale array it always was --
+  // so the combined effect reseeded the feature key straight back to its
+  // pre-spend value off that stale array, and the next Use re-sent the same
+  // absolute `used` the server already had, silently losing the spend. Each
+  // half below only rebuilds its own prefix and leaves the other bucket
+  // (and its dirty entries) in `countersRef.current` untouched.
   useEffect(() => {
-    const freshSeed = seedCounters(initialRows, initialGrantedRows);
-    for (const key of dirtyKeys.current) {
-      const localEntry = countersRef.current.get(key);
-      if (localEntry) freshSeed.set(key, localEntry);
+    const freshSeed = seedFeatureCounters(initialRows);
+    const merged = new Map(countersRef.current);
+    for (const [key, entry] of freshSeed) {
+      if (!dirtyKeys.current.has(key)) merged.set(key, entry);
     }
-    setCounters(freshSeed);
+    // A feature key that no longer appears in the fresh rows (e.g. the
+    // Feature was removed) is dropped, same as the old whole-map replace --
+    // unless a write against it is still in flight.
+    for (const key of merged.keys()) {
+      if (key.startsWith("feature:") && !freshSeed.has(key) && !dirtyKeys.current.has(key)) {
+        merged.delete(key);
+      }
+    }
+    setCounters(merged);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialRows, initialGrantedRows]);
+  }, [initialRows]);
+
+  useEffect(() => {
+    const freshSeed = seedGrantedCounters(initialGrantedRows);
+    const merged = new Map(countersRef.current);
+    for (const [key, entry] of freshSeed) {
+      if (!dirtyKeys.current.has(key)) merged.set(key, entry);
+    }
+    for (const key of merged.keys()) {
+      if (key.startsWith("spellEffect:") && !freshSeed.has(key) && !dirtyKeys.current.has(key)) {
+        merged.delete(key);
+      }
+    }
+    setCounters(merged);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialGrantedRows]);
 
   // A single in-flight guard for the whole hook, same choice as
   // useSpellbook: a concurrent click is IGNORED (dropped), not queued.

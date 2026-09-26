@@ -597,4 +597,63 @@ describe("useUseState", () => {
       expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBeUndefined();
     });
   });
+
+  // --- C2: the reseed effect is split per source (feature:* off
+  // initialRows, spellEffect:* off initialGrantedRows), so a fresh
+  // reference from ONE source can no longer stomp a just-settled spend from
+  // the OTHER. The original single effect rebuilt BOTH kinds of counter
+  // whenever EITHER array's reference changed -- and useSpellbook hands
+  // BattleView a fresh `granted` reference after every prepare/unprepare,
+  // independent of whether `actions` changed. By the time that reload
+  // landed, a settled feature spend's key was long gone from `dirtyKeys`
+  // (the write had finished) and `initialRows` was still the same stale
+  // array it always was, so the combined effect reseeded the feature
+  // counter straight back to its pre-spend value off that stale array --
+  // the next Use then re-sent the SAME absolute `used` the server already
+  // had, silently losing the spend.
+  describe("split reseed effects (C2)", () => {
+    it("keeps a settled feature spend when the granted rows reference changes", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 1 });
+      const rows = [featureRow({ featureUsed: 0 })];
+      const { result, rerender } = renderHook(
+        ({ rows, granted }: { rows: CharacterActionDTO[]; granted: GrantedSpell[] }) =>
+          useUseState(1, 7, 3, rows, undefined, granted),
+        { initialProps: { rows, granted: [grantedRow({ used: 0 })] } },
+      );
+
+      await act(async () => {
+        await result.current.spend(featureCounterKey(5, null), 1);
+      });
+      expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+
+      // A fresh `granted` array reference (e.g. useSpellbook's post-prepare
+      // reload) -- `rows` keeps the SAME reference, still reporting the
+      // stale pre-spend featureUsed: 0.
+      rerender({ rows, granted: [grantedRow({ used: 0 })] });
+
+      expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+    });
+
+    it("keeps a settled granted spend when the actions rows reference changes", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 1 });
+      const granted = [grantedRow({ used: 0 })];
+      const { result, rerender } = renderHook(
+        ({ rows, granted }: { rows: CharacterActionDTO[]; granted: GrantedSpell[] }) =>
+          useUseState(1, 7, 3, rows, undefined, granted),
+        { initialProps: { rows: [featureRow({ featureUsed: 0 })], granted } },
+      );
+
+      await act(async () => {
+        await result.current.spend(spellEffectCounterKey(50, null), 1);
+      });
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+
+      // A fresh `rows` array reference (e.g. a background actions refetch)
+      // -- `granted` keeps the SAME reference, still reporting the stale
+      // pre-spend used: 0.
+      rerender({ rows: [featureRow({ featureUsed: 0 })], granted });
+
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+    });
+  });
 });
