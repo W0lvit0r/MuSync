@@ -194,6 +194,11 @@ describe("levelBasisFor", () => {
     const result = levelBasisFor({ classEntryId: null, sourceType: "ITEM" }, classes, 9);
     expect(result).toBe(9);
   });
+
+  it("a dangling classEntryId (no matching class entry) falls back to total character level", () => {
+    const result = levelBasisFor({ classEntryId: 999, sourceType: "FEATURE" }, classes, 9);
+    expect(result).toBe(9);
+  });
 });
 
 describe("formatUsesFormula", () => {
@@ -217,6 +222,20 @@ describe("formatUsesFormula", () => {
         fields({ usesSource: "ABILITY_MODIFIER", usesAbility: "CHA", usesFlat: 1 }),
       ),
     ).toBe("CHA mod (+1)");
+  });
+
+  it("formats ABILITY_MODIFIER with a negative flat bonus without double-signing", () => {
+    expect(
+      formatUsesFormula(
+        fields({ usesSource: "ABILITY_MODIFIER", usesAbility: "CHA", usesFlat: -2 }),
+      ),
+    ).toBe("CHA mod (-2)");
+  });
+
+  it("falls back to 'no uses' when ABILITY_MODIFIER has no ability set", () => {
+    expect(
+      formatUsesFormula(fields({ usesSource: "ABILITY_MODIFIER", usesFlat: 1 })),
+    ).toBe("no uses");
   });
 
   it("formats PER_LEVEL as a multiplier", () => {

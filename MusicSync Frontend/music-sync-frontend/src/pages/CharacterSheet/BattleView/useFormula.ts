@@ -97,6 +97,8 @@ export function levelBasisFor(
   if (row.classEntryId !== null) {
     const entry = classes.find((cls) => cls.id === row.classEntryId);
     if (entry) return entry.level;
+    // A dangling classEntryId falls back to total level -- degraded but
+    // stable for stale rows (e.g. the class entry was since removed).
   }
   return totalLevel;
 }
@@ -138,9 +140,13 @@ function formatBaseFormula(fields: UsesFormulaFields): string | null {
       return `${n} use${n === 1 ? "" : "s"}`;
     }
     case "ABILITY_MODIFIER": {
-      const ability = fields.usesAbility ?? "?";
+      // No ability set -> resolveMaxUses' formula path yields undefined
+      // ("no uses"); mirror that here instead of rendering "? mod".
+      if (!fields.usesAbility) return null;
       const bonus = fields.usesFlat;
-      return bonus ? `${ability} mod (+${bonus})` : `${ability} mod`;
+      if (!bonus) return `${fields.usesAbility} mod`;
+      const sign = bonus < 0 ? "-" : "+";
+      return `${fields.usesAbility} mod (${sign}${Math.abs(bonus)})`;
     }
     case "PER_LEVEL": {
       const mult = fields.usesPerLevelMultiplier ?? 0;
