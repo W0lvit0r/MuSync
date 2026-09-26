@@ -8,7 +8,7 @@ import {
   Conditions,
   Spellbook,
 } from "@/types/CharacterSheetTypes";
-import { SkillDefinitionDTO } from "@/types/ClassesTypes";
+import { RestType, SkillDefinitionDTO } from "@/types/ClassesTypes";
 
 export async function getCharacters(
   campaignId: number,
@@ -169,4 +169,53 @@ export async function unprepareSpell(
     { prepared: false, classId },
     { params: { userId } },
   );
+}
+
+// --- E2 sheet-parity Task 8: use counters that spend ------------------------
+
+// Exactly one of featureId/spellEffectId is set per call -- the backend
+// rejects both-or-neither. `used` is the ABSOLUTE new spent count, not a
+// delta (the caller -- useUseState -- computes it from its own running
+// total before sending).
+export interface UseStateRequestDTO {
+  featureId?: number;
+  spellEffectId?: number;
+  characterFeatId?: number | null;
+  used: number;
+}
+
+export interface UseStateResponseDTO {
+  used: number;
+}
+
+export async function putUseState(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  body: UseStateRequestDTO,
+): Promise<UseStateResponseDTO> {
+  const response = await api.put<UseStateResponseDTO>(
+    `/${campaignId}/characters/${characterId}/use-state`,
+    body,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export interface RestResponseDTO {
+  cleared: number;
+}
+
+export async function postRest(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  restType: RestType,
+): Promise<RestResponseDTO> {
+  const response = await api.post<RestResponseDTO>(
+    `/${campaignId}/characters/${characterId}/rest`,
+    { restType },
+    { params: { userId } },
+  );
+  return response.data;
 }

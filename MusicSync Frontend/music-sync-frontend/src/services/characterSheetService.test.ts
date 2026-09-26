@@ -14,6 +14,8 @@ import {
   getSpellbook,
   prepareSpell,
   unprepareSpell,
+  putUseState,
+  postRest,
 } from "./characterSheetService";
 
 vi.mock("@/services/authService", () => ({
@@ -199,5 +201,44 @@ describe("characterSheetService", () => {
     const [, body] = mockedApi.patch.mock.calls[0];
     expect(body).toHaveProperty("classId");
     expect((body as { classId: unknown }).classId).toBeNull();
+  });
+
+  // E2 sheet-parity Task 8.
+  it("putUseState PUTs the absolute used value for a feature counter", async () => {
+    mockedApi.put.mockResolvedValue({ data: { used: 1 } });
+
+    const result = await putUseState(7, 1, 5, { featureId: 5, characterFeatId: null, used: 1 });
+
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/characters/1/use-state",
+      { featureId: 5, characterFeatId: null, used: 1 },
+      { params: { userId: 5 } },
+    );
+    expect(result).toEqual({ used: 1 });
+  });
+
+  it("putUseState PUTs a spellEffectId counter", async () => {
+    mockedApi.put.mockResolvedValue({ data: { used: 2 } });
+
+    await putUseState(7, 1, 5, { spellEffectId: 9, characterFeatId: 3, used: 2 });
+
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/characters/1/use-state",
+      { spellEffectId: 9, characterFeatId: 3, used: 2 },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("postRest POSTs the rest type and returns how many counters were cleared", async () => {
+    mockedApi.post.mockResolvedValue({ data: { cleared: 3 } });
+
+    const result = await postRest(7, 1, 5, "LONG_REST");
+
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/characters/1/rest",
+      { restType: "LONG_REST" },
+      { params: { userId: 5 } },
+    );
+    expect(result).toEqual({ cleared: 3 });
   });
 });

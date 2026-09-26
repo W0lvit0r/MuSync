@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { makeAction, makeEntry } from "@/test/itemFixtures";
 import { CharacterActionDTO } from "@/types/InventoryTypes";
 import { ActionDTO } from "@/types/ClassesTypes";
+import { ClassDTO } from "@/types/CharacterSheetTypes";
+import { featureCounterKey } from "@/hooks/useUseState";
+import { modified } from "@/test/characterSheetFixtures";
 import {
+  abilityModifierFromCharacter,
   buildActionTree,
   buildBattleViewSegments,
   dedupeAttacksByCatalogItem,
@@ -10,8 +14,10 @@ import {
   groupActionsByType,
   groupFeatureRowsByFeatureId,
   isAttunementBlocked,
+  resolveFeatureMaxUsesByKey,
   rowKey,
   routeToSubsection,
+  totalCharacterLevel,
 } from "./battleViewUtils";
 
 type RowOverrides = Omit<Partial<CharacterActionDTO>, "action"> & {
@@ -242,7 +248,7 @@ describe("groupFeatureRowsByFeatureId", () => {
     const groups = groupFeatureRowsByFeatureId(rows);
 
     expect(groups.size).toBe(1);
-    const group = groups.get(5);
+    const group = groups.get(featureCounterKey(5, null));
     expect(group?.rows).toHaveLength(3);
     expect(group?.featureMaxUses).toBe(2);
   });
@@ -256,13 +262,121 @@ describe("groupFeatureRowsByFeatureId", () => {
     const groups = groupFeatureRowsByFeatureId(rows);
 
     expect(groups.size).toBe(2);
-    expect(groups.get(5)?.featureName).toBe("Rage");
-    expect(groups.get(6)?.featureName).toBe("Second Wind");
+    expect(groups.get(featureCounterKey(5, null))?.featureName).toBe("Rage");
+    expect(groups.get(featureCounterKey(6, null))?.featureName).toBe("Second Wind");
   });
 
   it("ignores ITEM rows", () => {
     const groups = groupFeatureRowsByFeatureId([itemRow()]);
     expect(groups.size).toBe(0);
+  });
+
+  // feats F1: two copies of the same repeatable feat's Feature share a
+  // featureId but must never share a use-counter pool.
+  it("keeps two copies of a repeatable feat's Feature in separate groups, keyed by characterFeatId", () => {
+    const rows = [
+      featureRow({ featureId: 20, characterFeatId: 1, featureName: "Tough", featureUsed: 0 }),
+      featureRow({ featureId: 20, characterFeatId: 2, featureName: "Tough", featureUsed: 1 }),
+    ];
+
+    const groups = groupFeatureRowsByFeatureId(rows);
+
+    expect(groups.size).toBe(2);
+    expect(groups.get(featureCounterKey(20, 1))?.featureUsed).toBe(0);
+    expect(groups.get(featureCounterKey(20, 2))?.featureUsed).toBe(1);
+  });
+
+  it("carries the uses-formula fields and featureUsed through to the group", () => {
+    const rows = [
+      featureRow({
+        featureId: 5,
+        featureUsesSource: "PER_LEVEL",
+        featureUsesPerLevelMultiplier: 1,
+        featureUsed: 3,
+      }),
+    ];
+
+    const group = groupFeatureRowsByFeatureId(rows).get(featureCounterKey(5, null));
+
+    expect(group?.featureUsesSource).toBe("PER_LEVEL");
+    expect(group?.featureUsesPerLevelMultiplier).toBe(1);
+    expect(group?.featureUsed).toBe(3);
+  });
+});
+
+describe("totalCharacterLevel", () => {
+  it("sums every class entry's level", () => {
+    const classes: ClassDTO[] = [
+      { id: 1, classId: 1, className: "Barbarian", hitDie: "D12", level: 6, spellcasting: [] },
+      { id: 2, classId: 2, className: "Rogue", hitDie: "D8", level: 3, spellcasting: [] },
+    ];
+    expect(totalCharacterLevel(classes)).toBe(9);
+  });
+
+  it("returns 0 for no classes", () => {
+    expect(totalCharacterLevel([])).toBe(0);
+  });
+});
+
+describe("abilityModifierFromCharacter", () => {
+  it("computes the standard D&D modifier off the character's final (modified) score", () => {
+    const character = { charisma: modified(8) } as Parameters<typeof abilityModifierFromCharacter>[0];
+    const mod = abilityModifierFromCharacter(character);
+    expect(mod("CHA")).toBe(-1); // floor(8/2) - 5
+  });
+
+  it("returns 0 for an ability score never imported (null)", () => {
+    const character = { strength: null } as Parameters<typeof abilityModifierFromCharacter>[0];
+    const mod = abilityModifierFromCharacter(character);
+    expect(mod("STR")).toBe(0);
+  });
+});
+
+describe("resolveFeatureMaxUsesByKey", () => {
+  const flatMod = () => 0;
+
+  it("resolves a PER_LEVEL Feature off the character's total level", () => {
+    const rows = [
+      featureRow({
+        featureId: 5,
+        classEntryId: null,
+        featureUsesSource: "PER_LEVEL",
+        featureUsesPerLevelMultiplier: 1,
+      }),
+    ];
+    const result = resolveFeatureMaxUsesByKey(rows, [], 7, flatMod);
+    expect(result.get(featureCounterKey(5, null))).toBe(7);
+  });
+
+  // The task brief's acceptance case: Rage's useRows carry-forward, entered
+  // through a class entry at level 6 -> 4 max uses (not the character's
+  // total level, and not the raw legacy featureMaxUses field).
+  it("resolves Rage's useRows through levelBasisFor at class entry level 6 to 4", () => {
+    const classes: ClassDTO[] = [
+      { id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6, spellcasting: [] },
+    ];
+    const rows = [
+      featureRow({
+        featureId: 5,
+        classEntryId: 9,
+        featureMaxUses: null,
+        featureUseRows: [
+          { level: 1, maxUses: 2 },
+          { level: 3, maxUses: 3 },
+          { level: 6, maxUses: 4 },
+          { level: 17, maxUses: 6 },
+          { level: 20, maxUses: null },
+        ],
+      }),
+    ];
+    const result = resolveFeatureMaxUsesByKey(rows, classes, 6, flatMod);
+    expect(result.get(featureCounterKey(5, null))).toBe(4);
+  });
+
+  it("resolves to undefined when the Feature has no uses formula at all", () => {
+    const rows = [featureRow({ featureId: 5, featureMaxUses: null })];
+    const result = resolveFeatureMaxUsesByKey(rows, [], 1, flatMod);
+    expect(result.get(featureCounterKey(5, null))).toBeUndefined();
   });
 });
 

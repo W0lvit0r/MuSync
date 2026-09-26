@@ -4,20 +4,52 @@ import { CharacterActionDTO } from "@/types/InventoryTypes";
 import { BattleActionNode } from "./battleViewUtils";
 import UseHexagons from "./UseHexagons";
 
-interface AbilityRowProps {
-  node: BattleActionNode;
-  // Decides whether THIS row draws its use-counter. Defaults to
-  // always-true, which is correct for a row rendered on its own -- but a
-  // Feature can grant several actions off one shared use-pool, and
-  // featureMaxUses repeats identically on every row it grants. Pooling is
-  // a whole-subsection concern: the caller (ActionSegment) computes which
-  // row is the designated one per Feature via selectFeatureUseCounterRows
-  // and passes that decision in here, rather than this row deciding for
-  // itself off its own featureMaxUses.
-  showUseCounter?: (row: CharacterActionDTO) => boolean;
+// E2 sheet-parity Task 8. A row's resolved use-counter info: the key it
+// shares with useUseState's usedFor/spend/refund, the resolved max (see
+// UseHexagons for what number/null/undefined each mean), and whether THIS
+// row is the one that draws the hexagon pool (a Feature can grant several
+// rows off one shared pool -- ActionSegment designates exactly one).
+export interface UseCounterInfo {
+  key: string;
+  max: number | null | undefined;
+  showHexagons: boolean;
 }
 
-const alwaysShowUseCounter = () => true;
+// Everything a row needs to render and drive its own use-counter, without
+// knowing anything about how the pool was resolved or where useUseState
+// lives -- ActionSegment builds this once and hands it down.
+export interface UseCounterContext {
+  infoFor: (row: CharacterActionDTO) => UseCounterInfo | undefined;
+  usedFor: (key: string) => number | undefined;
+  spend: (key: string, cost: number) => void;
+  refund: (key: string, cost: number) => void;
+  pendingKey: string | null;
+}
+
+// What BattleView's useUseState instance actually provides -- everything in
+// UseCounterContext except `infoFor`, which ActionSegment always computes
+// itself (it needs abilityCounterRows, scoped to one segment's abilities
+// tree) and layers on top. useUseState's own return type (UseUseStateResult)
+// structurally satisfies this -- it just carries a couple of fields (rest,
+// error) this type doesn't ask for.
+export type UseCounterActions = Omit<UseCounterContext, "infoFor">;
+
+// The default when a caller doesn't pass a counters context (e.g. most
+// existing tests, and Items rows which are never Feature-sourced): every row
+// resolves to "no counter", same as before Task 8. Exported so ActionSegment
+// (and its tests) can use the same default rather than redefining it.
+export const NO_USE_COUNTERS: UseCounterContext = {
+  infoFor: () => undefined,
+  usedFor: () => undefined,
+  spend: () => {},
+  refund: () => {},
+  pendingKey: null,
+};
+
+interface AbilityRowProps {
+  node: BattleActionNode;
+  useCounters?: UseCounterContext;
+}
 
 // A placeholder for the real icon this epic doesn't draw yet -- fixed size,
 // no artwork. Simple entries get one; an expandable entry (with sub-entries)
@@ -32,16 +64,79 @@ function IconPlaceholder() {
   );
 }
 
+// The hexagon pool plus its "+" refund affordance -- only drawn on the one
+// row in a Feature's pool that's designated to show it (info.showHexagons).
+function UseCounterDisplay({ info, useCounters }: { info: UseCounterInfo; useCounters: UseCounterContext }) {
+  if (!info.showHexagons || info.max === undefined) return null;
+  const used = useCounters.usedFor(info.key) ?? 0;
+
+  return (
+    <div className="flex items-center gap-1">
+      <UseHexagons max={info.max} used={used} />
+      <button
+        type="button"
+        data-testid="use-refund"
+        title="Refund a use"
+        aria-label="Refund a use"
+        onClick={(e) => {
+          e.stopPropagation();
+          useCounters.refund(info.key, 1);
+        }}
+        className="px-1 text-sm text-gray-500 transition hover:text-gray-300"
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
+// The spend mechanism -- appears on EVERY row that shares a Feature's pool
+// (not just the designated counter row), since useCost is per-action and
+// different rows of the same Feature can cost different amounts.
+function UseButton({
+  row,
+  info,
+  useCounters,
+}: {
+  row: CharacterActionDTO;
+  info: UseCounterInfo;
+  useCounters: UseCounterContext;
+}) {
+  if (info.max === undefined) return null;
+  const cost = row.action.useCost ?? 1;
+  const used = useCounters.usedFor(info.key) ?? 0;
+  const remaining = info.max === null ? Infinity : info.max - used;
+  const disabled = remaining < cost;
+
+  return (
+    <button
+      type="button"
+      data-testid="use-button"
+      disabled={disabled}
+      title={disabled ? `needs ${cost} uses` : undefined}
+      onClick={(e) => {
+        e.stopPropagation();
+        useCounters.spend(info.key, cost);
+      }}
+      className="shrink-0 border border-[#2A2A2A] bg-[#151515] px-2 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#151515]"
+    >
+      Use
+    </button>
+  );
+}
+
 // A single sub-entry, rendered as an ordinary (non-expandable) row. Reached
 // only through an expanded parent -- sub-entries don't nest further, since
 // buildActionTree only nests one level.
 function SubEntryRow({
   row,
-  showUseCounter,
+  useCounters,
 }: {
   row: CharacterActionDTO;
-  showUseCounter: (row: CharacterActionDTO) => boolean;
+  useCounters: UseCounterContext;
 }) {
+  const info = useCounters.infoFor(row);
+
   return (
     <div
       data-testid="ability-row"
@@ -49,7 +144,8 @@ function SubEntryRow({
     >
       <IconPlaceholder />
       <span className="flex-1 truncate text-sm">{row.action.name}</span>
-      <UseHexagons featureMaxUses={showUseCounter(row) ? row.featureMaxUses : null} />
+      {info && <UseCounterDisplay info={info} useCounters={useCounters} />}
+      {info && <UseButton row={row} info={info} useCounters={useCounters} />}
     </div>
   );
 }
@@ -60,16 +156,23 @@ function SubEntryRow({
 // buildActionTree already resolved that) is presented without rounded
 // corners, with a chevron on the right and no icon -- that contrast is how
 // a reader tells a multi-option entry from a simple one. Opening it reveals
-// its sub-entries as ordinary rows. Nothing here is clickable except the
-// chevron; no use is ever spent.
-export default function AbilityRow({ node, showUseCounter = alwaysShowUseCounter }: AbilityRowProps) {
+// its sub-entries as ordinary rows.
+//
+// Task 8: a row (top-level or a sub-entry) can also carry a use-counter --
+// hexagons plus a refund "+" on the designated row, and a Use button (the
+// actual spend mechanism) on every row that shares the pool. Nothing about
+// expand/collapse changes; the Use/refund buttons stopPropagation so they
+// don't also toggle the header they sit in.
+export default function AbilityRow({ node, useCounters = NO_USE_COUNTERS }: AbilityRowProps) {
   const [expanded, setExpanded] = useState(false);
   const { row, children } = node;
   const hasChildren = children.length > 0;
 
   if (!hasChildren) {
-    return <SubEntryRow row={row} showUseCounter={showUseCounter} />;
+    return <SubEntryRow row={row} useCounters={useCounters} />;
   }
+
+  const info = useCounters.infoFor(row);
 
   return (
     <div data-testid="ability-row-expandable" className="border border-[#2A2A2A]">
@@ -78,7 +181,8 @@ export default function AbilityRow({ node, showUseCounter = alwaysShowUseCounter
         className="flex cursor-pointer items-center gap-3 px-3 py-2 text-[#EDEDED] hover:bg-[#141414]"
       >
         <span className="flex-1 truncate text-sm">{row.action.name}</span>
-        <UseHexagons featureMaxUses={showUseCounter(row) ? row.featureMaxUses : null} />
+        {info && <UseCounterDisplay info={info} useCounters={useCounters} />}
+        {info && <UseButton row={row} info={info} useCounters={useCounters} />}
         {expanded ? (
           <ChevronDown className="size-4 shrink-0 text-gray-400" data-testid="ability-chevron" />
         ) : (
@@ -91,7 +195,7 @@ export default function AbilityRow({ node, showUseCounter = alwaysShowUseCounter
             <SubEntryRow
               key={`${child.sourceType}-${child.inventoryEntryId ?? child.featureId}-${child.action.id}`}
               row={child}
-              showUseCounter={showUseCounter}
+              useCounters={useCounters}
             />
           ))}
         </div>

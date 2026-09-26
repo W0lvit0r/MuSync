@@ -5,6 +5,8 @@ import { makeAction, makeEntry, makeWeaponItem } from "@/test/itemFixtures";
 import { ActionDTO, ActionType } from "@/types/ClassesTypes";
 import { CastingTime } from "@/types/SpellsTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
+import { featureCounterKey } from "@/hooks/useUseState";
+import { UseCounterContext } from "./AbilityRow";
 import ActionSegment from "./ActionSegment";
 import { buildActionTree, BattleViewSegment } from "./battleViewUtils";
 
@@ -293,6 +295,7 @@ describe("ActionSegment", () => {
         entriesById={entriesById}
         showAbilitiesHint={false}
         showSpells
+        maxUsesByKey={new Map([[featureCounterKey(5, null), 2]])}
       />,
     );
 
@@ -304,9 +307,9 @@ describe("ActionSegment", () => {
 
   it("keeps two different Features' counters separate", () => {
     const rows = [
-      featureRow({ id: 10 }, { featureId: 5, featureName: "Rage", featureMaxUses: 2 }),
-      featureRow({ id: 11 }, { featureId: 5, featureName: "Rage", featureMaxUses: 2 }),
-      featureRow({ id: 20 }, { featureId: 6, featureName: "Second Wind", featureMaxUses: 1 }),
+      featureRow({ id: 10 }, { featureId: 5, featureName: "Rage" }),
+      featureRow({ id: 11 }, { featureId: 5, featureName: "Rage" }),
+      featureRow({ id: 20 }, { featureId: 6, featureName: "Second Wind" }),
     ];
     render(
       <ActionSegment
@@ -315,6 +318,12 @@ describe("ActionSegment", () => {
         entriesById={entriesById}
         showAbilitiesHint={false}
         showSpells
+        maxUsesByKey={
+          new Map([
+            [featureCounterKey(5, null), 2],
+            [featureCounterKey(6, null), 1],
+          ])
+        }
       />,
     );
     // Rage's 2 + Second Wind's 1 = 3 hexagons total, across two counters.
@@ -396,6 +405,118 @@ describe("ActionSegment", () => {
       renderSegment({ actionType: "ACTION", showSpells: false });
 
       expect(screen.queryByRole("button", { name: /spells/i })).toBeNull();
+    });
+  });
+
+  // --- E2 sheet-parity Task 8: use counters ------------------------------------
+
+  describe("use counters", () => {
+    function counters(overrides: Partial<UseCounterContext> = {}): UseCounterContext {
+      return {
+        infoFor: () => undefined,
+        usedFor: () => undefined,
+        spend: vi.fn(),
+        refund: vi.fn(),
+        pendingKey: null,
+        ...overrides,
+      };
+    }
+
+    it("resolves a row's hexagon max from maxUsesByKey, keyed by featureCounterKey", () => {
+      const ability = featureRow({ id: 10 }, { featureId: 5, characterFeatId: null });
+      const maxUsesByKey = new Map([[featureCounterKey(5, null), 3]]);
+      render(
+        <ActionSegment
+          segment={emptySegment({ abilities: buildActionTree([ability]) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          maxUsesByKey={maxUsesByKey}
+          counters={counters({ usedFor: (key) => (key === featureCounterKey(5, null) ? 1 : undefined) })}
+        />,
+      );
+
+      expect(screen.getAllByTestId("use-hexagon")).toHaveLength(3);
+    });
+
+    it("wires the Use button's spend call through to the counters context", () => {
+      const ability = featureRow({ id: 10, useCost: 1 }, { featureId: 5, characterFeatId: null });
+      const maxUsesByKey = new Map([[featureCounterKey(5, null), 3]]);
+      const spend = vi.fn();
+      render(
+        <ActionSegment
+          segment={emptySegment({ abilities: buildActionTree([ability]) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          maxUsesByKey={maxUsesByKey}
+          counters={counters({ spend })}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("use-button"));
+
+      expect(spend).toHaveBeenCalledWith(featureCounterKey(5, null), 1);
+    });
+
+    it("gives only the designated row of a pooled Feature the hexagons, even with maxUsesByKey resolved", () => {
+      const rows = [
+        featureRow({ id: 10 }, { featureId: 5, characterFeatId: null }),
+        featureRow({ id: 11 }, { featureId: 5, characterFeatId: null }),
+      ];
+      const maxUsesByKey = new Map([[featureCounterKey(5, null), 2]]);
+      render(
+        <ActionSegment
+          segment={emptySegment({ abilities: buildActionTree(rows) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          maxUsesByKey={maxUsesByKey}
+          counters={counters()}
+        />,
+      );
+
+      // One pool, drawn once...
+      expect(screen.getAllByTestId("use-hexagon")).toHaveLength(2);
+      // ...but both rows can spend from it.
+      expect(screen.getAllByTestId("use-button")).toHaveLength(2);
+    });
+
+    it("never gives an ITEM row a use counter, even if maxUsesByKey happened to carry a matching key", () => {
+      const item = itemRow({ id: 950, weaponAttack: false }, { inventoryEntryId: 40 });
+      render(
+        <ActionSegment
+          segment={emptySegment({ items: buildActionTree([item]) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          maxUsesByKey={new Map()}
+          counters={counters()}
+        />,
+      );
+
+      expect(screen.queryByTestId("use-hexagon")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("use-button")).not.toBeInTheDocument();
+    });
+
+    it("renders no hexagons or Use button when maxUsesByKey/counters are omitted (backward compatible default)", () => {
+      const ability = featureRow({ id: 10 }, { featureId: 5, characterFeatId: null });
+      render(
+        <ActionSegment
+          segment={emptySegment({ abilities: buildActionTree([ability]) })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+        />,
+      );
+
+      expect(screen.queryByTestId("use-hexagon")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("use-button")).not.toBeInTheDocument();
     });
   });
 });

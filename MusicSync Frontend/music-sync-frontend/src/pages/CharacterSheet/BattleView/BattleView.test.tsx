@@ -4,8 +4,9 @@ import * as characterActionsModule from "@/hooks/useCharacterActions";
 import * as characterSheetService from "@/services/characterSheetService";
 import { makeAction, makeEntry, makeWeaponItem } from "@/test/itemFixtures";
 import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
-import { ClassDTO, Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
+import { CharacterDTO, ClassDTO, Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
 import BattleView from "./BattleView";
 
 vi.mock("@/hooks/useCharacterActions");
@@ -26,9 +27,24 @@ function featureRow(overrides: Partial<CharacterActionDTO> = {}): CharacterActio
     featureRegainAt: "LONG_REST",
     classEntryId: 9,
     className: "Barbarian",
+    characterFeatId: null,
+    featureUsed: 0,
+    // A flat 2-use formula -- Task 8's resolveFeatureMaxUsesByKey resolves
+    // the ACTUAL hexagon count off these fields now, not off the legacy
+    // featureMaxUses above (kept only for the wire shape/back-compat).
+    featureUsesSource: "FLAT",
+    featureUsesFlat: 2,
     action: makeAction({ id: 10, actionType: "ACTION" }),
     ...overrides,
   };
+}
+
+// A full CharacterDTO, defaulting to the same linked Cleric class the old
+// `classes` prop used to carry directly -- BattleView needs ability scores
+// and class levels now (Task 8's uses-formula resolution), so it takes the
+// whole character instead of just `classes`.
+function character(overrides: Partial<CharacterDTO> = {}): CharacterDTO {
+  return buildCharacterDTO({ classes: [linkedClass()], ...overrides });
 }
 
 function mockHook(overrides: Partial<ReturnType<typeof characterActionsModule.useCharacterActions>> = {}) {
@@ -92,7 +108,7 @@ beforeEach(() => {
 });
 
 function renderBattleView() {
-  return render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+  return render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
 }
 
 // Lets the (already-resolved or rejected) spellbook read land.
@@ -107,7 +123,7 @@ function spellsButtonIn(type: string): HTMLElement {
 describe("BattleView", () => {
   it("renders four segments, one per action type", () => {
     mockHook();
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
     expect(screen.getByTestId("action-segment-ACTION")).toBeInTheDocument();
     expect(screen.getByTestId("action-segment-BONUS_ACTION")).toBeInTheDocument();
     expect(screen.getByTestId("action-segment-REACTION")).toBeInTheDocument();
@@ -116,7 +132,7 @@ describe("BattleView", () => {
 
   it("expands Action on load and leaves the other three collapsed", () => {
     mockHook();
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
 
     const action = within(screen.getByTestId("action-segment-ACTION"));
     expect(action.getByText("Abilities")).toBeInTheDocument();
@@ -130,7 +146,7 @@ describe("BattleView", () => {
   it("every segment still shows its header and Spells button when there are no actions at all", async () => {
     mockHook({ actions: [] });
     vi.mocked(characterSheetService.getSpellbook).mockResolvedValue(makeSpellbook({ caster: true }));
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
     await settle();
 
     for (const type of ["ACTION", "BONUS_ACTION", "REACTION", "FREE_ACTION"]) {
@@ -141,14 +157,14 @@ describe("BattleView", () => {
 
   it("shows a loading state before any actions have loaded", () => {
     mockHook({ loading: true, actions: [] });
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
     expect(screen.getByText("Loading actions...")).toBeInTheDocument();
     expect(screen.queryByTestId("action-segment-ACTION")).not.toBeInTheDocument();
   });
 
   it("shows an error instead of the segments", () => {
     mockHook({ error: "Failed to load actions." });
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
     expect(screen.getByText("Failed to load actions.")).toBeInTheDocument();
     expect(screen.queryByTestId("action-segment-ACTION")).not.toBeInTheDocument();
   });
@@ -160,7 +176,7 @@ describe("BattleView", () => {
         campaignId={1}
         characterId={7}
         userId={3}
-        classes={[linkedClass({ classId: null })]}
+        character={character({ classes: [linkedClass({ classId: null })] })}
       />,
     );
     const action = within(screen.getByTestId("action-segment-ACTION"));
@@ -169,14 +185,14 @@ describe("BattleView", () => {
 
   it("does not show the hint when a class entry is linked to a campaign class", () => {
     mockHook({ actions: [] });
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
     const action = within(screen.getByTestId("action-segment-ACTION"));
     expect(action.queryByTestId("abilities-hint")).not.toBeInTheDocument();
   });
 
   it("does not show the hint when the character has no class entries at all", () => {
     mockHook({ actions: [] });
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [] })} />);
     const action = within(screen.getByTestId("action-segment-ACTION"));
     expect(action.queryByTestId("abilities-hint")).not.toBeInTheDocument();
   });
@@ -199,7 +215,7 @@ describe("BattleView", () => {
     };
     mockHook({ actions: [attack], entriesById: new Map([[31, entry]]) });
 
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
 
     const action = within(screen.getByTestId("action-segment-ACTION"));
     expect(action.getByTestId("attack-name")).toHaveTextContent("Ember Longsword");
@@ -218,7 +234,7 @@ describe("BattleView", () => {
     ];
     mockHook({ actions: rage });
 
-    render(<BattleView campaignId={1} characterId={7} userId={3} classes={[linkedClass()]} />);
+    render(<BattleView campaignId={1} characterId={7} userId={3} character={character({ classes: [linkedClass()] })} />);
 
     const action = within(screen.getByTestId("action-segment-ACTION"));
     expect(action.getAllByTestId("ability-row")).toHaveLength(3);
@@ -444,6 +460,132 @@ describe("BattleView", () => {
       fireEvent.click(spellsButtonIn("ACTION"));
       await settle();
       expect(characterSheetService.getSpellbook).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // --- E2 sheet-parity Task 8: use counters that spend -------------------------
+
+  describe("use counters", () => {
+    // The task brief's acceptance case: Rage's useRows, resolved through the
+    // real classes/levelBasisFor pipeline (not a mocked maxUsesByKey), show
+    // 4 hexagons at class entry level 6.
+    it("resolves Rage's useRows through levelBasisFor -- 4 hexagons at class entry level 6", () => {
+      const barbarian = linkedClass({ id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6 });
+      const rage = featureRow({
+        classEntryId: 9,
+        featureMaxUses: null,
+        featureUsesSource: undefined,
+        featureUsesFlat: undefined,
+        featureUseRows: [
+          { level: 1, maxUses: 2 },
+          { level: 3, maxUses: 3 },
+          { level: 6, maxUses: 4 },
+          { level: 17, maxUses: 6 },
+          { level: 20, maxUses: null },
+        ],
+      });
+      mockHook({ actions: [rage] });
+
+      render(
+        <BattleView
+          campaignId={1}
+          characterId={7}
+          userId={3}
+          character={character({ classes: [barbarian] })}
+        />,
+      );
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      expect(action.getAllByTestId("use-hexagon")).toHaveLength(4);
+    });
+
+    it("shows Short rest and Long rest buttons but no Dawn button", () => {
+      mockHook();
+      renderBattleView();
+
+      expect(screen.getByRole("button", { name: "Short rest" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Long rest" })).toBeInTheDocument();
+      // Deliberate choice (task brief): DAWN counters exist on the wire, but
+      // the UI only offers the two common rests.
+      expect(screen.queryByRole("button", { name: /dawn/i })).not.toBeInTheDocument();
+    });
+
+    it("Long rest POSTs LONG_REST and re-fetches actions once it resolves", async () => {
+      const reload = vi.fn().mockResolvedValue(undefined);
+      mockHook({ actions: [featureRow({ featureRegainAt: "LONG_REST" })], reload });
+      vi.mocked(characterSheetService.postRest).mockResolvedValue({ cleared: 1 });
+      renderBattleView();
+
+      fireEvent.click(screen.getByRole("button", { name: "Long rest" }));
+
+      await waitFor(() =>
+        expect(characterSheetService.postRest).toHaveBeenCalledWith(1, 7, 3, "LONG_REST"),
+      );
+      await waitFor(() => expect(reload).toHaveBeenCalled());
+    });
+
+    it("Short rest POSTs SHORT_REST", async () => {
+      mockHook({ actions: [featureRow({ featureRegainAt: "SHORT_REST" })] });
+      vi.mocked(characterSheetService.postRest).mockResolvedValue({ cleared: 1 });
+      renderBattleView();
+
+      fireEvent.click(screen.getByRole("button", { name: "Short rest" }));
+
+      await waitFor(() =>
+        expect(characterSheetService.postRest).toHaveBeenCalledWith(1, 7, 3, "SHORT_REST"),
+      );
+    });
+
+    // The rest → spellbook handoff design point for Task 9: a rest also
+    // clears spell-effect counters, which live in the spellbook payload, not
+    // here -- so BattleView wires useUseState's onRestCompleted to the SAME
+    // useSpellbook instance's reload, already in scope for the Spells modal.
+    it("a successful rest also triggers a spellbook re-read", async () => {
+      mockHook({ actions: [featureRow({ featureRegainAt: "LONG_REST" })] });
+      vi.mocked(characterSheetService.getSpellbook).mockResolvedValue(makeSpellbook());
+      vi.mocked(characterSheetService.postRest).mockResolvedValue({ cleared: 1 });
+      renderBattleView();
+      await settle();
+      expect(characterSheetService.getSpellbook).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Long rest" }));
+      await waitFor(() => expect(characterSheetService.postRest).toHaveBeenCalledTimes(1));
+      await settle();
+
+      expect(characterSheetService.getSpellbook).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not trigger a spellbook re-read when the rest request fails", async () => {
+      mockHook({ actions: [featureRow({ featureRegainAt: "LONG_REST" })] });
+      vi.mocked(characterSheetService.getSpellbook).mockResolvedValue(makeSpellbook());
+      vi.mocked(characterSheetService.postRest).mockRejectedValue(new Error("down"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      renderBattleView();
+      await settle();
+      expect(characterSheetService.getSpellbook).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Long rest" }));
+      await waitFor(() => expect(characterSheetService.postRest).toHaveBeenCalledTimes(1));
+      await settle();
+
+      expect(characterSheetService.getSpellbook).toHaveBeenCalledTimes(1);
+    });
+
+    it("the Use button spends through to putUseState with the absolute new used value", async () => {
+      mockHook({ actions: [featureRow({ action: makeAction({ id: 10, actionType: "ACTION", useCost: 1 }) })] });
+      vi.mocked(characterSheetService.putUseState).mockResolvedValue({ used: 1 });
+      renderBattleView();
+
+      const action = within(screen.getByTestId("action-segment-ACTION"));
+      fireEvent.click(action.getByTestId("use-button"));
+
+      await waitFor(() =>
+        expect(characterSheetService.putUseState).toHaveBeenCalledWith(1, 7, 3, {
+          featureId: 5,
+          characterFeatId: null,
+          used: 1,
+        }),
+      );
     });
   });
 });

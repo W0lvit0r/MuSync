@@ -9,6 +9,10 @@ import type { ProficiencyCategory } from "@/types/FeatsTypes";
 
 export type ActionType = "ACTION"| "BONUS_ACTION" | "REACTION" | "FREE_ACTION";
 export type RegainAt = "LONG_REST" | "SHORT_REST" | "DAWN" | "NEVER";
+// E2 sheet-parity Task 8: the rest route only accepts the two rest kinds
+// plus DAWN -- never NEVER, which a row's regainAt can be but no rest ever
+// clears.
+export type RestType = "SHORT_REST" | "LONG_REST" | "DAWN";
 export type TimeUnit = "SECONDS" | "MINUTES" | "HOURS" | "DAYS" | "ROUNDS";
 export type Die = "NONE" | "D4" | "D6" | "D8" | "D10" | "D12" | "D20";
 export type MainAbility = "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";

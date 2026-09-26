@@ -76,7 +76,7 @@ export default function CharacterSheetView() {
               campaignId={Number(campaignId)}
               characterId={character.id}
               userId={userId ?? 0}
-              classes={character.classes}
+              character={character}
             />
           )}
         </div>

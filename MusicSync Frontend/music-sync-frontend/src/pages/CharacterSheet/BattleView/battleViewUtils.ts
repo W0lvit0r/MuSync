@@ -1,5 +1,10 @@
-import { ACTION_TYPES, ActionType, RegainAt } from "@/types/ClassesTypes";
+import { ACTION_TYPES, ActionType, RegainAt, UsesSource, UseRowDTO } from "@/types/ClassesTypes";
 import { CharacterActionDTO, InventoryItemDTO, WeaponStatsDTO } from "@/types/InventoryTypes";
+import { Ability, CharacterDTO, ClassDTO, ModifiedValueDTO } from "@/types/CharacterSheetTypes";
+import { featureCounterKey } from "@/hooks/useUseState";
+import { abilityModifier } from "@/pages/CharacterSheet/abilitiesSavingThrowsUtils";
+import { modifiedValue } from "@/pages/CharacterSheet/modifiedValueUtils";
+import { levelBasisFor, resolveMaxUses } from "./useFormula";
 
 // --- Shapes the components consume -----------------------------------------
 
@@ -27,11 +32,24 @@ export interface BattleViewSegment {
 // across action types), each its own CharacterActionDTO row, but they all
 // draw from the same maxUses -- group them so a use-counter reads the pool
 // once rather than once per row.
+//
+// E2 sheet-parity Task 8: also carries the raw uses-formula fields (Task 2's
+// resolveMaxUses/levelBasisFor resolve these into an actual number -- that
+// needs a levelBasis and an ability-modifier function this pure grouping
+// utility doesn't have, so it only carries the ingredients through) plus
+// characterFeatId and featureUsed, both needed by useUseState's seed.
 export interface FeatureUseGroup {
   featureId: number;
   featureName: string | null;
   featureMaxUses: number | null;
   featureRegainAt: RegainAt | null;
+  characterFeatId: number | null;
+  featureUsed: number | null;
+  featureUsesSource: UsesSource | null;
+  featureUsesFlat: number | null;
+  featureUsesAbility: Ability | null;
+  featureUsesPerLevelMultiplier: number | null;
+  featureUseRows: UseRowDTO[] | null;
   rows: CharacterActionDTO[];
 }
 
@@ -142,24 +160,40 @@ export function buildActionTree(rows: CharacterActionDTO[]): BattleActionNode[] 
 
 // --- Feature grouping for use-counters ---------------------------------------
 
-// Group FEATURE rows by featureId. One Feature can grant several actions
-// (even of different action types), but a two-use Feature must still show
-// as a two-use pool, not two uses per action it grants.
+// Group FEATURE rows by (featureId, characterFeatId). One Feature can grant
+// several actions (even of different action types), but a two-use Feature
+// must still show as a two-use pool, not two uses per action it grants --
+// and the key is per (featureId, characterFeatId), not featureId alone,
+// because a repeatable feat's two copies (feats F1) grant the SAME
+// Feature (same featureId) through two different character_feats rows, and
+// must spend and rest independently. The key is built with useUseState's own
+// featureCounterKey, the same string this Map's grouping and the hook's
+// spend/refund/rest all key off of -- there is only one key scheme for a
+// Feature counter, defined once, in one place.
 export function groupFeatureRowsByFeatureId(
   actions: CharacterActionDTO[],
-): Map<number, FeatureUseGroup> {
-  const groups = new Map<number, FeatureUseGroup>();
+): Map<string, FeatureUseGroup> {
+  const groups = new Map<string, FeatureUseGroup>();
   for (const row of actions) {
     if (row.sourceType !== "FEATURE" || row.featureId === null) continue;
-    const existing = groups.get(row.featureId);
+    const characterFeatId = row.characterFeatId ?? null;
+    const key = featureCounterKey(row.featureId, characterFeatId);
+    const existing = groups.get(key);
     if (existing) {
       existing.rows.push(row);
     } else {
-      groups.set(row.featureId, {
+      groups.set(key, {
         featureId: row.featureId,
         featureName: row.featureName,
         featureMaxUses: row.featureMaxUses,
         featureRegainAt: row.featureRegainAt,
+        characterFeatId,
+        featureUsed: row.featureUsed ?? null,
+        featureUsesSource: row.featureUsesSource ?? null,
+        featureUsesFlat: row.featureUsesFlat ?? null,
+        featureUsesAbility: row.featureUsesAbility ?? null,
+        featureUsesPerLevelMultiplier: row.featureUsesPerLevelMultiplier ?? null,
+        featureUseRows: row.featureUseRows ?? null,
         rows: [row],
       });
     }
@@ -191,6 +225,76 @@ export function selectFeatureUseCounterRows(
     shown.add(group.rows[0]);
   }
   return shown;
+}
+
+// --- Resolving a Feature's actual max uses (Task 8) --------------------------
+
+// levelBasisFor's totalLevel argument -- a class/subclass row uses its own
+// class entry's level instead, but a species/feat/item row (no
+// classEntryId) falls back to this sum.
+export function totalCharacterLevel(classes: ClassDTO[]): number {
+  return classes.reduce((sum, cls) => sum + cls.level, 0);
+}
+
+type AbilityScores = Pick<
+  CharacterDTO,
+  "strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma"
+>;
+
+const ABILITY_SCORE_FIELDS: Record<Ability, keyof AbilityScores> = {
+  STR: "strength",
+  DEX: "dexterity",
+  CON: "constitution",
+  INT: "intelligence",
+  WIS: "wisdom",
+  CHA: "charisma",
+};
+
+// Adapts the character's ability scores into the `(a: Ability) => number`
+// shape resolveMaxUses expects. Reuses the sheet's own abilityModifier
+// (MUSYNC-104: the DTO only carries raw scores, the modifier is always
+// computed client-side) over the CALCULATED score (Modifications already
+// applied, same as AbilitiesSavingThrows renders) -- never a raw import
+// value. A score never imported for this character (null) reads as
+// modifier 0, matching resolveMaxUses' own floor behavior rather than
+// propagating a "missing" state into a use-counter.
+export function abilityModifierFromCharacter(character: AbilityScores): (ability: Ability) => number {
+  return (ability: Ability) => {
+    const score: ModifiedValueDTO | null = character[ABILITY_SCORE_FIELDS[ability]];
+    const value = modifiedValue(score);
+    return value === null ? 0 : abilityModifier(value);
+  };
+}
+
+// The one place a Feature's formula fields turn into an actual number (or
+// null/undefined -- see useFormula's resolveMaxUses for what those mean).
+// Keyed the same way groupFeatureRowsByFeatureId groups (featureCounterKey),
+// so a caller can look a row's resolved max up by the same key it uses for
+// useUseState's usedFor/spend/refund.
+export function resolveFeatureMaxUsesByKey(
+  actions: CharacterActionDTO[],
+  classes: ClassDTO[],
+  totalLevel: number,
+  abilityModifierFn: (ability: Ability) => number,
+): Map<string, number | null | undefined> {
+  const groups = groupFeatureRowsByFeatureId(actions);
+  const result = new Map<string, number | null | undefined>();
+  for (const [key, group] of groups) {
+    const levelBasis = levelBasisFor(group.rows[0], classes, totalLevel);
+    const max = resolveMaxUses(
+      {
+        usesSource: group.featureUsesSource,
+        usesFlat: group.featureUsesFlat,
+        usesAbility: group.featureUsesAbility,
+        usesPerLevelMultiplier: group.featureUsesPerLevelMultiplier,
+        useRows: group.featureUseRows,
+      },
+      levelBasis,
+      abilityModifierFn,
+    );
+    result.set(key, max);
+  }
+  return result;
 }
 
 // --- Resolving an attack row's weapon -----------------------------------------

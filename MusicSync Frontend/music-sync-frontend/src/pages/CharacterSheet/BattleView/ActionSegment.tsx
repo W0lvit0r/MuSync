@@ -4,7 +4,8 @@ import { castingTimeFor } from "@/pages/CharacterSheet/Spells/spellsUtils";
 import { ACTION_TYPE_LABELS } from "@/pages/Inventory/itemFormat";
 import { CastingTime } from "@/types/SpellsTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
-import AbilityRow from "./AbilityRow";
+import { featureCounterKey } from "@/hooks/useUseState";
+import AbilityRow, { NO_USE_COUNTERS, UseCounterActions, UseCounterContext, UseCounterInfo } from "./AbilityRow";
 import AttackRow from "./AttackRow";
 import { BattleViewSegment, resolveWeaponForAttackRow, rowKey, selectFeatureUseCounterRows } from "./battleViewUtils";
 
@@ -29,6 +30,18 @@ interface ActionSegmentProps {
   // Opens the Spells modal pre-filtered to this segment's casting time (null
   // for Free Action). Optional (R4): without it the button renders inert.
   onOpenSpells?: (castingTime: CastingTime | null) => void;
+  // E2 sheet-parity Task 8. Every Feature's resolved max uses, keyed by
+  // featureCounterKey -- computed once in BattleView (resolveFeatureMaxUsesByKey
+  // needs the character's classes/level/ability scores, none of which this
+  // component owns) and handed down. Optional so existing call sites/tests
+  // that don't care about use counters keep compiling; an omitted map
+  // resolves every row to "no counter", same as before Task 8.
+  maxUsesByKey?: Map<string, number | null | undefined>;
+  // The live spend/refund/usedFor actions from BattleView's useUseState
+  // instance. `infoFor` is deliberately NOT part of what the caller passes --
+  // this component computes it itself (it needs abilityCounterRows, which is
+  // scoped to THIS segment's abilities tree) and layers it on top.
+  counters?: UseCounterActions;
 }
 
 function SubsectionHeading({ children, note }: { children: string; note?: string }) {
@@ -50,6 +63,11 @@ function SubsectionHeading({ children, note }: { children: string; note?: string
 // bare "1 / 1" -- a fraction with no unit reads as unfinished on its own.
 const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1 left";
 
+// Stable empty default for `maxUsesByKey` -- a fresh `new Map()` on every
+// render as a default parameter value would be harmless functionally but
+// needless churn; this one's shared and never mutated.
+const EMPTY_MAX_USES_BY_KEY: Map<string, number | null | undefined> = new Map();
+
 // One collapsible segment: a header (label, chevron, Spells button) and,
 // while expanded, its Attacks/Abilities/Items subsections.
 //
@@ -70,6 +88,8 @@ export default function ActionSegment({
   showAbilitiesHint,
   showSpells,
   onOpenSpells,
+  maxUsesByKey = EMPTY_MAX_USES_BY_KEY,
+  counters = NO_USE_COUNTERS,
 }: ActionSegmentProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const { actionType, attacks, abilities, items } = segment;
@@ -79,7 +99,16 @@ export default function ActionSegment({
   // two-use Feature with three actions still shows as two hexagons, not six
   // (see selectFeatureUseCounterRows / the bug this closes).
   const abilityCounterRows = selectFeatureUseCounterRows(abilities);
-  const showAbilityCounter = (row: CharacterActionDTO) => abilityCounterRows.has(row);
+
+  // Task 8: resolves a row's use-counter info -- only FEATURE rows with a
+  // featureId carry one; ITEM rows (Items subsection) always resolve to
+  // undefined, same as before this row ever had a counter concept.
+  function infoFor(row: CharacterActionDTO): UseCounterInfo | undefined {
+    if (row.sourceType !== "FEATURE" || row.featureId === null) return undefined;
+    const key = featureCounterKey(row.featureId, row.characterFeatId ?? null);
+    return { key, max: maxUsesByKey.get(key), showHexagons: abilityCounterRows.has(row) };
+  }
+  const abilitiesCounters: UseCounterContext = { ...counters, infoFor };
 
   return (
     <div data-testid={`action-segment-${actionType}`} className="border border-[#1E1E1E]">
@@ -147,7 +176,7 @@ export default function ActionSegment({
                   <AbilityRow
                     key={rowKey(node.row)}
                     node={node}
-                    showUseCounter={showAbilityCounter}
+                    useCounters={abilitiesCounters}
                   />
                 ))
               )}
