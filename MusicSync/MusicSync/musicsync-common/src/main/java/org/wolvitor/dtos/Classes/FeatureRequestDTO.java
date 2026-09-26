@@ -42,6 +42,14 @@ public class FeatureRequestDTO {
     private Integer usesPerLevelMultiplier;
     private List<UseRowDTO> useRows;
 
+    // Explicit "remove this feature's uses" on an edit. The I3 guard in
+    // FeatureTreeOperations.editFeature rejects an edit of a formula-based
+    // feature that sends no uses fields (so a legacy-only client can't
+    // silently downgrade it) -- which left a DM no shape that removes such
+    // uses. true must come with no uses field at all (a 400 otherwise);
+    // null/false changes nothing.
+    private Boolean clearUses;
+
     // Subclasses spec D1/D4: set via setters, like name. kind is required
     // (A5); pickCounts only on a CHOICE (A6).
     private FeatureKind kind;

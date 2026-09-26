@@ -258,6 +258,88 @@ class FeatureUsesValidationTest {
         assertThat(feat.getUsesFlat()).isEqualTo(5);
     }
 
+    // --- clearUses: the explicit "remove this feature's uses" edit. Without
+    // it, the I3 guard above leaves a DM no way to drop a formula-based use
+    // count: a request with no uses fields is exactly what it rejects. ---
+
+    private static Feature formulaFeatureWithRows(CharacterClass root) {
+        Feature feat = feature(20L, root);
+        feat.setUsesSource(UsesSource.ABILITY_MODIFIER);
+        feat.setUsesAbility(Ability.WIS);
+        feat.setUsesFlat(1);
+        feat.setRegainAt(RegainAt.LONG_REST);
+        feat.getUseRows().add(new FeatureUseRow(null, feat, 5, 4));
+        return feat;
+    }
+
+    @Test
+    void clearUsesRemovesAFormulaFeaturesUsesEntirely() {
+        CharacterClass root = homebrewClass();
+        Feature feat = formulaFeatureWithRows(root);
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FeatureRequestDTO request = base();
+        request.setClearUses(true);
+
+        assertThat(ops.validateFeatureRequest(request)).isNull();
+        assertThat(ops.editFeature(root, 20L, request)).isNull();
+        assertThat(feat.getUsesSource()).isNull();
+        assertThat(feat.getUsesFlat()).isNull();
+        assertThat(feat.getUsesAbility()).isNull();
+        assertThat(feat.getUsesPerLevelMultiplier()).isNull();
+        assertThat(feat.getRegainAt()).isNull();
+        assertThat(feat.getUseRows()).isEmpty();
+    }
+
+    @Test
+    void clearUsesFalseStillHitsTheFormulaGuard() {
+        CharacterClass root = homebrewClass();
+        formulaFeatureWithRows(root);
+
+        FeatureRequestDTO request = base();
+        request.setClearUses(false);
+
+        assertBadRequest(ops.editFeature(root, 20L, request),
+                "this feature uses a uses formula; resend it with the formula fields");
+    }
+
+    @Test
+    void clearUsesTogetherWithAnyUsesFieldIsRejected() {
+        FeatureRequestDTO withMaxUses = base();
+        withMaxUses.setClearUses(true);
+        withMaxUses.setMaxUses(2);
+        withMaxUses.setRegainAt(RegainAt.LONG_REST);
+        assertBadRequest(ops.validateFeatureRequest(withMaxUses),
+                "clearUses must be sent without any uses fields");
+
+        FeatureRequestDTO withFormula = base();
+        withFormula.setClearUses(true);
+        withFormula.setUsesSource(UsesSource.PER_LEVEL);
+        withFormula.setUsesPerLevelMultiplier(1);
+        withFormula.setRegainAt(RegainAt.LONG_REST);
+        assertBadRequest(ops.validateFeatureRequest(withFormula),
+                "clearUses must be sent without any uses fields");
+
+        FeatureRequestDTO withRegainOnly = base();
+        withRegainOnly.setClearUses(true);
+        withRegainOnly.setRegainAt(RegainAt.LONG_REST);
+        assertBadRequest(ops.validateFeatureRequest(withRegainOnly),
+                "clearUses must be sent without any uses fields");
+    }
+
+    @Test
+    void clearUsesOnAFeatureWithNoUsesIsAHarmlessNoOp() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        when(featureRepository.save(any(Feature.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        FeatureRequestDTO request = base();
+        request.setClearUses(true);
+
+        assertThat(ops.editFeature(root, 20L, request)).isNull();
+        assertThat(feat.getUsesSource()).isNull();
+    }
+
     @Test
     void choiceAndSubclassSelectionStillRejectUses() {
         FeatureRequestDTO request = base();

@@ -270,6 +270,39 @@ describe("FeatureFormModal", () => {
     expect(sent).not.toHaveProperty("maxUses");
   });
 
+  it("unticking Limited use on a formula feature sends clearUses and no uses fields", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const feature: FeatureDTO = {
+      id: 10, name: "Bardic Inspiration", level: 1, description: "Inspire", maxUses: null, regainAt: "LONG_REST",
+      usesSource: "ABILITY_MODIFIER", usesAbility: "CHA", usesFlat: null, usesPerLevelMultiplier: null,
+      useRows: [{ level: 5, maxUses: 6 }],
+      actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [],
+    };
+    render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
+      level: 1,
+      name: "Bardic Inspiration",
+      description: "Inspire",
+      clearUses: true,
+    });
+  });
+
+  it("never sends clearUses for a feature that had no uses", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const feature: FeatureDTO = {
+      id: 10, name: "Darkvision", level: 1, description: "See", maxUses: null, regainAt: null,
+      actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [],
+    };
+    render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("clearUses");
+  });
+
   it("shows the thrown error message and does not close on failure", async () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error("Both-or-neither."));
     const onClose = vi.fn();
