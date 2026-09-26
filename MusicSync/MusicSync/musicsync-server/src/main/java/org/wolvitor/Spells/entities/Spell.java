@@ -40,7 +40,8 @@ public class Spell {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // null = global SRD spell (seeded only by the Open5e importer);
+    // null = global SRD spell (seeded only by the seeder, SrdSpellSeedApplier;
+    // the unauthenticated import endpoint that used to seed these was retired);
     // non-null = homebrew spell scoped to that campaign. Plain Long, not
     // @ManyToOne -- matches CharacterClass.campaignId's convention
     // (unenforced FK, checked against CampaignRepository in the service

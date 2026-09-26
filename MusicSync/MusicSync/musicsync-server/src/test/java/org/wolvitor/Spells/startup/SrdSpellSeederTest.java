@@ -93,11 +93,21 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         }
     }
 
-    // Defensive only: the failure-rollback test expects these to already
-    // be gone (that's the whole point of the test), and every other test
-    // runs inside @DataJpaTest's own per-method transaction, auto-rolled
-    // back regardless. This just guards against a real Postgres row
-    // surviving if that assumption is ever wrong.
+    // Only failureRollsBackTheWholeApplyAndDoesNotBumpSeedState below
+    // actually depends on this: it opts out of @DataJpaTest's per-method
+    // transaction (Propagation.NOT_SUPPORTED, see its own comment) to
+    // observe a REAL commit/rollback boundary, making it the one test in
+    // this class with no automatic-rollback safety net -- if the seeder's
+    // rollback ever regressed, its rows would survive PERMANENTLY in the
+    // shared Testcontainers Postgres container across every later test
+    // run, not just this one. Every other test stays inside that
+    // per-method transaction and is auto-rolled-back regardless of
+    // whether this method runs, so for them this is a genuine no-op, not
+    // "defensive" cleanup with something to actually guard against. Named
+    // after that one test's own fixture spells ("Zzz Valid One", "Zzz
+    // Corrupt Two") plus SEED_NAME rather than kept generic on purpose --
+    // renaming or replacing that test's fixtures must update this method
+    // too.
     @AfterEach
     void cleanUpFailureRollbackArtifacts() {
         spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Valid One").ifPresent(spellRepository::delete);
