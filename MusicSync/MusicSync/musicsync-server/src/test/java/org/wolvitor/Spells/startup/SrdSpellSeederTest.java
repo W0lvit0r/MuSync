@@ -449,6 +449,65 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         assertThat(global.getLevel()).isEqualTo(3);
     }
 
+    // --- same-level upcast re-seed (C1) ---------------------------------------
+
+    // EMPIRICALLY REPRODUCED: within a single flush, Hibernate schedules the
+    // NEW child rows' INSERTs before the orphan-removal DELETEs for the rows
+    // clear() marked for removal. A clear()+add done inside the SAME flush
+    // therefore tries to INSERT a row at a level that the (not-yet-deleted)
+    // old row still occupies, tripping spell_upcast_rows_spell_id_level_key
+    // -- and this is the ORDINARY case for any curated re-seed that doesn't
+    // happen to move every single upcast row to a new level. Left unfixed,
+    // this breaks every v2+ apply (and possibly the very first prod deploy,
+    // since a stale/duplicate seed_state row could trigger a second apply
+    // before curation ever changes a level).
+    @Test
+    void reseedingKeepsAnUpcastRowAtTheSameLevelWithoutViolatingItsUniqueConstraint() {
+        SeedSpell v1 = minimalSpell("Zzz Same Level Spell", "pre-curation", List.of(),
+                List.of(new SeedUpcastRow(2, 2, DamageDie.D6, null, null, null, null, null, null, null)));
+        applierFor(fileOf(1, v1)).apply();
+        Long stableId = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Same Level Spell")
+                .orElseThrow().getId();
+
+        // v2 keeps the SAME upcast level (2) but changes its die amount --
+        // exactly the shape an ordinary curation pass produces.
+        SeedSpell v2 = minimalSpell("Zzz Same Level Spell", "curated", List.of(),
+                List.of(new SeedUpcastRow(2, 3, DamageDie.D6, null, null, null, null, null, null, null)));
+        assertThatCode(() -> applierFor(fileOf(2, v2)).apply()).doesNotThrowAnyException();
+
+        Spell after = spellRepository.findById(stableId).orElseThrow();
+        assertThat(after.getUpcastRows()).singleElement().satisfies(row -> {
+            assertThat(row.getLevel()).isEqualTo(2);
+            assertThat(row.getDieAmount()).isEqualTo(3);
+        });
+    }
+
+    // The prod-deploy rewrite scenario: a forced re-apply of the REAL,
+    // committed 319-spell file (not a doctored minimal one) must succeed and
+    // leave every spell's id unchanged -- proving the fix holds at the real
+    // file's actual scale and shape (many spells share upcast levels across
+    // versions), not just for one hand-picked spell.
+    @Test
+    void forcingSeedStateBackToZeroAndReapplyingTheRealFileSucceedsWithStableIds() {
+        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        List<Spell> before = spellRepository.findByCampaignIdIsNull();
+        assertThat(before).hasSize(319);
+        List<Long> idsBefore = before.stream().map(Spell::getId).sorted().toList();
+
+        SeedState state = seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow();
+        state.setVersion(0);
+        seedStateRepository.save(state);
+
+        assertThatCode(() -> new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply())
+                .doesNotThrowAnyException();
+
+        List<Spell> after = spellRepository.findByCampaignIdIsNull();
+        assertThat(after).hasSize(319);
+        assertThat(after.stream().map(Spell::getId).sorted().toList()).isEqualTo(idsBefore);
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(1);
+    }
+
     // --- failure rollback -----------------------------------------------------
 
     // NOT_SUPPORTED: like SeedStateMigrationTest, this test needs to see a

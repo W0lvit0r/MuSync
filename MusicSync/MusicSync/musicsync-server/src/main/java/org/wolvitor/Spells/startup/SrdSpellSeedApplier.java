@@ -35,8 +35,11 @@ import java.util.function.Supplier;
 // .findByCampaignIdIsNullAndNameIgnoreCase, Task 3's given interface):
 // absent -> insert every field/damage/upcastRow; present -> update every
 // scalar field and REPLACE damages/upcastRows in place via the managed
-// collections' clear()+add (cascade ALL + orphanRemoval on both, so the
-// old rows are genuinely deleted, not just unlinked). Never deletes a
+// collections' clear() + FLUSH + add (cascade ALL + orphanRemoval on both,
+// so the old rows are genuinely deleted, not just unlinked -- the flush
+// between clear() and add() is load-bearing: see upsert()'s own comment
+// for the (spell_id, level) UNIQUE-constraint incident, C1, that a plain
+// clear()+add in the same flush caused). Never deletes a
 // spell, global or campaign-owned; a global spell absent from the seed is
 // left untouched and logged at WARN. A campaign (homebrew) spell sharing a
 // seed spell's name is never even looked up -- the match is scoped to
@@ -113,9 +116,40 @@ public class SrdSpellSeedApplier {
         // for a freshly constructed one -- no need to set it either way.
         Spell spell = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase(seed.name()).orElseGet(Spell::new);
         applyScalars(spell, seed);
-        replaceDamages(spell, seed);
-        replaceUpcastRows(spell, seed);
-        spellRepository.save(spell);
+
+        // Clear THEN FLUSH, then add -- never clear()+add within the same
+        // flush (C1, EMPIRICALLY REPRODUCED). Hibernate schedules a
+        // managed collection's new-row INSERTs before the orphanRemoval
+        // DELETEs it owes for the rows clear() marked as removed, all
+        // within one flush; a same-flush clear()+add therefore tries to
+        // INSERT a row at a level the (not-yet-deleted) old row still
+        // occupies, tripping spell_upcast_rows_spell_id_level_key -- the
+        // ORDINARY case for any curated re-seed that doesn't move every
+        // single upcast row to a new level, so it broke every v2+ apply.
+        // saveAndFlush() here forces the DELETEs to actually hit the DB
+        // before a single new row is added. upcastRows needs this because
+        // of its (spell_id, level) UNIQUE key; damages carries no unique
+        // key today but is cleared/flushed the same way for symmetry, so
+        // this method stays a safe-by-construction template for every
+        // E3-E6 child collection with a unique key, not one that happens
+        // to work only because damages lacks one.
+        spell.getDamages().clear();
+        spell.getUpcastRows().clear();
+        spellRepository.saveAndFlush(spell);
+
+        addDamages(spell, seed);
+        addUpcastRows(spell, seed);
+        // Also flushed (not a plain save()): without an explicit flush here,
+        // an IDENTITY child insert forces an out-of-band INSERT immediately
+        // (needed to obtain the generated id) that bypasses the normal
+        // flush action-queue -- so Hibernate's own post-flush processing
+        // (which refreshes a managed collection's dirty-checking snapshot
+        // to match what's now really in the DB) never runs. Left un-flushed,
+        // the NEXT upsert() of this same spell would clear() a collection
+        // whose stale snapshot still reads "empty", so the clear looks like
+        // a no-op to Hibernate and the old row's DELETE is silently skipped
+        // -- reproduced empirically while diagnosing C1.
+        spellRepository.saveAndFlush(spell);
     }
 
     private void applyScalars(Spell spell, SeedSpell seed) {
@@ -144,8 +178,7 @@ public class SrdSpellSeedApplier {
         spell.setTargetCount(seed.targetCount() == null ? 1 : seed.targetCount());
     }
 
-    private void replaceDamages(Spell spell, SeedSpell seed) {
-        spell.getDamages().clear();
+    private void addDamages(Spell spell, SeedSpell seed) {
         for (SeedDamage d : seed.damages()) {
             Damage damage = new Damage(null, null, d.die(), d.amount(), d.baseDamage(), d.damageType());
             damage.setValueSource(d.valueSource());
@@ -156,8 +189,7 @@ public class SrdSpellSeedApplier {
         }
     }
 
-    private void replaceUpcastRows(Spell spell, SeedSpell seed) {
-        spell.getUpcastRows().clear();
+    private void addUpcastRows(Spell spell, SeedSpell seed) {
         for (SeedUpcastRow row : seed.upcastRows()) {
             SpellUpcastRow upcastRow = new SpellUpcastRow();
             upcastRow.setSpell(spell);
