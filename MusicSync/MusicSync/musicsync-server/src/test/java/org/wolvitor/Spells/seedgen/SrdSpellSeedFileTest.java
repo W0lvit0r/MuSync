@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.seedgen;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,14 @@ class SrdSpellSeedFileTest {
     private static final int EXPECTED_SPELL_COUNT = 319;
 
     private static SeedSpellFile loadSeedFile() throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
+        // Same strict deserialization as SrdSpellSeedApplier's own mapper
+        // (I2): a committed seed file that's missing a primitive field, or
+        // carries an explicit null for one, must fail this validation test
+        // loudly instead of silently deserializing a wrong-but-valid-
+        // looking spell (e.g. level defaulting to 0).
+        ObjectMapper mapper = new ObjectMapper()
+                .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
         try (InputStream in = SrdSpellSeedFileTest.class.getResourceAsStream("/seed/srd-spells.json")) {
             assertThat(in)
                     .as("seed/srd-spells.json must exist on the classpath (generate it with SeedFileGenerator)")

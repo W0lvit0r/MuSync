@@ -1,5 +1,6 @@
 package org.wolvitor.Spells.startup;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,7 +55,18 @@ public class SrdSpellSeedApplier {
     private final SpellRepository spellRepository;
     private final SeedStateRepository seedStateRepository;
     private final Supplier<Resource> resourceSupplier;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    // Strict deserialization (I2): a doctored/corrupt seed file that's
+    // missing a primitive field (FAIL_ON_MISSING_CREATOR_PROPERTIES) or
+    // carries an explicit null for one (FAIL_ON_NULL_FOR_PRIMITIVES) fails
+    // loudly here instead of Jackson silently defaulting a record's int/
+    // boolean component to 0/false -- a wrong-but-valid-looking Spell that
+    // would otherwise seed silently. Caught by readFile() below, which
+    // wraps it the same way an IOException already is, so it still hits
+    // the seeder's one-transaction rollback + ERROR-log-without-blocking-
+    // startup contract.
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+            .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
 
     @Autowired
     public SrdSpellSeedApplier(SpellRepository spellRepository, SeedStateRepository seedStateRepository) {

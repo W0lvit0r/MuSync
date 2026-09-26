@@ -1,6 +1,7 @@
 package org.wolvitor.Spells.startup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -528,6 +529,34 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
 
         assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Valid One")).isEmpty();
         assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Corrupt Two")).isEmpty();
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME)).isEmpty();
+    }
+
+    // --- strict deserialization (I2) -------------------------------------------
+
+    // A doctored resource missing a primitive field: Jackson's default
+    // record deserialization would otherwise silently default the missing
+    // `level` to 0 instead of failing, seeding a wrong-but-valid-looking
+    // spell. With FAIL_ON_MISSING_CREATOR_PROPERTIES enabled, readFile()
+    // throws before a single spell is even looked up -- there's nothing to
+    // roll back at the DB level (unlike failureRollsBackTheWholeApplyAndDoesNotBumpSeedState
+    // above, whose failure happens mid-transaction, after real partial
+    // writes, and so needs a genuine commit/rollback boundary), so the
+    // normal per-test transaction is enough here.
+    @Test
+    void aResourceMissingAPrimitiveFieldFailsToDeserializeAndNeverTouchesTheDatabase() throws IOException {
+        SeedSpellFile validFile = fileOf(1,
+                minimalSpell("Zzz Missing Level Spell", "pre-curation", List.of(), List.of()));
+        ObjectMapper plainMapper = new ObjectMapper();
+        ObjectNode root = (ObjectNode) plainMapper.valueToTree(validFile);
+        ((ObjectNode) root.get("spells").get(0)).remove("level");
+        Resource doctored = new ByteArrayResource(plainMapper.writeValueAsBytes(root));
+        SrdSpellSeedApplier doctoredApplier = new SrdSpellSeedApplier(spellRepository, seedStateRepository,
+                () -> doctored);
+
+        assertThatCode(doctoredApplier::apply).isInstanceOf(RuntimeException.class);
+
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Missing Level Spell")).isEmpty();
         assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME)).isEmpty();
     }
 
