@@ -10,12 +10,17 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.dtos.Spells.SpellDamageDTO;
+import org.wolvitor.dtos.Spells.SpellUpcastRowDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
@@ -23,6 +28,7 @@ import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.DurationUnit;
 import org.wolvitor.enums.RangeType;
+import org.wolvitor.enums.SpellClassification;
 import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.enums.ValueSource;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
@@ -50,7 +56,21 @@ import static org.mockito.Mockito.verify;
 // transaction either way. Only failureRollback needs the ANNOTATION to
 // actually apply -- see its own comment for why that one bean is defined
 // as a genuine Spring @Bean instead.
+//
+// This @Import (CorruptResourceConfig, its own extra @Bean) already gives
+// this class a Spring context unique to it, uncached by any other
+// Postgres-backed test class -- same shape as FeatTreeFlushTest's own
+// @Import set. That context's default HikariCP pool (10 connections) is
+// its own share of the shared Testcontainers container's max_connections,
+// on top of every other cached context's own pool; under full-suite load
+// this is exactly the "too many clients already" failure mode E2 already
+// solved elsewhere (FeatTreeFlushTest, SpellbookGrantedSpellsTest,
+// CharacterUseStateServiceTest). Capped the same way here.
 @Import(SrdSpellSeederTest.CorruptResourceConfig.class)
+@TestPropertySource(properties = {
+        "spring.datasource.hikari.maximum-pool-size=3",
+        "spring.datasource.hikari.minimum-idle=1"
+})
 class SrdSpellSeederTest extends PostgresMigrationTestBase {
 
     @Autowired
@@ -205,6 +225,77 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
             assertThat(row.getDieAmount()).isEqualTo(1);
             assertThat(row.getDieType()).isEqualTo(DamageDie.D8);
         });
+    }
+
+    // --- round trip through the real read path --------------------------------
+
+    // Seeds one representative spell (damages + upcast rows both present,
+    // via richSpell) through the REAL SrdSpellSeedApplier path, then reads
+    // it back through SpellManagementService.toDto -- the same static
+    // mapper the controller's GET endpoints use -- and compares every field
+    // against the seed model's own values. This is the closest thing left
+    // to an import round-trip test now that POST /api/spells/import is
+    // retired: it proves the seeder's write side and the read side agree
+    // on every scalar, every damage row and every upcast row.
+    @Test
+    void seededSpellRoundTripsThroughToDtoFieldByField() {
+        SeedSpell seed = richSpell("Round Trip Spell");
+        applierFor(fileOf(1, seed)).apply();
+
+        Spell saved = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Round Trip Spell").orElseThrow();
+        SpellDTO dto = SpellManagementService.toDto(saved);
+
+        assertThat(dto.getName()).isEqualTo(seed.name());
+        assertThat(dto.getLevel()).isEqualTo(seed.level());
+        assertThat(dto.getSchool()).isEqualTo(seed.school());
+        assertThat(dto.getCastingTime()).isEqualTo(seed.castingTime());
+        assertThat(dto.getCastingTimeAmount()).isEqualTo(seed.castingTimeAmount());
+        assertThat(dto.getRangeType()).isEqualTo(seed.rangeType());
+        assertThat(dto.getRangeFeet()).isEqualTo(seed.rangeFeet());
+        assertThat(dto.getAreaOfEffectShape()).isEqualTo(seed.areaOfEffectShape());
+        assertThat(dto.getAreaOfEffectSize()).isEqualTo(seed.areaOfEffectSize());
+        assertThat(dto.getAreaOfEffectSize2()).isEqualTo(seed.areaOfEffectSize2());
+        assertThat(dto.isVerbalComponent()).isEqualTo(seed.verbalComponent());
+        assertThat(dto.isSomaticComponent()).isEqualTo(seed.somaticComponent());
+        assertThat(dto.isMaterialComponent()).isEqualTo(seed.materialComponent());
+        assertThat(dto.getMaterialDescription()).isEqualTo(seed.materialDescription());
+        assertThat(dto.isConcentration()).isEqualTo(seed.concentration());
+        assertThat(dto.isRitual()).isEqualTo(seed.ritual());
+        assertThat(dto.getDuration()).isEqualTo(seed.duration());
+        assertThat(dto.getDurationUnit()).isEqualTo(seed.durationUnit());
+        assertThat(dto.getDescription()).isEqualTo(seed.description());
+        assertThat(dto.getHigherLevelDescription()).isEqualTo(seed.higherLevelDescription());
+        assertThat(dto.isAttackRoll()).isEqualTo(seed.attackRoll());
+        assertThat(dto.getSaveAbility()).isEqualTo(seed.saveAbility());
+        assertThat(dto.getTargetCount()).isEqualTo(seed.targetCount());
+        // Derived, not seeded -- attackRoll=true + saveAbility=WIS on
+        // richSpell means both mechanics are present at once.
+        assertThat(dto.getClassification()).isEqualTo(SpellClassification.BOTH);
+
+        assertThat(dto.getDamages()).hasSameSizeAs(seed.damages());
+        SeedDamage seedDamage = seed.damages().get(0);
+        SpellDamageDTO damageDto = dto.getDamages().get(0);
+        assertThat(damageDto.getDie()).isEqualTo(seedDamage.die());
+        assertThat(damageDto.getAmount()).isEqualTo(seedDamage.amount());
+        assertThat(damageDto.getBaseDamage()).isEqualTo(seedDamage.baseDamage());
+        assertThat(damageDto.getDamageType()).isEqualTo(seedDamage.damageType());
+        assertThat(damageDto.getValueSource()).isEqualTo(seedDamage.valueSource());
+        assertThat(damageDto.getAbilityRef()).isEqualTo(seedDamage.abilityRef());
+        assertThat(damageDto.getCastQuantity()).isEqualTo(seedDamage.castQuantity());
+
+        assertThat(dto.getUpcastRows()).hasSameSizeAs(seed.upcastRows());
+        SeedUpcastRow seedRow = seed.upcastRows().get(0);
+        SpellUpcastRowDTO rowDto = dto.getUpcastRows().get(0);
+        assertThat(rowDto.getLevel()).isEqualTo(seedRow.level());
+        assertThat(rowDto.getDieAmount()).isEqualTo(seedRow.dieAmount());
+        assertThat(rowDto.getDieType()).isEqualTo(seedRow.dieType());
+        assertThat(rowDto.getFlatDamage()).isEqualTo(seedRow.flatDamage());
+        assertThat(rowDto.getQuantityOfCasts()).isEqualTo(seedRow.quantityOfCasts());
+        assertThat(rowDto.getTargetCount()).isEqualTo(seedRow.targetCount());
+        assertThat(rowDto.getDuration()).isEqualTo(seedRow.duration());
+        assertThat(rowDto.getDurationUnit()).isEqualTo(seedRow.durationUnit());
+        assertThat(rowDto.getAreaSize()).isEqualTo(seedRow.areaSize());
+        assertThat(rowDto.getConcentration()).isEqualTo(seedRow.concentration());
     }
 
     // --- update in place, with orphan replacement ----------------------------

@@ -21,6 +21,15 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+// Dev tool for snapshot/seed generation; no HTTP route since the seeder
+// replaced it (owner ruling 2026-09-26). importSrdSpells() and the whole
+// live-fetch-and-save path stay reachable only from a developer's own
+// harness (or a future one-off migration script) -- SrdSpellSeeder /
+// SrdSpellSeedApplier now own the actual boot-time upsert against the
+// committed seed/srd-spells.json snapshot. parseToNewSpell (and the static
+// toSpell/toMechanics/toUpcastRows it composes) also remains the sole
+// entry point SeedFileGenerator (test scope) uses to regenerate that
+// snapshot from a fresh Open5e pull.
 @Service
 @RequiredArgsConstructor
 @Slf4j

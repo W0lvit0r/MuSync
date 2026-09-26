@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.wolvitor.Spells.importer.Open5eSpellImportService;
 import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.dtos.Spells.SpellRequestDTO;
 import org.wolvitor.enums.SpellSchool;
@@ -22,7 +21,6 @@ import org.wolvitor.enums.SpellSchool;
 public class SpellController {
 
     private final SpellManagementService spellManagementService;
-    private final Open5eSpellImportService open5eSpellImportService;
 
     @GetMapping("/{campaignId}/spells")
     public ResponseEntity<?> searchSpells(
@@ -66,10 +64,5 @@ public class SpellController {
             @PathVariable("spellId") Long spellId,
             @RequestParam("userId") Long userId) {
         return spellManagementService.deleteSpell(campaignId, userId, spellId);
-    }
-
-    @PostMapping("/spells/import")
-    public ResponseEntity<?> importSrdSpells() {
-        return open5eSpellImportService.importSrdSpells();
     }
 }
