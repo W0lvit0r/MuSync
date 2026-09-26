@@ -73,6 +73,11 @@ public class SrdSpellSeedApplier {
     public void apply() {
         SeedSpellFile file = readFile();
         SeedState state = seedStateRepository.findById(SEED_NAME).orElse(null);
+        if (state != null && state.getVersion() > file.version()) {
+            log.warn("SRD spell seed file version {} is older than the applied version {} -- skipping.",
+                    file.version(), state.getVersion());
+            return;
+        }
         if (state != null && state.getVersion() == file.version()) {
             log.info("SRD spell seed already at version {}; skipping.", file.version());
             return;
@@ -103,8 +108,10 @@ public class SrdSpellSeedApplier {
     }
 
     private void upsert(SeedSpell seed) {
+        // The found branch is already scoped to campaignId IS NULL (the
+        // query itself), and Spell's own campaignId field defaults to null
+        // for a freshly constructed one -- no need to set it either way.
         Spell spell = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase(seed.name()).orElseGet(Spell::new);
-        spell.setCampaignId(null);
         applyScalars(spell, seed);
         replaceDamages(spell, seed);
         replaceUpcastRows(spell, seed);

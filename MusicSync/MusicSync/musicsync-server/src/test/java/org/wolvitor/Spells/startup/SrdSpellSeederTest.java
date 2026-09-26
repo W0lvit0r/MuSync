@@ -268,6 +268,41 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
                 .isEqualTo(1);
     }
 
+    // --- downgrade protection ------------------------------------------------
+
+    // A stale/rolled-back seed file deployed after a newer one already
+    // applied must never move seed_state backward or re-apply older
+    // content -- this is the pattern every later E3-E6 content seeder
+    // copies, so it has to hold even when seed_state is AHEAD of the file
+    // (not just equal to it, which secondRunAtTheSameVersionDoesNothing
+    // already covers).
+    @Test
+    void seedStateAheadOfTheFileVersionIsNeverMovedBackward() {
+        // A spell already seeded by some later version, then hand-edited --
+        // exactly what the sentinel proves in secondRunAtTheSameVersionDoesNothing,
+        // but here seed_state is AHEAD of the file being (re-)applied, not
+        // equal to it.
+        applierFor(fileOf(1, minimalSpell("Downgrade Spell", "pre-curation", List.of(), List.of()))).apply();
+        Spell seeded = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Downgrade Spell").orElseThrow();
+        Long stableId = seeded.getId();
+        seeded.setDescription("DM's own house-ruled wording");
+        spellRepository.save(seeded);
+        SeedState state = seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow();
+        state.setVersion(99);
+        seedStateRepository.save(state);
+
+        // A stale/rolled-back file at version 1 -- older than the recorded
+        // 99 -- tries to reapply and would clobber the sentinel if allowed.
+        SeedSpellFile staleFile = fileOf(1,
+                minimalSpell("Downgrade Spell", "curated: rolled back by mistake", List.of(), List.of()));
+        applierFor(staleFile).apply();
+
+        Spell afterStaleRun = spellRepository.findById(stableId).orElseThrow();
+        assertThat(afterStaleRun.getDescription()).isEqualTo("DM's own house-ruled wording");
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(99);
+    }
+
     // --- forced version-0 re-apply ---------------------------------------------
 
     @Test
