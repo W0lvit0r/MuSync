@@ -1,9 +1,11 @@
 import {
+  Ability,
   Conditions,
   ModificationType,
   SenseType,
   SpeedType,
 } from "@/types/CharacterSheetTypes";
+import type { ProficiencyCategory } from "@/types/FeatsTypes";
 
 export type ActionType = "ACTION"| "BONUS_ACTION" | "REACTION" | "FREE_ACTION";
 export type RegainAt = "LONG_REST" | "SHORT_REST" | "DAWN" | "NEVER";
@@ -33,12 +35,36 @@ export const DAMAGE_TYPES: DamageType[] = [
   "SLASHING", "THUNDER",
 ];
 
+export type UsesSource = "FLAT" | "ABILITY_MODIFIER" | "PER_LEVEL";
+export const USES_SOURCES: readonly UsesSource[] = ["FLAT", "ABILITY_MODIFIER", "PER_LEVEL"];
+export const USES_SOURCE_LABELS: Record<UsesSource, string> = {
+  FLAT: "Fixed number",
+  ABILITY_MODIFIER: "Ability modifier",
+  PER_LEVEL: "Per level",
+};
+
+export interface UseRowDTO {
+  level: number;
+  maxUses: number | null;
+}
+
+export interface DamageScalingRowDTO {
+  classLevel: number;
+  amount: number | null;
+  die: Die | null;
+  flatDamage: number | null;
+}
+
 export interface DamageDTO {
   id: number;
   die: Die;
   amount: number;
   baseDamage: number | null;
   damageType: DamageType;
+  valueSource?: ValueSource;
+  abilityRef?: Ability | null;
+  castQuantity?: number;
+  scalingRows?: DamageScalingRowDTO[];
 }
 
 export interface ActionDTO {
@@ -61,6 +87,7 @@ export interface ActionDTO {
   attackModifier: number | null;
   // true only for the attack a WEAPON item generates; read-only.
   weaponAttack: boolean;
+  useCost?: number;
 }
 
 // Subclasses epic (backend A1-A6). GRANTED is a plain feature; CHOICE owns
@@ -98,14 +125,16 @@ export function validatePickCounts(rows: PickCountRow[], featureLevel: number): 
 // Feats D7: a CHOICE's Selection type, fixed at creation. ABILITY and SPELLS
 // exist on feats only; a class, subclass or species CHOICE is always OPTIONS,
 // which is also the backend default when the field is absent (D22).
-export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS";
+export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS" | "PROFICIENCY" | "FEAT";
 export type AbilityPurpose = "SPELLCASTING" | "SCORE_INCREASE";
 
-export const SELECTION_TYPES: SelectionType[] = ["OPTIONS", "ABILITY", "SPELLS"];
+export const SELECTION_TYPES: SelectionType[] = ["OPTIONS", "ABILITY", "SPELLS", "PROFICIENCY", "FEAT"];
 export const SELECTION_TYPE_LABELS: Record<SelectionType, string> = {
   OPTIONS: "Options",
   ABILITY: "Ability",
   SPELLS: "Spells",
+  PROFICIENCY: "Proficiency",
+  FEAT: "Feat",
 };
 export const ABILITY_PURPOSES: AbilityPurpose[] = ["SPELLCASTING", "SCORE_INCREASE"];
 export const ABILITY_PURPOSE_LABELS: Record<AbilityPurpose, string> = {
@@ -138,6 +167,12 @@ export interface FeatureDTO {
   allowRepeat?: boolean;
   spellLevel?: number | null;
   spellClassId?: number | null;
+  usesSource?: UsesSource | null;
+  usesFlat?: number | null;
+  usesAbility?: Ability | null;
+  usesPerLevelMultiplier?: number | null;
+  useRows?: UseRowDTO[];
+  proficiencyCategory?: ProficiencyCategory | null;
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -239,6 +274,7 @@ export interface SubclassDTO {
   name: string;
   inherited: boolean;
   features: FeatureDTO[];
+  casterProgression?: CasterProgression | null;
 }
 
 // GET /{campaignId}/subclasses: one group per class that has a
@@ -255,6 +291,7 @@ export interface SubclassGroupDTO {
 export interface CreateSubclassRequestDTO {
   classId: number;
   name: string;
+  casterProgression?: CasterProgression | null;
 }
 
 // Global and inherited subclasses get no edit, add or delete controls.
@@ -284,6 +321,12 @@ export interface FeatureRequestDTO {
   allowRepeat?: boolean;
   spellLevel?: number;
   spellClassId?: number | null;
+  usesSource?: UsesSource | null;
+  usesFlat?: number | null;
+  usesAbility?: Ability | null;
+  usesPerLevelMultiplier?: number | null;
+  useRows?: UseRowDTO[];
+  proficiencyCategory?: ProficiencyCategory | null;
 }
 
 // POST .../features/{choiceId}/options.
@@ -292,6 +335,11 @@ export interface OptionRequestDTO {
   description: string;
   maxUses?: number | null;
   regainAt?: RegainAt | null;
+  usesSource?: UsesSource | null;
+  usesFlat?: number | null;
+  usesAbility?: Ability | null;
+  usesPerLevelMultiplier?: number | null;
+  useRows?: UseRowDTO[];
 }
 
 export interface DamageRequestDTO {
@@ -299,6 +347,10 @@ export interface DamageRequestDTO {
   amount: number;
   baseDamage?: number | null;
   damageType: DamageType;
+  valueSource?: ValueSource | null;
+  abilityRef?: Ability | null;
+  castQuantity?: number | null;
+  scalingRows?: DamageScalingRowDTO[];
 }
 
 export interface ActionRequestDTO {
@@ -317,6 +369,7 @@ export interface ActionRequestDTO {
   damages?: DamageRequestDTO[];
   attackModifier?: number;
   requiresAttunement?: boolean;
+  useCost?: number | null;
 }
 
 // --- Passives & Effects (MUSYNC-166) ---------------------------------------
@@ -330,9 +383,9 @@ export type ModificationTargetType =
 export type AdjustableValue =
   | "STRENGTH" | "DEXTERITY" | "CONSTITUTION" | "INTELLIGENCE"
   | "WISDOM" | "CHARISMA" | "ARMOR_CLASS" | "INITIATIVE";
-export type ValueSource = "FLAT" | "ABILITY_MODIFIER" | "PROFICIENCY_BONUS";
+export type ValueSource = "FLAT" | "ABILITY_MODIFIER" | "PROFICIENCY_BONUS" | "LEVEL";
 export type ConditionEffectMode = "APPLY" | "IMMUNE" | "ADVANTAGE_AGAINST";
-export type SpellAccessType = "PERMANENT" | "LIMITED";
+export type SpellAccessType = "PERMANENT" | "LIMITED" | "ALWAYS_PREPARED" | "EXPANDED_LIST";
 
 export const EFFECT_TYPES: EffectType[] = ["MODIFICATION", "CONDITION", "SPELL"];
 export const MODIFICATION_TARGET_TYPES: ModificationTargetType[] = [
@@ -343,7 +396,13 @@ export const ADJUSTABLE_VALUES: AdjustableValue[] = [
   "WISDOM", "CHARISMA", "ARMOR_CLASS", "INITIATIVE",
 ];
 export const MODIFICATION_TYPES: ModificationType[] = ["BONUS", "SET_BASE", "OVERRIDE"];
-export const VALUE_SOURCES: ValueSource[] = ["FLAT", "ABILITY_MODIFIER", "PROFICIENCY_BONUS"];
+export const VALUE_SOURCES: ValueSource[] = ["FLAT", "ABILITY_MODIFIER", "PROFICIENCY_BONUS", "LEVEL"];
+export const VALUE_SOURCE_LABELS: Record<ValueSource, string> = {
+  FLAT: "Flat",
+  ABILITY_MODIFIER: "Ability modifier",
+  PROFICIENCY_BONUS: "Proficiency bonus",
+  LEVEL: "Level",
+};
 export const CONDITION_EFFECT_MODES: ConditionEffectMode[] = [
   "APPLY", "IMMUNE", "ADVANTAGE_AGAINST",
 ];
@@ -354,7 +413,13 @@ export const CONDITIONS: Conditions[] = [
 ];
 export const SPEED_TYPES: SpeedType[] = ["WALKING", "SWIMMING", "CLIMBING", "FLYING", "BURROWING"];
 export const SENSE_TYPES: SenseType[] = ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"];
-export const SPELL_ACCESS_TYPES: SpellAccessType[] = ["PERMANENT", "LIMITED"];
+export const SPELL_ACCESS_TYPES: SpellAccessType[] = ["PERMANENT", "LIMITED", "ALWAYS_PREPARED", "EXPANDED_LIST"];
+export const SPELL_ACCESS_TYPE_LABELS: Record<SpellAccessType, string> = {
+  PERMANENT: "Permanent",
+  LIMITED: "Limited",
+  ALWAYS_PREPARED: "Always prepared",
+  EXPANDED_LIST: "Expanded list",
+};
 
 export interface ModificationEffectDTO {
   id: number;
@@ -386,6 +451,7 @@ export interface SpellEffectDTO {
   accessType: SpellAccessType;
   maxUses: number | null;
   regainAt: RegainAt | null;
+  useCost?: number;
 }
 
 export type EffectDTO = ModificationEffectDTO | ConditionEffectDTO | SpellEffectDTO;
@@ -431,6 +497,7 @@ export interface SpellEffectRequestDTO {
   accessType: SpellAccessType;
   maxUses?: number;
   regainAt?: RegainAt;
+  useCost?: number | null;
 }
 
 export type EffectRequestDTO =

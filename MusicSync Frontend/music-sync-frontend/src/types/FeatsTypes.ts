@@ -2,7 +2,7 @@ import { FeatureDTO, MainAbility } from "@/types/ClassesTypes";
 
 // Feats D9. All prerequisites of a feat must hold.
 export type PrerequisiteType = "MIN_LEVEL" | "MIN_ABILITY" | "SPELLCASTING" | "PROFICIENCY" | "FEAT" | "TEXT";
-export type ProficiencyCategory = "ARMOR" | "WEAPON" | "TOOL";
+export type ProficiencyCategory = "ARMOR" | "WEAPON" | "TOOL" | "SKILL" | "LANGUAGE";
 
 export const PREREQUISITE_TYPES: PrerequisiteType[] = [
   "MIN_LEVEL", "MIN_ABILITY", "SPELLCASTING", "PROFICIENCY", "FEAT", "TEXT",
@@ -15,12 +15,17 @@ export const PREREQUISITE_TYPE_LABELS: Record<PrerequisiteType, string> = {
   FEAT: "Other feat",
   TEXT: "Text",
 };
-export const PROFICIENCY_CATEGORIES: ProficiencyCategory[] = ["ARMOR", "WEAPON", "TOOL"];
+export const PROFICIENCY_CATEGORIES: ProficiencyCategory[] = ["ARMOR", "WEAPON", "TOOL", "SKILL", "LANGUAGE"];
 export const PROFICIENCY_CATEGORY_LABELS: Record<ProficiencyCategory, string> = {
   ARMOR: "Armor",
   WEAPON: "Weapon",
   TOOL: "Tool",
+  SKILL: "Skill",
+  LANGUAGE: "Language",
 };
+// Feat prerequisites keep offering only ARMOR/WEAPON/TOOL (backend restriction).
+// Proficiency Selections use the full list.
+export const PREREQUISITE_PROFICIENCY_CATEGORIES: ProficiencyCategory[] = ["ARMOR", "WEAPON", "TOOL"];
 
 // One prerequisite row, the same shape both ways. The columns a type doesn't
 // use are null or []: MIN_LEVEL uses value; MIN_ABILITY value + abilities

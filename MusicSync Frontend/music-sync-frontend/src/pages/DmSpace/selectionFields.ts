@@ -61,6 +61,10 @@ export function selectionRequestFields(value: SelectionFieldsValue): SelectionRe
       };
     case "SPELLS":
       return { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId };
+    case "PROFICIENCY":
+      return { selectionType: "PROFICIENCY" };
+    case "FEAT":
+      return { selectionType: "FEAT" };
   }
 }
 
@@ -107,5 +111,9 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
           : classes.find((c) => c.id === v.spellClassId)?.name ?? `class #${v.spellClassId}`;
       return `Pick ${picks} ${what} from ${from}`;
     }
+    case "PROFICIENCY":
+      return `Pick ${picks} proficienc${picks === 1 ? "y" : "ies"}`;
+    case "FEAT":
+      return `Pick ${picks} feat${plural}`;
   }
 }

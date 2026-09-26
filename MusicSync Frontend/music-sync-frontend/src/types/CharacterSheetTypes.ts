@@ -9,7 +9,7 @@
 // (flat damage only). They mean different things and are not the same type,
 // despite the shared backend-ish name; keep the alias rather than merging
 // them.
-import type { Die as DamageDie } from "./ClassesTypes";
+import type { Die as DamageDie, RegainAt, SpellAccessType } from "./ClassesTypes";
 import type { SpellDTO, SpellDurationUnit } from "./SpellsTypes";
 import type { CreatureType } from "@/types/SpeciesTypes";
 import type { CharacterFeatDTO } from "@/types/FeatsTypes";
@@ -463,10 +463,27 @@ export interface SpellbookEntry {
   changedAt: string | null;        // ISO-8601 instant
 }
 
+export interface GrantedSpell {
+  spellEffectId: number;
+  spellId: number;
+  spellName: string;
+  spellLevel: number;
+  accessType: SpellAccessType;
+  useCost: number;
+  maxUses: number | null;
+  regainAt: RegainAt | null;
+  used: number | null;
+  featureName: string | null;
+  sourceName: string;
+  characterFeatId: number | null;
+  featureId: number | null;
+}
+
 export interface Spellbook {
   slots: SpellSlots;
   classes: SpellbookClass[];
   prepared: SpellbookEntry[];
   available: SpellbookEntry[];
+  granted?: GrantedSpell[];
   caster: boolean;                 // JSON key is "caster", NOT "isCaster"
 }

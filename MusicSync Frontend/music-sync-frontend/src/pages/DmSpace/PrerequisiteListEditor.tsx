@@ -5,7 +5,7 @@ import {
   FeatSummaryDTO,
   PREREQUISITE_TYPES,
   PREREQUISITE_TYPE_LABELS,
-  PROFICIENCY_CATEGORIES,
+  PREREQUISITE_PROFICIENCY_CATEGORIES,
   PROFICIENCY_CATEGORY_LABELS,
   PrerequisiteType,
   ProficiencyCategory,
@@ -104,7 +104,8 @@ export default function PrerequisiteListEditor({
               }
               className={INPUT}
             >
-              {PROFICIENCY_CATEGORIES.map((c) => (
+              {/* Feat prerequisites keep ARMOR/WEAPON/TOOL; SKILL/LANGUAGE exist for Proficiency Selections */}
+              {PREREQUISITE_PROFICIENCY_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {PROFICIENCY_CATEGORY_LABELS[c]}
                 </option>

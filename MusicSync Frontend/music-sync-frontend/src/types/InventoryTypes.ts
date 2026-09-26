@@ -5,7 +5,10 @@ import {
   MainAbility,
   PassiveDTO,
   RegainAt,
+  UsesSource,
+  UseRowDTO,
 } from "@/types/ClassesTypes";
+import type { Ability } from "@/types/CharacterSheetTypes";
 
 // --- Enums (items-inventory-api.md §2) --------------------------------------
 
@@ -310,6 +313,12 @@ export interface CharacterActionDTO {
   // told apart by it (F1).
   featId?: number | null;
   characterFeatId?: number | null;
+  featureUsesSource?: UsesSource | null;
+  featureUsesFlat?: number | null;
+  featureUsesAbility?: Ability | null;
+  featureUsesPerLevelMultiplier?: number | null;
+  featureUseRows?: UseRowDTO[];
+  featureUsed?: number | null;
   action: ActionDTO;
 }
 

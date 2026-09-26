@@ -97,7 +97,10 @@ export function proficiencyChoices(
     ARMOR: labels.armorProficiencies,
     WEAPON: labels.weaponProficiencies,
     TOOL: labels.toolProficiencies,
+    SKILL: (labels as any).skillProficiencies,
+    LANGUAGE: labels.languages,
   }[category];
+  if (!map) return [];
   return Object.keys(map)
     .map((value) => ({ value, label: proficiencyLabel(value, map) }))
     .sort((a, b) => a.label.localeCompare(b.label));

@@ -193,6 +193,8 @@ function modificationValue(effect: ModificationEffectDTO): string {
       return `${isBonus ? "+" : "="} ${effect.sourceAbility} modifier`;
     case "PROFICIENCY_BONUS":
       return `${isBonus ? "+" : "="} proficiency bonus`;
+    case "LEVEL":
+      return `${isBonus ? "+" : "="} level`;
   }
 }
 
