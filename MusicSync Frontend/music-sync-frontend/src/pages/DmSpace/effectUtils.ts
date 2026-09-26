@@ -19,6 +19,7 @@ import {
   SpellAccessType,
   SpellSummaryDTO,
   SPELL_ACCESS_TYPE_LABELS,
+  validateUseCost,
   ValueSource,
 } from "@/types/ClassesTypes";
 
@@ -45,6 +46,7 @@ export interface EffectFormState {
   accessType: SpellAccessType;
   maxUses: number;
   regainAt: RegainAt;
+  useCost: number;
 }
 
 export function defaultEffectFormState(): EffectFormState {
@@ -67,6 +69,7 @@ export function defaultEffectFormState(): EffectFormState {
     accessType: "PERMANENT",
     maxUses: 1,
     regainAt: "LONG_REST",
+    useCost: 1,
   };
 }
 
@@ -99,6 +102,7 @@ export function effectToFormState(effect: EffectDTO): EffectFormState {
         accessType: effect.accessType,
         maxUses: effect.maxUses ?? state.maxUses,
         regainAt: effect.regainAt ?? state.regainAt,
+        useCost: effect.useCost ?? state.useCost,
       };
   }
 }
@@ -112,6 +116,10 @@ export function validateEffectForm(state: EffectFormState): string | null {
   }
   if (state.effectType === "SPELL" && state.spellId === null) {
     return "Pick a spell.";
+  }
+  if (state.effectType === "SPELL" && state.accessType === "LIMITED") {
+    const useCostError = validateUseCost(state.useCost);
+    if (useCostError) return useCostError;
   }
   return null;
 }
@@ -144,6 +152,7 @@ export function formStateToRequest(state: EffectFormState): EffectRequestDTO {
         accessType: state.accessType,
         maxUses: state.maxUses,
         regainAt: state.regainAt,
+        useCost: state.useCost,
       });
   }
 }

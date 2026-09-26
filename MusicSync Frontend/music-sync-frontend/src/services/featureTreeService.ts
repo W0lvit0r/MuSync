@@ -244,6 +244,7 @@ export function stripIrrelevantEffectFields(dto: EffectRequestDTO): EffectReques
             accessType: "LIMITED",
             maxUses: dto.maxUses,
             regainAt: dto.regainAt,
+            useCost: dto.useCost,
           }
         : { effectType: "SPELL", spellId: dto.spellId, accessType: dto.accessType };
   }

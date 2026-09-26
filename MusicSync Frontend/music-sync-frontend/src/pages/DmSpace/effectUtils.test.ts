@@ -142,6 +142,22 @@ describe("formStateToRequest", () => {
     });
   });
 
+  it("omits both flatValue and sourceAbility for LEVEL", () => {
+    const state = {
+      ...defaultEffectFormState(),
+      valueSource: "LEVEL" as const,
+      label: "Sneak Attack Dice",
+    };
+    expect(formStateToRequest(state)).toEqual({
+      effectType: "MODIFICATION",
+      targetType: "ADJUSTABLE_VALUE",
+      adjustableValue: "ARMOR_CLASS",
+      type: "BONUS",
+      valueSource: "LEVEL",
+      label: "Sneak Attack Dice",
+    });
+  });
+
   it("builds a condition body", () => {
     const state = {
       ...defaultEffectFormState(),
@@ -161,9 +177,25 @@ describe("formStateToRequest", () => {
       effectType: "SPELL", spellId: 42, accessType: "PERMANENT",
     });
     expect(
-      formStateToRequest({ ...base, accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST" }),
+      formStateToRequest({
+        ...base, accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST", useCost: 2,
+      }),
     ).toEqual({
       effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 1, regainAt: "LONG_REST",
+      useCost: 2,
+    });
+  });
+
+  it("omits maxUses, regainAt, and useCost for always-prepared and expanded-list access", () => {
+    const base = {
+      ...defaultEffectFormState(), effectType: "SPELL" as const, spellId: 42,
+      maxUses: 5, regainAt: "SHORT_REST" as const, useCost: 3,
+    };
+    expect(formStateToRequest({ ...base, accessType: "ALWAYS_PREPARED" })).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "ALWAYS_PREPARED",
+    });
+    expect(formStateToRequest({ ...base, accessType: "EXPANDED_LIST" })).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "EXPANDED_LIST",
     });
   });
 });
@@ -192,6 +224,33 @@ describe("validateEffectForm", () => {
       validateEffectForm({ ...defaultEffectFormState(), effectType: "CONDITION" }),
     ).toBeNull();
   });
+
+  it("requires useCost to be a positive integer for LIMITED access", () => {
+    expect(
+      validateEffectForm({
+        ...defaultEffectFormState(), effectType: "SPELL", spellId: 42,
+        accessType: "LIMITED", useCost: 0,
+      }),
+    ).toBe("useCost must be a positive integer");
+  });
+
+  it("accepts a complete limited spell with a valid useCost", () => {
+    expect(
+      validateEffectForm({
+        ...defaultEffectFormState(), effectType: "SPELL", spellId: 42,
+        accessType: "LIMITED", useCost: 2,
+      }),
+    ).toBeNull();
+  });
+
+  it("does not require useCost validity for non-LIMITED access", () => {
+    expect(
+      validateEffectForm({
+        ...defaultEffectFormState(), effectType: "SPELL", spellId: 42,
+        accessType: "PERMANENT", useCost: 0,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("effectToFormState", () => {
@@ -218,6 +277,18 @@ describe("effectToFormState", () => {
     };
     expect(formStateToRequest(effectToFormState(effect))).toEqual({
       effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 2, regainAt: "SHORT_REST",
+      useCost: 1,
+    });
+  });
+
+  it("round-trips an existing limited spell's explicit useCost", () => {
+    const effect: SpellEffectDTO = {
+      id: 1, effectType: "SPELL", spellId: 42, accessType: "LIMITED",
+      maxUses: 2, regainAt: "SHORT_REST", useCost: 3,
+    };
+    expect(formStateToRequest(effectToFormState(effect))).toEqual({
+      effectType: "SPELL", spellId: 42, accessType: "LIMITED", maxUses: 2, regainAt: "SHORT_REST",
+      useCost: 3,
     });
   });
 });

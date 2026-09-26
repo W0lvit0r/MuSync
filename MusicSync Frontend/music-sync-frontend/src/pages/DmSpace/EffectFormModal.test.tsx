@@ -82,6 +82,37 @@ describe("EffectFormModal", () => {
       change("Value source", "PROFICIENCY_BONUS");
       expect(screen.queryByLabelText("Flat value")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Source ability")).not.toBeInTheDocument();
+
+      change("Value source", "LEVEL");
+      expect(screen.queryByLabelText("Flat value")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Source ability")).not.toBeInTheDocument();
+    });
+
+    it("submits a LEVEL modification without flatValue or sourceAbility", () => {
+      const props = setup();
+      change("Value source", "LEVEL");
+      change("Label", "Sneak Attack Dice");
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "MODIFICATION",
+        targetType: "ADJUSTABLE_VALUE",
+        adjustableValue: "ARMOR_CLASS",
+        type: "BONUS",
+        valueSource: "LEVEL",
+        label: "Sneak Attack Dice",
+      });
+    });
+
+    it("shows a tooltip on the LEVEL value source option", () => {
+      setup();
+      const select = screen.getByLabelText("Value source");
+      const levelOption = Array.from(select.querySelectorAll("option")).find(
+        (o) => o.value === "LEVEL",
+      );
+      expect(levelOption).toBeDefined();
+      expect(levelOption!.title).toBe(
+        "the owning root's level — class level for class features, total level otherwise",
+      );
     });
 
     it("picks a skill from the loaded skill definitions", () => {
@@ -191,7 +222,83 @@ describe("EffectFormModal", () => {
         accessType: "LIMITED",
         maxUses: 1,
         regainAt: "LONG_REST",
+        useCost: 1,
       });
+    });
+
+    it("renders access type labels for always-prepared and expanded-list", () => {
+      setup();
+      change("Effect type", "SPELL");
+      const picker = screen.getByLabelText("Access type");
+      expect(within(picker).getByRole("option", { name: "Always prepared" })).toBeInTheDocument();
+      expect(within(picker).getByRole("option", { name: "Expanded list" })).toBeInTheDocument();
+    });
+
+    it("hides maxUses, regainAt, and useCost for always-prepared and expanded-list access, and submits without them", () => {
+      const props = setup();
+      change("Effect type", "SPELL");
+      change("Spell", "42");
+      change("Access type", "ALWAYS_PREPARED");
+      expect(screen.queryByLabelText("Max uses")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Regains at")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Use cost")).not.toBeInTheDocument();
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "SPELL",
+        spellId: 42,
+        accessType: "ALWAYS_PREPARED",
+      });
+    });
+
+    it("submits expanded-list access without maxUses, regainAt, or useCost", () => {
+      const props = setup();
+      change("Effect type", "SPELL");
+      change("Spell", "42");
+      change("Access type", "EXPANDED_LIST");
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "SPELL",
+        spellId: 42,
+        accessType: "EXPANDED_LIST",
+      });
+    });
+
+    it("shows a useCost input only for limited access, defaulting to 1", () => {
+      setup();
+      change("Effect type", "SPELL");
+      expect(screen.queryByLabelText("Use cost")).not.toBeInTheDocument();
+      change("Access type", "LIMITED");
+      expect(screen.getByLabelText("Use cost")).toHaveValue(1);
+    });
+
+    it("submits a custom useCost for limited access", () => {
+      const props = setup();
+      change("Effect type", "SPELL");
+      change("Spell", "42");
+      change("Access type", "LIMITED");
+      change("Max uses", "3");
+      change("Regains at", "SHORT_REST");
+      change("Use cost", "2");
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "SPELL",
+        spellId: 42,
+        accessType: "LIMITED",
+        maxUses: 3,
+        regainAt: "SHORT_REST",
+        useCost: 2,
+      });
+    });
+
+    it("requires useCost to be a positive integer for limited access", () => {
+      const props = setup();
+      change("Effect type", "SPELL");
+      change("Spell", "42");
+      change("Access type", "LIMITED");
+      change("Use cost", "0");
+      save();
+      expect(screen.getByText("useCost must be a positive integer")).toBeInTheDocument();
+      expect(props.onSubmit).not.toHaveBeenCalled();
     });
 
     it("keeps the selected spell visible even when the search excludes it", () => {

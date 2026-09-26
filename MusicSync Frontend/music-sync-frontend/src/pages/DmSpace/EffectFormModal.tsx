@@ -14,6 +14,7 @@ import {
   SENSE_TYPES,
   SkillDefinitionDTO,
   SPEED_TYPES,
+  SPELL_ACCESS_TYPE_LABELS,
   SPELL_ACCESS_TYPES,
   SpellSummaryDTO,
   VALUE_SOURCES,
@@ -44,6 +45,11 @@ interface EnumSelectProps<T extends string> {
   value: T;
   options: readonly T[];
   disabled?: boolean;
+  // Display text per option; falls back to the raw enum value when absent
+  // or when an option has no entry.
+  labels?: Partial<Record<T, string>>;
+  // Per-option hover tooltip (e.g. clarifying what a value means in context).
+  optionTitle?: (value: T) => string | undefined;
   onChange: (value: T) => void;
 }
 
@@ -52,6 +58,8 @@ function EnumSelect<T extends string>({
   value,
   options,
   disabled,
+  labels,
+  optionTitle,
   onChange,
 }: EnumSelectProps<T>) {
   return (
@@ -64,8 +72,8 @@ function EnumSelect<T extends string>({
         className={inputClass}
       >
         {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
+          <option key={option} value={option} title={optionTitle?.(option)}>
+            {labels?.[option] ?? option}
           </option>
         ))}
       </select>
@@ -230,6 +238,11 @@ export default function EffectFormModal({
                 label="Value source"
                 value={form.valueSource}
                 options={VALUE_SOURCES}
+                optionTitle={(source) =>
+                  source === "LEVEL"
+                    ? "the owning root's level — class level for class features, total level otherwise"
+                    : undefined
+                }
                 onChange={(valueSource) => update({ valueSource })}
               />
             </div>
@@ -321,6 +334,7 @@ export default function EffectFormModal({
               label="Access type"
               value={form.accessType}
               options={SPELL_ACCESS_TYPES}
+              labels={SPELL_ACCESS_TYPE_LABELS}
               onChange={(accessType) => update({ accessType })}
             />
             {form.accessType === "LIMITED" && (
@@ -341,6 +355,16 @@ export default function EffectFormModal({
                   options={REGAIN_AT_OPTIONS}
                   onChange={(regainAt) => update({ regainAt })}
                 />
+                <label className={labelClass}>
+                  Use cost
+                  <input
+                    type="number"
+                    min={1}
+                    value={form.useCost}
+                    onChange={(e) => update({ useCost: Number(e.target.value) })}
+                    className={inputClass}
+                  />
+                </label>
               </div>
             )}
           </>

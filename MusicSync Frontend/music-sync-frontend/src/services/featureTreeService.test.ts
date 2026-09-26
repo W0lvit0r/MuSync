@@ -150,6 +150,7 @@ describe("featureTreeService", () => {
       accessType: "ALWAYS_PREPARED" as const,
       maxUses: 1,
       regainAt: "LONG_REST" as const,
+      useCost: 5,
     };
     const result = stripIrrelevantEffectFields(dto);
     expect(result).toEqual({ effectType: "SPELL", spellId: 42, accessType: "ALWAYS_PREPARED" });
@@ -170,6 +171,26 @@ describe("featureTreeService", () => {
       accessType: "LIMITED",
       maxUses: 3,
       regainAt: "SHORT_REST",
+    });
+  });
+
+  it("stripIrrelevantEffectFields includes useCost for LIMITED spell effects", () => {
+    const dto = {
+      effectType: "SPELL" as const,
+      spellId: 42,
+      accessType: "LIMITED" as const,
+      maxUses: 3,
+      regainAt: "SHORT_REST" as const,
+      useCost: 2,
+    };
+    const result = stripIrrelevantEffectFields(dto);
+    expect(result).toEqual({
+      effectType: "SPELL",
+      spellId: 42,
+      accessType: "LIMITED",
+      maxUses: 3,
+      regainAt: "SHORT_REST",
+      useCost: 2,
     });
   });
 });
