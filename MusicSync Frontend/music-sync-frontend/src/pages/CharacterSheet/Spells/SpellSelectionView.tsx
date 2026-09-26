@@ -210,7 +210,12 @@ interface GrantedSpellRowProps {
 function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
   const isLimited = granted.accessType === "LIMITED";
   const key = spellEffectCounterKey(granted.spellEffectId, granted.characterFeatId);
-  const used = counters?.usedFor(key) ?? 0;
+  // F3: without a counters context (or before this key is seeded in it),
+  // fall back to the granted row's OWN `used` from the wire rather than a
+  // hardcoded 0 -- a caller that renders this row without wiring counters
+  // (or hasn't seeded it yet) would otherwise always show a fresh/unspent
+  // counter regardless of what the server actually has recorded.
+  const used = counters?.usedFor(key) ?? granted.used ?? 0;
   const remaining = granted.maxUses === null ? Infinity : granted.maxUses - used;
   const belowCost = remaining < granted.useCost;
   const disabled = belowCost || !!counters?.busy;

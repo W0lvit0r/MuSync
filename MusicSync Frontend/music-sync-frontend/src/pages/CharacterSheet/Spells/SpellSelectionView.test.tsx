@@ -851,6 +851,27 @@ describe("SpellSelectionView", () => {
       expect(spend).toHaveBeenCalledWith(spellEffectCounterKey(9, null), limited.useCost);
     });
 
+    // F3: without a counters prop at all (or once seeded, if this key just
+    // isn't in it yet), the row must show the WIRE `used` value, not a
+    // hardcoded 0 -- rendering "unspent" for a row the server says already
+    // has uses spent would be a visible regression on its own.
+    it("falls back to the granted row's own `used` when no counters prop is given", () => {
+      const limited = makeGrantedSpell({ spellEffectId: 9, accessType: "LIMITED", maxUses: 2, used: 1 });
+      const spellbook = makeSpellbook({ granted: [limited] });
+
+      renderView({ spellbook });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      const hexagons = within(row).getAllByTestId("use-hexagon");
+      expect(hexagons).toHaveLength(2);
+      // maxUses: 2, used: 1 -> exactly one hexagon drawn full (its fraction>0
+      // clip-fill polygon), one drawn as outline only. The pre-fix fallback
+      // (a hardcoded 0) would show BOTH as full -- `used` never taken from
+      // the wire at all.
+      const filled = hexagons.filter((hex) => hex.querySelectorAll("polygon").length > 1);
+      expect(filled).toHaveLength(1);
+    });
+
     it("never shows a Use button for a non-LIMITED granted row", () => {
       const permanent = makeGrantedSpell({
         spellEffectId: 9,

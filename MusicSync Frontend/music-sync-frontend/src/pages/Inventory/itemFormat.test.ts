@@ -105,7 +105,7 @@ describe("itemFormat", () => {
       expect(formatDamage(levelBonus)).toBe("level force");
     });
 
-    it("combines dice with a LEVEL bonus", () => {
+    it("combines dice with a LEVEL bonus, spaced like FLAT's own sign (F2)", () => {
       const diceAndLevel = {
         die: "D4" as const,
         amount: 1,
@@ -113,7 +113,7 @@ describe("itemFormat", () => {
         damageType: "RADIANT" as const,
         valueSource: "LEVEL" as const,
       };
-      expect(formatDamage(diceAndLevel, 5)).toBe("1d4 +5 radiant");
+      expect(formatDamage(diceAndLevel, 5)).toBe("1d4 + 5 radiant");
     });
 
     it("leaves ABILITY_MODIFIER and PROFICIENCY_BONUS damage display unchanged by levelBasis", () => {

@@ -122,6 +122,24 @@ describe("AbilityRow", () => {
     expect(screen.queryByTestId("use-button")).not.toBeInTheDocument();
   });
 
+  // F1: max === 0 used to render a permanently-disabled hexagon row (its
+  // refund "+") and Use button -- neither can ever do anything (there's
+  // nothing to refund or spend), so both should be absent entirely, same as
+  // the "no uses concept" (max undefined) case above.
+  it("renders neither the hexagon row nor the Use button when max is 0", () => {
+    const node: BattleActionNode = { row: featureRow({ id: 1, useCost: 1 }), children: [] };
+    const counters = useCounters({
+      infoByActionId: { 1: { key: "feature:5:", max: 0, showHexagons: true } },
+      used: { "feature:5:": 0 },
+    });
+    render(<AbilityRow node={node} useCounters={counters} />);
+
+    expect(screen.queryByTestId("use-hexagon")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("use-hexagons")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("use-refund")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("use-button")).not.toBeInTheDocument();
+  });
+
   it("renders a Use button that spends the action's useCost on click", () => {
     const node: BattleActionNode = { row: featureRow({ id: 1, useCost: 1 }), children: [] };
     const spend = vi.fn();

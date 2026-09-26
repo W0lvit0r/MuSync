@@ -73,7 +73,12 @@ function IconPlaceholder() {
 // The hexagon pool plus its "+" refund affordance -- only drawn on the one
 // row in a Feature's pool that's designated to show it (info.showHexagons).
 function UseCounterDisplay({ info, useCounters }: { info: UseCounterInfo; useCounters: UseCounterContext }) {
-  if (!info.showHexagons || info.max === undefined) return null;
+  // F1: max === 0 used to fall through to a hexagon row that draws zero
+  // hexagons (UseHexagons itself already returns null there) but still
+  // rendered its wrapping refund "+" button -- permanently disabled (used
+  // is always 0 when there's nothing to spend), never usable. Hide the
+  // whole row instead, same as the undefined ("no uses concept") case.
+  if (!info.showHexagons || info.max === undefined || info.max === 0) return null;
   const used = useCounters.usedFor(info.key) ?? 0;
   // Minor A: refunding at 0 used is a no-op (the hook itself already skips
   // the PUT for it) -- disable rather than invite a click that does
@@ -114,7 +119,11 @@ function UseButton({
   info: UseCounterInfo;
   useCounters: UseCounterContext;
 }) {
-  if (info.max === undefined) return null;
+  // F1: max === 0 means the Feature has a uses formula but resolves to zero
+  // uses at this level -- nothing to spend, ever, at this level. The old
+  // code rendered the button anyway, permanently disabled (remaining is
+  // always < cost); hide it instead, same as the undefined case.
+  if (info.max === undefined || info.max === 0) return null;
   const cost = row.action.useCost ?? 1;
   const used = useCounters.usedFor(info.key) ?? 0;
   const remaining = info.max === null ? Infinity : info.max - used;

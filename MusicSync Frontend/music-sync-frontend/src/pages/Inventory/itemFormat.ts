@@ -88,8 +88,14 @@ export function formatDamage(damage: DamageLike, levelBasis?: number): string {
 
   let amountText: string;
   if (damage.valueSource === "LEVEL") {
-    const flatLabel = levelBasis === undefined ? "level" : `+${levelBasis}`;
-    amountText = dice ? `${dice} ${flatLabel}` : flatLabel;
+    // F2: with dice present, match FLAT's own spacing ("1d6 + 5", sign and
+    // number separated) rather than "1d6 +5" -- the bare no-dice case
+    // ("+5"/"level") is untouched, same as FLAT's own bare-number case.
+    if (levelBasis === undefined) {
+      amountText = dice ? `${dice} level` : "level";
+    } else {
+      amountText = dice ? `${dice} + ${levelBasis}` : `+${levelBasis}`;
+    }
   } else {
     const flat = baseDamage ?? 0;
     if (!dice) amountText = String(flat);
