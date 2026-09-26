@@ -10,15 +10,20 @@ import {
 } from "./selectionFields";
 
 describe("selectionRequestFields", () => {
-  it("sends only the chosen type's fields", () => {
+  it("sends only the chosen type's fields, in feat mode", () => {
     const v: SelectionFieldsValue = { ...defaultSelectionFields(), abilities: ["STR"], spellLevel: 3, spellClassId: 4 };
-    expect(selectionRequestFields(v)).toEqual({ selectionType: "OPTIONS" });
-    expect(selectionRequestFields({ ...v, selectionType: "ABILITY" })).toEqual({
+    expect(selectionRequestFields(v, true)).toEqual({ selectionType: "OPTIONS" });
+    expect(selectionRequestFields({ ...v, selectionType: "ABILITY" }, true)).toEqual({
       selectionType: "ABILITY", abilities: ["STR"], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
     });
-    expect(selectionRequestFields({ ...v, selectionType: "SPELLS" })).toEqual({
+    expect(selectionRequestFields({ ...v, selectionType: "SPELLS" }, true)).toEqual({
       selectionType: "SPELLS", spellLevel: 3, spellClassId: 4,
     });
+  });
+
+  it("omits spellClassId for a non-feat SPELLS Selection (E1 ruling)", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 3, spellClassId: 4 };
+    expect(selectionRequestFields(v, false)).toEqual({ selectionType: "SPELLS", spellLevel: 3 });
   });
 
   it("sends a PROFICIENCY Selection's category and no ability/spell keys", () => {
@@ -30,7 +35,7 @@ describe("selectionRequestFields", () => {
       spellLevel: 3,
       spellClassId: 4,
     };
-    expect(selectionRequestFields(v)).toEqual({ selectionType: "PROFICIENCY", proficiencyCategory: "SKILL" });
+    expect(selectionRequestFields(v, false)).toEqual({ selectionType: "PROFICIENCY", proficiencyCategory: "SKILL" });
   });
 
   it("sends a FEAT Selection bare", () => {
@@ -42,7 +47,7 @@ describe("selectionRequestFields", () => {
       spellClassId: 4,
       proficiencyCategory: "SKILL",
     };
-    expect(selectionRequestFields(v)).toEqual({ selectionType: "FEAT" });
+    expect(selectionRequestFields(v, false)).toEqual({ selectionType: "FEAT" });
   });
 });
 

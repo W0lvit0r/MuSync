@@ -58,7 +58,10 @@ export type SelectionRequestFields = Pick<
 >;
 
 // Only the chosen type's fields; the others are omitted, not sent as null.
-export function selectionRequestFields(value: SelectionFieldsValue): SelectionRequestFields {
+// featMode: the E1 ruling -- the backend 400s "spellClassId is only
+// supported on feats for now" -- so a non-feat SPELLS Selection never sends
+// the key at all, not even as null.
+export function selectionRequestFields(value: SelectionFieldsValue, featMode: boolean): SelectionRequestFields {
   switch (value.selectionType) {
     case "OPTIONS":
       return { selectionType: "OPTIONS" };
@@ -70,7 +73,9 @@ export function selectionRequestFields(value: SelectionFieldsValue): SelectionRe
         allowRepeat: value.allowRepeat,
       };
     case "SPELLS":
-      return { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId };
+      return featMode
+        ? { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId }
+        : { selectionType: "SPELLS", spellLevel: value.spellLevel };
     case "PROFICIENCY":
       return { selectionType: "PROFICIENCY", proficiencyCategory: value.proficiencyCategory };
     case "FEAT":

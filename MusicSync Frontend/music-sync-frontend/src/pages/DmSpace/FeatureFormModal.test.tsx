@@ -377,6 +377,9 @@ describe("FeatureFormModal", () => {
           { level: 3, picks: 1 },
           { level: 6, picks: 2 },
         ],
+        // D22: a non-feat CHOICE now sends its Selection type explicitly too;
+        // the backend treats an explicit OPTIONS the same as an absent one.
+        selectionType: "OPTIONS",
       });
       const sent = onSubmit.mock.calls[0][0];
       expect(sent).not.toHaveProperty("maxUses");
@@ -555,7 +558,7 @@ describe("FeatureFormModal", () => {
       expect(sent).not.toHaveProperty("regainAt");
     });
 
-    it("a Choice outside feat mode sends no selection fields (D22)", () => {
+    it("a Choice outside feat mode still offers a Selection type and sends OPTIONS explicitly (D22)", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
 
@@ -563,11 +566,99 @@ describe("FeatureFormModal", () => {
       fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fighting Style" } });
       fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
       fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick a style." } });
+      expect(screen.getByLabelText("Selection type")).toHaveValue("OPTIONS");
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-      expect(screen.queryByLabelText("Selection type")).toBeNull();
       const sent = onSubmit.mock.calls[0][0];
-      expect(sent).not.toHaveProperty("selectionType");
+      expect(sent).toHaveProperty("selectionType", "OPTIONS");
+    });
+
+    it("a non-feat Choice can be authored as an ABILITY Selection with its multi-row pick counts", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ability Score Improvement" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "4" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "+2 to one or +1 to two." } });
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+      fireEvent.click(screen.getByRole("button", { name: "STR" }));
+      fireEvent.click(screen.getByRole("button", { name: "CON" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith({
+        kind: "CHOICE",
+        level: 4,
+        name: "Ability Score Improvement",
+        description: "+2 to one or +1 to two.",
+        pickCounts: [{ level: 4, picks: 1 }],
+        selectionType: "ABILITY",
+        abilities: ["STR", "CON"],
+        abilityPurpose: "SCORE_INCREASE",
+        allowRepeat: false,
+      });
+    });
+
+    it("a non-feat PROFICIENCY Choice carries its category and blocks the save without one", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tool Proficiency" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick a tool." } });
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(
+        screen.getByText("a Proficiency Selection needs a proficiencyCategory"),
+      ).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "TOOL" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ selectionType: "PROFICIENCY", proficiencyCategory: "TOOL" }),
+      );
+    });
+
+    it("a non-feat SPELLS Choice has no class picker and never sends spellClassId (E1 ruling)", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cantrips" } });
+      fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Two cantrips." } });
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "SPELLS" } });
+      expect(screen.queryByLabelText("Spell class")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).toHaveProperty("selectionType", "SPELLS");
+      expect(sent).toHaveProperty("spellLevel", 0);
+      expect(sent).not.toHaveProperty("spellClassId");
+    });
+
+    it("shows the Selection type as locked text when editing an existing non-feat Choice", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const choice: FeatureDTO = {
+        id: 22, kind: "CHOICE", name: "Fighting Style", level: 1, description: "Pick a style.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+      };
+      render(
+        <FeatureFormModal
+          initial={choice}
+          allowedKinds={["GRANTED", "CHOICE"]}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+
+      expect(screen.queryByLabelText("Selection type")).toBeNull();
+      expect(screen.getByText("Options")).toBeInTheDocument();
     });
   });
 });

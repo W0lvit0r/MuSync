@@ -146,12 +146,13 @@ export default function FeatureFormModal({
         setError(pickError);
         return;
       }
-      if (levelless) {
-        const selectionError = validateSelection(selection, pickCounts[0]?.picks ?? 1);
-        if (selectionError) {
-          setError(selectionError);
-          return;
-        }
+      // A non-feat CHOICE can have several pick-count rows (one per level);
+      // check the type's own rules against the largest of them.
+      const maxPicks = pickCounts.reduce((max, row) => Math.max(max, row.picks), 1);
+      const selectionError = validateSelection(selection, maxPicks);
+      if (selectionError) {
+        setError(selectionError);
+        return;
       }
     }
     const withUses = limitedUse && usesAllowed;
@@ -196,8 +197,11 @@ export default function FeatureFormModal({
         ...base,
         ...usesFields,
         ...(effectiveKind === "CHOICE" ? { pickCounts } : {}),
-        // Feats D7. On an edit the unchanged type is sent again (contract item 13).
-        ...(effectiveKind === "CHOICE" && levelless ? selectionRequestFields(selection) : {}),
+        // Feats D7/D22. Every CHOICE now sends its own Selection type,
+        // including OPTIONS explicitly -- the backend treats an explicit
+        // OPTIONS the same as an absent selectionType. On an edit the
+        // unchanged type is sent again (contract item 13).
+        ...(effectiveKind === "CHOICE" ? selectionRequestFields(selection, levelless) : {}),
       };
       await onSubmit(dto);
       onClose();
@@ -305,12 +309,21 @@ export default function FeatureFormModal({
               </label>
             </>
           ) : (
-            <div className="text-xs tracking-wide text-gray-500">
-              Picks
-              <div className="mt-1">
-                <PickCountsEditor rows={pickCounts} featureLevel={level} onChange={setPickCounts} />
+            <>
+              <SelectionFieldsEditor
+                value={selection}
+                onChange={setSelection}
+                typeLocked={initial !== undefined}
+                classes={[]}
+                featMode={levelless}
+              />
+              <div className="text-xs tracking-wide text-gray-500">
+                Picks
+                <div className="mt-1">
+                  <PickCountsEditor rows={pickCounts} featureLevel={level} onChange={setPickCounts} />
+                </div>
               </div>
-            </div>
+            </>
           ))}
 
         {usesAllowed && (
