@@ -18,6 +18,12 @@ public interface SpellRepository extends JpaRepository<Spell, Long>, JpaSpecific
     Optional<Spell> findByCampaignIdIsNullAndNameIgnoreCase(String name);
     List<Spell> findByCampaignIdIsNullOrCampaignId(Long campaignId, Sort sort);
 
+    // E0 spell-seed infra: every global spell, so SrdSpellSeedApplier can
+    // warn about one the seed file no longer mentions instead of silently
+    // leaving it alone with nothing said. Same precedent as
+    // FeatRepository/SpeciesRepository.findByCampaignIdIsNullOrderByIdAsc.
+    List<Spell> findByCampaignIdIsNull();
+
     // Feats D14: a trimmed, case-insensitive name match among the spells a
     // campaign can see, globals first. A null campaignId sees globals only.
     @Query("select s from Spell s where lower(trim(s.name)) = :normalized"

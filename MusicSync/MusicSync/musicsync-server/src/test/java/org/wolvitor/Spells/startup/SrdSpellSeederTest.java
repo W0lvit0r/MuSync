@@ -1,0 +1,373 @@
+package org.wolvitor.Spells.startup;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.common.entitites.SeedState;
+import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AreaOfEffectShape;
+import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.DamageDie;
+import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.DurationUnit;
+import org.wolvitor.enums.RangeType;
+import org.wolvitor.enums.SpellSchool;
+import org.wolvitor.enums.ValueSource;
+import org.wolvitor.migrations.PostgresMigrationTestBase;
+
+import java.io.IOException;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+
+// Testcontainers, real Postgres, not @DataJpaTest-over-H2 -- like
+// SubclassBudgetTest, beside which this sits. The reason: the real
+// spells/damages/spell_upcast_rows CHECK constraints (enum-name lists) and
+// the spell_upcast_rows_spell_id_level_key UNIQUE constraint the
+// failure-rollback clause deliberately trips are exactly what a fake
+// datasource can't prove.
+//
+// Every non-failure test below constructs its own SrdSpellSeedApplier with
+// `new` (no Spring proxy) -- @Transactional doesn't matter for those: none
+// of them need mid-method rollback, and JpaRepository.save() is itself
+// transactional-aware regardless of whether the calling object is a
+// proxied bean, so each save participates in (or opens its own) real
+// transaction either way. Only failureRollback needs the ANNOTATION to
+// actually apply -- see its own comment for why that one bean is defined
+// as a genuine Spring @Bean instead.
+@Import(SrdSpellSeederTest.CorruptResourceConfig.class)
+class SrdSpellSeederTest extends PostgresMigrationTestBase {
+
+    @Autowired
+    private SpellRepository spellRepository;
+    @Autowired
+    private SeedStateRepository seedStateRepository;
+    @Autowired
+    private SrdSpellSeedApplier corruptResourceApplier;
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    @TestConfiguration
+    static class CorruptResourceConfig {
+        @Bean
+        SrdSpellSeedApplier corruptResourceApplier(SpellRepository spellRepository,
+                                                     SeedStateRepository seedStateRepository) {
+            return new SrdSpellSeedApplier(spellRepository, seedStateRepository,
+                    () -> resourceOf(corruptFile()));
+        }
+    }
+
+    // Defensive only: the failure-rollback test expects these to already
+    // be gone (that's the whole point of the test), and every other test
+    // runs inside @DataJpaTest's own per-method transaction, auto-rolled
+    // back regardless. This just guards against a real Postgres row
+    // surviving if that assumption is ever wrong.
+    @AfterEach
+    void cleanUpFailureRollbackArtifacts() {
+        spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Valid One").ifPresent(spellRepository::delete);
+        spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Corrupt Two").ifPresent(spellRepository::delete);
+        seedStateRepository.deleteById(SrdSpellSeedApplier.SEED_NAME);
+    }
+
+    private static Resource resourceOf(SeedSpellFile file) {
+        try {
+            return new ByteArrayResource(MAPPER.writeValueAsBytes(file));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private SrdSpellSeedApplier applierFor(SeedSpellFile file) {
+        return new SrdSpellSeedApplier(spellRepository, seedStateRepository, () -> resourceOf(file));
+    }
+
+    private static SeedSpell minimalSpell(String name, String curationNote, List<SeedDamage> damages,
+                                           List<SeedUpcastRow> upcastRows) {
+        return new SeedSpell(name, 1, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
+                RangeType.RANGED, 30, AreaOfEffectShape.NONE, null, null,
+                true, false, false, null,
+                false, false, 0, DurationUnit.INSTANTANEOUS,
+                "a minimal test spell", null, false,
+                null, 1, damages, upcastRows,
+                "test-source-key", curationNote);
+    }
+
+    // The seed entry every "update in place" / "insert" test compares
+    // against: every scalar field distinct from minimalSpell's, one
+    // damage row, one upcast row -- so a field/collection left untouched
+    // by the applier is caught.
+    private static SeedSpell richSpell(String name) {
+        return new SeedSpell(name, 3, SpellSchool.NECROMANCY, CastingTime.MINUTE, 10,
+                RangeType.SIGHT, 120, AreaOfEffectShape.SPHERE, 20, null,
+                false, true, true, "a bit of bone",
+                true, true, 8, DurationUnit.HOUR,
+                "a rich test spell", "even richer at higher levels", true,
+                Ability.WIS, 2,
+                List.of(new SeedDamage(DamageDie.D8, 2, null, DamageTypes.NECROTIC,
+                        ValueSource.FLAT, null, 1)),
+                List.of(new SeedUpcastRow(4, 1, DamageDie.D8, null, null, null, null, null, null, null)),
+                "test-source-key", "curated");
+    }
+
+    private static SeedSpellFile fileOf(int version, SeedSpell... spells) {
+        return new SeedSpellFile(version, "test-generated-at", "test-source", List.of(spells));
+    }
+
+    private static SeedSpellFile corruptFile() {
+        // "Zzz Valid One" has no upcast rows and would be committed first;
+        // "Zzz Corrupt Two" carries two upcast rows at the SAME level,
+        // which spell_upcast_rows_spell_id_level_key (a real UNIQUE
+        // constraint, not a Java-side check) rejects on the second
+        // insert -- a genuine, naturally-occurring corrupt-seed failure,
+        // not a special test-only hook. Both spells are inserted with
+        // IDENTITY-generated ids, so the first spell's INSERT (and its
+        // corrupt sibling's first upcast row) really lands in Postgres
+        // before the second upcast row's insert throws -- there is real
+        // partial work for the rollback to undo.
+        SeedSpell valid = minimalSpell("Zzz Valid One", "pre-curation", List.of(), List.of());
+        SeedSpell corrupt = minimalSpell("Zzz Corrupt Two", "pre-curation", List.of(),
+                List.of(new SeedUpcastRow(3, 1, DamageDie.D6, null, null, null, null, null, null, null),
+                        new SeedUpcastRow(3, 2, DamageDie.D8, null, null, null, null, null, null, null)));
+        return fileOf(1, valid, corrupt);
+    }
+
+    // --- end-to-end against the real committed file --------------------------
+
+    // Uses the default constructor (real classpath seed/srd-spells.json,
+    // 319 spells -- SrdSpellSeedFileTest's own count) instead of a
+    // doctored resource: a full, realistic run start to finish. Every
+    // other test below uses a small doctored file so the suite stays
+    // fast (this one alone takes a couple of seconds).
+    @Test
+    void appliesTheRealCommittedSeedFileEndToEnd() {
+        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(1);
+        List<Spell> globals = spellRepository.findByCampaignIdIsNull();
+        assertThat(globals).hasSize(319);
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("magic missile")).isPresent();
+    }
+
+    // --- insert -------------------------------------------------------------
+
+    @Test
+    void insertsASpellAbsentFromTheDatabase() {
+        applierFor(fileOf(1, richSpell("Fresh Global Spell"))).apply();
+
+        Spell saved = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fresh Global Spell").orElseThrow();
+        assertThat(saved.getLevel()).isEqualTo(3);
+        assertThat(saved.getSchool()).isEqualTo(SpellSchool.NECROMANCY);
+        assertThat(saved.getCastingTime()).isEqualTo(CastingTime.MINUTE);
+        assertThat(saved.getCastingTimeAmount()).isEqualTo(10);
+        assertThat(saved.getRangeType()).isEqualTo(RangeType.SIGHT);
+        assertThat(saved.getRangeFeet()).isEqualTo(120);
+        assertThat(saved.getAreaOfEffectShape()).isEqualTo(AreaOfEffectShape.SPHERE);
+        assertThat(saved.getAreaOfEffectSize()).isEqualTo(20);
+        assertThat(saved.isVerbalComponent()).isFalse();
+        assertThat(saved.isSomaticComponent()).isTrue();
+        assertThat(saved.isMaterialComponent()).isTrue();
+        assertThat(saved.getMaterialDescription()).isEqualTo("a bit of bone");
+        assertThat(saved.isConcentration()).isTrue();
+        assertThat(saved.isRitual()).isTrue();
+        assertThat(saved.getDuration()).isEqualTo(8);
+        assertThat(saved.getDurationUnit()).isEqualTo(DurationUnit.HOUR);
+        assertThat(saved.getDescription()).isEqualTo("a rich test spell");
+        assertThat(saved.getHigherLevelDescription()).isEqualTo("even richer at higher levels");
+        assertThat(saved.isAttackRoll()).isTrue();
+        assertThat(saved.getSaveAbility()).isEqualTo(Ability.WIS);
+        assertThat(saved.getTargetCount()).isEqualTo(2);
+
+        assertThat(saved.getDamages()).singleElement().satisfies(d -> {
+            assertThat(d.getDie()).isEqualTo(DamageDie.D8);
+            assertThat(d.getAmount()).isEqualTo(2);
+            assertThat(d.getDamageType()).isEqualTo(DamageTypes.NECROTIC);
+            assertThat(d.getValueSource()).isEqualTo(ValueSource.FLAT);
+            assertThat(d.getCastQuantity()).isEqualTo(1);
+        });
+        assertThat(saved.getUpcastRows()).singleElement().satisfies(row -> {
+            assertThat(row.getLevel()).isEqualTo(4);
+            assertThat(row.getDieAmount()).isEqualTo(1);
+            assertThat(row.getDieType()).isEqualTo(DamageDie.D8);
+        });
+    }
+
+    // --- update in place, with orphan replacement ----------------------------
+
+    @Test
+    void updatesAStoredGlobalInPlaceReplacingDamagesAndUpcastRows() {
+        // Seed once with the minimal shape (one damage, no upcast row) so
+        // there is something concrete for the second apply to replace.
+        SeedSpell original = minimalSpell("Update Target", "pre-curation",
+                List.of(new SeedDamage(DamageDie.D4, 1, null, DamageTypes.FIRE, ValueSource.FLAT, null, 1)),
+                List.of());
+        applierFor(fileOf(1, original)).apply();
+        Spell before = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Update Target").orElseThrow();
+        Long stableId = before.getId();
+        Long oldDamageId = before.getDamages().get(0).getId();
+
+        // A different version's file re-seeds the SAME name (different
+        // case, proving the case-insensitive match) with every scalar
+        // field changed and a completely different damage/upcast shape.
+        applierFor(fileOf(2, richSpell("UPDATE TARGET"))).apply();
+
+        Spell after = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("update target").orElseThrow();
+        assertThat(after.getId()).isEqualTo(stableId);
+        assertThat(after.getName()).isEqualTo("UPDATE TARGET");
+        assertThat(after.getLevel()).isEqualTo(3);
+        assertThat(after.getSchool()).isEqualTo(SpellSchool.NECROMANCY);
+        assertThat(after.getDurationUnit()).isEqualTo(DurationUnit.HOUR);
+
+        assertThat(after.getDamages()).singleElement().satisfies(d -> {
+            assertThat(d.getId()).isNotEqualTo(oldDamageId);
+            assertThat(d.getDie()).isEqualTo(DamageDie.D8);
+            assertThat(d.getDamageType()).isEqualTo(DamageTypes.NECROTIC);
+        });
+        assertThat(after.getUpcastRows()).singleElement()
+                .satisfies(row -> assertThat(row.getLevel()).isEqualTo(4));
+
+        // The old damage row is genuinely gone (orphanRemoval), not just
+        // unlinked from the spell.
+        assertThat(after.getDamages()).extracting("id").doesNotContain(oldDamageId);
+    }
+
+    // --- idempotence ----------------------------------------------------------
+
+    @Test
+    void secondRunAtTheSameVersionDoesNothing() {
+        SeedSpellFile file = fileOf(1, minimalSpell("Idempotent Spell", "pre-curation", List.of(), List.of()));
+        applierFor(file).apply();
+        Spell seeded = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Idempotent Spell").orElseThrow();
+        Long stableId = seeded.getId();
+
+        // A sentinel manual edit -- if the second run re-applies the seed,
+        // this gets clobbered back to "a minimal test spell".
+        seeded.setDescription("DM's own house-ruled wording");
+        spellRepository.save(seeded);
+
+        applierFor(file).apply();
+
+        Spell afterSecondRun = spellRepository.findById(stableId).orElseThrow();
+        assertThat(afterSecondRun.getDescription()).isEqualTo("DM's own house-ruled wording");
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(1);
+    }
+
+    // --- forced version-0 re-apply ---------------------------------------------
+
+    @Test
+    void forcingSeedStateBackToVersionZeroReappliesAndRecordsTheRealVersion() {
+        SeedSpell first = minimalSpell("Reapply Spell", "pre-curation", List.of(), List.of());
+        applierFor(fileOf(1, first)).apply();
+        SeedState state = seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow();
+        state.setVersion(0);
+        seedStateRepository.save(state);
+
+        SeedSpell changed = minimalSpell("Reapply Spell", "curated: fixed wording", List.of(), List.of());
+        applierFor(fileOf(1, changed)).apply();
+
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(1);
+    }
+
+    // --- never deletes -----------------------------------------------------
+
+    @Test
+    void neverDeletesAGlobalSpellAbsentFromTheSeed() {
+        applierFor(fileOf(1, minimalSpell("Survivor Global", "pre-curation", List.of(), List.of()))).apply();
+        Long survivorId = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Survivor Global")
+                .orElseThrow().getId();
+
+        // Version 2's file no longer mentions "Survivor Global" at all.
+        applierFor(fileOf(2, minimalSpell("A Different Spell", "pre-curation", List.of(), List.of()))).apply();
+
+        assertThat(spellRepository.findById(survivorId)).isPresent();
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Survivor Global")).isPresent();
+    }
+
+    // --- homebrew untouched --------------------------------------------------
+
+    @Test
+    void aCampaignSpellSharingASeedSpellsNameIsNotModified() {
+        Spell homebrew = new Spell();
+        homebrew.setCampaignId(42L);
+        homebrew.setName("Shared Name Spell");
+        homebrew.setLevel(9);
+        homebrew.setDescription("this DM's own homebrew version");
+        homebrew.setDurationUnit(DurationUnit.INSTANTANEOUS);
+        Spell savedHomebrew = spellRepository.save(homebrew);
+
+        applierFor(fileOf(1, richSpell("Shared Name Spell"))).apply();
+
+        Spell homebrewAfter = spellRepository.findById(savedHomebrew.getId()).orElseThrow();
+        assertThat(homebrewAfter.getLevel()).isEqualTo(9);
+        assertThat(homebrewAfter.getDescription()).isEqualTo("this DM's own homebrew version");
+
+        Spell global = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Shared Name Spell").orElseThrow();
+        assertThat(global.getId()).isNotEqualTo(savedHomebrew.getId());
+        assertThat(global.getLevel()).isEqualTo(3);
+    }
+
+    // --- failure rollback -----------------------------------------------------
+
+    // NOT_SUPPORTED: like SeedStateMigrationTest, this test needs to see a
+    // REAL commit/rollback boundary from inside the test method itself --
+    // @DataJpaTest's own per-test transaction would just mark itself
+    // rollback-only and let Hibernate's auto-flush-before-query still
+    // write the partial rows to the (uncommitted) connection, which this
+    // test's own assertions would then see as present. Opting out and
+    // using the corruptResourceApplier @Bean (a REAL Spring-proxied
+    // @Transactional bean, unlike every other test's `new`-constructed
+    // instance) means apply()'s transaction is a genuine, independent one
+    // that really rolls back before this method's assertions run.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void failureRollsBackTheWholeApplyAndDoesNotBumpSeedState() {
+        assertThatCode(() -> corruptResourceApplier.apply())
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Valid One")).isEmpty();
+        assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Corrupt Two")).isEmpty();
+        assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME)).isEmpty();
+    }
+
+    // The listener half of the contract -- "does not throw out of the
+    // listener" -- is a plain Mockito test, no Postgres/Spring context
+    // needed: a mocked applier that throws proves SrdSpellSeeder.onStartup
+    // swallows it.
+    @Test
+    void listenerCatchesAndDoesNotRethrowWhenTheApplierFails() {
+        SrdSpellSeedApplier failingApplier = Mockito.mock(SrdSpellSeedApplier.class);
+        doThrow(new RuntimeException("doctored failure")).when(failingApplier).apply();
+        SrdSpellSeeder seeder = new SrdSpellSeeder(failingApplier);
+
+        assertThatCode(seeder::onStartup).doesNotThrowAnyException();
+
+        verify(failingApplier).apply();
+    }
+
+    @Test
+    void listenerDelegatesToTheApplierOnSuccess() {
+        SrdSpellSeedApplier applier = Mockito.mock(SrdSpellSeedApplier.class);
+        SrdSpellSeeder seeder = new SrdSpellSeeder(applier);
+
+        seeder.onStartup();
+
+        verify(applier).apply();
+    }
+}
