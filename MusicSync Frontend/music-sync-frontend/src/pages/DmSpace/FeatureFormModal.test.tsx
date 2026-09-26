@@ -26,7 +26,7 @@ describe("FeatureFormModal", () => {
     });
   });
 
-  it("submits maxUses and regainAt together when Limited use is checked", async () => {
+  it("submits a FLAT formula and regainAt together when Limited use is checked, with no maxUses key", async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
 
@@ -34,6 +34,7 @@ describe("FeatureFormModal", () => {
     fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
     fireEvent.click(screen.getByLabelText("Limited use?"));
+    expect(screen.getByLabelText("Uses source")).toHaveValue("FLAT");
     fireEvent.change(screen.getByLabelText("Max uses"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Regains at"), { target: { value: "LONG_REST" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -43,9 +44,201 @@ describe("FeatureFormModal", () => {
       level: 1,
       name: "Rage",
       description: "Rage",
-      maxUses: 2,
+      usesSource: "FLAT",
+      usesFlat: 2,
+      useRows: [],
       regainAt: "LONG_REST",
     });
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent).not.toHaveProperty("maxUses");
+  });
+
+  it("submits an ABILITY_MODIFIER formula with its ability and an optional bonus", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Divine Sense" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Divine Sense" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Uses source"), { target: { value: "ABILITY_MODIFIER" } });
+    fireEvent.change(screen.getByLabelText("Ability"), { target: { value: "CHA" } });
+    fireEvent.change(screen.getByLabelText("Bonus"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Regains at"), { target: { value: "LONG_REST" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
+      level: 1,
+      name: "Divine Sense",
+      description: "Divine Sense",
+      usesSource: "ABILITY_MODIFIER",
+      usesAbility: "CHA",
+      usesFlat: 1,
+      useRows: [],
+      regainAt: "LONG_REST",
+    });
+  });
+
+  it("omits usesFlat for ABILITY_MODIFIER when the bonus is left empty", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Divine Sense" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Divine Sense" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Uses source"), { target: { value: "ABILITY_MODIFIER" } });
+    fireEvent.change(screen.getByLabelText("Ability"), { target: { value: "CHA" } });
+    fireEvent.change(screen.getByLabelText("Regains at"), { target: { value: "LONG_REST" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
+      level: 1,
+      name: "Divine Sense",
+      description: "Divine Sense",
+      usesSource: "ABILITY_MODIFIER",
+      usesAbility: "CHA",
+      useRows: [],
+      regainAt: "LONG_REST",
+    });
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent).not.toHaveProperty("usesFlat");
+  });
+
+  it("submits a PER_LEVEL formula with its multiplier and no usesFlat/usesAbility", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ki" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Ki" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Uses source"), { target: { value: "PER_LEVEL" } });
+    fireEvent.change(screen.getByLabelText("Multiplier"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Regains at"), { target: { value: "SHORT_REST" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "GRANTED",
+      level: 7,
+      name: "Ki",
+      description: "Ki",
+      usesSource: "PER_LEVEL",
+      usesPerLevelMultiplier: 1,
+      useRows: [],
+      regainAt: "SHORT_REST",
+    });
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent).not.toHaveProperty("usesFlat");
+    expect(sent).not.toHaveProperty("usesAbility");
+  });
+
+  it("adds a level-override row and sends it in useRows", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Max uses"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.change(screen.getByLabelText("Use row 1 level"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Use row 1 max uses"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        usesSource: "FLAT",
+        usesFlat: 2,
+        useRows: [{ level: 3, maxUses: 3 }],
+      }),
+    );
+  });
+
+  it("refuses a FLAT formula with usesFlat below 1", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Max uses"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("usesFlat must be a positive integer")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses a PER_LEVEL formula with a multiplier below 1", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ki" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Ki" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Uses source"), { target: { value: "PER_LEVEL" } });
+    fireEvent.change(screen.getByLabelText("Multiplier"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("usesPerLevelMultiplier must be a positive integer")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses an ABILITY_MODIFIER formula with no ability selected", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Divine Sense" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Divine Sense" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.change(screen.getByLabelText("Uses source"), { target: { value: "ABILITY_MODIFIER" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      screen.getByText("usesAbility is required when usesSource is ABILITY_MODIFIER"),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses use rows that don't strictly increase in level", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.change(screen.getByLabelText("Use row 2 level"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByText("use row levels must be strictly increasing")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses a use row's maxUses below 1", () => {
+    const onSubmit = vi.fn();
+    render(<FeatureFormModal onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rage" } });
+    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Rage" } });
+    fireEvent.click(screen.getByLabelText("Limited use?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.change(screen.getByLabelText("Use row 1 max uses"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      screen.getByText("a use row's maxUses must be at least 1, or null for unlimited"),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("pre-fills from an existing feature and shows the limited-use fields", () => {
@@ -58,7 +251,23 @@ describe("FeatureFormModal", () => {
     expect(screen.getByLabelText("Level")).toHaveValue(1);
     expect(screen.getByLabelText("Description")).toHaveValue("Rage");
     expect(screen.getByLabelText("Limited use?")).toBeChecked();
+    expect(screen.getByLabelText("Uses source")).toHaveValue("FLAT");
     expect(screen.getByLabelText("Max uses")).toHaveValue(2);
+  });
+
+  it("re-submitting a legacy feature (loaded as FLAT) sends the formula shape, never maxUses", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const feature: FeatureDTO = {
+      id: 10, name: "Rage", level: 1, description: "Rage", maxUses: 2, regainAt: "LONG_REST", actions: [], passives: [], kind: "GRANTED", options: [], pickCounts: [],
+    };
+    render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ usesSource: "FLAT", usesFlat: 2, useRows: [], regainAt: "LONG_REST" }),
+    );
+    const sent = onSubmit.mock.calls[0][0];
+    expect(sent).not.toHaveProperty("maxUses");
   });
 
   it("shows the thrown error message and does not close on failure", async () => {
@@ -270,9 +479,13 @@ describe("FeatureFormModal", () => {
         level: 1,
         name: "Archery",
         description: "+2 to ranged.",
-        maxUses: 3,
+        usesSource: "FLAT",
+        usesFlat: 3,
+        useRows: [],
         regainAt: "SHORT_REST",
       });
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).not.toHaveProperty("maxUses");
     });
 
     it("option variant keeps an edited option's level and titles itself Edit Option", () => {

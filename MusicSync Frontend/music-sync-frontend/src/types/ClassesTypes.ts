@@ -122,6 +122,49 @@ export function validatePickCounts(rows: PickCountRow[], featureLevel: number): 
   return null;
 }
 
+// Mirrors the backend's uses-formula validation messages verbatim
+// (FeatureTreeOperations.validateUses / validateUseRows), E2 sheet-parity.
+export interface UsesFormulaInput {
+  usesSource: UsesSource;
+  usesFlat: number | null;
+  usesAbility: Ability | null;
+  usesPerLevelMultiplier: number | null;
+  useRows: UseRowDTO[];
+}
+
+export function validateUsesFormula(input: UsesFormulaInput): string | null {
+  switch (input.usesSource) {
+    case "FLAT":
+      if (input.usesFlat == null || input.usesFlat < 1) return "usesFlat must be a positive integer";
+      break;
+    case "ABILITY_MODIFIER":
+      if (!input.usesAbility) return "usesAbility is required when usesSource is ABILITY_MODIFIER";
+      if (input.usesFlat != null && input.usesFlat < 0) {
+        return "usesFlat must be zero or positive when usesSource is ABILITY_MODIFIER";
+      }
+      break;
+    case "PER_LEVEL":
+      if (input.usesPerLevelMultiplier == null || input.usesPerLevelMultiplier < 1) {
+        return "usesPerLevelMultiplier must be a positive integer";
+      }
+      break;
+  }
+  return validateUseRows(input.useRows);
+}
+
+export function validateUseRows(rows: UseRowDTO[]): string | null {
+  let previous: number | null = null;
+  for (const row of rows) {
+    if (row.level < 1 || row.level > 20) return "use row levels must be between 1 and 20";
+    if (row.maxUses !== null && row.maxUses < 1) {
+      return "a use row's maxUses must be at least 1, or null for unlimited";
+    }
+    if (previous !== null && row.level <= previous) return "use row levels must be strictly increasing";
+    previous = row.level;
+  }
+  return null;
+}
+
 // Feats D7: a CHOICE's Selection type, fixed at creation. ABILITY and SPELLS
 // exist on feats only; a class, subclass or species CHOICE is always OPTIONS,
 // which is also the backend default when the field is absent (D22).

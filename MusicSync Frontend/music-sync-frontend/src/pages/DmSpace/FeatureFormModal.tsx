@@ -1,18 +1,26 @@
 import { useState } from "react";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
+import { Ability } from "@/types/CharacterSheetTypes";
 import {
   FEATURE_KIND_LABELS,
   FeatureDTO,
   FeatureKind,
   FeatureRequestDTO,
+  MAIN_ABILITIES,
   PickCountRow,
   REGAIN_AT_OPTIONS,
   RegainAt,
+  USES_SOURCES,
+  USES_SOURCE_LABELS,
+  UsesSource,
+  UseRowDTO,
   validatePickCounts,
+  validateUsesFormula,
 } from "@/types/ClassesTypes";
 import type { FeatTreeContext } from "@/types/FeatsTypes";
 import PickCountsEditor from "./PickCountsEditor";
 import SelectionFieldsEditor from "./SelectionFieldsEditor";
+import UseRowsEditor from "./UseRowsEditor";
 import {
   SelectionFieldsValue,
   defaultSelectionFields,
@@ -20,6 +28,25 @@ import {
   selectionRequestFields,
   validateSelection,
 } from "./selectionFields";
+
+// Legacy load (backend contract item 13 / brief): a feature saved before the
+// uses-formula editor existed carries only maxUses/regainAt. It loads as a
+// FLAT formula with usesFlat = maxUses; the wire body never sends maxUses
+// again from here on.
+function initialUsesSource(f?: FeatureDTO): UsesSource {
+  return f?.usesSource ?? "FLAT";
+}
+
+function initialUsesFlat(f?: FeatureDTO): number {
+  if (f?.usesSource === "FLAT" && f.usesFlat != null) return f.usesFlat;
+  if (f?.usesSource == null && f?.maxUses != null) return f.maxUses;
+  return 1;
+}
+
+function initialAbilityBonus(f?: FeatureDTO): string {
+  if (f?.usesSource === "ABILITY_MODIFIER" && f.usesFlat != null) return String(f.usesFlat);
+  return "";
+}
 
 export interface FeatureFormModalProps {
   initial?: FeatureDTO;
@@ -52,8 +79,17 @@ export default function FeatureFormModal({
   const [name, setName] = useState(initial?.name ?? "");
   const [level, setLevel] = useState(startLevel);
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [limitedUse, setLimitedUse] = useState(initial?.maxUses != null);
-  const [maxUses, setMaxUses] = useState(initial?.maxUses ?? 1);
+  const [limitedUse, setLimitedUse] = useState(
+    initial?.usesSource != null || initial?.maxUses != null,
+  );
+  const [usesSource, setUsesSource] = useState<UsesSource>(initialUsesSource(initial));
+  const [usesFlat, setUsesFlat] = useState<number>(initialUsesFlat(initial));
+  const [usesAbility, setUsesAbility] = useState<Ability | "">(initial?.usesAbility ?? "");
+  const [abilityBonus, setAbilityBonus] = useState<string>(initialAbilityBonus(initial));
+  const [usesPerLevelMultiplier, setUsesPerLevelMultiplier] = useState<number>(
+    initial?.usesPerLevelMultiplier ?? 1,
+  );
+  const [useRows, setUseRows] = useState<UseRowDTO[]>(initial?.useRows ?? []);
   const [regainAt, setRegainAt] = useState<RegainAt>(
     initial?.regainAt ?? "LONG_REST",
   );
@@ -118,6 +154,21 @@ export default function FeatureFormModal({
         }
       }
     }
+    const withUses = limitedUse && usesAllowed;
+    const abilityBonusValue = abilityBonus.trim() === "" ? null : Number(abilityBonus);
+    if (withUses) {
+      const usesError = validateUsesFormula({
+        usesSource,
+        usesFlat: usesSource === "ABILITY_MODIFIER" ? abilityBonusValue : usesFlat,
+        usesAbility: usesSource === "ABILITY_MODIFIER" ? usesAbility || null : null,
+        usesPerLevelMultiplier: usesSource === "PER_LEVEL" ? usesPerLevelMultiplier : null,
+        useRows,
+      });
+      if (usesError) {
+        setError(usesError);
+        return;
+      }
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -127,10 +178,23 @@ export default function FeatureFormModal({
         name: name.trim(),
         description: description.trim(),
       };
-      const withUses = limitedUse && usesAllowed;
+      const usesFields: Partial<FeatureRequestDTO> = {};
+      if (withUses) {
+        usesFields.usesSource = usesSource;
+        usesFields.regainAt = regainAt;
+        usesFields.useRows = useRows;
+        if (usesSource === "FLAT") {
+          usesFields.usesFlat = usesFlat;
+        } else if (usesSource === "ABILITY_MODIFIER") {
+          usesFields.usesAbility = usesAbility as Ability;
+          if (abilityBonusValue !== null) usesFields.usesFlat = abilityBonusValue;
+        } else if (usesSource === "PER_LEVEL") {
+          usesFields.usesPerLevelMultiplier = usesPerLevelMultiplier;
+        }
+      }
       const dto: FeatureRequestDTO = {
         ...base,
-        ...(withUses ? { maxUses, regainAt } : {}),
+        ...usesFields,
         ...(effectiveKind === "CHOICE" ? { pickCounts } : {}),
         // Feats D7. On an edit the unchanged type is sent again (contract item 13).
         ...(effectiveKind === "CHOICE" && levelless ? selectionRequestFields(selection) : {}),
@@ -260,31 +324,103 @@ export default function FeatureFormModal({
         )}
 
         {usesAllowed && limitedUse && (
-          <div className="flex gap-3">
-            <label className="flex-1 text-xs tracking-wide text-gray-500">
-              Max uses
-              <input
-                type="number"
-                min={1}
-                value={maxUses}
-                onChange={(e) => setMaxUses(Number(e.target.value))}
-                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
-              />
-            </label>
-            <label className="flex-1 text-xs tracking-wide text-gray-500">
-              Regains at
-              <select
-                value={regainAt}
-                onChange={(e) => setRegainAt(e.target.value as RegainAt)}
-                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
-              >
-                {REGAIN_AT_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-3">
+              <label className="flex-1 text-xs tracking-wide text-gray-500">
+                Uses source
+                <select
+                  aria-label="Uses source"
+                  value={usesSource}
+                  onChange={(e) => setUsesSource(e.target.value as UsesSource)}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                >
+                  {USES_SOURCES.map((source) => (
+                    <option key={source} value={source}>
+                      {USES_SOURCE_LABELS[source]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex-1 text-xs tracking-wide text-gray-500">
+                Regains at
+                <select
+                  value={regainAt}
+                  onChange={(e) => setRegainAt(e.target.value as RegainAt)}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                >
+                  {REGAIN_AT_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {usesSource === "FLAT" && (
+              <label className="text-xs tracking-wide text-gray-500">
+                Max uses
+                <input
+                  type="number"
+                  min={1}
+                  value={usesFlat}
+                  onChange={(e) => setUsesFlat(Number(e.target.value))}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                />
+              </label>
+            )}
+
+            {usesSource === "ABILITY_MODIFIER" && (
+              <div className="flex gap-3">
+                <label className="flex-1 text-xs tracking-wide text-gray-500">
+                  Ability
+                  <select
+                    aria-label="Ability"
+                    value={usesAbility}
+                    onChange={(e) => setUsesAbility(e.target.value as Ability | "")}
+                    className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                  >
+                    <option value="">Select…</option>
+                    {MAIN_ABILITIES.map((ability) => (
+                      <option key={ability} value={ability}>
+                        {ability}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex-1 text-xs tracking-wide text-gray-500">
+                  Bonus
+                  <input
+                    type="number"
+                    aria-label="Bonus"
+                    value={abilityBonus}
+                    onChange={(e) => setAbilityBonus(e.target.value)}
+                    placeholder="none"
+                    className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                  />
+                </label>
+              </div>
+            )}
+
+            {usesSource === "PER_LEVEL" && (
+              <label className="text-xs tracking-wide text-gray-500">
+                Multiplier
+                <input
+                  type="number"
+                  min={1}
+                  value={usesPerLevelMultiplier}
+                  onChange={(e) => setUsesPerLevelMultiplier(Number(e.target.value))}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                />
+              </label>
+            )}
+
+            <div className="text-xs tracking-wide text-gray-500">
+              Level overrides
+              <div className="mt-1">
+                <UseRowsEditor value={useRows} onChange={setUseRows} />
+              </div>
+            </div>
           </div>
         )}
       </div>

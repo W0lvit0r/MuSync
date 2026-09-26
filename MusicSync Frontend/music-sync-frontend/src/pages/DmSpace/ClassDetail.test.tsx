@@ -111,7 +111,7 @@ describe("ClassDetail", () => {
   it("renders every feature with its level/name and limited-use badge", () => {
     render(<ClassDetail {...baseProps()} />);
     expect(screen.getByText("Level 1 — Rage")).toBeInTheDocument();
-    expect(screen.getByText("2× / LONG_REST")).toBeInTheDocument();
+    expect(screen.getByText("2 uses / long rest")).toBeInTheDocument();
     expect(screen.getByText("Level 1 — Unarmored Defense")).toBeInTheDocument();
   });
 

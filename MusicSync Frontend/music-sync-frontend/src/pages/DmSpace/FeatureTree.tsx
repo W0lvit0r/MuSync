@@ -160,13 +160,25 @@ export default function FeatureTree({
         <FeatureFormModal
           variant="option"
           onClose={() => setChoiceForNewOption(null)}
-          onSubmit={(dto) =>
-            api.createOption(choiceForNewOption.id, {
+          onSubmit={(dto) => {
+            const withUses = dto.usesSource !== undefined;
+            return api.createOption(choiceForNewOption.id, {
               name: dto.name ?? "",
               description: dto.description,
-              ...(dto.maxUses != null ? { maxUses: dto.maxUses, regainAt: dto.regainAt ?? null } : {}),
-            })
-          }
+              ...(withUses
+                ? {
+                    usesSource: dto.usesSource,
+                    regainAt: dto.regainAt,
+                    useRows: dto.useRows,
+                    ...(dto.usesFlat !== undefined ? { usesFlat: dto.usesFlat } : {}),
+                    ...(dto.usesAbility !== undefined ? { usesAbility: dto.usesAbility } : {}),
+                    ...(dto.usesPerLevelMultiplier !== undefined
+                      ? { usesPerLevelMultiplier: dto.usesPerLevelMultiplier }
+                      : {}),
+                  }
+                : {}),
+            });
+          }}
         />
       )}
 

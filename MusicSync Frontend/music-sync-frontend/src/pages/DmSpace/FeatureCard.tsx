@@ -9,11 +9,29 @@ import {
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
 import type { FeatTreeContext } from "@/types/FeatsTypes";
+import { formatUsesFormula } from "@/pages/CharacterSheet/BattleView/useFormula";
 import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
 import PickCountsEditor from "./PickCountsEditor";
 import { selectionSummary } from "./selectionFields";
 import { FeatureTreeApi } from "./FeatureTree";
+
+// The read display: a feature's uses formula, or the legacy maxUses/regainAt
+// shape for a feature saved before the formula editor existed (never both --
+// see FeatureFormModal's legacy load). null when the feature has no uses at
+// all, so the row stays quiet.
+function usesSummary(feature: FeatureDTO): string | null {
+  if (feature.usesSource == null && feature.maxUses == null) return null;
+  const summary = formatUsesFormula({
+    usesSource: feature.usesSource ?? "FLAT",
+    usesFlat: feature.usesSource != null ? feature.usesFlat : feature.maxUses,
+    usesAbility: feature.usesAbility,
+    usesPerLevelMultiplier: feature.usesPerLevelMultiplier,
+    useRows: feature.useRows,
+    regainAt: feature.regainAt,
+  });
+  return summary === "no uses" ? null : summary;
+}
 
 function deleteConfirmText(feature: FeatureDTO, featMode?: FeatTreeContext): string {
   switch (feature.kind) {
@@ -113,10 +131,8 @@ export default function FeatureCard(props: FeatureCardProps) {
           <ChevronRight className="size-4 shrink-0" />
         )}
         <span className="flex-1 text-sm">{label}</span>
-        {feature.maxUses != null && (
-          <span className="text-xs text-gray-500">
-            {`${feature.maxUses}× / ${feature.regainAt}`}
-          </span>
+        {usesSummary(feature) != null && (
+          <span className="text-xs text-gray-500">{usesSummary(feature)}</span>
         )}
         {!readOnly && (
           <>

@@ -108,6 +108,12 @@ describe("FeatureTree", () => {
     expect(screen.getByText("Level 1 — Unarmored Defense")).toBeInTheDocument();
   });
 
+  it("shows a legacy (maxUses-only) feature's uses as a formatUsesFormula summary", () => {
+    render(<FeatureTree {...baseProps()} />);
+    // Rage: maxUses 2, regainAt LONG_REST, no usesSource -- loads as FLAT.
+    expect(screen.getByText("2 uses / long rest")).toBeInTheDocument();
+  });
+
   it("expands a feature to show its actions", () => {
     render(<FeatureTree {...baseProps()} />);
     fireEvent.click(screen.getByText("Level 1 — Rage"));
@@ -238,9 +244,13 @@ describe("FeatureTree", () => {
       expect(props.api.createOption).toHaveBeenCalledWith(20, {
         name: "Dueling",
         description: "+2 damage.",
-        maxUses: 2,
+        usesSource: "FLAT",
+        usesFlat: 2,
+        useRows: [],
         regainAt: "LONG_REST",
       });
+      const sent = vi.mocked(props.api.createOption).mock.calls[0][1];
+      expect(sent).not.toHaveProperty("maxUses");
     });
 
     it("adds an action to an expanded option", () => {
