@@ -5,6 +5,7 @@ import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Component;
 import org.wolvitor.dtos.Auth.LoginSuccessfulDTO;
@@ -19,16 +20,27 @@ import java.util.*;
 @Component
 public class AuthUtils {
 
-    private static final Algorithm algorithm = Algorithm.HMAC256("dacot");
+    // HMAC-SHA256 wants a key at least as long as its 256-bit output.
+    private static final int MIN_SECRET_LENGTH = 32;
+
+    private static Algorithm algorithm;
 
     private static final SecureRandom secureRandom = new SecureRandom();
 
     @Autowired
     private static UserRepository userRepository;
 
+    // The signing secret comes from the JWT_SECRET environment variable, never
+    // from source. Startup fails if it is missing or too short, so the server
+    // can't come up signing tokens with a guessable key.
     @Autowired
-    public AuthUtils(UserRepository userRepository) {
+    public AuthUtils(UserRepository userRepository, @Value("${JWT_SECRET:}") String jwtSecret) {
+        if (jwtSecret.length() < MIN_SECRET_LENGTH) {
+            throw new IllegalStateException("JWT_SECRET must be set to at least "
+                    + MIN_SECRET_LENGTH + " characters.");
+        }
         AuthUtils.userRepository = userRepository;
+        AuthUtils.algorithm = Algorithm.HMAC256(jwtSecret);
     }
 
     public static boolean verifyJWT(String jwt, int minimalStrengthRequired) {
