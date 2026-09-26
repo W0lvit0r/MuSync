@@ -1,6 +1,7 @@
 package org.wolvitor.Spells.seedgen;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.Spells.startup.SeedSpell;
 import org.wolvitor.Spells.startup.SeedSpellFile;
@@ -38,10 +39,14 @@ class SrdSpellSeedFileTest {
         }
     }
 
+    // Not pinned to exactly 1: this file needs zero code changes when a
+    // curated v2+ file lands (version is bumped by one on every content
+    // change, per SeedSpellFile's own contract) -- only that it never
+    // regresses to something nonsensical like 0 or negative.
     @Test
-    void versionIsOne() throws IOException {
+    void versionIsAtLeastOne() throws IOException {
         SeedSpellFile file = loadSeedFile();
-        assertThat(file.version()).isEqualTo(1);
+        assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
     @Test
@@ -61,9 +66,36 @@ class SrdSpellSeedFileTest {
         assertThat(lowerCaseNames).hasSize(EXPECTED_SPELL_COUNT);
     }
 
+    // The design's actual, permanent rule (2026-09-21-spells-curation-design.md,
+    // Part 1 field contract and Part 3 seed-validation list): curationNote is
+    // required wherever a damage row's damageType is null -- a "choice" damage
+    // type left deliberately uncaptured (Chromatic Orb, Dragon's Breath, ...).
+    // This is the rule every future curated version must satisfy, so this test
+    // needs zero code changes when curated v2+ lands.
     @Test
-    void everyCurationNoteIsNonBlank() throws IOException {
+    void curationNoteIsPresentWhereverADamageRowsDamageTypeIsNull() throws IOException {
         SeedSpellFile file = loadSeedFile();
+        for (SeedSpell spell : file.spells()) {
+            boolean hasChoiceDamageType = spell.damages().stream().anyMatch(d -> d.damageType() == null);
+            if (hasChoiceDamageType) {
+                assertThat(spell.curationNote())
+                        .as("curationNote for '%s' (has a damage row with a null/choice damageType)", spell.name())
+                        .isNotNull()
+                        .isNotBlank();
+            }
+        }
+    }
+
+    // v1 is pre-curation: EVERY spell (not just ones with a choice
+    // damageType) carries the same blanket note, a stronger invariant than
+    // the permanent rule above. Trivial to keep asserting -- guarded so it
+    // silently stops applying (Assumptions, not a hard failure) the moment
+    // a curated version replaces the blanket note; drop this method
+    // entirely once no version ever satisfies it again.
+    @Test
+    void everySpellHasANonBlankCurationNoteAtVersionOne() throws IOException {
+        SeedSpellFile file = loadSeedFile();
+        Assumptions.assumeTrue(file.version() == 1, "only the pre-curation v1 file carries a blanket note");
         for (SeedSpell spell : file.spells()) {
             assertThat(spell.curationNote())
                     .as("curationNote for '%s'", spell.name())
