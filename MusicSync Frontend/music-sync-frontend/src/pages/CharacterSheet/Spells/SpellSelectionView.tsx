@@ -1,7 +1,13 @@
-import { Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { GrantedSpell, Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { SPELL_ACCESS_TYPE_LABELS } from "@/types/ClassesTypes";
+import { formatSpellLevel } from "@/types/SpellsTypes";
+import { spellEffectCounterKey } from "@/hooks/useUseState";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
+import UseHexagons from "@/pages/CharacterSheet/BattleView/UseHexagons";
 import SpellRow, { SpellRowAction } from "@/pages/CharacterSheet/Spells/SpellRow";
 import {
   actionLabel,
+  alwaysPreparedGranted,
   applyFilters,
   budgetCounters,
   BudgetCounterValue,
@@ -10,6 +16,8 @@ import {
   chosenHeading,
   duplicatePrepareMessage,
   entryKey,
+  expandedListSpellIds,
+  grantedRowKey,
   isLinkedToClass,
   preparedThroughOtherClass,
   selectionGroups,
@@ -30,6 +38,13 @@ export interface SpellSelectionViewProps {
   // service sends it verbatim.
   onUnprepare: (spellId: number, classId: number | null) => void;
   pendingSpellId: number | null;
+  // E2 sheet-parity Task 9: BattleView's ONE useUseState instance, threaded
+  // down through SpellsModal -- drives a LIMITED granted row's Use button in
+  // the Granted section below. Optional (existing tests/callers that don't
+  // care about granted counters keep compiling); without it a LIMITED row
+  // still shows its hexagons (maxUses/used come straight off the granted
+  // row itself) but no spendable Use button.
+  counters?: UseCounterActions;
 }
 
 // R2: worded without "prepare" -- this reason can render on a Sorcerer's
@@ -47,11 +62,15 @@ interface LevelSegmentsProps {
   expandedIds: ReadonlySet<string>;
   onToggleExpand: (key: string) => void;
   actionFor: ActionFor;
+  // Task 9: the "Expanded list" badge on an Available-list row whose spell
+  // is also granted via an EXPANDED_LIST spell effect. Optional -- the
+  // Chosen column never passes one, so a prepared entry never carries it.
+  badgeFor?: (entry: SpellbookEntry) => string | undefined;
 }
 
 // One group's entries, bucketed by level. Takes already-filtered entries;
 // renders nothing at all when there are none.
-function LevelSegments({ entries, spellbook, expandedIds, onToggleExpand, actionFor }: LevelSegmentsProps) {
+function LevelSegments({ entries, spellbook, expandedIds, onToggleExpand, actionFor, badgeFor }: LevelSegmentsProps) {
   return (
     <>
       {bucketByLevel(entries).map((bucket) => (
@@ -71,6 +90,7 @@ function LevelSegments({ entries, spellbook, expandedIds, onToggleExpand, action
                   spellcasting={spellcastingFor(entry, spellbook)}
                   action={actionFor(entry)}
                   unlinked={!isLinkedToClass(entry, spellbook)}
+                  badge={badgeFor?.(entry)}
                   // R2: showCast/showUse stay unset -- no Cast/Use in this pane.
                 />
               );
@@ -156,6 +176,102 @@ function BudgetCounterDisplay({ cls }: { cls: SpellbookClass }) {
   );
 }
 
+// --- Granted spells (E2 sheet-parity Task 9) ----------------------------------
+
+// Only ALWAYS_PREPARED and EXPANDED_LIST carry a badge -- PERMANENT and
+// LIMITED grants are shown (LIMITED with its own use counter, below) without
+// one; there's no meaningful pill for "this is just how you have it".
+const GRANTED_BADGE_ACCESS_TYPES: readonly GrantedSpell["accessType"][] = ["ALWAYS_PREPARED", "EXPANDED_LIST"];
+
+function GrantedBadge({ accessType }: { accessType: GrantedSpell["accessType"] }) {
+  if (!GRANTED_BADGE_ACCESS_TYPES.includes(accessType)) return null;
+  return (
+    <span
+      data-testid="granted-badge"
+      className="shrink-0 rounded-full border border-[#2A2A2A] px-2 py-0.5 text-[10px] uppercase tracking-wide text-gray-400"
+    >
+      {SPELL_ACCESS_TYPE_LABELS[accessType]}
+    </span>
+  );
+}
+
+interface GrantedSpellRowProps {
+  granted: GrantedSpell;
+  counters?: UseCounterActions;
+}
+
+// A granted row is NOT a SpellbookEntry -- it carries a spell name/level but
+// no full SpellDTO (no description, damages, casting time...), so it can't
+// go through SpellRow. Only a LIMITED row is spendable (spec: EXPANDED_LIST/
+// PERMANENT/ALWAYS_PREPARED rows are "never castable/preparable from the
+// sheet") -- its hexagons/Use button wire through the SAME useUseState
+// instance every other counter on the sheet uses, keyed by
+// spellEffectCounterKey (Task 8's key scheme, extended for this task).
+function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
+  const isLimited = granted.accessType === "LIMITED";
+  const key = spellEffectCounterKey(granted.spellEffectId, granted.characterFeatId);
+  const used = counters?.usedFor(key) ?? 0;
+  const remaining = granted.maxUses === null ? Infinity : granted.maxUses - used;
+  const belowCost = remaining < granted.useCost;
+  const disabled = belowCost || !!counters?.busy;
+
+  const source = granted.featureName ? `${granted.sourceName} · ${granted.featureName}` : granted.sourceName;
+
+  return (
+    <div data-testid="granted-row" className="flex flex-col gap-1 rounded bg-[#151515] px-3 py-2 text-[#EDEDED]">
+      <div className="flex items-center gap-2">
+        <span className="flex-1 truncate text-sm">
+          {granted.spellName}
+          <span className="ml-2 text-xs text-gray-500">{formatSpellLevel(granted.spellLevel)}</span>
+        </span>
+        <GrantedBadge accessType={granted.accessType} />
+        {isLimited && (
+          <>
+            <UseHexagons max={granted.maxUses} used={used} />
+            {counters && (
+              <button
+                type="button"
+                data-testid="granted-use"
+                disabled={disabled}
+                title={belowCost ? `needs ${granted.useCost} uses` : undefined}
+                onClick={() => counters.spend(key, granted.useCost)}
+                className="shrink-0 border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#111111]"
+              >
+                Use
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      <p data-testid="granted-source" className="text-xs text-gray-500">
+        {source}
+      </p>
+    </div>
+  );
+}
+
+interface GrantedSectionProps {
+  granted: GrantedSpell[];
+  counters?: UseCounterActions;
+}
+
+// Lists EVERY granted row (spec: "a Granted section lists all granted
+// rows"), regardless of the selected class -- a granted spell has no classId
+// to filter by, unlike the class-scoped Available/Chosen columns above.
+function GrantedSection({ granted, counters }: GrantedSectionProps) {
+  if (granted.length === 0) return null;
+  return (
+    <section data-testid="selection-granted" className="flex flex-col gap-3 border-t border-[#2A2A2A] pt-3">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Granted</h3>
+      <div className="flex flex-col gap-2">
+        {granted.map((row) => (
+          <GrantedSpellRow key={grantedRowKey(row)} granted={row} counters={counters} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // --- The pane ---------------------------------------------------------------------
 
 // The Selection view (spells-e4 Task 5): one class at a time, available on
@@ -176,6 +292,7 @@ export default function SpellSelectionView({
   onPrepare,
   onUnprepare,
   pendingSpellId,
+  counters,
 }: SpellSelectionViewProps) {
   const selectedClass = spellbook.classes.find((cls) => cls.classId === selectedClassId) ?? null;
   const budget = selectedClass?.budget ?? null;
@@ -187,6 +304,23 @@ export default function SpellSelectionView({
   const unlisted = applyFilters(groups.unlisted, filters);
   const prepared = applyFilters(groups.prepared, filters);
   const other = applyFilters(groups.other, filters);
+
+  // Task 9: the "Expanded list" badge on an Available-list row (listed AND
+  // unlisted -- an EXPANDED_LIST grant doesn't care which sub-group its
+  // spell landed in) whose spell is also granted via an EXPANDED_LIST spell
+  // effect. Unfiltered by the selected class, same as the grant itself.
+  const expandedIdsBySpellId = expandedListSpellIds(spellbook);
+  const expandedBadge = (entry: SpellbookEntry) =>
+    expandedIdsBySpellId.has(entry.spell.id) ? SPELL_ACCESS_TYPE_LABELS.EXPANDED_LIST : undefined;
+
+  // Task 9: ALWAYS_PREPARED grants sit alongside the ordinary prepared list
+  // in the Chosen column (spec: "also shown in the prepared list"), badged,
+  // and never touch preparedCantrips/preparedSpells (those are the server's
+  // own counts, computed above this component -- see alwaysPreparedGranted's
+  // own comment for why that's automatic here, not something to guard
+  // against).
+  const alwaysPrepared = alwaysPreparedGranted(spellbook);
+  const granted = spellbook.granted ?? [];
 
   const handlePrepare = (entry: SpellbookEntry) => {
     // Unreachable for listed/unlisted rows (selectionGroups only puts
@@ -235,7 +369,7 @@ export default function SpellSelectionView({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section data-testid="selection-available" className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Available</h3>
-          <LevelSegments entries={listed} actionFor={prepareAction} {...segmentProps} />
+          <LevelSegments entries={listed} actionFor={prepareAction} badgeFor={expandedBadge} {...segmentProps} />
 
           {unlisted.length > 0 && (
             <section
@@ -243,7 +377,7 @@ export default function SpellSelectionView({
               className="mt-2 flex flex-col gap-3 border-t border-dashed border-[#2A2A2A] pt-3"
             >
               <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">Not on any spell list</h3>
-              <LevelSegments entries={unlisted} actionFor={prepareAction} {...segmentProps} />
+              <LevelSegments entries={unlisted} actionFor={prepareAction} badgeFor={expandedBadge} {...segmentProps} />
             </section>
           )}
         </section>
@@ -252,6 +386,19 @@ export default function SpellSelectionView({
           {/* R4: follows the class kind, so a known caster reads "Known". */}
           <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-400">{chosenHeading(budget)}</h3>
           <LevelSegments entries={prepared} actionFor={unprepareAction} {...segmentProps} />
+
+          {/* Task 9: ALWAYS_PREPARED grants alongside the ordinary prepared
+              list -- badged, not a SpellbookEntry (see GrantedSpellRow), and
+              never counted by BudgetCounterDisplay above (that reads the
+              server's own preparedCantrips/preparedSpells, never these
+              rows). */}
+          {alwaysPrepared.length > 0 && (
+            <div className="flex flex-col gap-2">
+              {alwaysPrepared.map((row) => (
+                <GrantedSpellRow key={grantedRowKey(row)} granted={row} counters={counters} />
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
@@ -262,6 +409,8 @@ export default function SpellSelectionView({
           <LevelSegments entries={other} actionFor={otherAction} {...segmentProps} />
         </section>
       )}
+
+      <GrantedSection granted={granted} counters={counters} />
     </div>
   );
 }

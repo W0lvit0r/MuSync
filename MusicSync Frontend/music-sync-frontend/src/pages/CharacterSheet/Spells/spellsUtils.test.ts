@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { makeGrantedSpell, makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { ResolvedUpcast, Spellbook, SpellbookClass } from "@/types/CharacterSheetTypes";
 import { SpellDamage } from "@/types/SpellsTypes";
 import {
   actionLabel,
+  alwaysPreparedGranted,
   applyFilters,
   budgetCounters,
   budgetLabel,
@@ -15,10 +16,13 @@ import {
   duplicatePrepareMessage,
   emptyClassMessage,
   entryKey,
+  expandedListSpellIds,
   formatCastingTimeShort,
   formatDamage,
   formatMechanics,
   formatSlotCount,
+  grantedByAccessType,
+  grantedRowKey,
   isLinkedToClass,
   pactMagicLabel,
   preparedThroughOtherClass,
@@ -1019,5 +1023,54 @@ describe("emptyClassMessage", () => {
 
   it("is null when no class is selected", () => {
     expect(emptyClassMessage(makeSpellbook({ classes: [] }), null)).toBeNull();
+  });
+});
+
+// --- Granted spells (E2 sheet-parity Task 9) --------------------------------
+
+describe("granted spells", () => {
+  const alwaysPrepared = makeGrantedSpell({ spellEffectId: 1, accessType: "ALWAYS_PREPARED", spellId: 10 });
+  const expandedList = makeGrantedSpell({ spellEffectId: 2, accessType: "EXPANDED_LIST", spellId: 20 });
+  const limited = makeGrantedSpell({ spellEffectId: 3, accessType: "LIMITED", spellId: 30 });
+  const permanent = makeGrantedSpell({ spellEffectId: 4, accessType: "PERMANENT", spellId: 40 });
+
+  describe("grantedByAccessType", () => {
+    it("filters granted rows by their accessType", () => {
+      const spellbook = makeSpellbook({ granted: [alwaysPrepared, expandedList, limited, permanent] });
+      expect(grantedByAccessType(spellbook, "LIMITED")).toEqual([limited]);
+      expect(grantedByAccessType(spellbook, "ALWAYS_PREPARED")).toEqual([alwaysPrepared]);
+    });
+
+    it("treats a missing granted array the same as an empty one", () => {
+      const spellbook = makeSpellbook();
+      expect(grantedByAccessType(spellbook, "LIMITED")).toEqual([]);
+    });
+  });
+
+  it("alwaysPreparedGranted returns only ALWAYS_PREPARED rows", () => {
+    const spellbook = makeSpellbook({ granted: [alwaysPrepared, expandedList, limited] });
+    expect(alwaysPreparedGranted(spellbook)).toEqual([alwaysPrepared]);
+  });
+
+  it("expandedListSpellIds returns the spellIds of every EXPANDED_LIST grant", () => {
+    const secondExpanded = makeGrantedSpell({ spellEffectId: 5, accessType: "EXPANDED_LIST", spellId: 21 });
+    const spellbook = makeSpellbook({ granted: [alwaysPrepared, expandedList, secondExpanded, limited] });
+    expect(expandedListSpellIds(spellbook)).toEqual(new Set([20, 21]));
+  });
+
+  it("expandedListSpellIds is empty when there are no EXPANDED_LIST grants", () => {
+    expect(expandedListSpellIds(makeSpellbook({ granted: [limited] }))).toEqual(new Set());
+  });
+
+  describe("grantedRowKey", () => {
+    it("keys by spellEffectId when characterFeatId is null", () => {
+      expect(grantedRowKey(makeGrantedSpell({ spellEffectId: 7, characterFeatId: null }))).toBe("7:");
+    });
+
+    it("keeps two copies of a repeatable feat's grant apart by characterFeatId", () => {
+      const first = grantedRowKey(makeGrantedSpell({ spellEffectId: 7, characterFeatId: 1 }));
+      const second = grantedRowKey(makeGrantedSpell({ spellEffectId: 7, characterFeatId: 2 }));
+      expect(first).not.toBe(second);
+    });
   });
 });

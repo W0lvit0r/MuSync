@@ -1,4 +1,4 @@
-import { ActionDTO, ActionType, DamageType, Die } from "@/types/ClassesTypes";
+import { ActionDTO, ActionType, DamageScalingRowDTO, DamageType, Die, ValueSource } from "@/types/ClassesTypes";
 import {
   ARMOR_CLASSIFICATION_LABELS,
   ARMOR_TYPE_LABELS,
@@ -10,6 +10,12 @@ import {
   WEAPON_TYPE_LABELS,
   WeaponStatsDTO,
 } from "@/types/InventoryTypes";
+// E2 sheet-parity Task 9: the same scaling math Task 2 built for a Feature's
+// damage rows applies verbatim to an action's own DamageDTO.scalingRows --
+// reused rather than reimplemented. Importing across pages/CharacterSheet
+// into pages/Inventory is already an established pattern here (spellsUtils
+// and ActionSegment cross-import the other way).
+import { resolveScaledDamage } from "@/pages/CharacterSheet/BattleView/useFormula";
 
 export const ACTION_TYPE_LABELS: Record<ActionType, string> = {
   ACTION: "Action",
@@ -44,20 +50,58 @@ interface DamageLike {
   amount: number;
   baseDamage: number | null;
   damageType: DamageType;
+  // E2 sheet-parity Task 9. Both optional: the item catalog's own display
+  // (no character context) never sets either, and formatDamage/formatDamages
+  // behave exactly as before Task 9 when they're absent.
+  valueSource?: ValueSource;
+  scalingRows?: DamageScalingRowDTO[];
 }
 
-export function formatDamage(damage: DamageLike): string {
-  const dice = formatDice(damage.die, damage.amount);
-  const flat = damage.baseDamage ?? 0;
-  let amount: string;
-  if (!dice) amount = String(flat);
-  else if (flat === 0) amount = dice;
-  else amount = `${dice} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
-  return `${amount} ${damage.damageType.toLowerCase()}`;
+// `levelBasis` is the sheet-only ingredient (AttackRow passes
+// levelBasisFor(row, classes, totalLevel); the item catalog's own display
+// never has a character to resolve one against, so it stays undefined
+// there). Two independent things read it:
+//  - `scalingRows` (Sneak-Attack-style rows): resolved via Task 2's
+//    resolveScaledDamage, same as a Feature's own damage scaling. Skipped
+//    entirely when levelBasis is undefined -- the row renders its base
+//    amount/die/baseDamage unchanged, exactly as before this task.
+//  - `valueSource: "LEVEL"`: the row's flat bonus IS the character's level,
+//    not baseDamage (baseDamage is meaningless/unset for a LEVEL row) --
+//    rendered "+<levelBasis>" when a basis is known, or the bare label
+//    "level" in the no-character item-catalog context (pinned by
+//    itemFormat.test.ts). ABILITY_MODIFIER/PROFICIENCY_BONUS/FLAT rows are
+//    untouched by this branch -- their baseDamage already carries the
+//    resolved number, same as before Task 9.
+export function formatDamage(damage: DamageLike, levelBasis?: number): string {
+  let die = damage.die;
+  let amount = damage.amount;
+  let baseDamage = damage.baseDamage;
+
+  if (levelBasis !== undefined && damage.scalingRows && damage.scalingRows.length > 0) {
+    const resolved = resolveScaledDamage({ amount, die, flatDamage: baseDamage }, damage.scalingRows, levelBasis);
+    amount = resolved.amount;
+    die = resolved.die ?? die;
+    baseDamage = resolved.flatDamage;
+  }
+
+  const dice = formatDice(die, amount);
+
+  let amountText: string;
+  if (damage.valueSource === "LEVEL") {
+    const flatLabel = levelBasis === undefined ? "level" : `+${levelBasis}`;
+    amountText = dice ? `${dice} ${flatLabel}` : flatLabel;
+  } else {
+    const flat = baseDamage ?? 0;
+    if (!dice) amountText = String(flat);
+    else if (flat === 0) amountText = dice;
+    else amountText = `${dice} ${flat < 0 ? "-" : "+"} ${Math.abs(flat)}`;
+  }
+
+  return `${amountText} ${damage.damageType.toLowerCase()}`;
 }
 
-export function formatDamages(damages: DamageLike[]): string {
-  return damages.length === 0 ? "no damage" : damages.map(formatDamage).join(" + ");
+export function formatDamages(damages: DamageLike[], levelBasis?: number): string {
+  return damages.length === 0 ? "no damage" : damages.map((d) => formatDamage(d, levelBasis)).join(" + ");
 }
 
 export function formatRange(normal: number | null, long: number | null): string | null {

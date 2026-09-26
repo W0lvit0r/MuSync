@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { makeGrantedSpell, makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
+import { spellEffectCounterKey } from "@/hooks/useUseState";
 import { EMPTY_SPELL_FILTERS, SpellFilters } from "./spellsUtils";
 import SpellSelectionView from "./SpellSelectionView";
 
@@ -52,6 +54,7 @@ interface RenderOptions {
   filters?: SpellFilters;
   expandedIds?: ReadonlySet<string>;
   pendingSpellId?: number | null;
+  counters?: UseCounterActions;
 }
 
 function renderView({
@@ -60,6 +63,7 @@ function renderView({
   filters = EMPTY_SPELL_FILTERS,
   expandedIds = new Set<string>(),
   pendingSpellId = null,
+  counters,
 }: RenderOptions) {
   const handlers = {
     onSelectClass: vi.fn(),
@@ -74,10 +78,24 @@ function renderView({
       selectedClassId={selectedClassId}
       expandedIds={expandedIds}
       pendingSpellId={pendingSpellId}
+      counters={counters}
       {...handlers}
     />,
   );
   return { ...utils, ...handlers };
+}
+
+// Task 9: a fake UseCounterActions, same shape ActionSegment.test.tsx's own
+// `counters()` factory builds for AbilityRow's use-counter tests.
+function fakeCounters(overrides: Partial<UseCounterActions> = {}): UseCounterActions {
+  return {
+    usedFor: () => undefined,
+    spend: vi.fn(),
+    refund: vi.fn(),
+    pendingKey: null,
+    busy: false,
+    ...overrides,
+  };
 }
 
 function rowFor(container: HTMLElement, spellName: string): HTMLElement {
@@ -712,6 +730,152 @@ describe("SpellSelectionView", () => {
 
       fireEvent.click(screen.getByText("Shield"));
       expect(onToggleExpand).toHaveBeenCalledWith("5:1");
+    });
+  });
+
+  // --- E2 sheet-parity Task 9: granted spells, badges and use counters -----------
+
+  describe("granted spells (Task 9)", () => {
+    it("lists every granted row in a Granted section, with its source name", () => {
+      const granted = [
+        makeGrantedSpell({ spellEffectId: 1, spellName: "Misty Step", sourceName: "Fey Ancestry", featureName: "Fey Step" }),
+        makeGrantedSpell({ spellEffectId: 2, spellName: "Darkness", sourceName: "Drow Magic", featureName: null, accessType: "PERMANENT", maxUses: null, regainAt: null, used: null }),
+      ];
+      const spellbook = makeSpellbook({ granted });
+
+      renderView({ spellbook });
+
+      const section = screen.getByTestId("selection-granted");
+      expect(within(section).getByRole("heading", { name: "Granted" })).toBeInTheDocument();
+      expect(within(section).getByText("Misty Step")).toBeInTheDocument();
+      expect(within(section).getByText("Fey Ancestry · Fey Step")).toBeInTheDocument();
+      expect(within(section).getByText("Darkness")).toBeInTheDocument();
+      expect(within(section).getByText("Drow Magic")).toBeInTheDocument();
+    });
+
+    it("renders no Granted section when there are no granted rows", () => {
+      renderView({ spellbook: makeSpellbook() });
+      expect(screen.queryByTestId("selection-granted")).not.toBeInTheDocument();
+    });
+
+    it("renders no Granted section when `granted` is entirely absent from the payload", () => {
+      const spellbook = makeSpellbook();
+      delete (spellbook as Partial<Spellbook>).granted;
+      renderView({ spellbook });
+      expect(screen.queryByTestId("selection-granted")).not.toBeInTheDocument();
+    });
+
+    it("shows ALWAYS_PREPARED grants in the Chosen column, badged, alongside the ordinary prepared list", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+      const alwaysPrepared = makeGrantedSpell({
+        spellEffectId: 9,
+        spellName: "Thaumaturgy",
+        accessType: "ALWAYS_PREPARED",
+        maxUses: null,
+        regainAt: null,
+        used: null,
+      });
+      const spellbook = makeSpellbook({ available: [shield], prepared: [], granted: [alwaysPrepared] });
+
+      renderView({ spellbook });
+
+      const chosen = screen.getByTestId("selection-chosen");
+      expect(within(chosen).getByText("Thaumaturgy")).toBeInTheDocument();
+      expect(within(within(chosen).getByTestId("granted-row")).getByTestId("granted-badge")).toHaveTextContent(
+        "Always prepared",
+      );
+    });
+
+    it("never counts an ALWAYS_PREPARED grant toward the prepared-count-vs-budget display", () => {
+      const alwaysPrepared = makeGrantedSpell({
+        spellEffectId: 9,
+        accessType: "ALWAYS_PREPARED",
+        maxUses: null,
+        regainAt: null,
+        used: null,
+      });
+      const spellbook = makeSpellbook({
+        classes: [{ ...wizard, preparedCantrips: 1, preparedSpells: 2 }],
+        granted: [alwaysPrepared],
+      });
+
+      renderView({ spellbook });
+
+      // The counter reads the server's own count (1/4, 2/9) -- the granted
+      // row rendered above is not folded into it.
+      expect(screen.getByTestId("counter-cantrips")).toHaveTextContent("1 / 4");
+      expect(screen.getByTestId("counter-spells")).toHaveTextContent("2 / 9");
+    });
+
+    it("badges an Available entry whose spell is also granted via EXPANDED_LIST", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+      const expandedGrant = makeGrantedSpell({
+        spellEffectId: 9,
+        spellId: 5,
+        accessType: "EXPANDED_LIST",
+        maxUses: null,
+        regainAt: null,
+        used: null,
+      });
+      const spellbook = makeSpellbook({ available: [shield], granted: [expandedGrant] });
+
+      renderView({ spellbook });
+
+      const row = rowFor(screen.getByTestId("selection-available"), "Shield");
+      expect(within(row).getByTestId("spell-badge")).toHaveTextContent("Expanded list");
+    });
+
+    it("does not badge an Available entry whose spell isn't granted", () => {
+      const shield = makeSpellbookEntry({ spell: makeSpell({ id: 5, name: "Shield", level: 1 }) });
+      renderView({ spellbook: makeSpellbook({ available: [shield] }) });
+
+      const row = rowFor(screen.getByTestId("selection-available"), "Shield");
+      expect(within(row).queryByTestId("spell-badge")).not.toBeInTheDocument();
+    });
+
+    it("shows hexagons and a Use button for a LIMITED granted row, wired through the counters prop", () => {
+      const limited = makeGrantedSpell({ spellEffectId: 9, accessType: "LIMITED", maxUses: 2, used: 1 });
+      const spend = vi.fn();
+      const counters = fakeCounters({
+        usedFor: (key) => (key === spellEffectCounterKey(9, null) ? 1 : undefined),
+        spend,
+      });
+      const spellbook = makeSpellbook({ granted: [limited] });
+
+      renderView({ spellbook, counters });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).getAllByTestId("use-hexagon")).toHaveLength(2);
+
+      fireEvent.click(within(row).getByTestId("granted-use"));
+      expect(spend).toHaveBeenCalledWith(spellEffectCounterKey(9, null), limited.useCost);
+    });
+
+    it("never shows a Use button for a non-LIMITED granted row", () => {
+      const permanent = makeGrantedSpell({
+        spellEffectId: 9,
+        accessType: "PERMANENT",
+        maxUses: null,
+        regainAt: null,
+        used: null,
+      });
+      const spellbook = makeSpellbook({ granted: [permanent] });
+
+      renderView({ spellbook, counters: fakeCounters() });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).queryByTestId("granted-use")).not.toBeInTheDocument();
+      expect(within(row).queryByTestId("use-hexagons")).not.toBeInTheDocument();
+    });
+
+    it("disables the Use button while busy, mirroring AbilityRow's own use-counter", () => {
+      const limited = makeGrantedSpell({ spellEffectId: 9, accessType: "LIMITED", maxUses: 2, used: 0 });
+      const spellbook = makeSpellbook({ granted: [limited] });
+
+      renderView({ spellbook, counters: fakeCounters({ busy: true }) });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).getByTestId("granted-use")).toBeDisabled();
     });
   });
 });

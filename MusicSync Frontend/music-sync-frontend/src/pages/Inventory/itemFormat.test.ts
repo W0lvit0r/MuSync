@@ -55,6 +55,91 @@ describe("itemFormat", () => {
     expect(formatDamages([])).toBe("no damage");
   });
 
+  // E2 sheet-parity Task 9: scaling rows and the LEVEL value source, both
+  // gated on the optional levelBasis argument.
+  describe("scaling damage and LEVEL values (Task 9)", () => {
+    const sneakAttack = {
+      die: "D6" as const,
+      amount: 1,
+      baseDamage: null,
+      damageType: "PIERCING" as const,
+      scalingRows: [
+        { classLevel: 1, amount: 1, die: null, flatDamage: null },
+        { classLevel: 3, amount: 2, die: null, flatDamage: null },
+        { classLevel: 5, amount: 3, die: null, flatDamage: null },
+      ],
+    };
+
+    it("resolves a Sneak-Attack-style scaling row against the level basis", () => {
+      expect(formatDamage(sneakAttack, 5)).toBe("3d6 piercing");
+      expect(formatDamage(sneakAttack, 3)).toBe("2d6 piercing");
+    });
+
+    it("leaves a scaling row at its base values at level 1", () => {
+      expect(formatDamage(sneakAttack, 1)).toBe("1d6 piercing");
+    });
+
+    it("leaves a scaling row at its base values when no levelBasis is given at all", () => {
+      expect(formatDamage(sneakAttack)).toBe("1d6 piercing");
+    });
+
+    it("renders a LEVEL value-source row as a level-basis bonus", () => {
+      const levelBonus = {
+        die: "NONE" as const,
+        amount: 0,
+        baseDamage: null,
+        damageType: "FORCE" as const,
+        valueSource: "LEVEL" as const,
+      };
+      expect(formatDamage(levelBonus, 5)).toBe("+5 force");
+    });
+
+    it("labels a LEVEL row 'level' with no basis (item-catalog context)", () => {
+      const levelBonus = {
+        die: "NONE" as const,
+        amount: 0,
+        baseDamage: null,
+        damageType: "FORCE" as const,
+        valueSource: "LEVEL" as const,
+      };
+      expect(formatDamage(levelBonus)).toBe("level force");
+    });
+
+    it("combines dice with a LEVEL bonus", () => {
+      const diceAndLevel = {
+        die: "D4" as const,
+        amount: 1,
+        baseDamage: null,
+        damageType: "RADIANT" as const,
+        valueSource: "LEVEL" as const,
+      };
+      expect(formatDamage(diceAndLevel, 5)).toBe("1d4 +5 radiant");
+    });
+
+    it("leaves ABILITY_MODIFIER and PROFICIENCY_BONUS damage display unchanged by levelBasis", () => {
+      const abilityBonus = {
+        die: "D8" as const,
+        amount: 1,
+        baseDamage: 3,
+        damageType: "SLASHING" as const,
+        valueSource: "ABILITY_MODIFIER" as const,
+      };
+      const proficiencyBonus = {
+        die: "NONE" as const,
+        amount: 0,
+        baseDamage: 2,
+        damageType: "FORCE" as const,
+        valueSource: "PROFICIENCY_BONUS" as const,
+      };
+      expect(formatDamage(abilityBonus, 5)).toBe("1d8 + 3 slashing");
+      expect(formatDamage(proficiencyBonus, 5)).toBe("2 force");
+    });
+
+    it("passes levelBasis through formatDamages to every row", () => {
+      expect(formatDamages([sneakAttack], 5)).toBe("3d6 piercing");
+    });
+  });
+
   it("formats ranges", () => {
     expect(formatRange(20, 60)).toBe("20/60 ft");
     expect(formatRange(30, null)).toBe("30 ft");

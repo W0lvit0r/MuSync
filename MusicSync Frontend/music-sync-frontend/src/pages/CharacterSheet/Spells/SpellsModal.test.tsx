@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { UseSpellbookResult } from "@/hooks/useSpellbook";
-import { makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
+import { spellEffectCounterKey } from "@/hooks/useUseState";
+import { makeGrantedSpell, makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
 import { CastingTime } from "@/types/SpellsTypes";
 import SpellsModal from "@/pages/CharacterSheet/Spells/SpellsModal";
 
@@ -60,9 +62,15 @@ const healingWord = held(
 );
 const twoPrepared = makeSpellbook({ available: [fireball, healingWord], prepared: [fireball, healingWord] });
 
-function renderModal(book: UseSpellbookResult, initialCastingTime: CastingTime | null = null) {
+function renderModal(
+  book: UseSpellbookResult,
+  initialCastingTime: CastingTime | null = null,
+  counters?: UseCounterActions,
+) {
   const onClose = vi.fn();
-  const utils = render(<SpellsModal book={book} initialCastingTime={initialCastingTime} onClose={onClose} />);
+  const utils = render(
+    <SpellsModal book={book} initialCastingTime={initialCastingTime} onClose={onClose} counters={counters} />,
+  );
   return { ...utils, onClose };
 }
 
@@ -235,5 +243,26 @@ describe("SpellsModal", () => {
     const { onClose } = renderModal(makeBook());
     fireEvent.click(screen.getByRole("button", { name: /close/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // E2 sheet-parity Task 9: `counters` reaches the Selection view's Granted
+  // section, so a LIMITED grant's Use button spends through the exact same
+  // useUseState instance BattleView owns for every other counter.
+  it("threads counters through to the Selection view's Granted section", () => {
+    const limited = makeGrantedSpell({ spellEffectId: 9, accessType: "LIMITED", maxUses: 1, used: 0 });
+    const spend = vi.fn();
+    const counters: UseCounterActions = {
+      usedFor: () => undefined,
+      spend,
+      refund: vi.fn(),
+      pendingKey: null,
+      busy: false,
+    };
+    const book = makeBook({ spellbook: makeSpellbook({ granted: [limited] }) });
+    renderModal(book, null, counters);
+    fireEvent.click(paneButton(/spell selection/i));
+
+    fireEvent.click(within(screen.getByTestId("selection-granted")).getByTestId("granted-use"));
+    expect(spend).toHaveBeenCalledWith(spellEffectCounterKey(9, null), limited.useCost);
   });
 });

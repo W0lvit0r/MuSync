@@ -4,8 +4,35 @@ import { featureCounterKey, spellEffectCounterKey, useUseState } from "./useUseS
 import * as service from "@/services/characterSheetService";
 import { makeAction } from "@/test/itemFixtures";
 import { CharacterActionDTO } from "@/types/InventoryTypes";
+import { GrantedSpell } from "@/types/CharacterSheetTypes";
 
 vi.mock("@/services/characterSheetService");
+
+// A stable reference for tests that don't care about CharacterActionDTO rows
+// at all -- same reasoning as the "usedFor returns undefined..." test far
+// below: the hook reseeds whenever the ARRAY REFERENCE changes, so an inline
+// `[]` recreated on every render (renderHook re-invokes its callback on each
+// render) would reseed -- and re-render -- forever.
+const NO_ROWS: CharacterActionDTO[] = [];
+
+function grantedRow(overrides: Partial<GrantedSpell> = {}): GrantedSpell {
+  return {
+    spellEffectId: 50,
+    spellId: 100,
+    spellName: "Misty Step",
+    spellLevel: 2,
+    accessType: "LIMITED",
+    useCost: 1,
+    maxUses: 1,
+    regainAt: "LONG_REST",
+    used: 0,
+    featureName: null,
+    sourceName: "Fey Ancestry",
+    characterFeatId: null,
+    featureId: null,
+    ...overrides,
+  };
+}
 
 function featureRow(overrides: Partial<CharacterActionDTO> = {}): CharacterActionDTO {
   return {
@@ -476,5 +503,98 @@ describe("useUseState", () => {
 
     expect(service.putUseState).not.toHaveBeenCalled();
     expect(result.current.usedFor(featureCounterKey(5, null))).toBe(0);
+  });
+
+  // --- Task 9: granted spell-effect counters, seeded into this SAME instance ---
+
+  describe("granted spell-effect counters (Task 9)", () => {
+    it("seeds used counts from a LIMITED granted row's `used`", () => {
+      const granted = [grantedRow({ used: 1 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+    });
+
+    it("never seeds a counter for a non-LIMITED granted row", () => {
+      const granted = [
+        grantedRow({ accessType: "PERMANENT", used: null, maxUses: null, regainAt: null }),
+        grantedRow({ spellEffectId: 51, accessType: "ALWAYS_PREPARED", used: null, maxUses: null, regainAt: null }),
+        grantedRow({ spellEffectId: 52, accessType: "EXPANDED_LIST", used: null, maxUses: null, regainAt: null }),
+      ];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBeUndefined();
+      expect(result.current.usedFor(spellEffectCounterKey(51, null))).toBeUndefined();
+      expect(result.current.usedFor(spellEffectCounterKey(52, null))).toBeUndefined();
+    });
+
+    it("seeds both Feature rows and granted rows into the same map", () => {
+      const rows = [featureRow({ featureUsed: 1 })];
+      const granted = [grantedRow({ used: 2 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, rows, undefined, granted));
+
+      expect(result.current.usedFor(featureCounterKey(5, null))).toBe(1);
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(2);
+    });
+
+    it("keeps two copies of a repeatable feat's granted spell effect apart by characterFeatId", () => {
+      const granted = [
+        grantedRow({ characterFeatId: 1, used: 0 }),
+        grantedRow({ characterFeatId: 2, used: 1 }),
+      ];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      expect(result.current.usedFor(spellEffectCounterKey(50, 1))).toBe(0);
+      expect(result.current.usedFor(spellEffectCounterKey(50, 2))).toBe(1);
+    });
+
+    // The task brief's own wire body: {spellEffectId, characterFeatId, used}
+    // -- the same bodyFor scheme Task 8 already wired for a Feature, exercised
+    // here for its granted-spell counterpart.
+    it("spends a granted row's counter with the spellEffect PUT body", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 1 });
+      const granted = [grantedRow({ used: 0 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      await act(async () => {
+        await result.current.spend(spellEffectCounterKey(50, null), 1);
+      });
+
+      expect(service.putUseState).toHaveBeenCalledWith(1, 7, 3, {
+        spellEffectId: 50,
+        characterFeatId: null,
+        used: 1,
+      });
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+    });
+
+    it("rolls a granted spend back when the request fails", async () => {
+      vi.mocked(service.putUseState).mockRejectedValue(new Error("nope"));
+      const granted = [grantedRow({ used: 0 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      await act(async () => {
+        await result.current.spend(spellEffectCounterKey(50, null), 1);
+      });
+
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(0);
+      expect(result.current.error).toBeTruthy();
+    });
+
+    it("reseeds when the granted rows array reference changes", () => {
+      const { result, rerender } = renderHook(
+        ({ granted }: { granted: GrantedSpell[] }) => useUseState(1, 7, 3, NO_ROWS, undefined, granted),
+        { initialProps: { granted: [grantedRow({ used: 0 })] } },
+      );
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(0);
+
+      rerender({ granted: [grantedRow({ used: 1 })] });
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+    });
+
+    it("defaults to no granted counters when the argument is omitted", () => {
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS));
+      expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBeUndefined();
+    });
   });
 });

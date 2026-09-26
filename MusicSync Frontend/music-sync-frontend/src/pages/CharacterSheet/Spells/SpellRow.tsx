@@ -40,6 +40,12 @@ interface SpellRowProps {
   // classes (spellsUtils.isLinkedToClass is false), so it counts toward no
   // budget. The parent decides; this component only shows the marker.
   unlinked?: boolean;
+  // E2 sheet-parity Task 9: an "Expanded list" pill next to the name, for an
+  // Available-list entry whose spell is also granted via an EXPANDED_LIST
+  // spell effect (spellsUtils.expandedListSpellIds). The parent decides
+  // whether it applies; this component only renders it. Undefined renders
+  // nothing, same as before this task.
+  badge?: string;
 }
 
 // One expandable spell row, shared by the Spell View and the Selection view.
@@ -60,6 +66,7 @@ export default function SpellRow({
   showCast = false,
   showUse = false,
   unlinked = false,
+  badge,
 }: SpellRowProps) {
   const { spell } = entry;
   const damage = formatDamage(entry.resolved, spell.damages);
@@ -93,6 +100,15 @@ export default function SpellRow({
         >
           {spell.name}
         </button>
+
+        {badge && (
+          <span
+            data-testid="spell-badge"
+            className="shrink-0 rounded-full border border-[#2A2A2A] px-2 py-0.5 text-[10px] uppercase tracking-wide text-gray-400"
+          >
+            {badge}
+          </span>
+        )}
 
         <span
           title={CASTING_TIME_LABELS[spell.castingTime]}

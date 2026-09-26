@@ -439,4 +439,23 @@ describe("SpellRow", () => {
       expect(screen.queryByText("Not linked to a class")).not.toBeInTheDocument();
     });
   });
+
+  // E2 sheet-parity Task 9: the "Expanded list" pill (also reused for other
+  // badge text by the parent -- this component just renders whatever string
+  // it's handed).
+  describe("badge (Task 9)", () => {
+    it("renders the given badge text next to the name", () => {
+      const entry = makeSpellbookEntry({ spell: makeSpell({ name: "Guidance" }) });
+      render(
+        <SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} badge="Expanded list" />,
+      );
+      expect(screen.getByTestId("spell-badge")).toHaveTextContent("Expanded list");
+    });
+
+    it("renders no badge when unset", () => {
+      const entry = makeSpellbookEntry();
+      render(<SpellRow entry={entry} expanded={false} onToggleExpand={vi.fn()} spellcasting={null} />);
+      expect(screen.queryByTestId("spell-badge")).not.toBeInTheDocument();
+    });
+  });
 });

@@ -107,4 +107,48 @@ describe("AttackRow", () => {
     expect(rangeCell).toHaveClass("truncate");
     expect(rangeCell).toHaveAttribute("title", rangeCell.textContent ?? "");
   });
+
+  // E2 sheet-parity Task 9: levelBasis threads through to formatDamages so a
+  // scaling row (e.g. a class feature that grows a weapon's damage) resolves
+  // against the right level.
+  describe("levelBasis (Task 9)", () => {
+    it("resolves a scaling row against the given levelBasis", () => {
+      const row = makeRow({
+        damages: [
+          {
+            id: 1,
+            die: "D6",
+            amount: 1,
+            baseDamage: null,
+            damageType: "FIRE",
+            scalingRows: [
+              { classLevel: 1, amount: 1, die: null, flatDamage: null },
+              { classLevel: 5, amount: 3, die: null, flatDamage: null },
+            ],
+          },
+        ],
+      });
+      render(<AttackRow row={row} weapon={makeWeapon()} levelBasis={5} />);
+
+      expect(screen.getByTestId("attack-damages")).toHaveTextContent("3d6 fire");
+    });
+
+    it("renders the unscaled base when levelBasis is omitted", () => {
+      const row = makeRow({
+        damages: [
+          {
+            id: 1,
+            die: "D6",
+            amount: 1,
+            baseDamage: null,
+            damageType: "FIRE",
+            scalingRows: [{ classLevel: 5, amount: 3, die: null, flatDamage: null }],
+          },
+        ],
+      });
+      render(<AttackRow row={row} weapon={makeWeapon()} />);
+
+      expect(screen.getByTestId("attack-damages")).toHaveTextContent("1d6 fire");
+    });
+  });
 });

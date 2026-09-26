@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage, postRest, putUseState } from "@/services/characterSheetService";
+import { GrantedSpell } from "@/types/CharacterSheetTypes";
 import { CharacterActionDTO } from "@/types/InventoryTypes";
 import { RegainAt, RestType } from "@/types/ClassesTypes";
 
@@ -60,7 +61,7 @@ export interface UseUseStateResult {
 // featureUsed/featureRegainAt on every row -- battleViewUtils' own
 // groupFeatureRowsByFeatureId relies on the same fact), so the last row
 // simply overwrites with an identical value; nothing is lost either way.
-function seedCounters(rows: CharacterActionDTO[]): Map<string, CounterEntry> {
+function seedFeatureCounters(rows: CharacterActionDTO[]): Map<string, CounterEntry> {
   const seeded = new Map<string, CounterEntry>();
   for (const row of rows) {
     if (row.sourceType !== "FEATURE" || row.featureId === null) continue;
@@ -76,6 +77,52 @@ function seedCounters(rows: CharacterActionDTO[]): Map<string, CounterEntry> {
   }
   return seeded;
 }
+
+// Task 9: a LIMITED spellbook.granted row is this hook's second counter
+// source, alongside Feature action rows -- keyed by spellEffectCounterKey so
+// the two kinds share one namespace but never collide (see the module
+// comment above). Only LIMITED rows carry a real `used`/`regainAt` (the
+// other access types -- PERMANENT/ALWAYS_PREPARED/EXPANDED_LIST -- always
+// carry null for both, per Spellbook.granted's own contract), so every other
+// accessType is skipped here: they have nothing to track a use-counter
+// against.
+function seedGrantedCounters(rows: GrantedSpell[]): Map<string, CounterEntry> {
+  const seeded = new Map<string, CounterEntry>();
+  for (const row of rows) {
+    if (row.accessType !== "LIMITED") continue;
+    const characterFeatId = row.characterFeatId ?? null;
+    const key = spellEffectCounterKey(row.spellEffectId, characterFeatId);
+    seeded.set(key, {
+      kind: "spellEffect",
+      id: row.spellEffectId,
+      characterFeatId,
+      used: row.used ?? 0,
+      regainAt: row.regainAt,
+    });
+  }
+  return seeded;
+}
+
+// Both sources merged into the one map this hook actually keeps -- a Feature
+// counter and a granted-spell counter never collide (different key
+// prefixes), so there's nothing to reconcile between them beyond a plain
+// merge.
+function seedCounters(rows: CharacterActionDTO[], grantedRows: GrantedSpell[]): Map<string, CounterEntry> {
+  const seeded = seedFeatureCounters(rows);
+  for (const [key, entry] of seedGrantedCounters(grantedRows)) {
+    seeded.set(key, entry);
+  }
+  return seeded;
+}
+
+// Stable empty default for `initialGrantedRows` -- a fresh `[]` literal as a
+// parameter default is re-evaluated on every call where the argument is
+// omitted, which would give the reseed effect below (keyed on this array's
+// reference) a new reference on every render and reseed forever. Exported
+// so a caller building its own fallback (BattleView, ahead of its spellbook
+// loading) can reuse the exact same stable reference instead of writing a
+// fresh `[]` of its own.
+export const EMPTY_GRANTED_ROWS: GrantedSpell[] = [];
 
 // Mirrors the backend exactly (task brief's REST SEMANTICS): SHORT_REST
 // clears SHORT_REST-only counters; LONG_REST clears SHORT_REST AND
@@ -115,9 +162,16 @@ export function useUseState(
   // spellbook, so a rest reads as fully settled, not just "the POST landed",
   // to every caller watching `busy`.
   onRestCompleted?: (restType: RestType) => void | Promise<void>,
+  // Task 9: LIMITED spellbook.granted rows, seeded into this SAME instance
+  // (see seedGrantedCounters) rather than a second useUseState -- appended
+  // after onRestCompleted, not inserted earlier, so every existing call site
+  // (and every existing test calling this hook positionally) keeps
+  // compiling unchanged. Defaults to the stable EMPTY_GRANTED_ROWS, never an
+  // inline `[]` (see that constant's own comment for why).
+  initialGrantedRows: GrantedSpell[] = EMPTY_GRANTED_ROWS,
 ): UseUseStateResult {
   const [countersState, setCountersState] = useState<Map<string, CounterEntry>>(() =>
-    seedCounters(initialRows),
+    seedCounters(initialRows, initialGrantedRows),
   );
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [resting, setResting] = useState(false);
@@ -160,14 +214,14 @@ export function useUseState(
   // wholesale: any key in `dirtyKeys` keeps its current (in-flight) local
   // value instead of being overwritten by this seed.
   useEffect(() => {
-    const freshSeed = seedCounters(initialRows);
+    const freshSeed = seedCounters(initialRows, initialGrantedRows);
     for (const key of dirtyKeys.current) {
       const localEntry = countersRef.current.get(key);
       if (localEntry) freshSeed.set(key, localEntry);
     }
     setCounters(freshSeed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialRows]);
+  }, [initialRows, initialGrantedRows]);
 
   // A single in-flight guard for the whole hook, same choice as
   // useSpellbook: a concurrent click is IGNORED (dropped), not queued.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { UseSpellbookResult } from "@/hooks/useSpellbook";
+import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
 import SpellFilters from "@/pages/CharacterSheet/Spells/SpellFilters";
 import SpellSelectionView from "@/pages/CharacterSheet/Spells/SpellSelectionView";
@@ -21,6 +22,11 @@ export interface SpellsModalProps {
   // The clicked segment's casting time; null (Free Action) opens unfiltered.
   initialCastingTime: CastingTime | null;
   onClose: () => void;
+  // E2 sheet-parity Task 9: BattleView's ONE useUseState instance, threaded
+  // through to the Selection view's Granted section for a LIMITED grant's
+  // Use button. Optional so existing tests that only exercise prepare/
+  // unprepare keep compiling.
+  counters?: UseCounterActions;
 }
 
 type Pane = "view" | "selection";
@@ -60,7 +66,7 @@ function PaneSwitch({ pane, onChange }: PaneSwitchProps) {
 //
 // Mounted per open (BattleView renders it only while open), so the filters
 // are seeded from `initialCastingTime` exactly once, on mount (R9).
-export default function SpellsModal({ book, initialCastingTime, onClose }: SpellsModalProps) {
+export default function SpellsModal({ book, initialCastingTime, onClose, counters }: SpellsModalProps) {
   const { spellbook, loading, error } = book;
 
   const [pane, setPane] = useState<Pane>("view");
@@ -167,6 +173,7 @@ export default function SpellsModal({ book, initialCastingTime, onClose }: Spell
                   onPrepare={handlePrepare}
                   onUnprepare={handleUnprepare}
                   pendingSpellId={book.pendingSpellId}
+                  counters={counters}
                 />
               </>
             )}

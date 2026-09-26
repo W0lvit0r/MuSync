@@ -14,6 +14,14 @@ interface AttackRowProps {
   // the caller, since AttackRow doesn't own entriesById. null when the
   // entry can't be resolved (e.g. it no longer exists).
   weapon: WeaponStatsDTO | null;
+  // E2 sheet-parity Task 9: the class-entry (or total character) level a
+  // scaling row or LEVEL-value-source damage row resolves against --
+  // ActionSegment computes it (levelBasisFor needs classes/totalLevel,
+  // neither of which this component owns) and hands it down. Optional so
+  // existing call sites/tests that don't care about scaling keep compiling;
+  // an omitted levelBasis renders every damage row at its unscaled base,
+  // same as before this task.
+  levelBasis?: number;
 }
 
 // A placeholder for the real icon this epic doesn't draw yet -- fixed size,
@@ -33,14 +41,14 @@ function IconPlaceholder() {
 // two-handed damage. The backend caps an attack's damages at two
 // (CatalogItemValidator), so formatDamages's output is already the right
 // shape -- no truncation here.
-export default function AttackRow({ row, weapon }: AttackRowProps) {
+export default function AttackRow({ row, weapon, levelBasis }: AttackRowProps) {
   const { action } = row;
   const mastery = weapon?.mastery ? WEAPON_MASTERY_LABELS[weapon.mastery] : DASH;
   const range = formatActionRange(action, weapon) ?? DASH;
   // Stored only, not applied to any roll yet -- shown raw, no ability +
   // proficiency arithmetic here (that belongs server-side).
   const toHit = action.attackModifier === null ? DASH : formatModifier(action.attackModifier);
-  const damages = formatDamages(action.damages);
+  const damages = formatDamages(action.damages, levelBasis);
   // Versatile damage lives on the item, not the action -- old
   // CharacterActionsPanel showed it as a second line under the damages;
   // matching that here so replacing the panel doesn't drop it.

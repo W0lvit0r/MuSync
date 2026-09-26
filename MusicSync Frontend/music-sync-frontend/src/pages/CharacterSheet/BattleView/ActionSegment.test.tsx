@@ -149,6 +149,74 @@ describe("ActionSegment", () => {
     expect(screen.getByTestId("attack-row")).toBeInTheDocument();
   });
 
+  // E2 sheet-parity Task 9: an attack row's scaling/LEVEL damage resolves
+  // against levelBasisFor(row, classes, totalLevel) -- ActionSegment computes
+  // it and hands it to AttackRow, since AttackRow itself owns neither
+  // classes nor totalLevel.
+  describe("attack damage scaling (Task 9)", () => {
+    it("resolves a class-linked attack's scaling row off that class entry's level", () => {
+      const attack = itemRow(
+        {
+          id: 900,
+          weaponAttack: true,
+          damages: [
+            {
+              id: 1,
+              die: "D6",
+              amount: 1,
+              baseDamage: null,
+              damageType: "FIRE",
+              scalingRows: [
+                { classLevel: 1, amount: 1, die: null, flatDamage: null },
+                { classLevel: 5, amount: 3, die: null, flatDamage: null },
+              ],
+            },
+          ],
+        },
+        { classEntryId: 9 },
+      );
+      render(
+        <ActionSegment
+          segment={emptySegment({ attacks: [attack] })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+          classes={[{ id: 9, classId: null, className: "Rogue", hitDie: "D8", level: 5, spellcasting: [] }]}
+          totalLevel={5}
+        />,
+      );
+      expect(screen.getByTestId("attack-damages")).toHaveTextContent("3d6 fire");
+    });
+
+    it("falls back to the unscaled base when classes/totalLevel are omitted", () => {
+      const attack = itemRow({
+        id: 900,
+        weaponAttack: true,
+        damages: [
+          {
+            id: 1,
+            die: "D6",
+            amount: 1,
+            baseDamage: null,
+            damageType: "FIRE",
+            scalingRows: [{ classLevel: 5, amount: 3, die: null, flatDamage: null }],
+          },
+        ],
+      });
+      render(
+        <ActionSegment
+          segment={emptySegment({ attacks: [attack] })}
+          defaultExpanded={true}
+          entriesById={entriesById}
+          showAbilitiesHint={false}
+          showSpells
+        />,
+      );
+      expect(screen.getByTestId("attack-damages")).toHaveTextContent("1d6 fire");
+    });
+  });
+
   // Fix round 1: the design spec calls for the Attacks heading to carry a
   // count of attacks remaining this turn. No turn state or attacks-per-turn
   // value exists anywhere in this epic, so it's a static placeholder next

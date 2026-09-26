@@ -3,8 +3,10 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { castingTimeFor } from "@/pages/CharacterSheet/Spells/spellsUtils";
 import { ACTION_TYPE_LABELS } from "@/pages/Inventory/itemFormat";
 import { CastingTime } from "@/types/SpellsTypes";
+import { ClassDTO } from "@/types/CharacterSheetTypes";
 import { CharacterActionDTO, InventoryItemDTO } from "@/types/InventoryTypes";
 import { featureCounterKey } from "@/hooks/useUseState";
+import { levelBasisFor } from "./useFormula";
 import AbilityRow, { NO_USE_COUNTERS, UseCounterActions, UseCounterContext, UseCounterInfo } from "./AbilityRow";
 import AttackRow from "./AttackRow";
 import { BattleViewSegment, resolveWeaponForAttackRow, rowKey, selectFeatureUseCounterRows } from "./battleViewUtils";
@@ -42,6 +44,14 @@ interface ActionSegmentProps {
   // this component computes it itself (it needs abilityCounterRows, which is
   // scoped to THIS segment's abilities tree) and layers it on top.
   counters?: UseCounterActions;
+  // E2 sheet-parity Task 9: ingredients for levelBasisFor, needed to resolve
+  // an attack's scaling/LEVEL damage rows (itemFormat's formatDamages).
+  // Optional, with stable empty/zero defaults, so existing call sites/tests
+  // that don't care about scaling keep compiling -- every attack then
+  // resolves with levelBasis undefined, i.e. its unscaled base (unchanged
+  // from before this task).
+  classes?: ClassDTO[];
+  totalLevel?: number;
 }
 
 function SubsectionHeading({ children, note }: { children: string; note?: string }) {
@@ -68,6 +78,9 @@ const ATTACKS_REMAINING_PLACEHOLDER = "1 / 1 left";
 // needless churn; this one's shared and never mutated.
 const EMPTY_MAX_USES_BY_KEY: Map<string, number | null | undefined> = new Map();
 
+// Same reasoning as EMPTY_MAX_USES_BY_KEY, for `classes` (Task 9).
+const EMPTY_CLASSES: ClassDTO[] = [];
+
 // One collapsible segment: a header (label, chevron, Spells button) and,
 // while expanded, its Attacks/Abilities/Items subsections.
 //
@@ -90,6 +103,8 @@ export default function ActionSegment({
   onOpenSpells,
   maxUsesByKey = EMPTY_MAX_USES_BY_KEY,
   counters = NO_USE_COUNTERS,
+  classes = EMPTY_CLASSES,
+  totalLevel = 0,
 }: ActionSegmentProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const { actionType, attacks, abilities, items } = segment;
@@ -157,6 +172,7 @@ export default function ActionSegment({
                     key={`${row.catalogItemId}-${row.action.id}`}
                     row={row}
                     weapon={resolveWeaponForAttackRow(row, entriesById)}
+                    levelBasis={levelBasisFor(row, classes, totalLevel)}
                   />
                 ))}
               </div>

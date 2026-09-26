@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { UseSpellSearchResult } from "@/hooks/useSpellSearch";
-import { SpellbookEntry } from "@/types/CharacterSheetTypes";
+import { GrantedSpell, SpellbookEntry } from "@/types/CharacterSheetTypes";
 import { PageDTO, SpellDTO } from "@/types/SpellsTypes";
 
 export function makeSpell(overrides: Partial<SpellDTO> = {}): SpellDTO {
@@ -63,6 +63,28 @@ export function makeSpellbookEntry(overrides: Partial<SpellbookEntry> = {}): Spe
     changedByNonOwner: false,
     changedByName: null,
     changedAt: null,
+    ...overrides,
+  };
+}
+
+// E2 sheet-parity Task 9. Shared across spellsUtils/SpellSelectionView/
+// SpellsModal tests -- a Spellbook.granted row, distinct from SpellbookEntry
+// (no full SpellDTO; see GrantedSpell's own comment on CharacterSheetTypes).
+export function makeGrantedSpell(overrides: Partial<GrantedSpell> = {}): GrantedSpell {
+  return {
+    spellEffectId: 50,
+    spellId: 100,
+    spellName: "Misty Step",
+    spellLevel: 2,
+    accessType: "LIMITED",
+    useCost: 1,
+    maxUses: 1,
+    regainAt: "LONG_REST",
+    used: 0,
+    featureName: "Fey Step",
+    sourceName: "Fey Ancestry",
+    characterFeatId: null,
+    featureId: 30,
     ...overrides,
   };
 }

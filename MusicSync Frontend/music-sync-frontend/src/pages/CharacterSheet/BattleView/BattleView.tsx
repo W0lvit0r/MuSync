@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCharacterActions } from "@/hooks/useCharacterActions";
 import { useSpellbook } from "@/hooks/useSpellbook";
-import { useUseState } from "@/hooks/useUseState";
+import { EMPTY_GRANTED_ROWS, useUseState } from "@/hooks/useUseState";
 import SpellsModal from "@/pages/CharacterSheet/Spells/SpellsModal";
 import { showSpellsButton } from "@/pages/CharacterSheet/Spells/spellsUtils";
 import { CharacterDTO } from "@/types/CharacterSheetTypes";
@@ -83,9 +83,23 @@ export default function BattleView({ campaignId, characterId, userId, character 
   // a separate step -- a caller reloading unconditionally afterward is
   // exactly the bug this fixes (rest() now returns whether it actually ran,
   // and only calls this at all when it did).
-  const counters = useUseState(campaignId, characterId, userId, actions, async () => {
-    await Promise.all([reload(), book.reload()]);
-  });
+  const counters = useUseState(
+    campaignId,
+    characterId,
+    userId,
+    actions,
+    async () => {
+      await Promise.all([reload(), book.reload()]);
+    },
+    // Task 9: granted spell-effect counters (LIMITED rows) are seeded into
+    // this SAME useUseState instance, keyed by spellEffectCounterKey -- one
+    // shared inFlight guard, one shared seed, rather than a second hook
+    // instance racing this one. `book.spellbook?.granted` is undefined
+    // before the spellbook has loaded and optional on the wire (older
+    // payloads); EMPTY_GRANTED_ROWS is a stable module-level fallback so
+    // this never reseeds off a fresh `[]` literal every render.
+    book.spellbook?.granted ?? EMPTY_GRANTED_ROWS,
+  );
 
   function handleRest(restType: RestType) {
     void counters.rest(restType);
@@ -151,6 +165,8 @@ export default function BattleView({ campaignId, characterId, userId, character 
             onOpenSpells={(castingTime) => setOpenSpells({ castingTime })}
             maxUsesByKey={maxUsesByKey}
             counters={counters}
+            classes={classes}
+            totalLevel={totalLevel}
           />
         ))
       )}
@@ -160,6 +176,7 @@ export default function BattleView({ campaignId, characterId, userId, character 
           book={book}
           initialCastingTime={openSpells.castingTime}
           onClose={() => setOpenSpells(null)}
+          counters={counters}
         />
       )}
     </section>

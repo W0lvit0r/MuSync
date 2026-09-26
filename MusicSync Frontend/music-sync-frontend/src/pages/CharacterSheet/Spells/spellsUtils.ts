@@ -1,4 +1,5 @@
 import {
+  GrantedSpell,
   ResolvedUpcast,
   Spellbook,
   SpellBudget,
@@ -7,7 +8,7 @@ import {
   SpellcastingValues,
   SpellSlots,
 } from "@/types/CharacterSheetTypes";
-import { ActionType } from "@/types/ClassesTypes";
+import { ActionType, SpellAccessType } from "@/types/ClassesTypes";
 import { CastingTime, SpellDamage, SpellDTO, SpellSchool } from "@/types/SpellsTypes";
 
 // Every pure rule behind the character-sheet Spells views (spells-e4 Task 2).
@@ -472,4 +473,46 @@ export function emptyClassMessage(spellbook: Spellbook, selectedClassId: number 
   const groups = selectionGroups(spellbook, selectedClass.classId);
   if (groups.listed.length > 0 || groups.unlisted.length > 0 || groups.prepared.length > 0) return null;
   return `Your DM hasn't put any ${selectedClass.className} spells on a spell list yet.`;
+}
+
+// --- Granted spells (E2 sheet-parity Task 9) --------------------------------
+
+// `granted` is optional on the wire (older payloads); every reader below
+// goes through this so "no granted array at all" and "an empty one" behave
+// identically -- neither is an error state.
+function grantedRows(spellbook: Spellbook): GrantedSpell[] {
+  return spellbook.granted ?? [];
+}
+
+export function grantedByAccessType(spellbook: Spellbook, accessType: SpellAccessType): GrantedSpell[] {
+  return grantedRows(spellbook).filter((row) => row.accessType === accessType);
+}
+
+// The right column ("Chosen"/"Prepared") shows these ALONGSIDE the ordinary
+// prepared SpellbookEntry list (spec: "also shown in the prepared list") --
+// they never sit IN `spellbook.prepared` itself (a granted spell isn't a
+// list-backed SpellbookEntry, it has no SpellDTO to carry), so they can't be
+// merged into that array. Keeping them a separate rendering source is also
+// exactly why they cost nothing against preparedCantrips/preparedSpells --
+// those counts come from the server (SpellbookClass), never recomputed from
+// what's rendered, so an ALWAYS_PREPARED row was never eligible to inflate
+// them in the first place.
+export function alwaysPreparedGranted(spellbook: Spellbook): GrantedSpell[] {
+  return grantedByAccessType(spellbook, "ALWAYS_PREPARED");
+}
+
+// The spell ids an EXPANDED_LIST grant makes selectable -- the Available
+// list badges an entry whose spell.id is in this set (its underlying
+// SpellbookEntry is unaffected; the badge is purely informational, spec:
+// "badged ... in the available list when their spell appears there").
+export function expandedListSpellIds(spellbook: Spellbook): Set<number> {
+  return new Set(grantedByAccessType(spellbook, "EXPANDED_LIST").map((row) => row.spellId));
+}
+
+// R9 (Task 9's own): the Granted section's per-row identity. spellEffectId
+// alone isn't unique across a repeatable feat's two copies (same effect,
+// different characterFeatId) -- mirrors useUseState's own key scheme so a
+// row's React key and its use-counter key agree.
+export function grantedRowKey(row: GrantedSpell): string {
+  return `${row.spellEffectId}:${row.characterFeatId ?? ""}`;
 }
