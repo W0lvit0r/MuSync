@@ -20,6 +20,30 @@ describe("selectionRequestFields", () => {
       selectionType: "SPELLS", spellLevel: 3, spellClassId: 4,
     });
   });
+
+  it("sends a PROFICIENCY Selection's category and no ability/spell keys", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(),
+      selectionType: "PROFICIENCY",
+      proficiencyCategory: "SKILL",
+      abilities: ["STR"],
+      spellLevel: 3,
+      spellClassId: 4,
+    };
+    expect(selectionRequestFields(v)).toEqual({ selectionType: "PROFICIENCY", proficiencyCategory: "SKILL" });
+  });
+
+  it("sends a FEAT Selection bare", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(),
+      selectionType: "FEAT",
+      abilities: ["STR"],
+      spellLevel: 3,
+      spellClassId: 4,
+      proficiencyCategory: "SKILL",
+    };
+    expect(selectionRequestFields(v)).toEqual({ selectionType: "FEAT" });
+  });
 });
 
 describe("validateSelection", () => {
@@ -56,6 +80,12 @@ describe("validateSelection", () => {
     expect(validateSelection({ ...v, spellLevel: 10 }, 1)).toBe("The spell level must be between 0 and 9.");
     expect(validateSelection({ ...v, spellLevel: 0 }, 2)).toBeNull();
   });
+
+  it("requires a category for a PROFICIENCY Selection", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "PROFICIENCY" };
+    expect(validateSelection(v, 1)).toBe("a Proficiency Selection needs a proficiencyCategory");
+    expect(validateSelection({ ...v, proficiencyCategory: "SKILL" }, 1)).toBeNull();
+  });
 });
 
 describe("selectionFieldsOf", () => {
@@ -67,7 +97,19 @@ describe("selectionFieldsOf", () => {
     } as FeatureDTO;
     expect(selectionFieldsOf(feature)).toEqual({
       selectionType: "SPELLS", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
-      spellLevel: 1, spellClassId: 4,
+      spellLevel: 1, spellClassId: 4, proficiencyCategory: null,
+    });
+  });
+
+  it("reads a PROFICIENCY feature's category", () => {
+    const feature = {
+      id: 1, kind: "CHOICE", name: "Tool", level: 1, description: "x", maxUses: null, regainAt: null,
+      actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }],
+      selectionType: "PROFICIENCY", proficiencyCategory: "TOOL",
+    } as FeatureDTO;
+    expect(selectionFieldsOf(feature)).toEqual({
+      selectionType: "PROFICIENCY", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
+      spellLevel: 0, spellClassId: null, proficiencyCategory: "TOOL",
     });
   });
 });
@@ -101,5 +143,12 @@ describe("selectionSummary", () => {
     expect(
       selectionSummary(choice({ selectionType: "SPELLS", spellLevel: 1, spellClassId: null }), CLASSES),
     ).toBe("Pick 1 level-1 spell from any class");
+    expect(
+      selectionSummary(
+        choice({ pickCounts: [{ level: 1, picks: 2 }], selectionType: "PROFICIENCY", proficiencyCategory: "SKILL" }),
+        CLASSES,
+      ),
+    ).toBe("Pick 2 proficiencies · Skill");
+    expect(selectionSummary(choice({ selectionType: "FEAT" }), CLASSES)).toBe("Pick 1 feat");
   });
 });

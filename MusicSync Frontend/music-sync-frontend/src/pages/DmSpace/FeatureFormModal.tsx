@@ -290,6 +290,7 @@ export default function FeatureFormModal({
                 onChange={setSelection}
                 typeLocked={initial !== undefined}
                 classes={featMode?.classes ?? []}
+                featMode={levelless}
               />
               <label className="text-xs tracking-wide text-gray-500">
                 Picks

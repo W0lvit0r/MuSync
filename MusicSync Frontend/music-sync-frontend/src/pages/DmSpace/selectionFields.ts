@@ -6,6 +6,7 @@ import {
   MainAbility,
   SelectionType,
 } from "@/types/ClassesTypes";
+import { PROFICIENCY_CATEGORY_LABELS, ProficiencyCategory } from "@/types/FeatsTypes";
 import type { SelectionClassOption } from "@/types/FeatsTypes";
 
 // The editable Selection fields of a feat's CHOICE (D7), all types at once so
@@ -17,6 +18,7 @@ export interface SelectionFieldsValue {
   allowRepeat: boolean;
   spellLevel: number;
   spellClassId: number | null;
+  proficiencyCategory: ProficiencyCategory | null;
 }
 
 export function defaultSelectionFields(): SelectionFieldsValue {
@@ -27,6 +29,7 @@ export function defaultSelectionFields(): SelectionFieldsValue {
     allowRepeat: false,
     spellLevel: 0,
     spellClassId: null,
+    proficiencyCategory: null,
   };
 }
 
@@ -39,12 +42,19 @@ export function selectionFieldsOf(feature: FeatureDTO): SelectionFieldsValue {
     allowRepeat: feature.allowRepeat ?? defaults.allowRepeat,
     spellLevel: feature.spellLevel ?? defaults.spellLevel,
     spellClassId: feature.spellClassId ?? defaults.spellClassId,
+    proficiencyCategory: feature.proficiencyCategory ?? defaults.proficiencyCategory,
   };
 }
 
 export type SelectionRequestFields = Pick<
   FeatureRequestDTO,
-  "selectionType" | "abilities" | "abilityPurpose" | "allowRepeat" | "spellLevel" | "spellClassId"
+  | "selectionType"
+  | "abilities"
+  | "abilityPurpose"
+  | "allowRepeat"
+  | "spellLevel"
+  | "spellClassId"
+  | "proficiencyCategory"
 >;
 
 // Only the chosen type's fields; the others are omitted, not sent as null.
@@ -62,7 +72,7 @@ export function selectionRequestFields(value: SelectionFieldsValue): SelectionRe
     case "SPELLS":
       return { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId };
     case "PROFICIENCY":
-      return { selectionType: "PROFICIENCY" };
+      return { selectionType: "PROFICIENCY", proficiencyCategory: value.proficiencyCategory };
     case "FEAT":
       return { selectionType: "FEAT" };
   }
@@ -88,6 +98,9 @@ export function validateSelection(value: SelectionFieldsValue, picks: number): s
     const level = value.spellLevel;
     if (!Number.isInteger(level) || level < 0 || level > 9) return "The spell level must be between 0 and 9.";
   }
+  if (value.selectionType === "PROFICIENCY" && value.proficiencyCategory === null) {
+    return "a Proficiency Selection needs a proficiencyCategory";
+  }
   return null;
 }
 
@@ -111,8 +124,11 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
           : classes.find((c) => c.id === v.spellClassId)?.name ?? `class #${v.spellClassId}`;
       return `Pick ${picks} ${what} from ${from}`;
     }
-    case "PROFICIENCY":
-      return `Pick ${picks} proficienc${picks === 1 ? "y" : "ies"}`;
+    case "PROFICIENCY": {
+      const noun = `proficienc${picks === 1 ? "y" : "ies"}`;
+      const category = v.proficiencyCategory === null ? "" : ` · ${PROFICIENCY_CATEGORY_LABELS[v.proficiencyCategory]}`;
+      return `Pick ${picks} ${noun}${category}`;
+    }
     case "FEAT":
       return `Pick ${picks} feat${plural}`;
   }

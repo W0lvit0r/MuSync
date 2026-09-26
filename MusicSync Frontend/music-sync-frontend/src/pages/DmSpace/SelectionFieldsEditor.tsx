@@ -7,7 +7,13 @@ import {
   SELECTION_TYPE_LABELS,
   SelectionType,
 } from "@/types/ClassesTypes";
-import { SelectionClassOption, toggleInOrder } from "@/types/FeatsTypes";
+import {
+  PROFICIENCY_CATEGORIES,
+  PROFICIENCY_CATEGORY_LABELS,
+  ProficiencyCategory,
+  SelectionClassOption,
+  toggleInOrder,
+} from "@/types/FeatsTypes";
 import { SelectionFieldsValue } from "./selectionFields";
 
 export interface SelectionFieldsEditorProps {
@@ -16,11 +22,22 @@ export interface SelectionFieldsEditorProps {
   // D7: the type is fixed once the Selection exists.
   typeLocked: boolean;
   classes: SelectionClassOption[];
+  // E1 ruling: the backend 400s "spellClassId is only supported on feats for
+  // now", so the SPELLS class picker only renders for a feat's Selection. A
+  // non-feat SPELLS Selection (once one exists) still gets the spell-level
+  // input, just not the class picker.
+  featMode: boolean;
 }
 
 const FIELD = "mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none";
 
-export default function SelectionFieldsEditor({ value, onChange, typeLocked, classes }: SelectionFieldsEditorProps) {
+export default function SelectionFieldsEditor({
+  value,
+  onChange,
+  typeLocked,
+  classes,
+  featMode,
+}: SelectionFieldsEditorProps) {
   const missingClass = value.spellClassId !== null && !classes.some((c) => c.id === value.spellClassId);
 
   return (
@@ -115,30 +132,58 @@ export default function SelectionFieldsEditor({ value, onChange, typeLocked, cla
               className={FIELD}
             />
           </label>
-          <label className="text-xs tracking-wide text-gray-500">
-            Class
-            <select
-              aria-label="Spell class"
-              value={value.spellClassId ?? ""}
-              onChange={(e) =>
-                onChange({ ...value, spellClassId: e.target.value === "" ? null : Number(e.target.value) })
-              }
-              className={FIELD}
-            >
-              <option value="">Any class</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-              {missingClass && <option value={value.spellClassId!}>{`Class #${value.spellClassId}`}</option>}
-            </select>
-          </label>
-          <p className="text-xs text-gray-500">
-            With a class, a spell qualifies when it is on any of the campaign&apos;s spell lists linked to that class.
-          </p>
+          {featMode && (
+            <>
+              <label className="text-xs tracking-wide text-gray-500">
+                Class
+                <select
+                  aria-label="Spell class"
+                  value={value.spellClassId ?? ""}
+                  onChange={(e) =>
+                    onChange({ ...value, spellClassId: e.target.value === "" ? null : Number(e.target.value) })
+                  }
+                  className={FIELD}
+                >
+                  <option value="">Any class</option>
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  {missingClass && <option value={value.spellClassId!}>{`Class #${value.spellClassId}`}</option>}
+                </select>
+              </label>
+              <p className="text-xs text-gray-500">
+                With a class, a spell qualifies when it is on any of the campaign&apos;s spell lists linked to that
+                class.
+              </p>
+            </>
+          )}
         </>
       )}
+
+      {value.selectionType === "PROFICIENCY" && (
+        <label className="text-xs tracking-wide text-gray-500">
+          Category
+          <select
+            aria-label="Category"
+            value={value.proficiencyCategory ?? ""}
+            onChange={(e) => onChange({ ...value, proficiencyCategory: e.target.value as ProficiencyCategory })}
+            className={FIELD}
+          >
+            <option value="" disabled>
+              Select a category
+            </option>
+            {PROFICIENCY_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {PROFICIENCY_CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {value.selectionType === "FEAT" && <p className="text-xs text-gray-500">The player picks a feat.</p>}
     </div>
   );
 }
