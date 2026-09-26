@@ -13,6 +13,12 @@ import java.util.List;
 @NoArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Open5eSpellDTO {
+    // Open5e's own identifier for this record, e.g. "srd_acid-arrow". Not
+    // used by the live import path (which matches by name), but needed by
+    // the offline seed generator for the seed file's `sourceKey` -- adding
+    // it here, rather than parsing the raw snapshot JSON a second way,
+    // keeps the DTO the single Jackson mapping for this shape.
+    private String key;
     private String name;
     private int level;
     private Open5eSpellSchoolDTO school;

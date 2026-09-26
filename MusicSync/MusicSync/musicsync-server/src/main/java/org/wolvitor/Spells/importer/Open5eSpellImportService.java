@@ -29,6 +29,14 @@ public class Open5eSpellImportService {
     private final Open5eSpellClient open5eSpellClient;
     private final SpellRepository spellRepository;
 
+    // Public, static composing entry point for the offline seed generator
+    // (SeedFileGenerator, test scope, package org.wolvitor.Spells.seedgen)
+    // -- reuses every one of toSpell's parsing rules without duplicating
+    // them. Not called anywhere in the live import path itself.
+    public static Spell parseToNewSpell(Open5eSpellDTO raw) {
+        return toSpell(raw);
+    }
+
     public ResponseEntity<?> importSrdSpells() {
         List<Open5eSpellDTO> fetched = open5eSpellClient.fetchAllSrdSpells();
 
@@ -89,7 +97,12 @@ public class Open5eSpellImportService {
                 && spell.getUpcastRows().isEmpty();
     }
 
-    Spell toSpell(Open5eSpellDTO raw) {
+    // Static: uses no instance state, so it composes cleanly into the
+    // public parseToNewSpell entry point below (SeedFileGenerator, a
+    // different package, needs a public call site -- this keeps that one
+    // method as the sole addition rather than widening every private
+    // parsing piece).
+    static Spell toSpell(Open5eSpellDTO raw) {
         // SpellSchool.valueOf below would NPE rather than fail cleanly; this
         // throws instead, caught by importSrdSpells' per-item try/catch.
         if (raw.getSchool() == null || raw.getSchool().getName() == null) {
