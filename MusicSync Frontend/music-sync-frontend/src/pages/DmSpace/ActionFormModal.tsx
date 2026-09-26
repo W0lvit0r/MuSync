@@ -1,5 +1,6 @@
 import { useState } from "react";
 import ModalShell from "@/pages/PotionCraft/ModalShell";
+import { Ability } from "@/types/CharacterSheetTypes";
 import {
   ACTION_TYPES,
   ActionDTO,
@@ -14,15 +15,31 @@ import {
   MainAbility,
   TIME_UNITS,
   TimeUnit,
+  validateDamageScalingRows,
+  validateUseCost,
+  VALUE_SOURCE_LABELS,
+  VALUE_SOURCES,
+  ValueSource,
 } from "@/types/ClassesTypes";
 import { actionHasChildren, getEligibleParentActions } from "./actionEligibility";
+import DamageScalingRowsEditor from "./DamageScalingRowsEditor";
 
 export interface ActionFormModalProps {
   initial?: ActionDTO;
   siblingActions: ActionDTO[];
   // Copied into every submitted body when defined. Item action PUTs are full
-  // replacements, so the item editor always passes its section's flag.
+  // replacements, so the item editor always passes its section's flag. Its
+  // presence (regardless of true/false) is also how this form tells an item
+  // action apart from a feature action -- feature callers never pass it.
   requiresAttunement?: boolean;
+  // Whether the owning feature currently has any uses configured (usesSource
+  // set, or the legacy maxUses). Feature callers (FeatureTree.tsx) always
+  // pass this explicitly; item callers never do (an item action never has
+  // useCost -- the backend rejects the key entirely on that path). Passing
+  // it explicitly is what makes useCost: 1 get sent for a feature action
+  // whose feature has no uses, vs. omitting the key entirely for an item
+  // action.
+  featureHasUses?: boolean;
   onClose: () => void;
   onSubmit: (dto: ActionRequestDTO) => Promise<void>;
 }
@@ -31,9 +48,14 @@ export default function ActionFormModal({
   initial,
   siblingActions,
   requiresAttunement,
+  featureHasUses,
   onClose,
   onSubmit,
 }: ActionFormModalProps) {
+  // requiresAttunement is only ever passed by the item editors (see the
+  // props doc above); its presence, not its value, is the item/feature
+  // discriminator here.
+  const isItemAction = requiresAttunement !== undefined;
   const [actionType, setActionType] = useState<ActionType>(
     initial?.actionType ?? "ACTION",
   );
@@ -59,11 +81,20 @@ export default function ActionFormModal({
       amount: d.amount,
       baseDamage: d.baseDamage,
       damageType: d.damageType,
+      valueSource: d.valueSource ?? "FLAT",
+      abilityRef: d.abilityRef ?? null,
+      castQuantity: d.castQuantity ?? 1,
+      scalingRows: d.scalingRows ?? [],
     })) ?? [],
   );
   // "" = no modifier (sent as absent, which the BE stores as null).
   const [attackModifier, setAttackModifier] = useState(
     initial?.attackModifier != null ? String(initial.attackModifier) : "",
+  );
+  // Only rendered/validated when featureHasUses is defined; see the
+  // featureHasUses prop doc for why an item action never touches this.
+  const [useCost, setUseCost] = useState(
+    initial?.useCost != null ? String(initial.useCost) : "1",
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +111,16 @@ export default function ActionFormModal({
     if (damages.length >= 2) return;
     setDamages((prev) => [
       ...prev,
-      { die: "D6", amount: 1, baseDamage: null, damageType: "SLASHING" },
+      {
+        die: "D6",
+        amount: 1,
+        baseDamage: null,
+        damageType: "SLASHING",
+        valueSource: "FLAT",
+        abilityRef: null,
+        castQuantity: 1,
+        scalingRows: [],
+      },
     ]);
   }
 
@@ -115,6 +155,22 @@ export default function ActionFormModal({
       setError("Attack modifier must be a whole number.");
       return;
     }
+    if (featureHasUses === true) {
+      const useCostError = validateUseCost(Number(useCost));
+      if (useCostError) {
+        setError(useCostError);
+        return;
+      }
+    }
+    if (isAttack) {
+      for (const damage of damages) {
+        const scalingError = validateDamageScalingRows(damage.scalingRows ?? []);
+        if (scalingError) {
+          setError(scalingError);
+          return;
+        }
+      }
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -123,6 +179,25 @@ export default function ActionFormModal({
       // examples and the "optional" field semantics of ActionRequestDTO.
       const attunement =
         requiresAttunement !== undefined ? { requiresAttunement } : {};
+      // useCost is never touched on the item path (the backend rejects the
+      // key there); on the feature path it's always sent explicitly -- 1
+      // when the feature has no uses (matching the backend's ">1 needs
+      // uses" default), the chosen value otherwise.
+      const useCostFields: Partial<ActionRequestDTO> =
+        featureHasUses === undefined ? {} : { useCost: featureHasUses ? Number(useCost) : 1 };
+      // Every damage always sends its full explicit shape (Global
+      // Constraint): scalingRows possibly [], abilityRef null unless
+      // ABILITY_MODIFIER, never relying on the backend's null-carry-over.
+      const explicitDamages: DamageRequestDTO[] = damages.map((d) => ({
+        die: d.die,
+        amount: d.amount,
+        baseDamage: d.baseDamage,
+        damageType: d.damageType,
+        valueSource: d.valueSource ?? "FLAT",
+        abilityRef: d.valueSource === "ABILITY_MODIFIER" ? d.abilityRef ?? null : null,
+        castQuantity: d.castQuantity ?? 1,
+        scalingRows: d.scalingRows ?? [],
+      }));
       const dto: ActionRequestDTO = isAttack
         ? {
             actionType,
@@ -134,11 +209,12 @@ export default function ActionFormModal({
             range,
             durationAmount,
             durationUnit,
-            damages,
+            damages: explicitDamages,
             ...(attackModifier.trim() !== "" && {
               attackModifier: Number(attackModifier),
             }),
             ...attunement,
+            ...useCostFields,
           }
         : {
             actionType,
@@ -147,6 +223,7 @@ export default function ActionFormModal({
             description: description.trim(),
             ...(parentActionId !== null && { parentActionId }),
             ...attunement,
+            ...useCostFields,
           };
       await onSubmit(dto);
       onClose();
@@ -242,6 +319,23 @@ export default function ActionFormModal({
           </p>
         )}
 
+        {/* Only shown for a feature action whose feature has uses -- hidden
+            otherwise, and 1 is still sent explicitly on the feature path
+            (see the featureHasUses prop doc). Never shown or sent on the
+            item path (backend rejects the key there). */}
+        {featureHasUses === true && (
+          <label className="text-xs tracking-wide text-gray-500">
+            Use cost
+            <input
+              type="number"
+              min={1}
+              value={useCost}
+              onChange={(e) => setUseCost(e.target.value)}
+              className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            />
+          </label>
+        )}
+
         {isAttack && (
           <>
             <div className="flex gap-3">
@@ -323,59 +417,132 @@ export default function ActionFormModal({
                 </button>
               </div>
               {damages.map((damage, index) => (
-                <div key={index} className="mt-2 flex items-end gap-2">
-                  <label className="flex-1 text-xs tracking-wide text-gray-500">
-                    {`Die ${index + 1}`}
-                    <select
-                      value={damage.die}
-                      onChange={(e) =>
-                        updateDamageRow(index, { die: e.target.value as Die })
-                      }
-                      className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                <div
+                  key={index}
+                  className="mt-2 flex flex-col gap-2 border border-[#2A2A2A] p-2"
+                >
+                  <div className="flex items-end gap-2">
+                    <label className="flex-1 text-xs tracking-wide text-gray-500">
+                      {`Die ${index + 1}`}
+                      <select
+                        value={damage.die}
+                        onChange={(e) =>
+                          updateDamageRow(index, { die: e.target.value as Die })
+                        }
+                        className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                      >
+                        {DICE.map((die) => (
+                          <option key={die} value={die}>
+                            {die}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="w-16 text-xs tracking-wide text-gray-500">
+                      {`Amount ${index + 1}`}
+                      <input
+                        type="number"
+                        min={1}
+                        value={damage.amount}
+                        onChange={(e) =>
+                          updateDamageRow(index, { amount: Number(e.target.value) })
+                        }
+                        className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                      />
+                    </label>
+                    <label className="flex-1 text-xs tracking-wide text-gray-500">
+                      {`Damage type ${index + 1}`}
+                      <select
+                        value={damage.damageType}
+                        onChange={(e) =>
+                          updateDamageRow(index, { damageType: e.target.value as DamageType })
+                        }
+                        className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                      >
+                        {DAMAGE_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {type}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      aria-label={`Remove damage ${index + 1}`}
+                      onClick={() => removeDamageRow(index)}
+                      className="mb-1 text-xs text-gray-400 hover:text-red-400"
                     >
-                      {DICE.map((die) => (
-                        <option key={die} value={die}>
-                          {die}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="w-16 text-xs tracking-wide text-gray-500">
-                    {`Amount ${index + 1}`}
-                    <input
-                      type="number"
-                      min={1}
-                      value={damage.amount}
-                      onChange={(e) =>
-                        updateDamageRow(index, { amount: Number(e.target.value) })
-                      }
-                      className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
-                    />
-                  </label>
-                  <label className="flex-1 text-xs tracking-wide text-gray-500">
-                    {`Damage type ${index + 1}`}
-                    <select
-                      value={damage.damageType}
-                      onChange={(e) =>
-                        updateDamageRow(index, { damageType: e.target.value as DamageType })
-                      }
-                      className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
-                    >
-                      {DAMAGE_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    type="button"
-                    aria-label={`Remove damage ${index + 1}`}
-                    onClick={() => removeDamageRow(index)}
-                    className="mb-1 text-xs text-gray-400 hover:text-red-400"
-                  >
-                    ✕
-                  </button>
+                      ✕
+                    </button>
+                  </div>
+
+                  <div className="flex items-end gap-2">
+                    <label className="flex-1 text-xs tracking-wide text-gray-500">
+                      {`Value source ${index + 1}`}
+                      <select
+                        value={damage.valueSource ?? "FLAT"}
+                        onChange={(e) =>
+                          updateDamageRow(index, { valueSource: e.target.value as ValueSource })
+                        }
+                        className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                      >
+                        {VALUE_SOURCES.map((source) => (
+                          <option
+                            key={source}
+                            value={source}
+                            title={
+                              source === "LEVEL" && isItemAction
+                                ? "Total character level"
+                                : undefined
+                            }
+                          >
+                            {VALUE_SOURCE_LABELS[source]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {damage.valueSource === "ABILITY_MODIFIER" && (
+                      <label className="flex-1 text-xs tracking-wide text-gray-500">
+                        {`Ability ${index + 1}`}
+                        <select
+                          value={damage.abilityRef ?? ""}
+                          onChange={(e) =>
+                            updateDamageRow(index, { abilityRef: e.target.value as Ability })
+                          }
+                          className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED]"
+                        >
+                          <option value="">Select…</option>
+                          {MAIN_ABILITIES.map((ability) => (
+                            <option key={ability} value={ability}>
+                              {ability}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <label className="w-20 text-xs tracking-wide text-gray-500">
+                      {`Cast quantity ${index + 1}`}
+                      <input
+                        type="number"
+                        min={1}
+                        value={damage.castQuantity ?? 1}
+                        onChange={(e) =>
+                          updateDamageRow(index, { castQuantity: Number(e.target.value) })
+                        }
+                        className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="text-xs tracking-wide text-gray-500">
+                    {`Scaling rows ${index + 1}`}
+                    <div className="mt-1">
+                      <DamageScalingRowsEditor
+                        value={damage.scalingRows ?? []}
+                        onChange={(rows) => updateDamageRow(index, { scalingRows: rows })}
+                      />
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>

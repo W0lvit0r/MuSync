@@ -87,6 +87,13 @@ export default function FeatureTree({
   const [editingAction, setEditingAction] = useState<{ feature: FeatureDTO; action: ActionDTO } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Mirrors FeatureCard's own usesSource/maxUses check (the read display's
+  // "no uses configured" gate) -- an action's useCost > 1 is only legal
+  // when its owning feature actually has uses.
+  function featureHasUses(feature: FeatureDTO): boolean {
+    return feature.usesSource != null || feature.maxUses != null;
+  }
+
   function toggleExpand(id: number) {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -195,6 +202,7 @@ export default function FeatureTree({
       {actionModalFeature && (
         <ActionFormModal
           siblingActions={actionModalFeature.actions}
+          featureHasUses={featureHasUses(actionModalFeature)}
           onClose={() => setActionModalFeature(null)}
           onSubmit={(dto) => api.createAction(actionModalFeature.id, dto)}
         />
@@ -206,6 +214,7 @@ export default function FeatureTree({
           siblingActions={editingAction.feature.actions.filter(
             (a) => a.id !== editingAction.action.id,
           )}
+          featureHasUses={featureHasUses(editingAction.feature)}
           onClose={() => setEditingAction(null)}
           onSubmit={(dto) =>
             api.updateAction(editingAction.feature.id, editingAction.action.id, dto)

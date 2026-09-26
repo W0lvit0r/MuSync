@@ -6,6 +6,7 @@ import {
   treeCreateAction,
   treeCreateOption,
   treeCreateSelection,
+  treeUpdateAction,
   treeUpdateEffect,
 } from "./featureTreeService";
 
@@ -61,6 +62,54 @@ describe("featureTreeService", () => {
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/subclasses/4/features/10/passives/20/effects/CONDITION/30",
       { effectType: "SPELL", spellId: 42, accessType: "PERMANENT" },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("treeCreateAction keeps useCost for a non-attack body (it's not attack-only)", async () => {
+    mockedApi.post.mockResolvedValue({ data: {} });
+    const dto = {
+      actionType: "BONUS_ACTION" as const,
+      isAttack: false,
+      description: "Second Wind",
+      useCost: 1,
+    };
+    await treeCreateAction(7, 5, { kind: "subclass", id: 4 }, 10, dto);
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/7/subclasses/4/features/10/actions",
+      { actionType: "BONUS_ACTION", isAttack: false, description: "Second Wind", useCost: 1 },
+      { params: { userId: 5 } },
+    );
+  });
+
+  it("treeUpdateAction keeps useCost and the full explicit damage shape for an attack body", async () => {
+    mockedApi.put.mockResolvedValue({ data: {} });
+    const dto = {
+      actionType: "ACTION" as const,
+      isAttack: true,
+      description: "Fire Bolt",
+      mainAbility: "INT" as const,
+      range: 120,
+      durationAmount: 1,
+      durationUnit: "ROUNDS" as const,
+      useCost: 2,
+      damages: [
+        {
+          die: "D10" as const,
+          amount: 1,
+          baseDamage: null,
+          damageType: "FIRE" as const,
+          valueSource: "ABILITY_MODIFIER" as const,
+          abilityRef: "INT" as const,
+          castQuantity: 1,
+          scalingRows: [{ classLevel: 5, amount: 2, die: null, flatDamage: null }],
+        },
+      ],
+    };
+    await treeUpdateAction(7, 5, { kind: "subclass", id: 4 }, 10, 20, dto);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4/features/10/actions/20",
+      dto,
       { params: { userId: 5 } },
     );
   });

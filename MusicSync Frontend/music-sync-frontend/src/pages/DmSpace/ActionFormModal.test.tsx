@@ -53,7 +53,18 @@ describe("ActionFormModal", () => {
       range: 5,
       durationAmount: 1,
       durationUnit: "ROUNDS",
-      damages: [{ die: "D12", amount: 1, baseDamage: null, damageType: "SLASHING" }],
+      damages: [
+        {
+          die: "D12",
+          amount: 1,
+          baseDamage: null,
+          damageType: "SLASHING",
+          valueSource: "FLAT",
+          abilityRef: null,
+          castQuantity: 1,
+          scalingRows: [],
+        },
+      ],
     });
   });
 
@@ -205,5 +216,165 @@ describe("ActionFormModal", () => {
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Name must be at most 120 characters.")).toBeInTheDocument();
+  });
+
+  it("sends no useCost key at all when featureHasUses is not given (item actions)", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionFormModal
+        siblingActions={[]}
+        requiresAttunement={false}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.queryByLabelText("Use cost")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Glow" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Glow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("useCost");
+  });
+
+  it("hides the useCost input and sends useCost: 1 when the owning feature has no uses", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionFormModal
+        siblingActions={[]}
+        featureHasUses={false}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    expect(screen.queryByLabelText("Use cost")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Second Wind" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Heal a bit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      actionType: "ACTION",
+      isAttack: false,
+      name: "Second Wind",
+      description: "Heal a bit",
+      useCost: 1,
+    });
+  });
+
+  it("shows the useCost input and sends the chosen value when the owning feature has uses", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ActionFormModal
+        siblingActions={[]}
+        featureHasUses={true}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Channel Divinity" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Turn Undead" } });
+    fireEvent.change(screen.getByLabelText("Use cost"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      actionType: "ACTION",
+      isAttack: false,
+      name: "Channel Divinity",
+      description: "Turn Undead",
+      useCost: 2,
+    });
+  });
+
+  it("rejects a useCost below 1", () => {
+    const onSubmit = vi.fn();
+    render(
+      <ActionFormModal
+        siblingActions={[]}
+        featureHasUses={true}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Channel Divinity" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Turn Undead" } });
+    fireEvent.change(screen.getByLabelText("Use cost"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("useCost must be a positive integer")).toBeInTheDocument();
+  });
+
+  it("submits a full damage shape with explicit valueSource, abilityRef, castQuantity and scalingRows", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Die 1"), { target: { value: "D10" } });
+    fireEvent.change(screen.getByLabelText("Damage type 1"), { target: { value: "FIRE" } });
+    fireEvent.change(screen.getByLabelText("Value source 1"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "INT" } });
+    fireEvent.change(screen.getByLabelText("Cast quantity 1"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.change(screen.getByLabelText("Scaling row 1 level"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Scaling row 1 amount"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        damages: [
+          {
+            die: "D10",
+            amount: 1,
+            baseDamage: null,
+            damageType: "FIRE",
+            valueSource: "ABILITY_MODIFIER",
+            abilityRef: "INT",
+            castQuantity: 2,
+            scalingRows: [{ classLevel: 5, amount: 2, die: null, flatDamage: null }],
+          },
+        ],
+      }),
+    );
+  });
+
+  it("rejects a scaling row that changes nothing", () => {
+    const onSubmit = vi.fn();
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add row" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText("a scaling row must change amount, die or flatDamage"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers LEVEL as a damage value source, with a total-character-level tooltip on item actions", () => {
+    render(
+      <ActionFormModal
+        siblingActions={[]}
+        requiresAttunement={false}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+
+    const select = screen.getByLabelText("Value source 1");
+    const levelOption = Array.from(select.querySelectorAll("option")).find(
+      (o) => o.value === "LEVEL",
+    );
+    expect(levelOption).toBeDefined();
+    expect(levelOption!.title).toBe("Total character level");
   });
 });

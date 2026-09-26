@@ -165,6 +165,32 @@ export function validateUseRows(rows: UseRowDTO[]): string | null {
   return null;
 }
 
+// Mirrors the backend's action useCost validation message verbatim
+// (E2 sheet-parity, ActionFormModal).
+export function validateUseCost(useCost: number): string | null {
+  if (!Number.isInteger(useCost) || useCost < 1) return "useCost must be a positive integer";
+  return null;
+}
+
+// Mirrors the backend's damage scaling row validation messages verbatim
+// (E2 sheet-parity, DamageScalingRowsEditor / ActionFormModal).
+export function validateDamageScalingRows(rows: DamageScalingRowDTO[]): string | null {
+  let previous: number | null = null;
+  for (const row of rows) {
+    if (row.classLevel < 2 || row.classLevel > 20) {
+      return "scaling row levels must be between 2 and 20";
+    }
+    if (previous !== null && row.classLevel <= previous) {
+      return "scaling row levels must be strictly increasing";
+    }
+    if (row.amount === null && row.die === null && row.flatDamage === null) {
+      return "a scaling row must change amount, die or flatDamage";
+    }
+    previous = row.classLevel;
+  }
+  return null;
+}
+
 // Feats D7: a CHOICE's Selection type, fixed at creation. ABILITY and SPELLS
 // exist on feats only; a class, subclass or species CHOICE is always OPTIONS,
 // which is also the backend default when the field is absent (D22).
