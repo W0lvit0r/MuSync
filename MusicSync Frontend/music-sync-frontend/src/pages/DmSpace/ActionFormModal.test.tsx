@@ -431,6 +431,77 @@ describe("ActionFormModal", () => {
     );
   });
 
+  // I3: the ability <select>'s "Select…" placeholder stores "" (a
+  // controlled <select> never has a null/undefined value), and the old
+  // `d.abilityRef ?? null` mapping let that "" straight through onto the
+  // wire since "" isn't nullish -- an ABILITY_MODIFIER damage with no
+  // ability picked used to submit abilityRef: "".
+  it("rejects an ABILITY_MODIFIER damage row with the ability left on its placeholder", () => {
+    const onSubmit = vi.fn();
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Value source 1"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    // Left on "Select…" (value "") -- never touched.
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Pick an ability for ability-modifier damage.")).toBeInTheDocument();
+  });
+
+  it("still blocks submission when a SECOND damage row is the one left on its ability placeholder", () => {
+    const onSubmit = vi.fn();
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Value source 1"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "INT" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Value source 2"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Pick an ability for ability-modifier damage.")).toBeInTheDocument();
+  });
+
+  it("never sends an empty-string abilityRef -- picking then resetting the ability back to its placeholder still submits null, not \"\", once corrected", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ActionFormModal siblingActions={[]} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Fire Bolt" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Fire Bolt" } });
+    fireEvent.click(screen.getByLabelText("Is attack?"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Damage" }));
+    fireEvent.change(screen.getByLabelText("Value source 1"), {
+      target: { value: "ABILITY_MODIFIER" },
+    });
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "INT" } });
+    // Reset back to the placeholder, then pick a real ability again.
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Ability 1"), { target: { value: "WIS" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        damages: [expect.objectContaining({ valueSource: "ABILITY_MODIFIER", abilityRef: "WIS" })],
+      }),
+    );
+    const submittedAbilityRef = onSubmit.mock.calls[0][0].damages[0].abilityRef;
+    expect(submittedAbilityRef).not.toBe("");
+  });
+
   it("offers LEVEL as a damage value source, with a total-character-level tooltip on item actions", () => {
     render(
       <ActionFormModal

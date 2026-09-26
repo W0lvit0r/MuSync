@@ -164,6 +164,15 @@ export default function ActionFormModal({
     }
     if (isAttack) {
       for (const damage of damages) {
+        // I3: the ability <select> stores "" for its "Select…" placeholder
+        // (never null/undefined -- a controlled <select>'s value is always
+        // a string), so this must check for "" explicitly rather than
+        // relying on a nullish check the way the submit-time mapping below
+        // does for the same reason.
+        if (damage.valueSource === "ABILITY_MODIFIER" && !damage.abilityRef) {
+          setError("Pick an ability for ability-modifier damage.");
+          return;
+        }
         const scalingError = validateDamageScalingRows(damage.scalingRows ?? []);
         if (scalingError) {
           setError(scalingError);
@@ -194,7 +203,14 @@ export default function ActionFormModal({
         baseDamage: d.baseDamage,
         damageType: d.damageType,
         valueSource: d.valueSource ?? "FLAT",
-        abilityRef: d.valueSource === "ABILITY_MODIFIER" ? d.abilityRef ?? null : null,
+        // I3: `|| null`, not `?? null` -- the ability <select> stores "" for
+        // its "Select…" placeholder (a controlled <select>'s value is never
+        // null/undefined), and "" is not nullish, so `??` let it straight
+        // through onto the wire as abilityRef: "". The validation above
+        // already blocks this for isAttack, but this stays an explicit
+        // "" -> null map regardless (Ability values are themselves always
+        // truthy, so `||` is exactly as safe as an explicit "" check here).
+        abilityRef: d.valueSource === "ABILITY_MODIFIER" ? d.abilityRef || null : null,
         castQuantity: d.castQuantity ?? 1,
         scalingRows: d.scalingRows ?? [],
       }));
