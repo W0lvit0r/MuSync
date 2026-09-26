@@ -73,7 +73,7 @@ public class SpellRequestDTO {
     // explicit "damages": [] -- and every edit through that caller wiped a
     // spell's damage rows. Without one, an absent key deserializes to null
     // ("leave unchanged") while an explicit [] deserializes to a non-null
-    // empty list ("clear all"). See SpellManagementService.applyDamages,
+    // empty list ("clear all"). See SpellManagementService.addDamages,
     // which relies on exactly this distinction, and
     // ClassManagementService.updateClass for the same reasoning applied to
     // casterProgression.
@@ -91,7 +91,7 @@ public class SpellRequestDTO {
     // (src/pages/DmSpace/Spells/spellForm.ts) sends exactly 20 keys and
     // "upcastRows" is not among them. With an initializer, Jackson leaves
     // the empty list in place on an absent key, indistinguishable from an
-    // explicit "upcastRows": [], and applyUpcastRows would wipe every
+    // explicit "upcastRows": [], and addUpcastRows would wipe every
     // stored row on every edit through that caller.
     private List<SpellUpcastRowDTO> upcastRows;
 }

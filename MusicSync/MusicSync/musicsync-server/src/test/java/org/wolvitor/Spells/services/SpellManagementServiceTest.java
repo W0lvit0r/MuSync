@@ -595,7 +595,7 @@ class SpellManagementServiceTest {
 
     // SpellUpcastRow.level is a primitive int, unlike the boxed
     // SpellUpcastRowDTO.level -- a null here would NPE unboxing inside
-    // applyUpcastRows if it ever got that far. Rejected before that instead.
+    // addUpcastRows if it ever got that far. Rejected before that instead.
     @Test
     void createSpellWithNullUpcastRowLevelIsBadRequest() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));

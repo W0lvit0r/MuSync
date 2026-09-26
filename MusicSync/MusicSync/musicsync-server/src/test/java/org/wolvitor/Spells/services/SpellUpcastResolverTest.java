@@ -310,7 +310,7 @@ class SpellUpcastResolverTest {
 
     // Nothing orders a bonus row after the dice row: the homebrew API
     // stores the client's damage list in the order it arrives
-    // (SpellManagementService.applyDamages), so a bonus row can sit first.
+    // (SpellManagementService.addDamages), so a bonus row can sit first.
     // Taking damages.get(0) blindly would resolve this spell to 0 dice of
     // DamageDie.NONE.
     @Test

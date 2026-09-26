@@ -201,7 +201,7 @@ public class ActionPassiveRules {
             DamageRequestDTO request = requests.get(i);
             Damage damage = new Damage(null, owner, request.getDie(), request.getAmount(), request.getBaseDamage(), request.getDamageType());
             // Bonus-damage passthrough (Task 6): same defaulting as
-            // SpellManagementService.applyDamages, so a FLAT-only weapon
+            // SpellManagementService.addDamages, so a FLAT-only weapon
             // Damage keeps behaving exactly as before.
             damage.setValueSource(request.getValueSource() == null ? ValueSource.FLAT : request.getValueSource());
             damage.setAbilityRef(request.getAbilityRef());
