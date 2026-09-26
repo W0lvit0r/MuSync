@@ -170,7 +170,7 @@ export interface SpellDamage {
   die: Die; // includes "NONE" for flat-only damage
   amount: number;
   baseDamage: number | null;
-  damageType: SpellDamageType;
+  damageType: SpellDamageType | null;
   valueSource: ValueSource; // FLAT | ABILITY_MODIFIER | PROFICIENCY_BONUS
   abilityRef: Ability | null;
   castQuantity: number | null;
