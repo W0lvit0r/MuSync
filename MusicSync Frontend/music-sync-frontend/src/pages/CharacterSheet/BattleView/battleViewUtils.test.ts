@@ -290,16 +290,16 @@ describe("groupFeatureRowsByFeatureId", () => {
     const rows = [
       featureRow({
         featureId: 5,
-        featureUsesSource: "PER_LEVEL",
-        featureUsesPerLevelMultiplier: 1,
+        usesSource: "PER_LEVEL",
+        usesPerLevelMultiplier: 1,
         featureUsed: 3,
       }),
     ];
 
     const group = groupFeatureRowsByFeatureId(rows).get(featureCounterKey(5, null));
 
-    expect(group?.featureUsesSource).toBe("PER_LEVEL");
-    expect(group?.featureUsesPerLevelMultiplier).toBe(1);
+    expect(group?.usesSource).toBe("PER_LEVEL");
+    expect(group?.usesPerLevelMultiplier).toBe(1);
     expect(group?.featureUsed).toBe(3);
   });
 });
@@ -340,8 +340,8 @@ describe("resolveFeatureMaxUsesByKey", () => {
       featureRow({
         featureId: 5,
         classEntryId: null,
-        featureUsesSource: "PER_LEVEL",
-        featureUsesPerLevelMultiplier: 1,
+        usesSource: "PER_LEVEL",
+        usesPerLevelMultiplier: 1,
       }),
     ];
     const result = resolveFeatureMaxUsesByKey(rows, [], 7, flatMod);
@@ -360,7 +360,7 @@ describe("resolveFeatureMaxUsesByKey", () => {
         featureId: 5,
         classEntryId: 9,
         featureMaxUses: null,
-        featureUseRows: [
+        useRows: [
           { level: 1, maxUses: 2 },
           { level: 3, maxUses: 3 },
           { level: 6, maxUses: 4 },
@@ -377,6 +377,50 @@ describe("resolveFeatureMaxUsesByKey", () => {
     const rows = [featureRow({ featureId: 5, featureMaxUses: null })];
     const result = resolveFeatureMaxUsesByKey(rows, [], 1, flatMod);
     expect(result.get(featureCounterKey(5, null))).toBeUndefined();
+  });
+
+  // C1 CONTRACT TEST: a verbatim backend-shaped JSON row, spelled with
+  // CharacterActionDTO.java's ACTUAL field names -- usesSource/usesFlat/
+  // usesAbility/usesPerLevelMultiplier/useRows, unprefixed (only
+  // featureMaxUses/featureRegainAt/featureUsed carry the "feature" prefix on
+  // the wire). This is a regression guard against the FE inventing a
+  // "featureUses*"/"featureUseRows" prefix that doesn't exist on the
+  // backend -- that mismatch would silently blank every feature counter
+  // against real data (grouping would carry through `undefined` for every
+  // uses-formula field, and resolveMaxUses would resolve every Feature to
+  // "no uses" no matter what the server actually sent). Deliberately NOT
+  // built through the featureRow() fixture above -- a fixture helper that
+  // itself used the wrong names would hide exactly this bug.
+  it("CONTRACT: resolves a verbatim backend-shaped row (unprefixed usesSource/usesFlat/useRows) to its real max", () => {
+    const backendRow = JSON.parse(`{
+      "sourceType": "FEATURE",
+      "inventoryEntryId": null,
+      "catalogItemId": null,
+      "itemName": null,
+      "featureId": 5,
+      "featureName": "Rage",
+      "featureMaxUses": null,
+      "featureRegainAt": "LONG_REST",
+      "usesSource": "FLAT",
+      "usesFlat": 2,
+      "usesAbility": null,
+      "usesPerLevelMultiplier": null,
+      "useRows": [],
+      "classEntryId": null,
+      "className": "Barbarian",
+      "featId": null,
+      "characterFeatId": null,
+      "featureUsed": 0,
+      "action": { "id": 10, "actionType": "ACTION" }
+    }`) as CharacterActionDTO;
+
+    const groups = groupFeatureRowsByFeatureId([backendRow]);
+    const group = groups.get(featureCounterKey(5, null));
+    expect(group?.usesSource).toBe("FLAT");
+    expect(group?.usesFlat).toBe(2);
+
+    const result = resolveFeatureMaxUsesByKey([backendRow], [], 1, flatMod);
+    expect(result.get(featureCounterKey(5, null))).toBe(2);
   });
 });
 

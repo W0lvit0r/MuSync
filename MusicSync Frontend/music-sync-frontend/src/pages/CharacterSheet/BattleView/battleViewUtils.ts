@@ -45,11 +45,14 @@ export interface FeatureUseGroup {
   featureRegainAt: RegainAt | null;
   characterFeatId: number | null;
   featureUsed: number | null;
-  featureUsesSource: UsesSource | null;
-  featureUsesFlat: number | null;
-  featureUsesAbility: Ability | null;
-  featureUsesPerLevelMultiplier: number | null;
-  featureUseRows: UseRowDTO[] | null;
+  // C1: unprefixed, matching the wire field names on CharacterActionDTO
+  // (usesSource/usesFlat/usesAbility/usesPerLevelMultiplier/useRows) and
+  // UsesFormulaFields' own shape -- see the DTO's field-doc comment.
+  usesSource: UsesSource | null;
+  usesFlat: number | null;
+  usesAbility: Ability | null;
+  usesPerLevelMultiplier: number | null;
+  useRows: UseRowDTO[] | null;
   rows: CharacterActionDTO[];
 }
 
@@ -189,11 +192,11 @@ export function groupFeatureRowsByFeatureId(
         featureRegainAt: row.featureRegainAt,
         characterFeatId,
         featureUsed: row.featureUsed ?? null,
-        featureUsesSource: row.featureUsesSource ?? null,
-        featureUsesFlat: row.featureUsesFlat ?? null,
-        featureUsesAbility: row.featureUsesAbility ?? null,
-        featureUsesPerLevelMultiplier: row.featureUsesPerLevelMultiplier ?? null,
-        featureUseRows: row.featureUseRows ?? null,
+        usesSource: row.usesSource ?? null,
+        usesFlat: row.usesFlat ?? null,
+        usesAbility: row.usesAbility ?? null,
+        usesPerLevelMultiplier: row.usesPerLevelMultiplier ?? null,
+        useRows: row.useRows ?? null,
         rows: [row],
       });
     }
@@ -283,11 +286,11 @@ export function resolveFeatureMaxUsesByKey(
     const levelBasis = levelBasisFor(group.rows[0], classes, totalLevel);
     const max = resolveMaxUses(
       {
-        usesSource: group.featureUsesSource,
-        usesFlat: group.featureUsesFlat,
-        usesAbility: group.featureUsesAbility,
-        usesPerLevelMultiplier: group.featureUsesPerLevelMultiplier,
-        useRows: group.featureUseRows,
+        usesSource: group.usesSource,
+        usesFlat: group.usesFlat,
+        usesAbility: group.usesAbility,
+        usesPerLevelMultiplier: group.usesPerLevelMultiplier,
+        useRows: group.useRows,
       },
       levelBasis,
       abilityModifierFn,

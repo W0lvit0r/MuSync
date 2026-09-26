@@ -32,8 +32,8 @@ function featureRow(overrides: Partial<CharacterActionDTO> = {}): CharacterActio
     // A flat 2-use formula -- Task 8's resolveFeatureMaxUsesByKey resolves
     // the ACTUAL hexagon count off these fields now, not off the legacy
     // featureMaxUses above (kept only for the wire shape/back-compat).
-    featureUsesSource: "FLAT",
-    featureUsesFlat: 2,
+    usesSource: "FLAT",
+    usesFlat: 2,
     action: makeAction({ id: 10, actionType: "ACTION" }),
     ...overrides,
   };
@@ -481,9 +481,9 @@ describe("BattleView", () => {
       const rage = featureRow({
         classEntryId: 9,
         featureMaxUses: null,
-        featureUsesSource: undefined,
-        featureUsesFlat: undefined,
-        featureUseRows: [
+        usesSource: undefined,
+        usesFlat: undefined,
+        useRows: [
           { level: 1, maxUses: 2 },
           { level: 3, maxUses: 3 },
           { level: 6, maxUses: 4 },
@@ -520,9 +520,9 @@ describe("BattleView", () => {
       const rage = featureRow({
         classEntryId: 9,
         featureMaxUses: null,
-        featureUsesSource: undefined,
-        featureUsesFlat: undefined,
-        featureUseRows: [
+        usesSource: undefined,
+        usesFlat: undefined,
+        useRows: [
           { level: 1, maxUses: 2 },
           { level: 3, maxUses: 3 },
           { level: 6, maxUses: 4 },

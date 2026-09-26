@@ -313,11 +313,17 @@ export interface CharacterActionDTO {
   // told apart by it (F1).
   featId?: number | null;
   characterFeatId?: number | null;
-  featureUsesSource?: UsesSource | null;
-  featureUsesFlat?: number | null;
-  featureUsesAbility?: Ability | null;
-  featureUsesPerLevelMultiplier?: number | null;
-  featureUseRows?: UseRowDTO[];
+  // I4/C1: the backend sends these UNPREFIXED (CharacterActionDTO.java) --
+  // only featureMaxUses/featureRegainAt/featureUsed carry the "feature"
+  // prefix. Verified against musicsync-common's CharacterActionDTO 2026-09-26
+  // after a review found the FE had invented a "featureUses*"/"featureUseRows"
+  // prefix that doesn't exist on the wire (would silently blank every
+  // feature counter against real data).
+  usesSource?: UsesSource | null;
+  usesFlat?: number | null;
+  usesAbility?: Ability | null;
+  usesPerLevelMultiplier?: number | null;
+  useRows?: UseRowDTO[];
   featureUsed?: number | null;
   action: ActionDTO;
 }
