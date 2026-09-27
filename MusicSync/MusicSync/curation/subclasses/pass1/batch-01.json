@@ -1,0 +1,403 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "path-of-the-berserker",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "path-of-the-berserker.frenzy",
+          "name": "Frenzy",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: the bonus-action melee weapon attack exists only while a frenzied rage lasts, and the model has no weapon-attack damage or rage condition for it; the level of exhaustion when the rage ends is a triggered consequence, not a standing condition, so no EXHAUSTION APPLY passive.",
+          "evidence": "for the duration of your rage you can make a single melee weapon attack as a bonus action; When your rage ends, you suffer one level of exhaustion",
+          "unsure": false
+        },
+        {
+          "sourceKey": "path-of-the-berserker.mindless-rage",
+          "name": "Mindless Rage",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: the charmed/frightened immunity applies only while raging; an always-on CHARMED/FRIGHTENED IMMUNE passive would overstate it (S0/D16).",
+          "evidence": "you can't be charmed or frightened while raging",
+          "unsure": false
+        },
+        {
+          "sourceKey": "path-of-the-berserker.intimidating-presence",
+          "name": "Intimidating Presence",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Intimidating Presence",
+              "description": "Choose one creature you can see within 30 feet that can see or hear you. It makes a Wisdom save (DC 8 + proficiency bonus + Charisma modifier) or is frightened of you until the end of your next turn. On later turns you can spend your action to extend it; it ends if the creature ends its turn out of sight or more than 60 feet away. A creature that saves is immune to this feature for 24 hours.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as a plain non-attack action with no uses (the feature has no per-rest limit). The save DC, the frightened effect on the target, the extension and the 24-hour immunity after a successful save stay in the description.",
+          "evidence": "you can use your action to frighten someone with your menacing presence",
+          "unsure": false
+        },
+        {
+          "sourceKey": "path-of-the-berserker.retaliation",
+          "name": "Retaliation",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: a triggered reaction (after taking damage from a creature within 5 feet) that makes a melee weapon attack; reactions with triggers stay text per the subclass brief.",
+          "evidence": "when you take damage from a creature that is within 5 feet of you, you can use your reaction to make a melee weapon attack",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "path-of-the-totem-warrior",
+      "curationNote": "PHB 2014 totems only (Bear, Eagle, Wolf). The Elk and Tiger options from Sword Coast Adventurer's Guide are not included. Nearly everything here is conditional on raging or is a resistance/ritual, so most mechanics stay as text.",
+      "features": [
+        {
+          "sourceKey": "path-of-the-totem-warrior.spirit-seeker",
+          "name": "Spirit Seeker",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "Your path attunes you to the natural world. You can cast Beast Sense and Speak with Animals, but only as rituals.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Beast Sense is not an SRD spell, so it is not granted. Speak with Animals is SRD but castable only as a ritual; the model has no ritual-only access type (PERMANENT would let it be cast at normal speed), so it is left as text rather than approximated. Owner may prefer a PERMANENT grant with this note.",
+          "evidence": null,
+          "unsure": true
+        },
+        {
+          "sourceKey": "path-of-the-totem-warrior.totem-spirit",
+          "name": "Totem Spirit",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": "Choose a totem animal (Bear, Eagle or Wolf) and carry a small token of it. The totem grants a benefit while you rage.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [{ "level": 3, "picks": 1 }]
+          },
+          "options": [
+            {
+              "sourceKey": "path-of-the-totem-warrior.totem-spirit.bear",
+              "name": "Bear",
+              "description": "While raging, you resist every damage type except psychic.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.totem-spirit.eagle",
+              "name": "Eagle",
+              "description": "While raging and not in heavy armor, other creatures have disadvantage on opportunity attacks against you, and you can take the Dash action as a bonus action on your turn.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.totem-spirit.wolf",
+              "name": "Wolf",
+              "description": "While raging, your friends have advantage on melee attack rolls against any hostile creature within 5 feet of you.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Options are text only: all benefits apply only while raging (Bear is a damage resistance, S0; Eagle's bonus-action Dash also needs no heavy armor). A separate CHOICE at 6 and 14 because the choice differs by level and may pick a different animal.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "path-of-the-totem-warrior.aspect-of-the-beast",
+          "name": "Aspect of the Beast",
+          "level": 6,
+          "kind": "CHOICE",
+          "description": "Choose a totem animal (Bear, Eagle or Wolf), which need not match your earlier pick, and gain its lasting benefit.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [{ "level": 6, "picks": 1 }]
+          },
+          "options": [
+            {
+              "sourceKey": "path-of-the-totem-warrior.aspect-of-the-beast.bear",
+              "name": "Bear",
+              "description": "Your carrying capacity (including push, drag and lift) doubles, and you have advantage on Strength checks to push, pull, lift or break objects.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.aspect-of-the-beast.eagle",
+              "name": "Eagle",
+              "description": "You see clearly up to a mile away, making out fine details as if at 100 feet, and dim light doesn't impose disadvantage on your Wisdom (Perception) checks.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.aspect-of-the-beast.wolf",
+              "name": "Wolf",
+              "description": "You can track creatures while traveling at a fast pace, and move stealthily while traveling at a normal pace.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Options are text only: carrying capacity, situational advantage on Strength checks, long-distance sight and travel-pace rules have no model target.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "path-of-the-totem-warrior.spirit-walker",
+          "name": "Spirit Walker",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "You can cast Commune with Nature, but only as a ritual. A spirit of your chosen totem animal appears to deliver the answers.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Commune with Nature is SRD but granted as ritual-only; the model has no ritual-only access type, so it is left as text rather than approximated with PERMANENT. Owner may prefer a PERMANENT grant with this note.",
+          "evidence": null,
+          "unsure": true
+        },
+        {
+          "sourceKey": "path-of-the-totem-warrior.totemic-attunement",
+          "name": "Totemic Attunement",
+          "level": 14,
+          "kind": "CHOICE",
+          "description": "Choose a totem animal (Bear, Eagle or Wolf), which need not match earlier picks, and gain its benefit while raging.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [{ "level": 14, "picks": 1 }]
+          },
+          "options": [
+            {
+              "sourceKey": "path-of-the-totem-warrior.totemic-attunement.bear",
+              "name": "Bear",
+              "description": "While raging, hostile creatures within 5 feet of you have disadvantage on attacks against anyone other than you or another creature with this feature. This doesn't affect an enemy that can't see or hear you or can't be frightened.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.totemic-attunement.eagle",
+              "name": "Eagle",
+              "description": "While raging, you have a flying speed equal to your walking speed. You fall if you end your turn in the air with nothing else holding you aloft.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "path-of-the-totem-warrior.totemic-attunement.wolf",
+              "name": "Wolf",
+              "description": "While raging, when you hit a Large or smaller creature with a melee weapon attack, you can use a bonus action to knock it prone.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Options are text only: every benefit applies only while raging. Eagle's flight is a temporary speed equal to walking speed, not a fixed value, so no SPEED/FLYING modification; Wolf's prone is a triggered bonus action on a hit.",
+          "evidence": null,
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "college-of-lore",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "college-of-lore.bonus-proficiencies",
+          "name": "Bonus Proficiencies",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [{ "level": 3, "picks": 3 }]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Any three skills of the player's choice.",
+          "evidence": "you gain proficiency with three skills of your choice",
+          "unsure": false
+        },
+        {
+          "sourceKey": "college-of-lore.cutting-words",
+          "name": "Cutting Words",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: a triggered reaction that spends a Bardic Inspiration use (a class resource owned by the bard's Bardic Inspiration feature, not this subclass) and subtracts a scaling die from another creature's roll; no uses of its own.",
+          "evidence": "you can use your reaction to expend one of your uses of Bardic Inspiration, rolling a Bardic Inspiration die and subtracting the number rolled from the creature's roll",
+          "unsure": false
+        },
+        {
+          "sourceKey": "college-of-lore.additional-magical-secrets",
+          "name": "Additional Magical Secrets",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: two spells from any class, each a cantrip or of any level the bard can cast. A SPELLS selection needs a single spellLevel, so the 'any castable level' pick can't be declared without approximating; the spells also count as bard spells known outside the limit.",
+          "evidence": "you learn two spells of your choice from any class. A spell you choose must be of a level you can cast, as shown on the Bard table, or a cantrip",
+          "unsure": true
+        },
+        {
+          "sourceKey": "college-of-lore.peerless-skill",
+          "name": "Peerless Skill",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: spends a Bardic Inspiration use (class resource) to add the Bardic Inspiration die to your own ability check; no uses of its own and no flat bonus to model.",
+          "evidence": "when you make an ability check, you can expend one use of Bardic Inspiration. Roll a Bardic Inspiration die and add the number rolled",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "college-of-valor",
+      "curationNote": "Everything in this subclass is armor/weapon proficiency, a Bardic Inspiration rider, or extra attacks, none of which the model holds; all features are text.",
+      "features": [
+        {
+          "sourceKey": "college-of-valor.bonus-proficiencies",
+          "name": "Bonus Proficiencies",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with medium armor, shields and martial weapons.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: armor and weapon proficiencies aren't expressible (S0/D16).",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "college-of-valor.combat-inspiration",
+          "name": "Combat Inspiration",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "A creature holding one of your Bardic Inspiration dice can also roll it and add it to a weapon damage roll it just made, or, when an attack roll is made against it, use its reaction to add the roll to its AC against that attack (after seeing the attack roll, before knowing the outcome).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: extra uses for a Bardic Inspiration die held by another creature, including a reaction; nothing on the bard's own sheet to model.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "college-of-valor.extra-attack",
+          "name": "Extra Attack",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When you take the Attack action on your turn, you can attack twice instead of once.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: the model has no attacks-per-action value.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "college-of-valor.battle-magic",
+          "name": "Battle Magic",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "When you use your action to cast a bard spell, you can make one weapon attack as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: a conditional bonus-action weapon attack triggered by casting a bard spell with your action.",
+          "evidence": null,
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1392 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "life-domain",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Heavy armor proficiency is an armor proficiency the model can't hold (S0/D16); text only.",
+          "evidence": "you gain proficiency with heavy armor",
+          "unsure": false,
+          "sourceKey": "life-domain.bonus-proficiency",
+          "name": "Bonus Proficiency",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus to healing from spells of 1st level or higher (2 + spell level); no model field for healing riders, text only.",
+          "evidence": "the creature regains additional hit points equal to 2 + the spell's level",
+          "unsure": false,
+          "sourceKey": "life-domain.disciple-of-life",
+          "name": "Disciple of Life",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Life Domain Spells (1st level)",
+              "description": "Always prepared: Bless, Cure Wounds.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Bless",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Cure Wounds",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "| 1st | bless, cure wounds |",
+          "unsure": false,
+          "sourceKey": "life-domain.life-domain-spells-table-1",
+          "name": "Life Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Preserve Life",
+              "description": "Present your holy symbol to restore hit points equal to five times your cleric level, divided among any creatures within 30 feet. A creature can't be healed above half its hit point maximum; no effect on undead or constructs.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends one use of the cleric's Channel Divinity (class resource), so the feature carries no uses of its own. The healing pool (5 x cleric level) and the half-maximum cap stay as text: a non-attack action carries no dice or amounts.",
+          "evidence": "As an action ... restore a number of hit points equal to five times your cleric level",
+          "unsure": false,
+          "sourceKey": "life-domain.channel-divinity-preserve-life",
+          "name": "Channel Divinity: Preserve Life",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Life Domain Spells (3rd level)",
+              "description": "Always prepared: Lesser Restoration, Spiritual Weapon.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Lesser Restoration",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Spiritual Weapon",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "| 3rd | lesser restoration, spiritual weapon |",
+          "unsure": false,
+          "sourceKey": "life-domain.life-domain-spells-table-3",
+          "name": "Life Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Life Domain Spells (5th level)",
+              "description": "Always prepared: Beacon of Hope, Revivify.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Beacon of Hope",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Revivify",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "| 5th | beacon of hope, revivify |",
+          "unsure": false,
+          "sourceKey": "life-domain.life-domain-spells-table-5",
+          "name": "Life Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional trigger (healing another creature with a spell of 1st level or higher heals you 2 + spell level); text only.",
+          "evidence": "you regain hit points equal to 2 + the spell's level",
+          "unsure": false,
+          "sourceKey": "life-domain.blessed-healer",
+          "name": "Blessed Healer",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Life Domain Spells (7th level)",
+              "description": "Always prepared: Death Ward, Guardian of Faith.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Death Ward",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Guardian of Faith",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "| 7th | death ward, guardian of faith |",
+          "unsure": false,
+          "sourceKey": "life-domain.life-domain-spells-table-7",
+          "name": "Life Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra 1d8 radiant (2d8 from cleric level 14) on a weapon hit, once per turn. It is a rider on weapon attacks, not an attack of its own, so it stays text rather than an attack action with scaling rows.",
+          "evidence": "an extra 1d8 radiant damage ... When you reach 14th level, the extra damage increases to 2d8",
+          "unsure": false,
+          "sourceKey": "life-domain.divine-strike",
+          "name": "Divine Strike",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Life Domain Spells (9th level)",
+              "description": "Always prepared: Mass Cure Wounds, Raise Dead.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Mass Cure Wounds",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Raise Dead",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "| 9th | mass cure wounds, raise dead |",
+          "unsure": false,
+          "sourceKey": "life-domain.life-domain-spells-table-9",
+          "name": "Life Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Maximises healing dice from spells; no model field, text only.",
+          "evidence": "you instead use the highest number possible for each die",
+          "unsure": false,
+          "sourceKey": "life-domain.supreme-healing",
+          "name": "Supreme Healing",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "knowledge-domain",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 1 you always have Command and Identify prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Knowledge Domain Spells (1st level)",
+              "description": "Always prepared: Command, Identify.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Command",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Identify",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.knowledge-domain-spells-1",
+          "name": "Knowledge Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "CHOICE",
+          "description": "You learn two languages of your choice. You also become proficient in two skills chosen from Arcana, History, Nature and Religion, and your proficiency bonus is doubled for ability checks using either of those two skills.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as the skill choice (2 picks); the model can't narrow it, allowed skills are Arcana, History, Nature, Religion. The doubled proficiency bonus (expertise) on the chosen skills can't be expressed. The second choice, two languages, can't sit in the same CHOICE; it stays text (could be a separate LANGUAGE PROFICIENCY choice if the owner splits the feature).",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": true,
+          "sourceKey": "knowledge-domain.blessings-of-knowledge",
+          "name": "Blessings of Knowledge",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity to choose one skill or tool. For 10 minutes you have proficiency with it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Knowledge of the Ages",
+              "description": "Choose one skill or tool; you are proficient with it for 10 minutes.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends one use of the cleric's Channel Divinity (class resource), so the feature carries no uses of its own. The temporary proficiency and its 10-minute duration stay as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.channel-divinity-knowledge-of-the-ages",
+          "name": "Channel Divinity: Knowledge of the Ages",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 3 you always have Augury and Suggestion prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Knowledge Domain Spells (3rd level)",
+              "description": "Always prepared: Augury, Suggestion.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Augury",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Suggestion",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.knowledge-domain-spells-3",
+          "name": "Knowledge Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 5 you always have Nondetection and Speak with Dead prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Knowledge Domain Spells (5th level)",
+              "description": "Always prepared: Nondetection, Speak with Dead.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Nondetection",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Speak with Dead",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.knowledge-domain-spells-5",
+          "name": "Knowledge Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity on a creature you can see within 60 feet; it makes a Wisdom save. On a failure you read its surface thoughts for 1 minute while it stays within 60 feet, and you can end the effect as an action to cast suggestion on it without a slot; it automatically fails the save. On a success you can't target it again until a long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Read Thoughts",
+              "description": "Target a creature within 60 feet (Wisdom save). On a failure, read its surface thoughts for 1 minute; you may end this as an action to cast suggestion on it with no spell slot, and it fails the save automatically.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends one use of the cleric's Channel Divinity (class resource), so the feature carries no uses of its own. The save, the 1-minute duration and the free Suggestion cast are conditional and stay as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.channel-divinity-read-thoughts",
+          "name": "Channel Divinity: Read Thoughts",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 7 you always have Arcane Eye and Confusion prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Knowledge Domain Spells (7th level)",
+              "description": "Always prepared: Arcane Eye, Confusion.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Arcane Eye",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Confusion",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.knowledge-domain-spells-7",
+          "name": "Knowledge Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You add your Wisdom modifier to the damage you deal with any cleric cantrip.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage bonus limited to cleric cantrips; no model field for it, text only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.potent-spellcasting",
+          "name": "Potent Spellcasting",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 9 you always have Legend Lore and Scrying prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Knowledge Domain Spells (9th level)",
+              "description": "Always prepared: Legend Lore, Scrying.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Legend Lore",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Scrying",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.knowledge-domain-spells-9",
+          "name": "Knowledge Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "After at least 1 minute of meditation and prayer, you receive visions of the past for up to a number of minutes equal to your Wisdom score (concentration). Object reading: learn about an object's previous owner and a significant event involving it. Area reading: see significant events in your surroundings. Once used, you can't use it again until a short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Visions of the Past",
+              "description": "Meditate for at least 1 minute, then receive visions for up to your Wisdom score in minutes (concentration), reading either an object you hold or the area around you.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Once per short or long rest (FLAT 1, SHORT_REST). The 1-minute meditation, concentration and the Wisdom-score duration stay as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "knowledge-domain.visions-of-the-past",
+          "name": "Visions of the Past",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "light-domain",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 1 you always have Burning Hands and Faerie Fire prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Light Domain Spells (1st level)",
+              "description": "Always prepared: Burning Hands, Faerie Fire.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Burning Hands",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Faerie Fire",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.light-domain-spells-1",
+          "name": "Light Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You learn the light cantrip if you don't already know it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Bonus Cantrip",
+              "description": "You know the light cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Light",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "If the cleric already knows Light, the book grants nothing extra (no replacement cantrip).",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.bonus-cantrip",
+          "name": "Bonus Cantrip",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature you can see within 30 feet attacks you, you can use your reaction to impose disadvantage on the attack roll with a flash of light before it hits or misses. Creatures that can't be blinded are unaffected. Uses equal your Wisdom modifier (minimum 1), regained on a long rest.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "WIS",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Warding Flare",
+              "description": "Reaction when a creature you can see within 30 feet attacks you: impose disadvantage on that attack roll. No effect on creatures immune to blindness.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses = Wisdom modifier with a minimum of one; the model has no minimum field. The reaction trigger stays as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.warding-flare",
+          "name": "Warding Flare",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity to dispel any magical darkness within 30 feet. Each hostile creature within 30 feet makes a Constitution save, taking 2d10 + your cleric level radiant damage on a failure or half on a success. Creatures with total cover are unaffected.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Radiance of the Dawn",
+              "description": "Dispels magical darkness within 30 feet; hostile creatures within 30 feet make a Constitution save against your spell save DC, taking 2d10 + cleric level radiant damage on a failure, half on a success.",
+              "actionType": "ACTION",
+              "attack": true,
+              "mainAbility": "WIS",
+              "range": 30,
+              "durationAmount": 1,
+              "durationUnit": "ROUNDS",
+              "useCost": 1,
+              "damages": [
+                {
+                  "die": "D10",
+                  "amount": 2,
+                  "baseDamage": 2,
+                  "damageType": "RADIANT",
+                  "valueSource": "FLAT",
+                  "abilityRef": null,
+                  "castQuantity": 1,
+                  "scalingRows": [
+                    {
+                      "level": 3,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 3
+                    },
+                    {
+                      "level": 4,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 4
+                    },
+                    {
+                      "level": 5,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 5
+                    },
+                    {
+                      "level": 6,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 6
+                    },
+                    {
+                      "level": 7,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 7
+                    },
+                    {
+                      "level": 8,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 8
+                    },
+                    {
+                      "level": 9,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 9
+                    },
+                    {
+                      "level": 10,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 10
+                    },
+                    {
+                      "level": 11,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 11
+                    },
+                    {
+                      "level": 12,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 12
+                    },
+                    {
+                      "level": 13,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 13
+                    },
+                    {
+                      "level": 14,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 14
+                    },
+                    {
+                      "level": 15,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 15
+                    },
+                    {
+                      "level": 16,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 16
+                    },
+                    {
+                      "level": 17,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 17
+                    },
+                    {
+                      "level": 18,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 18
+                    },
+                    {
+                      "level": 19,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 19
+                    },
+                    {
+                      "level": 20,
+                      "amount": null,
+                      "die": null,
+                      "flatDamage": 20
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends one use of the cleric's Channel Divinity (class resource), so the feature carries no uses of its own. Modelled like S3 (attack action as a workaround) because the damage scales with class level: 2d10 plus a flat bonus equal to cleric level (baseDamage 2 at level 2, flatDamage row per level). The Constitution save, spell save DC, 30-foot radius, half damage on success and the darkness dispel stay in the description. Duration 1 round is a placeholder; the effect is instantaneous.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": true,
+          "sourceKey": "light-domain.channel-divinity-radiance-of-the-dawn",
+          "name": "Channel Divinity: Radiance of the Dawn",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 3 you always have Flaming Sphere and Scorching Ray prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Light Domain Spells (3rd level)",
+              "description": "Always prepared: Flaming Sphere, Scorching Ray.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Flaming Sphere",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Scorching Ray",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.light-domain-spells-3",
+          "name": "Light Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 5 you always have Daylight and Fireball prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Light Domain Spells (5th level)",
+              "description": "Always prepared: Daylight, Fireball.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Daylight",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Fireball",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.light-domain-spells-5",
+          "name": "Light Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You can also use Warding Flare when a creature you can see within 30 feet attacks a creature other than you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Widens the Warding Flare trigger; uses the same pool. Text only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.improved-flare",
+          "name": "Improved Flare",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 7 you always have Guardian of Faith and Wall of Fire prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Light Domain Spells (7th level)",
+              "description": "Always prepared: Guardian of Faith, Wall of Fire.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Guardian of Faith",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wall of Fire",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.light-domain-spells-7",
+          "name": "Light Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You add your Wisdom modifier to the damage you deal with any cleric cantrip.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage bonus limited to cleric cantrips; no model field for it, text only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.potent-spellcasting",
+          "name": "Potent Spellcasting",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 9 you always have Flame Strike and Scrying prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Light Domain Spells (9th level)",
+              "description": "Always prepared: Flame Strike, Scrying.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Flame Strike",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Scrying",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.light-domain-spells-9",
+          "name": "Light Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, you radiate sunlight for 1 minute or until you end it with another action: bright light in a 60-foot radius and dim light 30 feet beyond. Your enemies in the bright light have disadvantage on saving throws against spells that deal fire or radiant damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Corona of Light",
+              "description": "Emit sunlight (bright 60 ft, dim a further 30 ft) for 1 minute or until dismissed as an action; enemies in the bright light have disadvantage on saves against fire or radiant spells.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Unlimited uses in the book. The 1-minute duration, the light radius and the save disadvantage for enemies stay as text (a non-attack action has no duration, and the passive conditions apply to the character, not enemies).",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "light-domain.corona-of-light",
+          "name": "Corona of Light",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "nature-domain",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 1 you always have Animal Friendship and Speak with Animals prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature Domain Spells (1st level)",
+              "description": "Always prepared: Animal Friendship, Speak with Animals.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Animal Friendship",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Speak with Animals",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.nature-domain-spells-1",
+          "name": "Nature Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "CHOICE",
+          "description": "You learn one druid cantrip of your choice, which counts as a cleric cantrip for you. You also gain proficiency in one skill of your choice from Animal Handling, Nature and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as the skill choice (1 pick); the model can't narrow it, allowed skills are Animal Handling, Nature, Survival. The second choice, one druid cantrip (a SPELLS choice, spellLevel 0, restricted to the druid list), can't sit in the same CHOICE; it stays text unless the owner splits the feature.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": true,
+          "sourceKey": "nature-domain.acolyte-of-nature",
+          "name": "Acolyte of Nature",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You gain proficiency with heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Heavy armor proficiency is an armor proficiency the model can't hold (S0/D16); text only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.bonus-proficiency",
+          "name": "Bonus Proficiency",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity and present your holy symbol. Each beast or plant creature within 30 feet that can see you makes a Wisdom save; on a failure it is charmed by you for 1 minute or until it takes damage, and is friendly to you and your allies.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Charm Animals and Plants",
+              "description": "Beasts and plant creatures within 30 feet that can see you make a Wisdom save or are charmed by you for 1 minute or until they take damage.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends one use of the cleric's Channel Divinity (class resource), so the feature carries no uses of its own. The charmed condition falls on the targets, not the character, so it isn't a passive condition; the save and duration stay as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.channel-divinity-charm-animals-and-plants",
+          "name": "Channel Divinity: Charm Animals and Plants",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 3 you always have Barkskin and Spike Growth prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature Domain Spells (3rd level)",
+              "description": "Always prepared: Barkskin, Spike Growth.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Barkskin",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Spike Growth",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.nature-domain-spells-3",
+          "name": "Nature Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 5 you always have Plant Growth and Wind Wall prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature Domain Spells (5th level)",
+              "description": "Always prepared: Plant Growth, Wind Wall.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Plant Growth",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wind Wall",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.nature-domain-spells-5",
+          "name": "Nature Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you or a creature within 30 feet of you takes acid, cold, fire, lightning or thunder damage, you can use your reaction to grant resistance to that instance of the damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Dampen Elements",
+              "description": "Reaction when you or a creature within 30 feet takes acid, cold, fire, lightning or thunder damage: that creature has resistance to that damage instance.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Unlimited uses (one reaction). Damage resistance can't be modelled (S0/D16); the effect stays as text on the reaction.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.dampen-elements",
+          "name": "Dampen Elements",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 7 you always have Dominate Beast and Grasping Vine prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature Domain Spells (7th level)",
+              "description": "Always prepared: Dominate Beast, Grasping Vine.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Beast",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Grasping Vine is not an SRD spell, so it is not granted; it stays in the description only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.nature-domain-spells-7",
+          "name": "Nature Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Once on each of your turns when you hit a creature with a weapon attack, you can deal an extra 1d8 cold, fire or lightning damage (your choice) to it. The extra damage becomes 2d8 at cleric level 14.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rider on weapon hits with a per-hit choice of damage type, growing to 2d8 at 14; not an attack of its own, so text only.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.divine-strike",
+          "name": "Divine Strike",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "From cleric level 9 you always have Insect Plague and Tree Stride prepared. They count as cleric spells for you and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature Domain Spells (9th level)",
+              "description": "Always prepared: Insect Plague, Tree Stride.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Insect Plague",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Tree Stride",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.nature-domain-spells-9",
+          "name": "Nature Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "While creatures are charmed by your Charm Animals and Plants, you can take a bonus action on your turn to verbally command what each of them does on its next turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Command Charmed Creatures",
+              "description": "Verbally command what each creature charmed by your Charm Animals and Plants will do on its next turn.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Only usable while Charm Animals and Plants has charmed creatures; the dependency stays as text.",
+          "evidence": "Authored from the 2014 Player's Handbook mechanics (non-SRD); no source text in the repo.",
+          "unsure": false,
+          "sourceKey": "nature-domain.master-of-nature",
+          "name": "Master of Nature",
+          "level": 17
+        }
+      ]
+    }
+  ]
+}
