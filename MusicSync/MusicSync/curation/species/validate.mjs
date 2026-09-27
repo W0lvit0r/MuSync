@@ -2,13 +2,16 @@
 // service-layer rules a seeded tree must satisfy (FeatureTreeOperations,
 // ActionPassiveRules): same leaves and features as the input in the same
 // order, enum names, uses/selection/pick-count/action/effect rules.
-// Usage: node validate.mjs <pass-file.json>
+// Usage: node validate.mjs <pass-file.json> [leafKey,leafKey,...]
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const input = JSON.parse(readFileSync(join(here, "input/species.json"), "utf8")).filter((s) => s.role === "leaf");
+// Optional: a comma-separated list of leaf keys (one batch) instead of all leaves.
+const only = process.argv[3]?.split(",");
+const input = JSON.parse(readFileSync(join(here, "input/species.json"), "utf8"))
+  .filter((s) => s.role === "leaf" && (!only || only.includes(s.sourceKey)));
 const out = JSON.parse(readFileSync(process.argv[2], "utf8"));
 
 const E = {
