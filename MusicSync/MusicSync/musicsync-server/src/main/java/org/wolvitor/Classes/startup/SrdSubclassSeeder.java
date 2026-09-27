@@ -9,8 +9,9 @@ import org.springframework.stereotype.Component;
 
 // Applies musicsync-server/src/main/resources/seed/srd-subclasses.json on every
 // boot -- see SrdSubclassSeedApplier for the upsert contract. Runtime order is
-// umbrella spec D15: spells (SrdSpellSeeder, 3) -> class features (4, reserved
-// for the E6 seeder) -> subclasses (5, this one) -> species (6) -> feats (7). Skills (SkillDefinitionSeeder, -1) come first.
+// umbrella spec D15: spells (SrdSpellSeeder, 3) -> class features
+// (SrdClassFeatureSeeder, 4) -> subclasses (5, this one) -> species (6) -> feats (7).
+// Skills (SkillDefinitionSeeder, -1) come first.
 //
 // Deliberately NOT @Transactional: the transactional work lives on the
 // applier bean, so a failure rolls back every write it made while this

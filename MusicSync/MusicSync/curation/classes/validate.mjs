@@ -115,7 +115,7 @@ function checkPassives(w, passives) {
 }
 
 const keys = new Set();
-const RESERVED = /ability-score-improvement|artificer-specialist/;
+const RESERVED = /ability-score-improvement|artificer-specialist|^[a-z]+\.asi-/;
 function checkKey(w, key, prefix) {
   if (typeof key !== "string" || !key.startsWith(prefix + ".") || !/^[a-z0-9.-]+$/.test(key) || key.length > 64) err(w, `bad sourceKey ${key} (must start with ${prefix}., [a-z0-9.-], <= 64 chars)`);
   if (keys.has(key)) err(w, `duplicate sourceKey ${key}`);

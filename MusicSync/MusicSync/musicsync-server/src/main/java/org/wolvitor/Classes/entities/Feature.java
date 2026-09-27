@@ -44,9 +44,9 @@ public class Feature implements Serializable {
     // long-form text. The "Unnamed" default exists only so the hand-written
     // constructor below can keep the parameter list its ~100 existing callers
     // use -- it is safe in production only because every writer
-    // (ClassManagementService, BarbarianClassSeeder) sets a real name:
-    // validated on request paths, literal in the seeder. A new writer must
-    // do the same.
+    // (ClassManagementService, SubclassSelectionSeeder, the SRD content
+    // seeders) sets a real name: validated on request paths, from the seed
+    // data in the seeders. A new writer must do the same.
     @Column(nullable = false, length = 120)
     private String name = "Unnamed";
 
