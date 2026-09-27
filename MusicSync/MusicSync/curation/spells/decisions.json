@@ -1,0 +1,13 @@
+{
+  "rules": [
+    { "id": "R1", "decided": "2026-09-27", "rule": "A spell with several saves stores the save that governs its main damage or effect in saveAbility; the others go in curationNote. A spell with no single main save (Symbol) stores null plus a note." },
+    { "id": "R2", "decided": "2026-09-27", "rule": "A spell with several damage instances keeps every row, main row first, with a curationNote explaining alternatives or sequences. The sheet shows only the first flat row and never sums rows." }
+  ],
+  "decisions": [
+    { "spell": "srd_meteor-swarm", "field": "damages", "decided": "2026-09-27", "ruling": "castQuantity 4 on both rows (20d6 fire x4, 20d6 bludgeoning x4): the total the spell releases. curationNote must say a creature in several blasts is affected only once." },
+    { "spell": "srd_earthquake", "field": "saveAbility", "decided": "2026-09-27", "ruling": "DEX (R1): the fissure/prone save is the main effect; the CON concentration save goes in curationNote." },
+    { "spell": "srd_prismatic-wall", "field": "saveAbility", "decided": "2026-09-27", "ruling": "DEX (R1): each layer's damage save; other layers' saves go in curationNote." },
+    { "spell": "srd_symbol", "field": "saveAbility", "decided": "2026-09-27", "ruling": "null (R1): the save depends on the chosen glyph; list them in curationNote." },
+    { "spell": "*", "field": "damages", "decided": "2026-09-27", "ruling": "R2 applies to Arcane Hand, Flame Strike, Ice Storm, Prismatic Wall, Storm of Vengeance: accept the passes' multi-row damages." }
+  ]
+}
