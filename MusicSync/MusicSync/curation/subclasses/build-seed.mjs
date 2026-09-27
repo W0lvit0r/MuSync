@@ -50,6 +50,12 @@ const passive = (w) => (p) => ({ name: p.name, description: p.description,
     return { spellName: s.spellName, accessType: s.accessType, maxUses: s.maxUses ?? null, regainAt: s.regainAt ?? null };
   }) });
 const withOverride = (key, obj) => ({ ...obj, ...(overrides[key] ?? {}) });
+// overrides.json "_rekey": { "<old prefix>": "<new prefix>" } shortens option
+// keys that would exceed the 64-character source_key column.
+const rekey = (key) => {
+  for (const [from, to] of Object.entries(overrides._rekey ?? {})) if (key.startsWith(from)) return to + key.slice(from.length);
+  return key;
+};
 const approved = new Set(decisions.approved ?? []);
 const use = decisions.use ?? {};
 
@@ -71,7 +77,7 @@ const entries = input.map((sin) => {
         pickCounts: arr(s.pickCounts).map((r) => ({ level: r.level, picks: r.picks })) } : null,
       options: arr(f.options).map((o0) => {
         const o = withOverride(o0.sourceKey, o0);
-        return { sourceKey: o.sourceKey, name: o.name, description: o.description, uses: uses(o.uses),
+        return { sourceKey: rekey(o.sourceKey), name: o.name, description: o.description, uses: uses(o.uses),
           actions: arr(o.actions).map(action), passives: arr(o.passives).map(passive(o.sourceKey)) };
       }),
       actions: arr(f.actions).map(action), passives: arr(f.passives).map(passive(f.sourceKey)),
@@ -89,6 +95,7 @@ const entries = input.map((sin) => {
 const keys = entries.flatMap((e) => [e.sourceKey, ...e.features.flatMap((f) => [f.sourceKey, ...f.options.map((o) => o.sourceKey)])]);
 const lower = keys.map((k) => k.toLowerCase());
 lower.forEach((k, i) => { if (lower.indexOf(k) !== i) problems.push(`duplicate source key ${k}`); });
+keys.filter((k) => k.length > 64).forEach((k) => problems.push(`source key longer than 64 characters: ${k}`));
 if (entries.length !== 44) problems.push(`expected 44 subclasses, got ${entries.length}`);
 if (problems.length) { console.error([...new Set(problems)].join("\n")); process.exit(1); }
 

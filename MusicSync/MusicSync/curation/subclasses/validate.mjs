@@ -158,6 +158,7 @@ input.forEach((sin, i) => {
         for (const o of f.options ?? []) {
           const ow = `${w} option "${o.name}"`;
           if (!o.sourceKey?.startsWith(f.sourceKey + ".") || keys.has(o.sourceKey)) err(ow, "bad or duplicate option sourceKey");
+          if ((o.sourceKey ?? "").length > 64) err(ow, "option sourceKey longer than 64 characters");
           keys.add(o.sourceKey);
           if (!o.name || !o.description) err(ow, "name and description required");
           checkUses(ow, o.uses); checkActions(ow, o.actions, !!o.uses); checkPassives(ow, o.passives);
