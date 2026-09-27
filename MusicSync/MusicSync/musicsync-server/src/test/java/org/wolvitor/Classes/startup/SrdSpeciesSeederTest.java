@@ -1,0 +1,305 @@
+package org.wolvitor.Classes.startup;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.SpellEffect;
+import org.wolvitor.Classes.repos.SpeciesRepository;
+import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
+import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
+import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedModification;
+import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedPassive;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.startup.SrdSpellSeedApplier;
+import org.wolvitor.common.entitites.SeedState;
+import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.enums.CreatureType;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.ValueSource;
+import org.wolvitor.migrations.PostgresMigrationTestBase;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// SrdSpeciesSeedApplier against real, Flyway-migrated Postgres (the unique
+// keys on feature_use_rows / feature_pick_counts / source_key and the V35
+// text columns are exactly what H2 can't prove). Every test but the rollback
+// one runs inside @DataJpaTest's per-method transaction and builds its
+// appliers with `new` (see SrdSpellSeederTest for why that is fine).
+//
+// No @Import and no extra properties on purpose: this class shares the plain
+// PostgresMigrationTestBase context and its pool instead of adding one more
+// to the shared container's max_connections (a separate context made the
+// full suite fail with "too many clients"). The rollback test gets its real
+// transaction boundary from a TransactionTemplate instead of a proxied bean.
+class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String ROLLBACK_KEY = "zzz-rollback-species";
+
+    @Autowired
+    private SpeciesRepository speciesRepository;
+    @Autowired
+    private SpellRepository spellRepository;
+    @Autowired
+    private SkillDefinitionRepository skillDefinitionRepository;
+    @Autowired
+    private SeedStateRepository seedStateRepository;
+    @Autowired
+    private EntityManager entityManager;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    // Only the NOT_SUPPORTED rollback test can leave rows behind, and only if
+    // the rollback regressed: clean its fixture up so the shared container
+    // doesn't keep it across runs.
+    @AfterEach
+    void cleanUpRollbackArtifacts() {
+        speciesRepository.findBySourceKey(ROLLBACK_KEY).ifPresent(speciesRepository::delete);
+        if (seedStateRepository.existsById(SrdSpeciesSeedApplier.SEED_NAME)
+                && speciesRepository.findBySourceKey("dwarf").isEmpty()) {
+            seedStateRepository.deleteById(SrdSpeciesSeedApplier.SEED_NAME);
+        }
+    }
+
+    private static Resource resourceOf(SeedSpeciesFile file) {
+        try {
+            return new ByteArrayResource(MAPPER.writeValueAsBytes(file));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static SeedSpeciesFile unknownSkillFile() {
+        SeedModification unknownSkill = new SeedModification(ModificationTargetType.SKILL, null, "Not A Real Skill",
+                null, null, null, ModificationType.BONUS, ValueSource.PROFICIENCY_BONUS, null, null, "label");
+        SeedFeature feature = new SeedFeature(ROLLBACK_KEY + ".keen", "Keen", 1, FeatureKind.GRANTED, "desc",
+                null, null, List.of(), List.of(),
+                List.of(new SeedPassive("Keen", "desc", List.of(unknownSkill), List.of(), List.of())), null);
+        return new SeedSpeciesFile(1, "test", "test", List.of(new Entry(ROLLBACK_KEY, "Zzz Rollback Species", null,
+                true, "desc", CreatureType.HUMANOID, List.of(SizeEnum.MEDIUM), List.of(), List.of(feature))));
+    }
+
+    private static int realFileVersion() {
+        try (var in = new ClassPathResource("seed/srd-species.json").getInputStream()) {
+            return MAPPER.readTree(in).get("version").asInt();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    // What production has in place before the species seeder runs: skills
+    // (SkillDefinitionSeeder, order -1) and the global spells (order 3).
+    private void seedPrerequisites() {
+        new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
+        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+    }
+
+    private SrdSpeciesSeedApplier realApplier() {
+        return new SrdSpeciesSeedApplier(speciesRepository, spellRepository, skillDefinitionRepository, seedStateRepository);
+    }
+
+    private void flushAndClear() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private Species species(String key) {
+        return speciesRepository.findBySourceKey(key).orElseThrow();
+    }
+
+    private static Feature feature(Species species, String key) {
+        return species.getFeatures().stream().filter(f -> key.equals(f.getSourceKey())).findFirst().orElseThrow();
+    }
+
+    private List<Species> globals() {
+        return speciesRepository.findByCampaignIdIsNullOrderByIdAsc();
+    }
+
+    private Map<String, Long> featureIdsBySourceKey() {
+        return globals().stream().flatMap(s -> s.getFeatures().stream())
+                .flatMap(f -> Stream.concat(Stream.of(f), f.getOptions().stream()))
+                .collect(Collectors.toMap(Feature::getSourceKey, Feature::getId));
+    }
+
+    @Test
+    void appliesTheRealFileEndToEnd() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        assertThat(seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(realFileVersion());
+        assertThat(globals()).hasSize(19);
+        assertThat(species("dwarf").getFeatures()).isEmpty();
+        assertThat(species("hill-dwarf").getParent().getSourceKey()).isEqualTo("dwarf");
+        assertThat(species("human").getParent()).isNull();
+
+        // Darkvision: a SENSE modification of 60.
+        ModificationEffect darkvision = feature(species("hill-dwarf"), "hill-dwarf.darkvision")
+                .getPassives().get(0).getModificationEffects().get(0);
+        assertThat(darkvision.getSenseType()).isEqualTo(SenseType.DARKVISION);
+        assertThat(darkvision.getFlatValue()).isEqualTo(60);
+
+        // Keen Senses: S2, a Perception bonus resolved to the real SkillDefinition.
+        ModificationEffect keen = feature(species("high-elf"), "high-elf.keen-senses")
+                .getPassives().get(0).getModificationEffects().get(0);
+        assertThat(keen.getSkillDefinition().getName()).isEqualTo("Perception");
+        assertThat(keen.getValueSource()).isEqualTo(ValueSource.PROFICIENCY_BONUS);
+
+        // Infernal Legacy from level 3: Hellish Rebuke, once per long rest.
+        Feature rebuke = feature(species("tiefling"), "tiefling.infernal-legacy-hellish-rebuke");
+        assertThat(rebuke.getLevel()).isEqualTo(3);
+        SpellEffect rebukeSpell = rebuke.getPassives().get(0).getSpellEffects().get(0);
+        assertThat(rebukeSpell.getSpell().getName()).isEqualTo("Hellish Rebuke");
+        assertThat(rebukeSpell.getAccessType()).isEqualTo(SpellAccessType.LIMITED);
+        assertThat(species("tiefling").getSpellcastingAbilities()).containsExactly(org.wolvitor.enums.Ability.CHA);
+
+        // S4: Draconic Ancestry is a CHOICE of 10 options, each with a breath
+        // weapon whose damage scales at levels 6/11/16 (S3).
+        Feature ancestry = feature(species("dragonborn"), "dragonborn.draconic-ancestry");
+        assertThat(ancestry.getKind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(ancestry.getPickCounts()).hasSize(1);
+        assertThat(ancestry.getOptions()).hasSize(10).allSatisfy(option -> {
+            assertThat(option.getKind()).isEqualTo(FeatureKind.OPTION);
+            Action breath = option.getActions().get(0);
+            assertThat(breath.getDamages().get(0).getScalingRows()).hasSize(3);
+        });
+
+        // V35: SRD text over 255 characters is stored whole.
+        assertThat(feature(species("dragonborn"), "dragonborn.breath-weapon").getDescription().length())
+                .isGreaterThan(255);
+    }
+
+    // The C1 regression class of test: re-applying the same content (so every
+    // use row, pick count and selection ability keeps its unique key) must
+    // not trip a unique constraint, and ids must stay stable (D13).
+    @Test
+    void reapplyingTheRealFileKeepsIdsStableAndHitsNoUniqueKey() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+        Map<String, Long> speciesIds = globals().stream().collect(Collectors.toMap(Species::getSourceKey, Species::getId));
+        Map<String, Long> featureIds = featureIdsBySourceKey();
+        int pickCounts = feature(species("variant-human"), "variant-human.ability-score-increase").getPickCounts().size();
+
+        SeedState state = seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME).orElseThrow();
+        state.setVersion(0);
+        seedStateRepository.save(state);
+        flushAndClear();
+
+        assertThatCode(() -> realApplier().apply()).doesNotThrowAnyException();
+        flushAndClear();
+
+        assertThat(globals().stream().collect(Collectors.toMap(Species::getSourceKey, Species::getId))).isEqualTo(speciesIds);
+        assertThat(featureIdsBySourceKey()).isEqualTo(featureIds);
+        Feature asi = feature(species("variant-human"), "variant-human.ability-score-increase");
+        assertThat(asi.getPickCounts()).hasSize(pickCounts);
+        assertThat(asi.getSelectionAbilities()).hasSize(6);
+        // Replaced, not duplicated.
+        assertThat(feature(species("hill-dwarf"), "hill-dwarf.darkvision").getPassives()).hasSize(1);
+    }
+
+    @Test
+    void theSameVersionIsSkipped() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+        Species hill = species("hill-dwarf");
+        hill.setDescription("edited after seeding");
+        speciesRepository.save(hill);
+        flushAndClear();
+
+        realApplier().apply();
+        flushAndClear();
+
+        assertThat(species("hill-dwarf").getDescription()).isEqualTo("edited after seeding");
+    }
+
+    // Never deletes: a global species' feature that isn't in the file survives.
+    @Test
+    void aFeatureMissingFromTheFileIsNeverDeleted() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+        Species hill = species("hill-dwarf");
+        Feature extra = new Feature(null, null, 1, "not seeded", null, null, new ArrayList<>(), new ArrayList<>());
+        extra.setName("Extra");
+        hill.adopt(extra);
+        hill.getFeatures().add(extra);
+        speciesRepository.save(hill);
+        SeedState state = seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME).orElseThrow();
+        state.setVersion(0);
+        seedStateRepository.save(state);
+        flushAndClear();
+
+        realApplier().apply();
+        flushAndClear();
+
+        assertThat(species("hill-dwarf").getFeatures()).extracting(Feature::getName).contains("Extra");
+    }
+
+    // Owner ruling S5: a homebrew species with a seeded global's name is
+    // renamed once; any other homebrew species is untouched.
+    @Test
+    void aCollidingHomebrewSpeciesIsRenamedAndOthersAreUntouched() {
+        seedPrerequisites();
+        Species homebrewDwarf = speciesRepository.save(new Species(null, 77L, null, "Dwarf"));
+        Species homebrewOther = speciesRepository.save(new Species(null, 77L, null, "Sky Kin"));
+        flushAndClear();
+
+        realApplier().apply();
+        flushAndClear();
+
+        assertThat(speciesRepository.findById(homebrewDwarf.getId()).orElseThrow().getName()).isEqualTo("Dwarf (Homebrew)");
+        assertThat(speciesRepository.findById(homebrewDwarf.getId()).orElseThrow().getCampaignId()).isEqualTo(77L);
+        assertThat(speciesRepository.findById(homebrewOther.getId()).orElseThrow().getName()).isEqualTo("Sky Kin");
+        assertThat(species("dwarf").getName()).isEqualTo("Dwarf");
+    }
+
+    // A skill the database doesn't have must fail the whole apply: no species
+    // written, seed_state not bumped, so the next boot retries (D12).
+    // NOT_SUPPORTED so the rollback is a real one, observed from outside.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void anUnknownSkillRollsBackTheWholeApply() {
+        // A doctored file whose one feature references a skill that doesn't
+        // exist, applied inside a real transaction, as SrdSpeciesSeeder's
+        // proxied call would be.
+        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository, spellRepository,
+                skillDefinitionRepository, seedStateRepository, () -> resourceOf(unknownSkillFile()));
+        assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> failing.apply()))
+                .hasMessageContaining("Not A Real Skill");
+
+        assertThat(speciesRepository.findBySourceKey(ROLLBACK_KEY)).isEmpty();
+        assertThat(seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME)).isEmpty();
+    }
+}
