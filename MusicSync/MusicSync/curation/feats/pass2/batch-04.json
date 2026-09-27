@@ -1,0 +1,949 @@
+{
+  "feats": [
+    {
+      "sourceKey": "magic-initiate",
+      "repeatable": false,
+      "description": "Pick a class among bard, cleric, druid, sorcerer, warlock or wizard. Learn two of its cantrips and one of its 1st-level spells, which you can cast once per long rest without a slot.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "magic-initiate.spell-list",
+          "name": "Spell List",
+          "kind": "CHOICE",
+          "description": "Choose the class whose spell list you learn from: bard, cleric, druid, sorcerer, warlock or wizard. Its spellcasting ability applies to these spells.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "magic-initiate.spell-list.bard",
+              "name": "Bard",
+              "description": "Learn two bard cantrips and one 1st-level bard spell. Charisma is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the bard spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "bard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the bard spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "bard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.cleric",
+              "name": "Cleric",
+              "description": "Learn two cleric cantrips and one 1st-level cleric spell. Wisdom is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the cleric spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "cleric",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the cleric spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "cleric",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.druid",
+              "name": "Druid",
+              "description": "Learn two druid cantrips and one 1st-level druid spell. Wisdom is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the druid spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "druid",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the druid spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "druid",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.sorcerer",
+              "name": "Sorcerer",
+              "description": "Learn two sorcerer cantrips and one 1st-level sorcerer spell. Charisma is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the sorcerer spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "sorcerer",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the sorcerer spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "sorcerer",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.warlock",
+              "name": "Warlock",
+              "description": "Learn two warlock cantrips and one 1st-level warlock spell. Charisma is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the warlock spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "warlock",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the warlock spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "warlock",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.wizard",
+              "name": "Wizard",
+              "description": "Learn two wizard cantrips and one 1st-level wizard spell. Intelligence is your spellcasting ability for them. The 1st-level spell can be cast once at its lowest level, then not again this way until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Pick two cantrips from the wizard spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "wizard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Pick one 1st-level spell from the wizard spell list. You can cast it once per long rest at its lowest level without using a spell slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "wizard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for the spells gained from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The free once-per-long-rest casting of the chosen 1st-level spell (lowest level, no slot) can't be tied to a picked spell, so it stays as option text; option uses were not added to avoid a use pool with no linked spell."
+        }
+      ],
+      "curationNote": "The 1/long-rest free casting of the chosen 1st-level spell is text only: the model can't attach limited access to a spell picked through a SPELLS selection. Casting it with spell slots you already have is also text.",
+      "unsure": true
+    },
+    {
+      "sourceKey": "martial-adept",
+      "repeatable": false,
+      "description": "You learn two Battle Master maneuvers and gain a d6 superiority die to fuel them, regained on a short or long rest. Maneuver save DC is 8 + proficiency bonus + Strength or Dexterity modifier (your choice).",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "martial-adept.maneuvers",
+          "name": "Maneuvers",
+          "kind": "CHOICE",
+          "description": "Learn two maneuvers from the Battle Master list. When a maneuver calls for a save, the DC is 8 + your proficiency bonus + your Strength or Dexterity modifier (your choice).",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 2
+          },
+          "options": [
+            {
+              "sourceKey": "martial-adept.maneuvers.commanders-strike",
+              "name": "Commander's Strike",
+              "description": "When you take the Attack action, give up one of your attacks and spend a bonus action: an ally who can see or hear you may use its reaction to make one weapon attack, adding the superiority die to its damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.disarming-attack",
+              "name": "Disarming Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. The target makes a Strength save or drops one held object of your choice at its feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.distracting-strike",
+              "name": "Distracting Strike",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. The next attack roll against the target by someone other than you, before your next turn starts, has advantage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.evasive-footwork",
+              "name": "Evasive Footwork",
+              "description": "When you move, roll the superiority die and add the result to your AC until you stop moving.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.feinting-attack",
+              "name": "Feinting Attack",
+              "description": "As a bonus action on your turn, feint at a creature within 5 feet. You have advantage on your next attack roll against it this turn; on a hit, add the superiority die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.goading-attack",
+              "name": "Goading Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. The target makes a Wisdom save or has disadvantage on attack rolls against anyone but you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.lunging-attack",
+              "name": "Lunging Attack",
+              "description": "When you make a melee weapon attack on your turn, your reach grows by 5 feet for that attack. On a hit, add the superiority die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.maneuvering-attack",
+              "name": "Maneuvering Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. An ally who can see or hear you may use its reaction to move up to half its speed without provoking opportunity attacks from the target.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.menacing-attack",
+              "name": "Menacing Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. The target makes a Wisdom save or is frightened of you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.parry",
+              "name": "Parry",
+              "description": "When a creature damages you with a melee attack, use your reaction to reduce the damage by the superiority die roll plus your Dexterity modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.precision-attack",
+              "name": "Precision Attack",
+              "description": "When you make a weapon attack roll, add the superiority die to it. You can decide before or after rolling, but before the outcome is revealed.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.pushing-attack",
+              "name": "Pushing Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. A Large or smaller target makes a Strength save or is pushed up to 15 feet away from you.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.rally",
+              "name": "Rally",
+              "description": "On your turn, use a bonus action to bolster an ally who can see or hear you: it gains temporary hit points equal to the superiority die roll plus your Charisma modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.riposte",
+              "name": "Riposte",
+              "description": "When a creature misses you with a melee attack, use your reaction to make one melee weapon attack against it. On a hit, add the superiority die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.sweeping-attack",
+              "name": "Sweeping Attack",
+              "description": "After hitting with a melee weapon attack, pick another creature within 5 feet of the target and within your reach. If the original roll would hit it, it takes damage equal to the superiority die roll, of the same type.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.trip-attack",
+              "name": "Trip Attack",
+              "description": "After hitting with a weapon attack, add the superiority die to the damage. A Large or smaller target makes a Strength save or is knocked prone.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Each maneuver spends one superiority die from the shared pool; that cost, the damage riders, reactions and saves are text only (conditional attack riders and reaction triggers aren't expressible)."
+        },
+        {
+          "sourceKey": "martial-adept.superiority-die",
+          "name": "Superiority Die",
+          "kind": "GRANTED",
+          "description": "Gain one superiority die, a d6, spent to fuel your maneuvers and regained when you finish a short or long rest. If you already have superiority dice from another feature, you instead gain one more of them.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as one use regained on a short (or long) rest. The d6 die size and the rule that a character who already has superiority dice gains one extra die of their existing pool instead can't be expressed."
+        }
+      ],
+      "curationNote": "The 'already have superiority dice' case (adds one die to the existing pool) isn't expressible; the flat 1-use pool is only right for characters without Battle Master dice. Maneuver effects stay as option text.",
+      "unsure": true
+    },
+    {
+      "sourceKey": "medium-armor-master",
+      "repeatable": false,
+      "description": "You are practised in medium armor: it no longer hampers your stealth, and you can add up to +3 from Dexterity to your AC while wearing it.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": null,
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "MEDIUM_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "medium-armor-master.quiet-armor",
+          "name": "Quiet Armor",
+          "kind": "GRANTED",
+          "description": "Wearing medium armor doesn't give you disadvantage on Dexterity (Stealth) checks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Armor-dependent removal of a Stealth disadvantage isn't expressible; text only."
+        },
+        {
+          "sourceKey": "medium-armor-master.dexterity-cap",
+          "name": "Improved Dexterity Cap",
+          "kind": "GRANTED",
+          "description": "While you wear medium armor, you can add up to 3 (instead of 2) to your AC from your Dexterity, provided your Dexterity is 16 or higher.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Raising the medium-armor Dexterity cap from 2 to 3 is an armor rule the model can't hold; text only."
+        }
+      ],
+      "curationNote": "Both benefits depend on wearing medium armor and change armor rules; left as text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "mobile",
+      "repeatable": false,
+      "description": "You move quickly: +10 feet of speed, Dashing ignores difficult terrain for the turn, and creatures you attack in melee can't make opportunity attacks against you for the rest of that turn.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mobile.speed",
+          "name": "Speed Increase",
+          "kind": "GRANTED",
+          "description": "Your speed increases by 10 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Mobile Speed",
+              "description": "Your walking speed increases by 10 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 10,
+                  "sourceAbility": null,
+                  "label": "Mobile"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "mobile.dash",
+          "name": "Nimble Dash",
+          "kind": "GRANTED",
+          "description": "On a turn when you take the Dash action, difficult terrain costs you no extra movement.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A Dash-triggered terrain rule isn't expressible; text only."
+        },
+        {
+          "sourceKey": "mobile.hit-and-run",
+          "name": "Hit and Run",
+          "kind": "GRANTED",
+          "description": "When you make a melee attack against a creature, hit or miss, that creature can't make opportunity attacks against you for the rest of your turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional opportunity-attack immunity isn't expressible; text only."
+        }
+      ],
+      "curationNote": "Only the +10 ft speed is modelled (applied to walking speed). The Dash and opportunity-attack benefits are text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "moderately-armored",
+      "repeatable": false,
+      "description": "You have trained with heavier gear: increase Strength or Dexterity by 1 and gain proficiency with medium armor and shields.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": null,
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "LIGHT_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "moderately-armored.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "moderately-armored.armor-training",
+          "name": "Armor Training",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with medium armor and shields.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed armor proficiencies (medium armor, shields) can't be expressed (S0/D16); text only."
+        }
+      ],
+      "curationNote": "Medium armor and shield proficiencies are text only (S0). The +1 is a declared SCORE_INCREASE selection, not applied.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "mounted-combatant",
+      "repeatable": false,
+      "description": "You fight well from the saddle. While mounted and not incapacitated, you gain an edge against smaller foes on foot and can shield your mount from attacks and area effects.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mounted-combatant.mounted-advantage",
+          "name": "Mounted Advantage",
+          "kind": "GRANTED",
+          "description": "While mounted and not incapacitated, you have advantage on melee attack rolls against any unmounted creature smaller than your mount.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional advantage on attacks isn't expressible; text only."
+        },
+        {
+          "sourceKey": "mounted-combatant.protect-mount",
+          "name": "Protect Mount",
+          "kind": "GRANTED",
+          "description": "While mounted and not incapacitated, you can make an attack that targets your mount target you instead.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Attack redirection isn't expressible; text only."
+        },
+        {
+          "sourceKey": "mounted-combatant.mount-evasion",
+          "name": "Mount Evasion",
+          "kind": "GRANTED",
+          "description": "While mounted and not incapacitated, if your mount is subjected to an effect allowing a Dexterity save for half damage, it takes no damage on a success and only half on a failure.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "An evasion-style effect on the mount isn't expressible; text only."
+        }
+      ],
+      "curationNote": "All three benefits apply only while mounted and not incapacitated, and are conditional combat rules the model can't hold; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "observant",
+      "repeatable": false,
+      "description": "You notice details others miss: increase Intelligence or Wisdom by 1, read lips in a language you understand, and gain +5 to passive Perception and passive Investigation.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "observant.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence or Wisdom score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT",
+              "WIS"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "observant.lip-reading",
+          "name": "Lip Reading",
+          "kind": "GRANTED",
+          "description": "If you can see a creature's mouth while it speaks a language you understand, you can tell what it says by reading its lips.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "observant.keen-senses",
+          "name": "Keen Senses",
+          "kind": "GRANTED",
+          "description": "You gain a +5 bonus to your passive Wisdom (Perception) and passive Intelligence (Investigation) scores.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Passive score bonuses can't be expressed (S0/D16); a Perception/Investigation skill bonus would wrongly raise active checks too. Text only."
+        }
+      ],
+      "curationNote": "The +5 passive Perception and Investigation bonus is text only (passive score bonuses aren't expressible). The +1 is a declared SCORE_INCREASE selection.",
+      "unsure": false
+    }
+  ]
+}

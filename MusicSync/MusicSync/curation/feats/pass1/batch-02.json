@@ -1,0 +1,390 @@
+{
+  "feats": [
+    {
+      "sourceKey": "dungeon-delver",
+      "repeatable": false,
+      "description": "You are practiced at spotting the hidden dangers of dungeons: secret doors, traps and the harm they deal.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "dungeon-delver.secret-doors",
+          "name": "Keen Eye for Secret Doors",
+          "kind": "GRANTED",
+          "description": "You have advantage on Wisdom (Perception) and Intelligence (Investigation) checks you make to find secret doors.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dungeon-delver.trap-resilience",
+          "name": "Trap Resilience",
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws made to avoid or resist traps, and you have resistance to damage dealt by traps.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dungeon-delver.steady-search",
+          "name": "Steady Search",
+          "kind": "GRANTED",
+          "description": "Searching for traps no longer slows you: you can do it while traveling at a normal pace instead of only at a slow pace.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "All text (S0/D16): situational advantage on Perception/Investigation checks (secret doors only), advantage on saves against traps, resistance to trap damage and the travel-pace rule can't be expressed by the model.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "durable",
+      "repeatable": false,
+      "description": "Tough and hardy, you raise your Constitution by 1 and recover more reliably when you spend Hit Dice.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "durable.constitution-increase",
+          "name": "Constitution Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Constitution score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "CON"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "durable.hardy-recovery",
+          "name": "Hardy Recovery",
+          "kind": "GRANTED",
+          "description": "Whenever you roll a Hit Die to regain hit points, you regain at least twice your Constitution modifier (minimum 2).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The ability increase is declared only (D19). The minimum-healing floor on Hit Dice rolls can't be expressed; it stays text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "elemental-adept",
+      "repeatable": true,
+      "description": "Choose acid, cold, fire, lightning or thunder. Your spells of that damage type push through resistance and never roll lower than 2 per damage die. Can be taken again for a different type.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "elemental-adept.damage-type",
+          "name": "Damage Type",
+          "kind": "CHOICE",
+          "description": "Choose one damage type. Spells you cast ignore resistance to that type, and when you roll damage of that type for a spell, any 1 on a damage die counts as a 2.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "elemental-adept.damage-type.acid",
+              "name": "Acid",
+              "description": "Your spells ignore resistance to acid damage, and each 1 rolled on a acid damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.cold",
+              "name": "Cold",
+              "description": "Your spells ignore resistance to cold damage, and each 1 rolled on a cold damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.fire",
+              "name": "Fire",
+              "description": "Your spells ignore resistance to fire damage, and each 1 rolled on a fire damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.lightning",
+              "name": "Lightning",
+              "description": "Your spells ignore resistance to lightning damage, and each 1 rolled on a lightning damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.thunder",
+              "name": "Thunder",
+              "description": "Your spells ignore resistance to thunder damage, and each 1 rolled on a thunder damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "When the feat is taken again, a different damage type must be chosen; the model can't enforce that across instances."
+        }
+      ],
+      "curationNote": "Repeatable per the PHB, each time with a different damage type. Ignoring resistance and the reroll-floor on damage dice are not expressible; option text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "grappler",
+      "repeatable": false,
+      "description": "You've developed the skills necessary to hold your own in close-quarters grappling. You gain the following benefits:",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "STR"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "grappler.grapple-advantage",
+          "name": "Grapple Advantage",
+          "kind": "GRANTED",
+          "description": "You have advantage on attack rolls against a creature you are grappling.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional advantage on attack rolls isn't expressible; text only."
+        },
+        {
+          "sourceKey": "grappler.pin",
+          "name": "Pin",
+          "kind": "GRANTED",
+          "description": "You can use your action to try to pin a creature grappled by you. The creature makes a Strength or Dexterity saving throw against your maneuver DC. On a failure, you and the creature are both restrained until the grapple ends.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Pin",
+              "description": "Try to pin a creature you are grappling. It makes a Strength or Dexterity saving throw against your maneuver DC; on a failure, you and it are both restrained until the grapple ends.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The restrained outcome applies to both creatures only on a failed save, so no RESTRAINED condition passive is attached."
+        }
+      ],
+      "curationNote": "SRD text used verbatim as given. Note: the given pin wording (save against a maneuver DC) differs from the 2014 PHB, where you make another grapple check to pin; the owner should confirm which wording to keep.",
+      "unsure": true
+    },
+    {
+      "sourceKey": "great-weapon-master",
+      "repeatable": false,
+      "description": "You have trained to swing heavy weapons with brutal force, earning follow-up strikes and the option to trade accuracy for damage.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "great-weapon-master.cleaving-strike",
+          "name": "Cleaving Strike",
+          "kind": "GRANTED",
+          "description": "On your turn, when you score a critical hit with a melee weapon or drop a creature to 0 hit points with one, you can make one melee weapon attack as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cleaving Strike",
+              "description": "After a melee weapon critical hit or reducing a creature to 0 hit points with a melee weapon on your turn, make one melee weapon attack.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "great-weapon-master.power-attack",
+          "name": "Power Attack",
+          "kind": "GRANTED",
+          "description": "Before you make a melee attack with a heavy weapon you are proficient with, you may take a -5 penalty to the attack roll. If the attack hits, it deals an extra 10 damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The bonus-action attack's trigger is text only, and it is modelled as a non-attack action since weapon damage isn't fixed. The -5/+10 option is a conditional attack rider the model can't express; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "healer",
+      "repeatable": false,
+      "description": "You are a capable medic, able to use a healer's kit to stabilize and restore wounded creatures quickly.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "healer.stabilizing-care",
+          "name": "Stabilizing Care",
+          "kind": "GRANTED",
+          "description": "When you stabilize a dying creature with a healer's kit, that creature also regains 1 hit point.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "healer.battlefield-medic",
+          "name": "Battlefield Medic",
+          "kind": "GRANTED",
+          "description": "As an action, spend one use of a healer's kit to tend a creature, restoring 1d6 + 4 hit points plus a number equal to the creature's maximum Hit Dice. A creature can't benefit from this again until it finishes a short or long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Tend Wounds",
+              "description": "Spend one use of a healer's kit: the creature regains 1d6 + 4 hit points plus its maximum number of Hit Dice. Once per creature until it finishes a short or long rest.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Healing is text only: the model's HEALING damage workaround would need an attack action and can't add the target's Hit Dice, so it isn't approximated. The once-per-rest limit is per target creature, not a use pool, so no uses are set. Healer's kit uses are not tracked.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "heavily-armored",
+      "repeatable": false,
+      "description": "You have trained to wear the heaviest armor. Your Strength increases by 1 and you gain proficiency with heavy armor.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "MEDIUM_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "heavily-armored.strength-increase",
+          "name": "Strength Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "heavily-armored.heavy-armor-training",
+          "name": "Heavy Armor Training",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The ability increase is declared only (D19). Fixed heavy armor proficiency can't be expressed (S0/D16); text only.",
+      "unsure": false
+    }
+  ]
+}
