@@ -22,8 +22,8 @@ import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedModification;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedPassive;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.startup.SrdSpellSeedApplier;
 import org.wolvitor.common.entitites.SeedState;
@@ -124,7 +124,7 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     }
 
     private SrdSpeciesSeedApplier realApplier() {
-        return new SrdSpeciesSeedApplier(speciesRepository, spellRepository, skillDefinitionRepository, seedStateRepository);
+        return new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
     }
 
     private void flushAndClear() {
@@ -294,8 +294,9 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         // A doctored file whose one feature references a skill that doesn't
         // exist, applied inside a real transaction, as SrdSpeciesSeeder's
         // proxied call would be.
-        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository, spellRepository,
-                skillDefinitionRepository, seedStateRepository, () -> resourceOf(unknownSkillFile()));
+        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository,
+                () -> resourceOf(unknownSkillFile()));
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> failing.apply()))
                 .hasMessageContaining("Not A Real Skill");
 

@@ -6,16 +6,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.PickCount;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.ScalingRow;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedAction;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedActionDamage;
+import org.wolvitor.Classes.startup.SeedFeatureParts.ScalingRow;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedAction;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedActionDamage;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedModification;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedOption;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedPassive;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedSpellGrant;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Selection;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.Uses;
+import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
@@ -204,7 +204,7 @@ class SrdSpeciesSeedFileTest {
             case PER_LEVEL -> assertThat(u.perLevelMultiplier()).as(w).isNotNull().isGreaterThanOrEqualTo(1);
         }
         int previous = 0;
-        for (SeedSpeciesFile.UseRow r : u.rows()) {
+        for (SeedFeatureParts.UseRow r : u.rows()) {
             assertThat(r.level()).as(w).isBetween(1, 20).isGreaterThan(previous);
             if (r.maxUses() != null) assertThat(r.maxUses()).as(w).isGreaterThanOrEqualTo(1);
             previous = r.level();

@@ -8,43 +8,23 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.wolvitor.CharacterSheet.entities.SkillDefinition;
-import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
-import org.wolvitor.Classes.entities.Action;
-import org.wolvitor.Classes.entities.ConditionEffect;
-import org.wolvitor.Classes.entities.Damage;
-import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
-import org.wolvitor.Classes.entities.FeatureUseRow;
-import org.wolvitor.Classes.entities.ModificationEffect;
-import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Species;
-import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedAction;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedActionDamage;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedModification;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedOption;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedPassive;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Selection;
-import org.wolvitor.Classes.startup.SeedSpeciesFile.Uses;
-import org.wolvitor.Spells.entities.Spell;
-import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
 import org.wolvitor.enums.FeatureKind;
-import org.wolvitor.enums.SpellAccessType;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -85,8 +65,7 @@ public class SrdSpeciesSeedApplier {
     private static final String DEFAULT_RESOURCE_PATH = "seed/srd-species.json";
 
     private final SpeciesRepository speciesRepository;
-    private final SpellRepository spellRepository;
-    private final SkillDefinitionRepository skillDefinitionRepository;
+    private final SeedFeatureWriter writer;
     private final SeedStateRepository seedStateRepository;
     private final Supplier<Resource> resourceSupplier;
     // Strict, like SrdSpellSeedApplier (I2): a missing or null primitive in a
@@ -96,20 +75,16 @@ public class SrdSpeciesSeedApplier {
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
 
     @Autowired
-    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SpellRepository spellRepository,
-                                 SkillDefinitionRepository skillDefinitionRepository,
+    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SeedFeatureWriter writer,
                                  SeedStateRepository seedStateRepository) {
-        this(speciesRepository, spellRepository, skillDefinitionRepository, seedStateRepository,
-                () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
+        this(speciesRepository, writer, seedStateRepository, () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
     }
 
     // Test hook: point the applier at a small doctored file.
-    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SpellRepository spellRepository,
-                                 SkillDefinitionRepository skillDefinitionRepository,
+    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SeedFeatureWriter writer,
                                  SeedStateRepository seedStateRepository, Supplier<Resource> resourceSupplier) {
         this.speciesRepository = speciesRepository;
-        this.spellRepository = spellRepository;
-        this.skillDefinitionRepository = skillDefinitionRepository;
+        this.writer = writer;
         this.seedStateRepository = seedStateRepository;
         this.resourceSupplier = resourceSupplier;
     }
@@ -191,7 +166,7 @@ public class SrdSpeciesSeedApplier {
             seededKeys.add(seed.sourceKey());
             Feature feature = findOrCreateFeature(species, seed.sourceKey());
             applyFeatureScalars(feature, seed);
-            clearChildren(feature);
+            writer.clearChildren(feature);
             features.put(feature, seed);
             for (SeedOption seedOption : seed.options()) {
                 seededKeys.add(seedOption.sourceKey());
@@ -199,8 +174,8 @@ public class SrdSpeciesSeedApplier {
                 option.setName(seedOption.name());
                 option.setDescription(seedOption.description());
                 option.setLevel(seed.level());
-                applyUsesScalars(option, seedOption.uses());
-                clearChildren(option);
+                writer.applyUsesScalars(option, seedOption.uses());
+                writer.clearChildren(option);
                 options.put(option, seedOption);
             }
         }
@@ -211,11 +186,11 @@ public class SrdSpeciesSeedApplier {
         // flush an IDENTITY insert's out-of-band INSERT leaves a stale
         // collection snapshot, and the next apply's clear() is skipped (C1).
         for (Map.Entry<Feature, SeedFeature> e : features.entrySet()) {
-            addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
+            writer.addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
             addSelectionChildren(e.getKey(), e.getValue().selection());
         }
         for (Map.Entry<Feature, SeedOption> e : options.entrySet()) {
-            addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
+            writer.addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
         }
         return speciesRepository.saveAndFlush(species);
     }
@@ -266,12 +241,12 @@ public class SrdSpeciesSeedApplier {
         return option;
     }
 
-    private static void applyFeatureScalars(Feature feature, SeedFeature seed) {
+    private void applyFeatureScalars(Feature feature, SeedFeature seed) {
         feature.setName(seed.name());
         feature.setLevel(seed.level());
         feature.setDescription(seed.description());
         feature.setKind(seed.kind());
-        applyUsesScalars(feature, seed.uses());
+        writer.applyUsesScalars(feature, seed.uses());
         Selection s = seed.selection();
         feature.setSelectionType(s == null ? null : s.type());
         feature.setProficiencyCategory(s == null ? null : s.proficiencyCategory());
@@ -281,103 +256,12 @@ public class SrdSpeciesSeedApplier {
         feature.setSpellClass(null);
     }
 
-    private static void applyUsesScalars(Feature feature, Uses uses) {
-        feature.setUsesSource(uses == null ? null : uses.source());
-        feature.setUsesFlat(uses == null ? null : uses.flat());
-        feature.setUsesAbility(uses == null ? null : uses.ability());
-        feature.setUsesPerLevelMultiplier(uses == null ? null : uses.perLevelMultiplier());
-        feature.setRegainAt(uses == null ? null : uses.regainAt());
-    }
-
-    private static void clearChildren(Feature feature) {
-        feature.getUseRows().clear();
-        feature.getPickCounts().clear();
-        feature.getSelectionAbilities().clear();
-        if (feature.getActions() == null) feature.setActions(new ArrayList<>());
-        if (feature.getPassives() == null) feature.setPassives(new ArrayList<>());
-        feature.getActions().clear();
-        feature.getPassives().clear();
-    }
-
     private void addSelectionChildren(Feature feature, Selection selection) {
         if (selection == null) return;
         feature.getSelectionAbilities().addAll(selection.abilities());
         for (SeedSpeciesFile.PickCount row : selection.pickCounts()) {
             feature.getPickCounts().add(new FeaturePickCount(null, feature, row.level(), row.picks()));
         }
-    }
-
-    private void addChildren(Feature feature, Uses uses, List<SeedAction> actions, List<SeedPassive> passives) {
-        if (uses != null) {
-            for (SeedSpeciesFile.UseRow row : uses.rows()) {
-                feature.getUseRows().add(new FeatureUseRow(null, feature, row.level(), row.maxUses()));
-            }
-        }
-        for (SeedAction seed : actions) {
-            Action action = new Action(null, feature, seed.actionType(), seed.attack(), seed.description(), null,
-                    seed.mainAbility(), seed.range(), seed.durationAmount(), seed.durationUnit(), new ArrayList<>());
-            action.setName(seed.name());
-            action.setUseCost(seed.useCost());
-            for (SeedActionDamage d : seed.damages()) {
-                Damage damage = new Damage(null, action, d.die(), d.amount(), d.baseDamage(), d.damageType());
-                damage.setValueSource(d.valueSource());
-                damage.setAbilityRef(d.abilityRef());
-                damage.setCastQuantity(d.castQuantity());
-                for (SeedSpeciesFile.ScalingRow r : d.scalingRows()) {
-                    damage.getScalingRows().add(new DamageScalingRow(null, damage, r.level(), r.amount(), r.die(), r.flatDamage()));
-                }
-                action.getDamages().add(damage);
-            }
-            feature.getActions().add(action);
-        }
-        for (SeedPassive seed : passives) {
-            Passive passive = new Passive(null, feature, seed.name(), seed.description(),
-                    new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-            for (SeedModification m : seed.modifications()) {
-                ModificationEffect effect = new ModificationEffect();
-                effect.setPassive(passive);
-                effect.setTargetType(m.targetType());
-                effect.setAdjustableValue(m.adjustableValue());
-                effect.setSkillDefinition(m.skill() == null ? null : skill(m.skill()));
-                effect.setSavingThrowAbility(m.savingThrowAbility());
-                effect.setSpeedType(m.speedType());
-                effect.setSenseType(m.senseType());
-                effect.setType(m.type());
-                effect.setValueSource(m.valueSource());
-                effect.setFlatValue(m.flatValue());
-                effect.setSourceAbility(m.sourceAbility());
-                effect.setLabel(m.label());
-                passive.getModificationEffects().add(effect);
-            }
-            for (SeedSpeciesFile.SeedCondition c : seed.conditions()) {
-                ConditionEffect effect = new ConditionEffect();
-                effect.setPassive(passive);
-                effect.setCondition(c.condition());
-                effect.setMode(c.mode());
-                passive.getConditionEffects().add(effect);
-            }
-            for (SeedSpellGrant g : seed.spells()) {
-                SpellEffect effect = new SpellEffect();
-                effect.setPassive(passive);
-                effect.setSpell(spell(g.spellName()));
-                effect.setAccessType(g.accessType());
-                effect.setMaxUses(g.accessType() == SpellAccessType.LIMITED ? g.maxUses() : null);
-                effect.setRegainAt(g.accessType() == SpellAccessType.LIMITED ? g.regainAt() : null);
-                effect.setUseCost(1);
-                passive.getSpellEffects().add(effect);
-            }
-            feature.getPassives().add(passive);
-        }
-    }
-
-    private SkillDefinition skill(String name) {
-        return skillDefinitionRepository.findByNameIgnoreCase(name).orElseThrow(() -> new IllegalStateException(
-                "SRD species seed references skill '" + name + "', which is not in skill_definitions"));
-    }
-
-    private Spell spell(String name) {
-        return spellRepository.findByCampaignIdIsNullAndNameIgnoreCase(name).orElseThrow(() -> new IllegalStateException(
-                "SRD species seed references spell '" + name + "', which is not a global spell"));
     }
 
     private static void warnAboutUnseededFeatures(Species species, Set<String> seededKeys) {
