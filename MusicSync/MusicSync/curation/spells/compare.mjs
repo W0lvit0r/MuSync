@@ -36,11 +36,16 @@ const load = (dir, batch) => {
 };
 
 const UPCAST_COLS = ["dieAmount", "dieType", "flatDamage", "quantityOfCasts", "targetCount", "duration", "durationUnit", "areaSize", "concentration"];
-function expandUpcast(rows, spellLevel) {
+// Effective values per level: carry-forward applied, and the dice seeded
+// from the base FLAT damage row, so "dieType: null" (unchanged) and an
+// explicit dieType equal to the base die compare as the same answer.
+function expandUpcast(rows, spellLevel, damages) {
   if (!Array.isArray(rows) || rows.length === 0 || spellLevel == null) return [];
   const [lo, hi] = spellLevel === 0 ? [2, 20] : [spellLevel + 1, 9];
   const sorted = [...rows].sort((a, b) => a.level - b.level);
   const cur = Object.fromEntries(UPCAST_COLS.map((c) => [c, null]));
+  const base = (damages ?? []).find((d) => d.valueSource === "FLAT");
+  if (base) { cur.dieAmount = base.amount; cur.dieType = base.die; }
   const out = [];
   for (let lvl = lo; lvl <= hi; lvl++) {
     for (const r of sorted) if (r.level === lvl) for (const c of UPCAST_COLS) if (r[c] != null) cur[c] = r[c];
@@ -50,7 +55,7 @@ function expandUpcast(rows, spellLevel) {
 }
 const damageKey = (d) => `${d.valueSource}|${d.die}|${d.amount}|${d.baseDamage ?? ""}|${d.damageType}|${d.abilityRef ?? ""}|${d.castQuantity ?? 1}`;
 function normalize(field, value, fields) {
-  if (field === "upcastRows") return JSON.stringify(expandUpcast(value, fields?.level?.value));
+  if (field === "upcastRows") return JSON.stringify(expandUpcast(value, fields?.level?.value, fields?.damages?.value));
   if (field === "damages") return JSON.stringify((value ?? []).map(damageKey).sort());
   if (field === "curationNote") return "";
   return JSON.stringify(value ?? null);
@@ -83,7 +88,7 @@ function open5eContradictions(fields, s) {
   const flat = (fields.damages?.value ?? []).filter((d) => d.valueSource === "FLAT" && d.damageType && d.damageType !== "HEALING");
   for (const d of flat) if (types.length && !types.includes(d.damageType)) problems.push({ field: "damages", open5e: `damage_types ${JSON.stringify(s.damage_types)}` });
   if (types.length > 1 && flat.some((d) => d.damageType)) problems.push({ field: "damages", open5e: `damage_types is a choice of ${types.length}; a fixed type was chosen` });
-  const expanded = expandUpcast(fields.upcastRows?.value, fields.level?.value);
+  const expanded = expandUpcast(fields.upcastRows?.value, fields.level?.value, fields.damages?.value);
   for (const opt of s.casting_options ?? []) {
     const lm = /^(?:slot|player)_level_(\d+)$/.exec(opt.type);
     if (!lm) continue;
