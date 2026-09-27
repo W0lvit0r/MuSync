@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-09-27T18:38:48.899Z",
+  "generatedAt": "2026-09-27T19:31:25.791Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -4514,7 +4514,7 @@
           "curationNote": "Always known as one of the disciplines; costs no ki."
         },
         {
-          "sourceKey": "way-of-the-four-elements.elemental-disciplines",
+          "sourceKey": "way-of-the-four-elements.disciplines",
           "name": "Elemental Disciplines",
           "level": 3,
           "kind": "CHOICE",

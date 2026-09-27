@@ -52,8 +52,13 @@ const passive = (w) => (p) => ({ name: p.name, description: p.description,
 const withOverride = (key, obj) => ({ ...obj, ...(overrides[key] ?? {}) });
 // overrides.json "_rekey": { "<old prefix>": "<new prefix>" } shortens option
 // keys that would exceed the 64-character source_key column.
+// Applies to a feature key and, as a prefix, to its options' keys, so an
+// option's key still starts with its feature's.
 const rekey = (key) => {
-  for (const [from, to] of Object.entries(overrides._rekey ?? {})) if (key.startsWith(from)) return to + key.slice(from.length);
+  for (const [from, to] of Object.entries(overrides._rekey ?? {})) {
+    if (key === from) return to;
+    if (key.startsWith(from + ".")) return to + key.slice(from.length);
+  }
   return key;
 };
 const approved = new Set(decisions.approved ?? []);
@@ -71,7 +76,7 @@ const entries = input.map((sin) => {
     if (!description?.trim()) problems.push(`${f.sourceKey}: no description`);
     const s = f.selection;
     return {
-      sourceKey: f.sourceKey, name: f.name, level: f.level, kind: f.kind, description, uses: uses(f.uses),
+      sourceKey: rekey(f.sourceKey), name: f.name, level: f.level, kind: f.kind, description, uses: uses(f.uses),
       selection: s ? { type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: arr(s.abilities),
         abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null,
         pickCounts: arr(s.pickCounts).map((r) => ({ level: r.level, picks: r.picks })) } : null,

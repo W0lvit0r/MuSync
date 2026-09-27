@@ -124,7 +124,7 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         assertThat(life.getFeatures()).allSatisfy(f -> assertThat(f.getLevel()).isGreaterThanOrEqualTo(1));
         // Domain spells by tier, always prepared.
         Feature firstTier = life.getFeatures().stream()
-                .filter(f -> "life-domain.life-domain-spells-1".equals(f.getSourceKey())).findFirst().orElseThrow();
+                .filter(f -> "life-domain.life-domain-spells-table-1".equals(f.getSourceKey())).findFirst().orElseThrow();
         assertThat(firstTier.getPassives()).flatExtracting(p -> p.getSpellEffects())
                 .isNotEmpty()
                 .allSatisfy(e -> assertThat(e.getAccessType()).isEqualTo(SpellAccessType.ALWAYS_PREPARED));
