@@ -1,0 +1,101 @@
+// Builds musicsync-server/src/main/resources/seed/srd-subclasses.json from
+// the fixed skeleton (input/subclasses.json: names, parent classes, SRD
+// feature lists and text, third-caster budgets), the owner-approved pass, and
+// overrides.json.
+//
+// Per subclass the source pass is decisions.json `use` (default pass 1);
+// overrides.json replaces whole fields of any feature/option by source key.
+// SRD features take their verbatim snapshot text. The build FAILS on any
+// subclass the owner hasn't approved, on any spell missing from
+// srd-spells.json, on a feature below its Subclass Selection level, and on
+// duplicate keys.
+//
+// Usage: node build-seed.mjs [--dry-run]
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dryRun = process.argv.includes("--dry-run");
+const seedDir = join(here, "../../musicsync-server/src/main/resources/seed");
+const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
+const loadPass = (dir) => {
+  const m = new Map();
+  for (const f of readdirSync(join(here, dir)).filter((f) => /^batch-\d+\.json$/.test(f)).sort())
+    for (const x of readJson(join(here, dir, f)).subclasses) m.set(x.sourceKey, x);
+  return m;
+};
+const passes = { pass1: loadPass("pass1"), pass2: loadPass("pass2") };
+const input = readJson(join(here, "input/subclasses.json"));
+const decisions = readJson(join(here, "decisions.json"));
+const overrides = readJson(join(here, "overrides.json"));
+const spellNames = new Set(readJson(join(seedDir, "srd-spells.json")).spells.map((s) => s.name.toLowerCase()));
+const problems = [];
+
+const arr = (xs) => (Array.isArray(xs) ? xs : []);
+const uses = (u) => (u ? { source: u.source, flat: u.flat ?? null, ability: u.ability ?? null, perLevelMultiplier: u.perLevelMultiplier ?? null,
+  rows: arr(u.rows).map((r) => ({ level: r.level, maxUses: r.maxUses ?? null })), regainAt: u.regainAt } : null);
+const damage = (d) => ({ die: d.die, amount: d.amount, baseDamage: d.baseDamage ?? null, damageType: d.damageType, valueSource: d.valueSource ?? "FLAT",
+  abilityRef: d.abilityRef ?? null, castQuantity: d.castQuantity ?? 1,
+  scalingRows: arr(d.scalingRows).map((r) => ({ level: r.level, amount: r.amount ?? null, die: r.die ?? null, flatDamage: r.flatDamage ?? null })) });
+const action = (a) => ({ name: a.name, description: a.description, actionType: a.actionType, attack: !!a.attack, mainAbility: a.mainAbility ?? null,
+  range: a.range ?? null, durationAmount: a.durationAmount ?? null, durationUnit: a.durationUnit ?? null, useCost: a.useCost ?? 1, damages: arr(a.damages).map(damage) });
+const passive = (w) => (p) => ({ name: p.name, description: p.description,
+  modifications: arr(p.modifications).map((m) => ({ targetType: m.targetType, adjustableValue: m.adjustableValue ?? null, skill: m.skill ?? null,
+    savingThrowAbility: m.savingThrowAbility ?? null, speedType: m.speedType ?? null, senseType: m.senseType ?? null, type: m.type,
+    valueSource: m.valueSource, flatValue: m.flatValue ?? null, sourceAbility: m.sourceAbility ?? null, label: m.label })),
+  conditions: arr(p.conditions).map((c) => ({ condition: c.condition, mode: c.mode })),
+  spells: arr(p.spells).map((s) => {
+    if (!spellNames.has(String(s.spellName).toLowerCase())) problems.push(`${w}: spell '${s.spellName}' is not in srd-spells.json`);
+    return { spellName: s.spellName, accessType: s.accessType, maxUses: s.maxUses ?? null, regainAt: s.regainAt ?? null };
+  }) });
+const withOverride = (key, obj) => ({ ...obj, ...(overrides[key] ?? {}) });
+const approved = new Set(decisions.approved ?? []);
+const use = decisions.use ?? {};
+
+const entries = input.map((sin) => {
+  if (!approved.has(sin.sourceKey)) problems.push(`${sin.sourceKey}: not approved by the owner (decisions.json "approved")`);
+  const src = passes[use[sin.sourceKey] ?? "pass1"].get(sin.sourceKey);
+  if (!src) { problems.push(`${sin.sourceKey}: missing from ${use[sin.sourceKey] ?? "pass1"}`); return null; }
+  const srdText = new Map((sin.features ?? []).map((f) => [f.sourceKey, f.text]));
+  const features = arr(src.features).map((f0) => {
+    const f = withOverride(f0.sourceKey, f0);
+    if (f.level < sin.selectionLevel) problems.push(`${f.sourceKey}: level ${f.level} below the selection level ${sin.selectionLevel}`);
+    const description = overrides[f.sourceKey]?.description ?? (sin.srd ? srdText.get(f.sourceKey) : f.description);
+    if (!description?.trim()) problems.push(`${f.sourceKey}: no description`);
+    const s = f.selection;
+    return {
+      sourceKey: f.sourceKey, name: f.name, level: f.level, kind: f.kind, description, uses: uses(f.uses),
+      selection: s ? { type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: arr(s.abilities),
+        abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null,
+        pickCounts: arr(s.pickCounts).map((r) => ({ level: r.level, picks: r.picks })) } : null,
+      options: arr(f.options).map((o0) => {
+        const o = withOverride(o0.sourceKey, o0);
+        return { sourceKey: o.sourceKey, name: o.name, description: o.description, uses: uses(o.uses),
+          actions: arr(o.actions).map(action), passives: arr(o.passives).map(passive(o.sourceKey)) };
+      }),
+      actions: arr(f.actions).map(action), passives: arr(f.passives).map(passive(f.sourceKey)),
+      curationNote: f.curationNote ?? null,
+    };
+  });
+  return {
+    sourceKey: sin.sourceKey, name: sin.name, parentClass: sin.parentClass, srd: sin.srd,
+    casterProgression: sin.spellcasting?.casterProgression ?? null,
+    budgets: (sin.spellcasting?.budgets ?? []).map((b) => ({ level: b.level, cantripsKnown: b.cantripsKnown, spellsKnown: b.spellsKnown })),
+    features,
+  };
+}).filter(Boolean);
+
+const keys = entries.flatMap((e) => [e.sourceKey, ...e.features.flatMap((f) => [f.sourceKey, ...f.options.map((o) => o.sourceKey)])]);
+const lower = keys.map((k) => k.toLowerCase());
+lower.forEach((k, i) => { if (lower.indexOf(k) !== i) problems.push(`duplicate source key ${k}`); });
+if (entries.length !== 44) problems.push(`expected 44 subclasses, got ${entries.length}`);
+if (problems.length) { console.error([...new Set(problems)].join("\n")); process.exit(1); }
+
+const seedPath = join(seedDir, "srd-subclasses.json");
+let version = 1;
+try { version = readJson(seedPath).version + 1; } catch { /* first build */ }
+const file = { version, generatedAt: new Date().toISOString(),
+  source: "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)", entries };
+if (dryRun) console.log(`OK: ${entries.length} subclasses, ${entries.reduce((n, e) => n + e.features.length, 0)} features, version ${version}`);
+else { writeFileSync(seedPath, JSON.stringify(file, null, 2) + "\n"); console.log(`wrote ${entries.length} subclasses, version ${version}`); }
