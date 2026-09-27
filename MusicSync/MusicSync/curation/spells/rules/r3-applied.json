@@ -1,0 +1,704 @@
+[
+  {
+    "sourceKey": "srd_acid-splash",
+    "value": 2,
+    "changed": false,
+    "evidence": "choose two creatures within range",
+    "confident": true,
+    "reason": "Explicit count: one creature or two creatures within 5 feet of each other, so the maximum 2.",
+    "r3Value": 2
+  },
+  {
+    "sourceKey": "srd_alarm",
+    "value": null,
+    "changed": false,
+    "evidence": "an area within range that is no larger than a 20-foot cube",
+    "confident": false,
+    "reason": "Wards a door, a window or an area; treated as an area/ward with no creature or object count, though a single door or window could be read as one object.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_animal-shapes",
+    "value": null,
+    "changed": false,
+    "evidence": "any number of willing creatures",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_antipathysympathy",
+    "value": 1,
+    "changed": false,
+    "evidence": "You target something within range",
+    "confident": false,
+    "reason": "One target (a Huge or smaller object or creature), but the target may instead be an area up to a 200-foot cube, which R3 would make null.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_arcane-eye",
+    "value": null,
+    "changed": false,
+    "evidence": "You create an invisible, magical eye",
+    "confident": true,
+    "reason": "Creates a sensor; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_astral-projection",
+    "value": 9,
+    "changed": false,
+    "evidence": "You and up to eight willing creatures",
+    "confident": true,
+    "reason": "R3 gives 8 (\"up to eight willing creatures\") with a note that the caster also goes, as ruled for Plane Shift; the passes store 9 (caster counted). Kept the passes' value 9 because the owner accepted the passes' value; R3 alone would give 8.",
+    "r3Value": 8
+  },
+  {
+    "sourceKey": "srd_beacon-of-hope",
+    "value": null,
+    "changed": false,
+    "evidence": "Choose any number of creatures within range",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_black-tentacles",
+    "value": null,
+    "changed": false,
+    "evidence": "fill a 20-foot square",
+    "confident": true,
+    "reason": "Area spell (20-foot square).",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_blade-barrier",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a vertical wall",
+    "confident": true,
+    "reason": "Wall area spell; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_chain-lightning",
+    "value": 4,
+    "changed": false,
+    "evidence": "as many as three other targets",
+    "confident": true,
+    "reason": "First target plus as many as three others = 4; the upcast rows (7:5, 8:6, 9:7) add one target per slot above 6th and still fit the base of 4.",
+    "r3Value": 4
+  },
+  {
+    "sourceKey": "srd_clairvoyance",
+    "value": null,
+    "changed": false,
+    "evidence": "You create an invisible sensor",
+    "confident": true,
+    "reason": "Creates a sensor; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_clone",
+    "value": null,
+    "changed": false,
+    "evidence": "an inert duplicate of a living creature",
+    "confident": false,
+    "reason": "Touch spell that clones exactly one creature, so R3 reads 1; could also be seen as a creation that targets nothing (passes: null). Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_compulsion",
+    "value": null,
+    "changed": false,
+    "evidence": "Creatures of your choice",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-animals",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon fey spirits",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-celestial",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon a celestial",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-elemental",
+    "value": null,
+    "changed": false,
+    "evidence": "You call forth an elemental servant",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-fey",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon a fey creature",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-minor-elementals",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon elementals",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_conjure-woodland-beings",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon fey creatures",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_create-food-and-water",
+    "value": null,
+    "changed": false,
+    "evidence": "You create 45 pounds of food",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_creation",
+    "value": null,
+    "changed": false,
+    "evidence": "create a nonliving object",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_dancing-lights",
+    "value": null,
+    "changed": false,
+    "evidence": "You create up to four torch-sized lights",
+    "confident": true,
+    "reason": "Creation; the four lights are created, not targets.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_demiplane",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a shadowy door",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_detect-thoughts",
+    "value": 1,
+    "changed": false,
+    "evidence": "any one creature that you can see",
+    "confident": true,
+    "reason": "Focuses on one creature at a time, so 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_dimension-door",
+    "value": null,
+    "changed": false,
+    "evidence": "one willing creature of your size or smaller",
+    "confident": true,
+    "reason": "R3 gives 1 for \"you and one willing creature\" (note: the caster teleports too and the passenger is optional); the passes store null. Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_divine-word",
+    "value": null,
+    "changed": false,
+    "evidence": "Choose any number of creatures",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_druidcraft",
+    "value": null,
+    "changed": false,
+    "evidence": "you create one of the following effects",
+    "confident": false,
+    "reason": "Minor sensory/utility effects with no stated target; some options touch a single flower or candle, so the text leaves it open.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_earthquake",
+    "value": null,
+    "changed": false,
+    "evidence": "100-foot-radius circle",
+    "confident": true,
+    "reason": "Area spell.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_entangle",
+    "value": null,
+    "changed": false,
+    "evidence": "in a 20-foot square",
+    "confident": true,
+    "reason": "Area spell (20-foot square).",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_enthrall",
+    "value": null,
+    "changed": false,
+    "evidence": "creatures of your choice",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_fabricate",
+    "value": null,
+    "changed": false,
+    "evidence": "Choose raw materials that you can see",
+    "confident": false,
+    "reason": "Transforms a quantity of raw material into a product; no creature or single-object count is stated, though the result is one object.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_find-familiar",
+    "value": null,
+    "changed": false,
+    "evidence": "You gain the service of a familiar",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_find-steed",
+    "value": null,
+    "changed": false,
+    "evidence": "You summon a spirit",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_find-traps",
+    "value": null,
+    "changed": false,
+    "evidence": "You sense the presence of any trap",
+    "confident": true,
+    "reason": "Detection with no target; nothing is affected.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_fire-storm",
+    "value": null,
+    "changed": false,
+    "evidence": "up to ten 10-foot cubes",
+    "confident": true,
+    "reason": "Area spell.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_flaming-sphere",
+    "value": null,
+    "changed": false,
+    "evidence": "A 5-foot-diameter sphere of fire appears",
+    "confident": true,
+    "reason": "Creation of a movable sphere; no target count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_floating-disk",
+    "value": null,
+    "changed": false,
+    "evidence": "This spell creates a circular, horizontal plane of force",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_forbiddance",
+    "value": null,
+    "changed": false,
+    "evidence": "up to 40,000 square feet of floor space",
+    "confident": true,
+    "reason": "Area ward.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_gate",
+    "value": null,
+    "changed": false,
+    "evidence": "You conjure a portal",
+    "confident": true,
+    "reason": "Creation of a portal; the optional named creature is drawn through, not targeted.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_giant-insect",
+    "value": null,
+    "changed": false,
+    "evidence": "up to ten centipedes, three spiders, five wasps, or one scorpion",
+    "confident": false,
+    "reason": "Explicit counts that depend on the insect chosen (10/3/5/1); R3 gives the maximum 10 as with Acid Splash, but no single number is stated (passes: null). Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 10.",
+    "r3Value": 10
+  },
+  {
+    "sourceKey": "srd_goodberry",
+    "value": null,
+    "changed": false,
+    "evidence": "Up to ten berries appear in your hand",
+    "confident": true,
+    "reason": "Creation of berries; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_grease",
+    "value": null,
+    "changed": false,
+    "evidence": "in a 10-foot square",
+    "confident": true,
+    "reason": "Area spell (10-foot square).",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_guardian-of-faith",
+    "value": null,
+    "changed": false,
+    "evidence": "A Large spectral guardian appears",
+    "confident": true,
+    "reason": "Creation of a guardian; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_guards-and-wards",
+    "value": null,
+    "changed": false,
+    "evidence": "protects up to 2,500 square feet of floor space",
+    "confident": true,
+    "reason": "Area ward.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_hallow",
+    "value": null,
+    "changed": false,
+    "evidence": "The area can have a radius up to 60 feet",
+    "confident": true,
+    "reason": "Area spell.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_heat-metal",
+    "value": 1,
+    "changed": false,
+    "evidence": "Choose a manufactured metal object",
+    "confident": true,
+    "reason": "Affects exactly one object, so 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_illusory-script",
+    "value": null,
+    "changed": false,
+    "evidence": "You write on parchment, paper, or some other suitable writing material",
+    "confident": false,
+    "reason": "Affects one piece of writing material (one object), so R3 reads 1; the passes store null. Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_mage-hand",
+    "value": null,
+    "changed": false,
+    "evidence": "A spectral, floating hand appears",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_magic-missile",
+    "value": null,
+    "changed": false,
+    "evidence": "three glowing darts",
+    "confident": true,
+    "reason": "R3 gives 3 (three darts that each pick a target); passes store null. The upcast rows scale quantityOfCasts (2:4 ... 9:11) with no targetCount column, so they would need matching targetCount values to follow a base of 3. Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 3.",
+    "r3Value": 3
+  },
+  {
+    "sourceKey": "srd_magnificent-mansion",
+    "value": null,
+    "changed": false,
+    "evidence": "You conjure an extradimensional dwelling",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_major-image",
+    "value": null,
+    "changed": false,
+    "evidence": "You create the image of an object",
+    "confident": true,
+    "reason": "Creation of an illusion; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_mass-cure-wounds",
+    "value": 6,
+    "changed": false,
+    "evidence": "Choose up to six creatures",
+    "confident": true,
+    "reason": "Explicit count \"up to six creatures\", so 6.",
+    "r3Value": 6
+  },
+  {
+    "sourceKey": "srd_mass-heal",
+    "value": null,
+    "changed": false,
+    "evidence": "any number of creatures",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_meld-into-stone",
+    "value": null,
+    "changed": false,
+    "evidence": "You step into a stone object",
+    "confident": true,
+    "reason": "Affects only the caster (self).",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_minor-illusion",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a sound or an image",
+    "confident": true,
+    "reason": "Creation of an illusion; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_mirage-arcane",
+    "value": null,
+    "changed": false,
+    "evidence": "an area up to 1 mile square",
+    "confident": true,
+    "reason": "Area spell.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_move-earth",
+    "value": null,
+    "changed": false,
+    "evidence": "Choose an area of terrain",
+    "confident": true,
+    "reason": "Area spell.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_passwall",
+    "value": null,
+    "changed": false,
+    "evidence": "A passage appears",
+    "confident": false,
+    "reason": "Creates a passage in a surface; treated as a creation, though the surface could be read as one object.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_phantom-steed",
+    "value": null,
+    "changed": false,
+    "evidence": "horselike creature appears",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_planar-ally",
+    "value": null,
+    "changed": false,
+    "evidence": "sends a celestial, an elemental, or a fiend",
+    "confident": true,
+    "reason": "Summon; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_prestidigitation",
+    "value": null,
+    "changed": false,
+    "evidence": "You create one of the following magical effects",
+    "confident": false,
+    "reason": "Minor effects with no stated target; some options affect a single object, so the text leaves it open.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_prismatic-wall",
+    "value": null,
+    "changed": false,
+    "evidence": "vertical opaque wall",
+    "confident": true,
+    "reason": "Wall/sphere area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_programmed-illusion",
+    "value": null,
+    "changed": false,
+    "evidence": "You create an illusion",
+    "confident": true,
+    "reason": "Creation of an illusion; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_project-image",
+    "value": null,
+    "changed": false,
+    "evidence": "You create an illusory copy of yourself",
+    "confident": true,
+    "reason": "Creation of an illusion of the caster; no target.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_scorching-ray",
+    "value": null,
+    "changed": false,
+    "evidence": "three rays of fire",
+    "confident": true,
+    "reason": "R3 gives 3 (three rays that each pick a target); passes store null. The upcast rows scale quantityOfCasts (3:4 ... 9:10) with no targetCount column, so they would need matching targetCount values to follow a base of 3. Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 3.",
+    "r3Value": 3
+  },
+  {
+    "sourceKey": "srd_seeming",
+    "value": null,
+    "changed": false,
+    "evidence": "any number of creatures",
+    "confident": true,
+    "reason": "Targets are \"any number\"/\"creatures of your choice\" with no cap.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_teleport",
+    "value": 8,
+    "changed": false,
+    "evidence": "up to eight willing creatures",
+    "confident": true,
+    "reason": "Explicit count 8 (note: the caster also goes; alternatively a single object).",
+    "r3Value": 8
+  },
+  {
+    "sourceKey": "srd_teleportation-circle",
+    "value": null,
+    "changed": false,
+    "evidence": "you draw a 10-foot-diameter circle",
+    "confident": true,
+    "reason": "Creation of a portal; any creature may use it.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_thaumaturgy",
+    "value": null,
+    "changed": false,
+    "evidence": "You create one of the following magical effects",
+    "confident": false,
+    "reason": "Minor effects with no stated target; one option affects a single door or window, so the text leaves it open.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_transport-via-plants",
+    "value": null,
+    "changed": false,
+    "evidence": "a Large or larger inanimate plant within range",
+    "confident": false,
+    "reason": "Links one chosen plant (one object), so R3 reads 1; any number of creatures may then use it, and the passes store null. Kept the passes' value None because the owner accepted the passes' value; R3 alone would give 1.",
+    "r3Value": 1
+  },
+  {
+    "sourceKey": "srd_unseen-servant",
+    "value": null,
+    "changed": false,
+    "evidence": "This spell creates an invisible",
+    "confident": true,
+    "reason": "Creation; summon/creation that targets nothing.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wall-of-fire",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a wall of fire",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wall-of-force",
+    "value": null,
+    "changed": false,
+    "evidence": "An invisible wall of force",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wall-of-ice",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a wall of ice",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wall-of-stone",
+    "value": null,
+    "changed": false,
+    "evidence": "A nonmagical wall of solid stone",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wall-of-thorns",
+    "value": null,
+    "changed": false,
+    "evidence": "You create a wall of tough, pliable, tangled brush",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_wind-wall",
+    "value": null,
+    "changed": false,
+    "evidence": "A wall of strong wind",
+    "confident": true,
+    "reason": "Wall area; no creature count.",
+    "r3Value": null
+  },
+  {
+    "sourceKey": "srd_word-of-recall",
+    "value": 5,
+    "changed": false,
+    "evidence": "You and up to five willing creatures",
+    "confident": true,
+    "reason": "Explicit count 5 (note: the caster also teleports).",
+    "r3Value": 5
+  }
+]

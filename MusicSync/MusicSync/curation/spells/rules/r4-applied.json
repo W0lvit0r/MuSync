@@ -1,0 +1,278 @@
+[
+  {
+    "sourceKey": "srd_alarm",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 20,
+      "areaOfEffectSize2": null
+    },
+    "changed": true,
+    "evidence": "an area within range that is no larger than a 20-foot cube",
+    "confident": true,
+    "reason": "R4: the warded area is an area given as a maximum, so it is stored as CUBE 20 (upper bound)."
+  },
+  {
+    "sourceKey": "srd_antilife-shell",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 10,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "extends out from you in a 10-foot radius",
+    "confident": true,
+    "reason": "A 10-foot radius centered on the caster is a 10-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_antipathysympathy",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 200,
+      "areaOfEffectSize2": null
+    },
+    "changed": true,
+    "evidence": "an area that is no larger than a 200-foot cube",
+    "confident": false,
+    "reason": "R4: the area option is given as a maximum, so CUBE 200 (upper bound); it is only one alternative to targeting a Huge or smaller object or creature, and the creatures affected are those within 60 feet of the target."
+  },
+  {
+    "sourceKey": "srd_create-or-destroy-water",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 30,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "falls as rain in a 30-foot cube",
+    "confident": true,
+    "reason": "The rain / destroy-fog mode creates a fixed 30-foot cube; not a maximum, so R4 does not change it."
+  },
+  {
+    "sourceKey": "srd_creation",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "The object created must be no larger than a 5-foot cube",
+    "confident": true,
+    "reason": "The 5-foot cube limits the created object's size, not an area of effect, so it stays NONE."
+  },
+  {
+    "sourceKey": "srd_fabricate",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "a Large or smaller object (contained within a 10-foot cube",
+    "confident": true,
+    "reason": "The cube limits the fabricated object's size, not an area of effect, so it stays NONE."
+  },
+  {
+    "sourceKey": "srd_globe-of-invulnerability",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 10,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "barrier springs into existence in a 10-foot radius around you",
+    "confident": true,
+    "reason": "A 10-foot-radius barrier around the caster is a 10-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_glyph-of-warding",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 20,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "in a 20-\u00adfoot-\u00adradius sphere centered on the glyph",
+    "confident": true,
+    "reason": "The explosive runes create a 20-foot-radius sphere; the 10-foot-diameter limit is the glyph's inscribed surface, not the effect area."
+  },
+  {
+    "sourceKey": "srd_holy-aura",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 30,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "in a 30-foot radius around you",
+    "confident": true,
+    "reason": "A 30-foot radius around the caster is a 30-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_light",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "one object that is no larger than 10 feet in any dimension",
+    "confident": true,
+    "reason": "The size limit is on the touched object and the 20-foot radius is emitted light, so it stays NONE."
+  },
+  {
+    "sourceKey": "srd_major-image",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 20,
+      "areaOfEffectSize2": null
+    },
+    "changed": true,
+    "evidence": "visible phenomenon that is no larger than a 20-foot cube",
+    "confident": true,
+    "reason": "R4: an image no larger than a 20-foot cube is an area given as a maximum (as with Silent Image), stored as CUBE 20 (upper bound)."
+  },
+  {
+    "sourceKey": "srd_minor-illusion",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 5,
+      "areaOfEffectSize2": null
+    },
+    "changed": true,
+    "evidence": "it must be no larger than a 5-foot cube",
+    "confident": true,
+    "reason": "R4: the illusory image is limited to a 5-foot cube, stored as CUBE 5 (upper bound) like Silent Image; the sound option has no area."
+  },
+  {
+    "sourceKey": "srd_move-earth",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "an area of terrain no larger than 40 feet on a side",
+    "confident": false,
+    "reason": "The maximum is a 40-foot square of terrain, a shape the enum cannot express, so it stays NONE rather than being approximated as a cube."
+  },
+  {
+    "sourceKey": "srd_nondetection",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "a place or an object no larger than 10 feet in any dimension",
+    "confident": true,
+    "reason": "The limit is on the size of the warded object or place, not an area of effect, so it stays NONE."
+  },
+  {
+    "sourceKey": "srd_prestidigitation",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "an object no larger than 1 cubic foot",
+    "confident": true,
+    "reason": "The 1-cubic-foot limits are object/material sizes, not an area of effect, so it stays NONE."
+  },
+  {
+    "sourceKey": "srd_programmed-illusion",
+    "value": {
+      "areaOfEffectShape": "CUBE",
+      "areaOfEffectSize": 30,
+      "areaOfEffectSize2": null
+    },
+    "changed": true,
+    "evidence": "It must be no larger than a 30-foot cube",
+    "confident": true,
+    "reason": "R4: the illusion is an image given as a maximum, stored as CUBE 30 (upper bound)."
+  },
+  {
+    "sourceKey": "srd_sleep",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 20,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "Creatures within 20 feet of a point you choose",
+    "confident": true,
+    "reason": "Creatures within 20 feet of a point form a 20-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_spike-growth",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 20,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "The ground in a 20-foot radius centered on a point",
+    "confident": false,
+    "reason": "A 20-foot radius is kept as SPHERE 20 per the passes; the text describes a radius of ground and names no shape."
+  },
+  {
+    "sourceKey": "srd_spirit-guardians",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 15,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "flit around you to a distance of 15 feet",
+    "confident": true,
+    "reason": "Spirits around the caster to 15 feet form a 15-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_storm-of-vengeance",
+    "value": {
+      "areaOfEffectShape": "CYLINDER",
+      "areaOfEffectSize": 360,
+      "areaOfEffectSize2": 5000
+    },
+    "changed": false,
+    "evidence": "spreading to a radius of 360 feet",
+    "confident": true,
+    "reason": "A cloud of 360-foot radius affecting creatures up to 5,000 feet beneath it is a cylinder of radius 360, height 5000; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_sunburst",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 60,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "in a 60-foot radius centered on a point",
+    "confident": true,
+    "reason": "A 60-foot radius centered on a point is a 60-foot sphere; R4 does not apply."
+  },
+  {
+    "sourceKey": "srd_symbol",
+    "value": {
+      "areaOfEffectShape": "SPHERE",
+      "areaOfEffectSize": 60,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": "filling a 60-foot-radius sphere with dim light",
+    "confident": true,
+    "reason": "Once triggered the glyph affects a 60-foot-radius sphere; the 10-foot-diameter limit is the glyph's surface, not the effect area."
+  },
+  {
+    "sourceKey": "srd_true-polymorph",
+    "value": {
+      "areaOfEffectShape": "NONE",
+      "areaOfEffectSize": null,
+      "areaOfEffectSize2": null
+    },
+    "changed": false,
+    "evidence": null,
+    "confident": true,
+    "reason": "The spell targets one creature or object and creates no shaped area, so NONE."
+  }
+]

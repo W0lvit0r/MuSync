@@ -1,0 +1,2886 @@
+[
+ {
+  "sourceKey": "srd_acid-splash",
+  "name": "Acid Splash",
+  "range": "60 feet",
+  "description": "You hurl a bubble of acid. Choose one creature within range, or choose two creatures within range that are within 5 feet of each other. A target must succeed on a dexterity saving throw or take 1d6 acid damage.",
+  "higherLevels": "This spell's damage increases by 1d6 when you reach 5th level (2d6), 11th level (3d6), and 17th level (4d6).",
+  "pass1": {
+   "targetCount": 2,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 5,
+     "dieAmount": 2,
+     "dieType": "D6",
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 11,
+     "dieAmount": 3,
+     "dieType": "D6",
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 17,
+     "dieAmount": 4,
+     "dieType": "D6",
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": 2,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 5,
+     "dieAmount": 2,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 11,
+     "dieAmount": 3,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 17,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Targets one creature, or two creatures within 5 feet of each other; targetCount set to the maximum of 2 (unsure).",
+  "pass2Note": "targetCount is unsure: the caster chooses one creature, or two creatures within 5 feet of each other; 2 is the maximum."
+ },
+ {
+  "sourceKey": "srd_alarm",
+  "name": "Alarm",
+  "range": "30 feet",
+  "description": "You set an alarm against unwanted intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot cube. Until the spell ends, an alarm alerts you whenever a Tiny or larger creature touches or enters the warded area. \n\nWhen you cast the spell, you can designate creatures that won't set off the alarm. You also choose whether the alarm is mental or audible. A mental alarm alerts you with a ping in your mind if you are within 1 mile of the warded area. This ping awakens you if you are sleeping. An audible alarm produces the sound of a hand bell for 10 seconds within 60 feet.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Wards a door, a window, or an area no larger than a 20-foot cube (an upper bound, not a created shaped area), so area left as NONE (unsure; could be read as CUBE 20). Designated creatures don't trigger it; mental alarm works within 1 mile, audible alarm is a hand bell for 10 seconds within 60 feet.",
+  "pass2Note": "The warded target is a door, a window, or an area no larger than a 20-foot cube; this is an upper bound on a chosen area rather than a fixed shaped area, so area is NONE (unsure; could be CUBE 20). Mental alarm works within 1 mile; audible alarm is heard within 60 feet. Designated creatures do not trigger it."
+ },
+ {
+  "sourceKey": "srd_animal-shapes",
+  "name": "Animal Shapes",
+  "range": "30 feet",
+  "description": "Your magic turns others into beasts. Choose any number of willing creatures that you can see within range. You transform each target into the form of a Large or smaller beast with a challenge rating of 4 or lower. On subsequent turns, you can use your action to transform affected creatures into new forms. \n\nThe transformation lasts for the duration for each target, or until the target drops to 0 hit points or dies. You can choose a different form for each target. A target's game statistics are replaced by the statistics of the chosen beast, though the target retains its alignment and Intelligence, Wisdom, and Charisma scores. The target assumes the hit points of its new form, and when it reverts to its normal form, it returns to the number of hit points it had before it transformed. If it reverts as a result of dropping to 0 hit points, any excess damage carries over to its normal form. As long as the excess damage doesn't reduce the creature's normal form to 0 hit points, it isn't knocked unconscious. The creature is limited in the actions it can perform by the nature of its new form, and it can't speak or cast spells. \n\nThe target's gear melds into the new form. The target can't activate, wield, or otherwise benefit from any of its equipment.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Targets any number of willing creatures you can see within range (no fixed number, so targetCount null). Transforms each into a Large or smaller beast of CR 4 or lower; can re-transform with an action on later turns.",
+  "pass2Note": "Targets \"any number of willing creatures that you can see within range\", so targetCount is null. Forms are Large or smaller beasts of challenge rating 4 or lower."
+ },
+ {
+  "sourceKey": "srd_antipathysympathy",
+  "name": "Antipathy/Sympathy",
+  "range": "60 feet",
+  "description": "This spell attracts or repels creatures of your choice. You target something within range, either a Huge or smaller object or creature or an area that is no larger than a 200-foot cube. Then specify a kind of intelligent creature, such as red dragons, goblins, or vampires. You invest the target with an aura that either attracts or repels the specified creatures for the duration. Choose antipathy or sympathy as the aura's effect.\n\n**Antipathy.** The enchantment causes creatures of the kind you designated to feel an intense urge to leave the area and avoid the target. When such a creature can see the target or comes within 60 feet of it, the creature must succeed on a wisdom saving throw or become frightened. The creature remains frightened while it can see the target or is within 60 feet of it. While frightened by the target, the creature must use its movement to move to the nearest safe spot from which it can't see the target. If the creature moves more than 60 feet from the target and can't see it, the creature is no longer frightened, but the creature becomes frightened again if it regains sight of the target or moves within 60 feet of it.\n\n **Sympathy.** The enchantment causes the specified creatures to feel an intense urge to approach the target while within 60 feet of it or able to see it. When such a creature can see the target or comes within 60 feet of it, the creature must succeed on a wisdom saving throw or use its movement on each of its turns to enter the area or move within reach of the target. When the creature has done so, it can't willingly move away from the target. If the target damages or otherwise harms an affected creature, the affected creature can make a wisdom saving throw to end the effect, as described below.\n\n**Ending the Effect.** If an affected creature ends its turn while not within 60 feet of the target or able to see it, the creature makes a wisdom saving throw. On a successful save, the creature is no longer affected by the target and recognizes the feeling of repugnance or attraction as magical. In addition, a creature affected by the spell is allowed another wisdom saving throw every 24 hours while the spell persists. A creature that successfully saves against this effect is immune to it for 1 minute, after which time it can be affected again.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Target is a Huge or smaller object or creature, or an area no larger than a 200-foot cube (upper bound, not a created shaped area), so area NONE (unsure) and targetCount 1 (unsure). Affects a specified kind of intelligent creature within 60 feet or able to see the target: antipathy frightens, sympathy compels approach. Repeat Wisdom saves when not within 60 feet/unable to see and every 24 hours; success grants 1-minute immunity.",
+  "pass2Note": "The target is a Huge or smaller object or creature, or an area no larger than a 200-foot cube (an upper bound, so area is NONE); targetCount 1 is unsure because the target may be an area. The aura affects a chosen kind of intelligent creature within 60 feet or able to see the target. Repeated Wisdom saves (on ending a turn away from the target, every 24 hours) not captured."
+ },
+ {
+  "sourceKey": "srd_arcane-eye",
+  "name": "Arcane Eye",
+  "range": "30 feet",
+  "description": "You create an invisible, magical eye within range that hovers in the air for the duration. You mentally receive visual information from the eye, which has normal vision and darkvision out to 30 feet. The eye can look in every direction. As an action, you can move the eye up to 30 feet in any direction. There is no limit to how far away from you the eye can move, but it can't enter another plane of existence. A solid barrier blocks the eye's movement, but the eye can pass through an opening as small as 1 inch in diameter.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates an invisible eye with darkvision 30 feet; move it up to 30 feet as an action, no distance limit from you, cannot enter another plane.",
+  "pass2Note": "Creates an invisible eye with darkvision out to 30 feet; it moves up to 30 feet per action with no distance limit from you."
+ },
+ {
+  "sourceKey": "srd_astral-projection",
+  "name": "Astral Projection",
+  "range": "10 feet",
+  "description": "You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell fails and the casting is wasted if you are already on that plane). The material body you leave behind is unconscious and in a state of suspended animation; it doesn't need food or air and doesn't age. Your astral body resembles your mortal form in almost every way, replicating your game statistics and possessions. The principal difference is the addition of a silvery cord that extends from between your shoulder blades and trails behind you, fading to invisibility after 1 foot. This cord is your tether to your material body. As long as the tether remains intact, you can find your way home. If the cord is cut-something that can happen only when an effect specifically states that it does-your soul and body are separated, killing you instantly. Your astral form can freely travel through the Astral Plane and can pass through portals there leading to any other plane. If you enter a new plane or return to the plane you were on when casting this spell, your body and possessions are transported along the silver cord, allowing you to re-enter your body as you enter the new plane. Your astral form is a separate incarnation. Any damage or other effects that apply to it have no effect on your physical body, nor do they persist when you return to it. The spell ends for you and your companions when you use your action to dismiss it. When the spell ends, the affected creature returns to its physical body, and it awakens. The spell might also end early for you or one of your companions. A successful dispel magic spell used against an astral or physical body ends the spell for that creature. If a creature's original body or its astral form drops to 0 hit points, the spell ends for that creature. If the spell ends and the silver cord is intact, the cord pulls the creature's astral form back to its body, ending its state of suspended animation. If you are returned to your body prematurely, your companions remain in their astral forms and must find their own way back to their bodies, usually by dropping to 0 hit points.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": 9,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": 9,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Duration is 'special': the spell lasts until you use your action to dismiss it, or ends early for a creature via dispel magic or dropping to 0 hit points; UNTIL_DISPELLED is a best-fit guess (unsure). targetCount 9 = you plus up to eight willing creatures (unsure whether the caster should count). Astral travel effects not captured.",
+  "pass2Note": "Duration is 'special': the spell lasts until you use your action to dismiss it or it ends early (dispel magic, dropping to 0 hit points); UNTIL_DISPELLED is a best guess. targetCount 9 counts the caster plus up to eight willing creatures; unsure whether the caster should be counted. Material cost is per affected creature."
+ },
+ {
+  "sourceKey": "srd_beacon-of-hope",
+  "name": "Beacon of Hope",
+  "range": "30 feet",
+  "description": "This spell bestows hope and vitality. Choose any number of creatures within range. For the duration, each target has advantage on wisdom saving throws and death saving throws, and regains the maximum number of hit points possible from any healing.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Targets any number of creatures within range (no fixed targetCount). Advantage on Wisdom and death saving throws and maximum healing are not captured.",
+  "pass2Note": "Targets 'any number of creatures within range' (no fixed count). Advantage on Wisdom and death saving throws and maximized healing are not captured; the spell itself heals nothing."
+ },
+ {
+  "sourceKey": "srd_black-tentacles",
+  "name": "Black Tentacles",
+  "range": "90 feet",
+  "description": "Squirming, ebony tentacles fill a 20-foot square on ground that you can see within range. For the duration, these tentacles turn the ground in the area into difficult terrain. When a creature enters the affected area for the first time on a turn or starts its turn there, the creature must succeed on a Dexterity saving throw or take 3d6 bludgeoning damage and be restrained by the tentacles until the spell ends. A creature that starts its turn in the area and is already restrained by the tentacles takes 3d6 bludgeoning damage. A creature restrained by the tentacles can use its action to make a Strength or Dexterity check (its choice) against your spell save DC. On a success, it frees itself.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a 20-foot square on the ground (not a cube), so shape is NONE. Damage is triggered when a creature enters the area or starts its turn there; a creature already restrained that starts its turn there takes 3d6 bludgeoning damage again without a save. Difficult terrain and restrained condition (escape via Strength or Dexterity check) not captured.",
+  "pass2Note": "Area is a 20-foot square on the ground (not a cube), so shape is NONE. Difficult terrain, restrained condition, the automatic 3d6 bludgeoning to already-restrained creatures starting their turn there, and the Strength or Dexterity check to escape are not captured."
+ },
+ {
+  "sourceKey": "srd_blade-barrier",
+  "name": "Blade Barrier",
+  "range": "90 feet",
+  "description": "You create a vertical wall of whirling, razor-sharp blades made of magical energy. The wall appears within range and lasts for the duration. You can make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick. The wall provides three-quarters cover to creatures behind it, and its space is difficult terrain. When a creature enters the wall's area for the first time on a turn or starts its turn there, the creature must make a dexterity saving throw. On a failed save, the creature takes 6d10 slashing damage. On a successful save, the creature takes half as much damage.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Wall: straight wall up to 100 feet long, 20 feet high, 5 feet thick, or ringed wall up to 60 feet in diameter, 20 feet high, 5 feet thick; area shape NONE. Damage triggers when a creature enters the wall's area or starts its turn there; half damage on a successful save. Three-quarters cover and difficult terrain not captured.",
+  "pass2Note": "Wall: straight up to 100 ft long, 20 ft high, 5 ft thick, or ringed up to 60 ft diameter, 20 ft high, 5 ft thick; not expressible as an area shape. Three-quarters cover and difficult terrain not captured. Half damage on a successful save."
+ },
+ {
+  "sourceKey": "srd_chain-lightning",
+  "name": "Chain Lightning",
+  "range": "150 feet",
+  "description": "You create a bolt of lightning that arcs toward a target of your choice that you can see within range. Three bolts then leap from that target to as many as three other targets, each of which must be within 30 feet of the first target. A target can be a creature or an object and can be targeted by only one of the bolts. A target must make a dexterity saving throw. The target takes 10d8 lightning damage on a failed save, or half as much damage on a successful one.",
+  "higherLevels": "When you cast this spell using a spell slot of 7th level or higher, one additional bolt leaps from the first target to another target for each slot level above 6th.",
+  "pass1": {
+   "targetCount": 4,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 5,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 6,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 7,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": 4,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 5,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 6,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": 7,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "targetCount 4 = the first target plus as many as three other targets within 30 feet of it (an upper bound); each target is hit by only one bolt, so castQuantity stays 1 per target. Upcast adds one target per slot level above 6th. Targets can be creatures or objects. Half damage on a successful save.",
+  "pass2Note": "targetCount = first target plus up to three others within 30 feet of it; targets can be creatures or objects, each hit by only one bolt. Half damage on a successful save."
+ },
+ {
+  "sourceKey": "srd_clairvoyance",
+  "name": "Clairvoyance",
+  "range": "1 mile",
+  "description": "You create an invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The sensor remains in place for the duration, and it can't be attacked or otherwise interacted with. When you cast the spell, you choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As your action, you can switch between seeing and hearing. A creature that can see the sensor (such as a creature benefiting from see invisibility or truesight) sees a luminous, intangible orb about the size of your fist.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates an invisible sensor; caster chooses seeing or hearing and can switch as an action. Not captured.",
+  "pass2Note": "Creates an invisible sensor for seeing or hearing; you can switch senses as an action."
+ },
+ {
+  "sourceKey": "srd_clone",
+  "name": "Clone",
+  "range": "Touch",
+  "description": "This spell grows an inert duplicate of a living creature as a safeguard against death. This clone forms inside a sealed vessel and grows to full size and maturity after 120 days; you can also choose to have the clone be a younger version of the same creature. It remains inert and endures indefinitely, as long as its vessel remains undisturbed. At any time after the clone matures, if the original creature dies, its soul transfers to the clone, provided that the soul is free and willing to return. The clone is physically identical to the original and has the same personality, memories, and abilities, but none of the original's equipment. The original creature's physical remains, if they still exist, become inert and can't thereafter be restored to life, since the creature's soul is elsewhere.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Clone matures after 120 days and endures indefinitely while its vessel is undisturbed; soul transfer on death is not captured.",
+  "pass2Note": "Clone matures after 120 days and endures indefinitely while its vessel is undisturbed; soul transfers on death of the original."
+ },
+ {
+  "sourceKey": "srd_compulsion",
+  "name": "Compulsion",
+  "range": "30 feet",
+  "description": "Creatures of your choice that you can see within range and that can hear you must make a Wisdom saving throw. A target automatically succeeds on this saving throw if it can't be charmed. On a failed save, a target is affected by this spell. Until the spell ends, you can use a bonus action on each of your turns to designate a direction that is horizontal to you. Each affected target must use as much of its movement as possible to move in that direction on its next turn. It can take its action before it moves. After moving in this way, it can make another Wisdom saving throw to try to end the effect. A target isn't compelled to move into an obviously deadly hazard, such as a fire or pit, but it will provoke opportunity attacks to move in the designated direction.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Targets are 'creatures of your choice' within range (no number stated). Creatures that can't be charmed auto-succeed. Bonus action each turn to designate a direction; target repeats the Wisdom save after moving. Not modelled.",
+  "pass2Note": "Targets are creatures of your choice (no fixed number). Bonus action each turn to designate a direction; targets can repeat the Wisdom save after moving; creatures that cannot be charmed automatically succeed."
+ },
+ {
+  "sourceKey": "srd_conjure-animals",
+  "name": "Conjure Animals",
+  "range": "60 feet",
+  "description": "You summon fey spirits that take the form of beasts and appear in unoccupied spaces that you can see within range. Choose one of the following options for what appears: \n- One beast of challenge rating 2 or lower \n- Two beasts of challenge rating 1 or lower \n- Four beasts of challenge rating 1/2 or lower \n- Eight beasts of challenge rating 1/4 or lower \n- Each beast is also considered fey, and it disappears when it drops to 0 hit points or when the spell ends. The summoned creatures are friendly to you and your companions. Roll initiative for the summoned creatures as a group, which has its own turns. They obey any verbal commands that you issue to them (no action required by you). If you don't issue any commands to them, they defend themselves from hostile creatures, but otherwise take no actions. The DM has the creatures' statistics.",
+  "higherLevels": "When you cast this spell using certain higher-level spell slots, you choose one of the summoning options above, and more creatures appear: twice as many with a 5th-level slot, three times as many with a 7th-level, and four times as many with a 9th-level slot.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summoning options: one beast CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4 (beasts are also fey). Upcast multiplies the number of creatures (twice as many with a 5th-level slot, three times with 7th, four times with 9th); creature count isn't expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one CR 2, two CR 1, four CR 1/2 or eight CR 1/4 beasts (fey spirits). Upcast multiplies the number of creatures: twice as many at 5th, three times at 7th, four times at 9th; creature counts are not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_conjure-celestial",
+  "name": "Conjure Celestial",
+  "range": "90 feet",
+  "description": "You summon a celestial of challenge rating 4 or lower, which appears in an unoccupied space that you can see within range. The celestial disappears when it drops to 0 hit points or when the spell ends. The celestial is friendly to you and your companions for the duration. Roll initiative for the celestial, which has its own turns. It obeys any verbal commands that you issue to it (no action required by you), as long as they don't violate its alignment. If you don't issue any commands to the celestial, it defends itself from hostile creatures but otherwise takes no actions. The DM has the celestial's statistics.",
+  "higherLevels": "When you cast this spell using a 9th-level spell slot, you summon a celestial of challenge rating 5 or lower.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summons one celestial of challenge rating 4 or lower. With a 9th-level slot, challenge rating 5 or lower; CR scaling isn't expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one celestial of CR 4 or lower. Upcast: with a 9th-level slot the celestial can be CR 5 or lower; challenge rating is not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_conjure-elemental",
+  "name": "Conjure Elemental",
+  "range": "90 feet",
+  "description": "You call forth an elemental servant. Choose an area of air, earth, fire, or water that fills a 10-foot cube within range. An elemental of challenge rating 5 or lower appropriate to the area you chose appears in an unoccupied space within 10 feet of it. For example, a fire elemental emerges from a bonfire, and an earth elemental rises up from the ground. The elemental disappears when it drops to 0 hit points or when the spell ends. The elemental is friendly to you and your companions for the duration. Roll initiative for the elemental, which has its own turns. It obeys any verbal commands that you issue to it (no action required by you). If you don't issue any commands to the elemental, it defends itself from hostile creatures but otherwise takes no actions. If your concentration is broken, the elemental doesn't disappear. Instead, you lose control of the elemental, it becomes hostile toward you and your companions, and it might attack. An uncontrolled elemental can't be dismissed by you, and it disappears 1 hour after you summoned it. The DM has the elemental's statistics.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the challenge rating increases by 1 for each slot level above 5th.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "The 10-foot cube is an existing area of air/earth/fire/water you choose, not an area the spell creates, so area left NONE. Summons an elemental of CR 5 or lower; becomes hostile if concentration breaks and disappears 1 hour after summoning. Upcast: CR increases by 1 per slot level above 5th; not expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one elemental of CR 5 or lower from a chosen 10-foot cube of air, earth, fire or water (a source area, not an effect area, so area fields are NONE). If concentration breaks, the elemental becomes hostile and disappears 1 hour after being summoned. Upcast: CR increases by 1 per slot level above 5th; not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_conjure-fey",
+  "name": "Conjure Fey",
+  "range": "90 feet",
+  "description": "You summon a fey creature of challenge rating 6 or lower, or a fey spirit that takes the form of a beast of challenge rating 6 or lower. It appears in an unoccupied space that you can see within range. The fey creature disappears when it drops to 0 hit points or when the spell ends. The fey creature is friendly to you and your companions for the duration. Roll initiative for the creature, which has its own turns. It obeys any verbal commands that you issue to it (no action required by you), as long as they don't violate its alignment. If you don't issue any commands to the fey creature, it defends itself from hostile creatures but otherwise takes no actions. If your concentration is broken, the fey creature doesn't disappear. Instead, you lose control of the fey creature, it becomes hostile toward you and your companions, and it might attack. An uncontrolled fey creature can't be dismissed by you, and it disappears 1 hour after you summoned it. The DM has the fey creature's statistics.",
+  "higherLevels": "When you cast this spell using a spell slot of 7th level or higher, the challenge rating increases by 1 for each slot level above 6th.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summons a fey creature (or fey spirit in beast form) of CR 6 or lower; becomes hostile if concentration breaks and disappears 1 hour after summoning. Upcast: CR increases by 1 per slot level above 6th; not expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one fey creature (or fey beast spirit) of CR 6 or lower. If concentration breaks, it becomes hostile and disappears 1 hour after being summoned. Upcast: CR increases by 1 per slot level above 6th; not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_conjure-minor-elementals",
+  "name": "Conjure Minor Elementals",
+  "range": "90 feet",
+  "description": "You summon elementals that appear in unoccupied spaces that you can see within range. You choose one the following options for what appears: \n- One elemental of challenge rating 2 or lower \n- Two elementals of challenge rating 1 or lower \n- Four elementals of challenge rating 1/2 or lower \n- Eight elementals of challenge rating 1/4 or lower. An elemental summoned by this spell disappears when it drops to 0 hit points or when the spell ends. The summoned creatures are friendly to you and your companions. Roll initiative for the summoned creatures as a group, which has its own turns. They obey any verbal commands that you issue to them (no action required by you). If you don't issue any commands to them, they defend themselves from hostile creatures, but otherwise take no actions. The DM has the creatures' statistics.",
+  "higherLevels": "When you cast this spell using certain higher-level spell slots, you choose one of the summoning options above, and more creatures appear: twice as many with a 6th-level slot and three times as many with an 8th-level slot.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summoning options: one elemental CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4. Upcast multiplies the number of creatures (twice as many with a 6th-level slot, three times with 8th); not expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one CR 2, two CR 1, four CR 1/2 or eight CR 1/4 elementals. Upcast: twice as many creatures with a 6th-level slot, three times as many with an 8th-level slot; creature counts are not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_conjure-woodland-beings",
+  "name": "Conjure Woodland Beings",
+  "range": "60 feet",
+  "description": "You summon fey creatures that appear in unoccupied spaces that you can see within range. Choose one of the following options for what appears: \n- One fey creature of challenge rating 2 or lower \n- Two fey creatures of challenge rating 1 or lower \n- Four fey creatures of challenge rating 1/2 or lower \n- Eight fey creatures of challenge rating 1/4 or lower A summoned creature disappears when it drops to 0 hit points or when the spell ends. The summoned creatures are friendly to you and your companions. Roll initiative for the summoned creatures as a group, which have their own turns. They obey any verbal commands that you issue to them (no action required by you). If you don't issue any commands to them, they defend themselves from hostile creatures, but otherwise take no actions. The DM has the creatures' statistics.",
+  "higherLevels": "When you cast this spell using certain higher-level spell slots, you choose one of the summoning options above, and more creatures appear: twice as many with a 6th-level slot and three times as many with an 8th-level slot.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summoning options: one fey creature CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4. Upcast multiplies the number of creatures (twice as many with a 6th-level slot, three times with 8th); not expressible in upcast rows, so upcastRows left empty.",
+  "pass2Note": "Summons one CR 2, two CR 1, four CR 1/2 or eight CR 1/4 fey creatures. Upcast: twice as many creatures with a 6th-level slot, three times as many with an 8th-level slot; creature counts are not expressible in upcast rows."
+ },
+ {
+  "sourceKey": "srd_create-food-and-water",
+  "name": "Create Food and Water",
+  "range": "30 feet",
+  "description": "You create 45 pounds of food and 30 gallons of water on the ground or in containers within range, enough to sustain up to fifteen humanoids or five steeds for 24 hours. The food is bland but nourishing, and spoils if uneaten after 24 hours. The water is clean and doesn't go bad.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates 45 pounds of food and 30 gallons of water, enough for up to fifteen humanoids or five steeds for 24 hours; quantities not modeled.",
+  "pass2Note": "Creates 45 pounds of food and 30 gallons of water, enough for fifteen humanoids or five steeds for 24 hours; food spoils after 24 hours. Not modelled."
+ },
+ {
+  "sourceKey": "srd_creation",
+  "name": "Creation",
+  "range": "30 feet",
+  "description": "You pull wisps of shadow material from the Shadowfell to create a nonliving object of vegetable matter within 'range': soft goods, rope, wood, or something similar. You can also use this spell to create mineral objects such as stone, crystal, or metal. The object created must be no larger than a 5-foot cube, and the object must be of a form and material that you have seen before. The duration depends on the object's material. If the object is composed of multiple materials, use the shortest duration\n\n **Vegetable matter** 1 day **Stone or crystal** 12 hours **Precious metals** 1 hour **Gems** 10 minutes **Adamantine or mithral** 1 minute Using any material created by this spell as another spell's material component causes that spell to fail.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the cube increases by 5 feet for each slot level above 5th.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Duration is Special: it depends on the object's material (vegetable matter 1 day, stone or crystal 12 hours, precious metals 1 hour, gems 10 minutes, adamantine or mithral 1 minute; shortest applies for mixed materials). 1 DAY is the vegetable-matter maximum, marked unsure. The created object must fit within a 5-foot cube; this is an object size, not an area of effect, so area is NONE. At higher levels the cube grows by 5 feet per slot level above 5th, not modeled since there is no area.",
+  "pass2Note": "Duration is special; 1 day (vegetable matter, the longest case) given as best value, unsure. It depends on material (vegetable matter 1 day, stone or crystal 12 hours, precious metals 1 hour, gems 10 minutes, adamantine or mithral 1 minute; shortest applies). The created object must be no larger than a 5-foot cube; this is an object size limit, not an area of effect, so area left NONE. Upcast increases the cube by 5 feet per slot level above 5th; not captured."
+ },
+ {
+  "sourceKey": "srd_dancing-lights",
+  "name": "Dancing Lights",
+  "range": "120 feet",
+  "description": "You create up to four torch-sized lights within range, making them appear as torches, lanterns, or glowing orbs that hover in the air for the duration. You can also combine the four lights into one glowing vaguely humanoid form of Medium size. Whichever form you choose, each light sheds dim light in a 10-foot radius. As a bonus action on your turn, you can move the lights up to 60 feet to a new spot within range. A light must be within 20 feet of another light created by this spell, and a light winks out if it exceeds the spell's range.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates up to four torch-sized lights (or one Medium humanoid form), each shedding dim light in a 10-foot radius; movable 60 feet as a bonus action, must stay within 20 feet of each other. Light radius is illumination, not an area of effect; not modeled.",
+  "pass2Note": "Creates up to four torch-sized lights (or one Medium humanoid form), each shedding dim light in a 10-foot radius; movable 60 feet as a bonus action; lights must stay within 20 feet of each other. Not modelled."
+ },
+ {
+  "sourceKey": "srd_demiplane",
+  "name": "Demiplane",
+  "range": "60 feet",
+  "description": "You create a shadowy door on a flat solid surface that you can see within range. The door is large enough to allow Medium creatures to pass through unhindered. When opened, the door leads to a demiplane that appears to be an empty room 30 feet in each dimension, made of wood or stone. When the spell ends, the door disappears, and any creatures or objects inside the demiplane remain trapped there, as the door also disappears from the other side. Each time you cast this spell, you can create a new demiplane, or have the shadowy door connect to a demiplane you created with a previous casting of this spell. Additionally, if you know the nature and contents of a demiplane created by a casting of this spell by another creature, you can have the shadowy door connect to its demiplane instead.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a shadowy door leading to a demiplane room 30 feet in each dimension; the room is not a spell area of effect. Creatures/objects inside remain trapped when the spell ends. Can reconnect to a previously created demiplane.",
+  "pass2Note": "Creates a door leading to a demiplane room 30 feet in each dimension; this is not an area of effect, so area is NONE."
+ },
+ {
+  "sourceKey": "srd_detect-thoughts",
+  "name": "Detect Thoughts",
+  "range": "Self",
+  "description": "For the duration, you can read the thoughts of certain creatures. When you cast the spell and as your action on each turn until the spell ends, you can focus your mind on any one creature that you can see within 30 feet of you. If the creature you choose has an Intelligence of 3 or lower or doesn't speak any language, the creature is unaffected. You initially learn the surface thoughts of the creature-what is most on its mind in that moment. As an action, you can either shift your attention to another creature's thoughts or attempt to probe deeper into the same creature's mind. If you probe deeper, the target must make a Wisdom saving throw. If it fails, you gain insight into its reasoning (if any), its emotional state, and something that looms large in its mind (such as something it worries over, loves, or hates). If it succeeds, the spell ends. Either way, the target knows that you are probing into its mind, and unless you shift your attention to another creature's thoughts, the creature can use its action on its turn to make an Intelligence check contested by your Intelligence check; if it succeeds, the spell ends. Questions verbally directed at the target creature naturally shape the course of its thoughts, so this spell is particularly effective as part of an interrogation. You can also use this spell to detect the presence of thinking creatures you can't see. When you cast the spell or as your action during the duration, you can search for thoughts within 30 feet of you. The spell can penetrate barriers, but 2 feet of rock, 2 inches of any metal other than lead, or a thin sheet of lead blocks you. You can't detect a creature with an Intelligence of 3 or lower or one that doesn't speak any language. Once you detect the presence of a creature in this way, you can read its thoughts for the rest of the duration as described above, even if you can't see it, but it must still be within range.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "SELF",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "SELF",
+   "upcastRows": []
+  },
+  "pass1Note": "Focuses on one creature at a time within 30 feet (can shift to another creature as an action); targetCount 1 marked unsure since it is one at a time rather than a fixed set of targets. WIS save only when probing deeper; target can end the spell with a contested Intelligence check. Can also search for thinking creatures within 30 feet; blocked by 2 feet of rock, 2 inches of metal other than lead, or a thin sheet of lead. Creatures with Intelligence 3 or lower or no language are unaffected.",
+  "pass2Note": "Not captured: creatures must be within 30 feet of you; the Wisdom save applies only when probing deeper; the target can end the spell with a contested Intelligence check; presence-detection within 30 feet."
+ },
+ {
+  "sourceKey": "srd_dimension-door",
+  "name": "Dimension Door",
+  "range": "500 feet",
+  "description": "You teleport yourself from your current location to any other spot within range. You arrive at exactly the spot desired. It can be a place you can see, one you can visualize, or one you can describe by stating distance and direction, such as \"200 feet straight downward\" or \"upward to the northwest at a 45-degree angle, 300 feet.\" You can bring along objects as long as their weight doesn't exceed what you can carry. You can also bring one willing creature of your size or smaller who is carrying gear up to its carrying capacity. The creature must be within 5 feet of you when you cast this spell. If you would arrive in a place already occupied by an object or a creature, you and any creature traveling with you each take 4d6 force damage, and the spell fails to teleport you.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "The 4d6 force damage is only a mishap (you and any creature traveling with you take it if you would arrive in an occupied space, and the teleport fails); deliberately not recorded as spell damage, hence damages marked unsure. Can bring one willing creature of your size or smaller within 5 feet, plus carried objects.",
+  "pass2Note": "Not captured: you and any creature traveling with you take 4d6 force damage only if you would arrive in an occupied space (a mishap, not the spell's effect), so no damage row was added. You can bring one willing creature within 5 feet; this is a passenger, not a target count."
+ },
+ {
+  "sourceKey": "srd_divine-word",
+  "name": "Divine Word",
+  "range": "30 feet",
+  "description": "You utter a divine word, imbued with the power that shaped the world at the dawn of creation. Choose any number of creatures you can see within range. Each creature that can hear you must make a Charisma saving throw. On a failed save, a creature suffers an effect based on its current hit points: \n- 50hp or less: deafened for 1 minute \n- 40 hp or less: deafened and blinded for 10 minutes \n- 30 hp or less: blinded, deafened and dazed for 1 hour \n- 20 hp or less: killed instantly. Regardless of its current hit points, a celestial, an elemental, a fey, or a fiend that fails its save is forced back to its plane of origin (if it isn't there already) and can't return to your current plane for 24 hours by any means short of a wish spell.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Affects any number of chosen creatures you can see within range that can hear you (no fixed target count). On a failed save the effect depends on current hit points: 50 or less deafened 1 minute; 40 or less deafened and blinded 10 minutes; 30 or less blinded, deafened and dazed 1 hour; 20 or less killed instantly. Celestials, elementals, fey and fiends that fail are forced back to their plane of origin and can't return for 24 hours.",
+  "pass2Note": "Targets any number of creatures you can see (no fixed count). Not captured: on a failed save the effect depends on current hit points (50 or less: deafened 1 minute; 40 or less: deafened and blinded 10 minutes; 30 or less: blinded, deafened and dazed 1 hour; 20 or less: killed instantly); celestials, elementals, fey and fiends that fail are sent to their plane of origin and cannot return for 24 hours."
+ },
+ {
+  "sourceKey": "srd_druidcraft",
+  "name": "Druidcraft",
+  "range": "30 feet",
+  "description": "Whispering to the spirits of nature, you create one of the following effects within range: \n- You create a tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours. The effect might manifest as a golden orb for clear skies, a cloud for rain, falling snowflakes for snow, and so on. This effect persists for 1 round. \n- You instantly make a flower blossom, a seed pod open, or a leaf bud bloom. \n- You create an instantaneous, harmless sensory effect, such as falling leaves, a puff of wind, the sound of a small animal, or the faint odor of skunk. The effect must fit in a 5-­--foot cube. \n- You instantly light or snuff out a candle, a torch, or a small campfire.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Choice of one of four minor effects; the weather-prediction effect persists for 1 round. The sensory effect \"must fit in a 5-foot cube\" is a size limit, not a spell area, so area is NONE.",
+  "pass2Note": "Choose one of four minor effects. The weather-prediction effect persists for 1 round; the sensory effect must fit in a 5-foot cube (a size limit, not a spell area, so area is NONE)."
+ },
+ {
+  "sourceKey": "srd_earthquake",
+  "name": "Earthquake",
+  "range": "500 feet",
+  "description": "You create a seismic disturbance at a point on the ground that you can see within range. For the duration, an intense tremor rips through the ground in a 100-foot-radius circle centered on that point and shakes creatures and structures in contact with the ground in that area. The ground in the area becomes difficult terrain. Each creature on the ground that is concentrating must make a constitution saving throw. On a failed save, the creature's concentration is broken. When you cast this spell and at the end of each turn you spend concentrating on it, each creature on the ground in the area must make a dexterity saving throw. On a failed save, the creature is knocked prone. This spell can have additional effects depending on the terrain in the area, as determined by the DM. \n\n**Fissures.** Fissures open throughout the spell's area at the start of your next turn after you cast the spell. A total of 1d6 such fissures open in locations chosen by the DM. Each is 1d10 × 10 feet deep, 10 feet wide, and extends from one edge of the spell's area to the opposite side. A creature standing on a spot where a fissure opens must succeed on a dexterity saving throw or fall in. A creature that successfully saves moves with the fissure's edge as it opens. A fissure that opens beneath a structure causes it to automatically collapse (see below). \n\n**Structures.** The tremor deals 50 bludgeoning damage to any structure in contact with the ground in the area when you cast the spell and at the start of each of your turns until the spell ends. If a structure drops to 0 hit points, it collapses and potentially damages nearby creatures. A creature within half the distance of a structure's height must make a dexterity saving throw. On a failed save, the creature takes 5d6 bludgeoning damage, is knocked prone, and is buried in the rubble, requiring a DC 20 Strength (Athletics) check as an action to escape. The DM can adjust the DC higher or lower, depending on the nature of the rubble. On a successful save, the creature takes half as much damage and doesn't fall prone or become buried.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a 100-foot-radius circle on the ground (not a model shape), so area is NONE. Several saves: CON save for concentrating creatures, DEX save each turn or knocked prone, DEX save vs fissures (1d6 fissures, 1d10 x 10 feet deep), DEX save vs structure collapse; DEX recorded (unsure). The 5d6 bludgeoning row is conditional on a structure collapsing near the creature (half on success); the tremor also deals a flat 50 bludgeoning damage to structures when cast and at the start of each of your turns, which is not modelled.",
+  "pass2Note": "Area is a 100-foot-radius circle on the ground (not a supported shape), so area is NONE. Multiple saves: concentrating creatures make a CON save or lose concentration; creatures on the ground make a DEX save or fall prone; fissures (1d6 fissures, 1d10 x 10 feet deep, 10 feet wide) require a DEX save or fall in; DEX is recorded as the main save (unsure). The 5d6 bludgeoning (half on a successful DEX save) is conditional: only for creatures near a collapsing structure; recorded as a row but marked unsure. Structures take 50 bludgeoning damage when cast and at the start of each of your turns; not captured as a row. Buried creatures need a DC 20 Strength (Athletics) check to escape."
+ },
+ {
+  "sourceKey": "srd_entangle",
+  "name": "Entangle",
+  "range": "90 feet",
+  "description": "Grasping weeds and vines sprout from the ground in a 20-foot square starting form a point within range. For the duration, these plants turn the ground in the area into difficult terrain. A creature in the area when you cast the spell must succeed on a strength saving throw or be restrained by the entangling plants until the spell ends. A creature restrained by the plants can use its action to make a Strength check against your spell save DC. On a success, it frees itself. When the spell ends, the conjured plants wilt away.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a 20-foot square on the ground (not a model shape), so area is NONE. Restrained creatures can use an action for a Strength check against your spell save DC to escape.",
+  "pass2Note": "Area is a 20-foot square on the ground (not a supported shape), so area is NONE. The area becomes difficult terrain; restrained creatures can use an action to make a Strength check against your spell save DC to free themselves."
+ },
+ {
+  "sourceKey": "srd_enthrall",
+  "name": "Enthrall",
+  "range": "60 feet",
+  "description": "You weave a distracting string of words, causing creatures of your choice that you can see within range and that can hear you to make a wisdom saving throw. Any creature that can't be charmed succeeds on this saving throw automatically, and if you or your companions are fighting a creature, it has advantage on the save. On a failed save, the target has disadvantage on Wisdom (Perception) checks made to perceive any creature other than you until the spell ends or until the target can no longer hear you. The spell ends if you are incapacitated or can no longer speak.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Affects any number of creatures of your choice that can hear you; creatures that can't be charmed auto-succeed, and a creature you are fighting has advantage on the save.",
+  "pass2Note": "Targets are creatures of your choice that can hear you (number not stated). Creatures that can't be charmed succeed automatically; advantage if you or companions are fighting it. The spell ends if you are incapacitated or can no longer speak."
+ },
+ {
+  "sourceKey": "srd_fabricate",
+  "name": "Fabricate",
+  "range": "120 feet",
+  "description": "You convert raw materials into products of the same material. For example, you can fabricate a wooden bridge from a clump of trees, a rope from a patch of hemp, and clothes from flax or wool. Choose raw materials that you can see within range. You can fabricate a Large or smaller object (contained within a 10-foot cube, or eight connected 5-foot cubes), given a sufficient quantity of raw material. If you are working with metal, stone, or another mineral substance, however, the fabricated object can be no larger than Medium (contained within a single 5-foot cube). The quality of objects made by the spell is commensurate with the quality of the raw materials. Creatures or magic items can't be created or transmuted by this spell. You also can't use it to create items that ordinarily require a high degree of craftsmanship, such as jewelry, weapons, glass, or armor, unless you have proficiency with the type of artisan's tools used to craft such objects.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "The 10-foot cube (or single 5-foot cube for metal/stone) is a size limit on the fabricated object, not a spell area, so area is NONE.",
+  "pass2Note": "The fabricated object must fit within a 10-foot cube (or a single 5-foot cube for metal, stone or mineral); this is a size limit on the product, not a spell area, so area is NONE."
+ },
+ {
+  "sourceKey": "srd_find-familiar",
+  "name": "Find Familiar",
+  "range": "10 feet",
+  "description": "You gain the service of a familiar, a spirit that takes an animal form you choose: bat, cat, crab, frog (toad), hawk, lizard, octopus, owl, poisonous snake, fish (quipper), rat, raven, sea horse, spider, or weasel. Appearing in an unoccupied space within range, the familiar has the statistics of the chosen form, though it is a celestial, fey, or fiend (your choice) instead of a beast. Your familiar acts independently of you, but it always obeys your commands. In combat, it rolls its own initiative and acts on its own turn. A familiar can't attack, but it can take other actions as normal. When the familiar drops to 0 hit points, it disappears, leaving behind no physical form. It reappears after you cast this spell again. While your familiar is within 100 feet of you, you can communicate with it telepathically. Additionally, as an action, you can see through your familiar's eyes and hear what it hears until the start of your next turn, gaining the benefits of any special senses that the familiar has. During this time, you are deaf and blind with regard to your own senses. As an action, you can temporarily dismiss your familiar. It disappears into a pocket dimension where it awaits your summons. Alternatively, you can dismiss it forever. As an action while it is temporarily dismissed, you can cause it to reappear in any unoccupied space within 30 feet of you. You can't have more than one familiar at a time. If you cast this spell while you already have a familiar, you instead cause it to adopt a new form. Choose one of the forms from the above list. Your familiar transforms into the chosen creature. Finally, when you cast a spell with a range of touch, your familiar can deliver the spell as if it had cast the spell. Your familiar must be within 100 feet of you, and it must use its reaction to deliver the spell when you cast it. If the spell requires an attack roll, you use your attack modifier for the roll.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summons a familiar (celestial, fey, or fiend in a chosen animal form); material components (10 gp) are consumed by fire. Familiar can't attack; telepathy within 100 feet; can deliver touch spells. Familiar statistics are not modelled.",
+  "pass2Note": "Material component costs 10 gp and is consumed by fire. Summons a familiar (celestial, fey, or fiend) in one of the listed animal forms; it can't attack, communicates telepathically within 100 feet, lets you see/hear through its senses as an action, can be dismissed to a pocket dimension and recalled within 30 feet, can deliver your touch spells using its reaction when within 100 feet. Only one familiar at a time; recasting changes its form."
+ },
+ {
+  "sourceKey": "srd_find-steed",
+  "name": "Find Steed",
+  "range": "30 feet",
+  "description": "You summon a spirit that assumes the form of an unusually intelligent, strong, and loyal steed, creating a long-lasting bond with it. Appearing in an unoccupied space within range, the steed takes on a form that you choose, such as a warhorse, a pony, a camel, an elk, or a mastiff. (Your DM might allow other animals to be summoned as steeds.) The steed has the statistics of the chosen form, though it is a celestial, fey, or fiend (your choice) instead of its normal type. Additionally, if your steed has an Intelligence of 5 or less, its Intelligence becomes 6, and it gains the ability to understand one language of your choice that you speak. Your steed serves you as a mount, both in combat and out, and you have an instinctive bond with it that allows you to fight as a seamless unit. While mounted on your steed, you can make any spell you cast that targets only you also target your steed. When the steed drops to 0 hit points, it disappears, leaving behind no physical form. You can also dismiss your steed at any time as an action, causing it to disappear. In either case, casting this spell again summons the same steed, restored to its hit point maximum. While your steed is within 1 mile of you, you can communicate with it telepathically. You can't have more than one steed bonded by this spell at a time. As an action, you can release the steed from its bond at any time, causing it to disappear.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summons a steed (celestial, fey, or fiend in a chosen form) with the statistics of that form; telepathy within 1 mile; self-targeting spells can also target the steed. Steed statistics are not modelled.",
+  "pass2Note": "Summons a steed spirit (celestial, fey, or fiend) in a chosen mount form (e.g. warhorse, pony, camel, elk, mastiff); Intelligence raised to at least 6 and it understands one language you speak. Self-targeting spells you cast while mounted can also target the steed; telepathy within 1 mile. It disappears at 0 hit points or when dismissed (action), and recasting summons the same steed at full hit points. Only one steed bonded at a time."
+ },
+ {
+  "sourceKey": "srd_find-traps",
+  "name": "Find Traps",
+  "range": "120 feet",
+  "description": "You sense the presence of any trap within range that is within line of sight. A trap, for the purpose of this spell, includes anything that would inflict a sudden or unexpected effect you consider harmful or undesirable, which was specifically intended as such by its creator. Thus, the spell would sense an area affected by the alarm spell, a glyph of warding, or a mechanical pit trap, but it would not reveal a natural weakness in the floor, an unstable ceiling, or a hidden sinkhole. This spell merely reveals that a trap is present. You don't learn the location of each trap, but you do learn the general nature of the danger posed by a trap you sense.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": null,
+  "pass2Note": "Senses the presence of any trap within range and line of sight (including magical ones like alarm or glyph of warding); reveals only that a trap is present and the general nature of its danger, not its location."
+ },
+ {
+  "sourceKey": "srd_fire-storm",
+  "name": "Fire Storm",
+  "range": "150 feet",
+  "description": "A storm made up of sheets of roaring flame appears in a location you choose within range. The area of the storm consists of up to ten 10-foot cubes, which you can arrange as you wish. Each cube must have at least one face adjacent to the face of another cube. Each creature in the area must make a dexterity saving throw. It takes 7d10 fire damage on a failed save, or half as much damage on a successful one. The fire damages objects in the area and ignites flammable objects that aren't being worn or carried. If you choose, plant life in the area is unaffected by this spell.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is up to ten 10-foot cubes arranged freely (each adjacent to another), which the single-shape model can't express, so NONE. Half damage on a successful save. Ignites flammable objects; plant life can be left unaffected.",
+  "pass2Note": "Area is up to ten 10-foot cubes arranged as you wish (each cube must share a face with another); not expressible as a single shape, so areaOfEffectShape is NONE. Half damage on a successful save. Damages objects and ignites unattended flammable objects; you can choose to leave plant life unaffected."
+ },
+ {
+  "sourceKey": "srd_flaming-sphere",
+  "name": "Flaming Sphere",
+  "range": "60 feet",
+  "description": "A 5-foot-diameter sphere of fire appears in an unoccupied space of your choice within range and lasts for the duration. Any creature that ends its turn within 5 feet of the sphere must make a dexterity saving throw. The creature takes 2d6 fire damage on a failed save, or half as much damage on a successful one. As a bonus action, you can move the sphere up to 30 feet. If you ram the sphere into a creature, that creature must make the saving throw against the sphere's damage, and the sphere stops moving this turn. When you move the sphere, you can direct it over barriers up to 5 feet tall and jump it across pits up to 10 feet wide. The sphere ignites flammable objects not being worn or carried, and it sheds bright light in a 20-foot radius and dim light for an additional 20 feet.",
+  "higherLevels": "When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d6 for each slot level above 2nd.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": 3,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": 3,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Creates a 5-foot-diameter sphere of fire (an object, not an area of effect); damage applies to a creature that ends its turn within 5 feet of the sphere or that the sphere is rammed into, half on a successful save. Bonus action to move the sphere up to 30 feet; it can cross barriers up to 5 feet tall and pits up to 10 feet wide. Ignites flammable objects; sheds bright light 20 feet and dim light a further 20 feet.",
+  "pass2Note": "Area not captured: the spell creates a movable 5-foot-diameter sphere object; damage applies to a creature that ends its turn within 5 feet of it or is rammed by it (bonus action move up to 30 feet), so no shaped area. Damage can recur each turn; half on a successful save. Sheds bright light 20 ft and dim light 20 ft more; ignites flammable objects."
+ },
+ {
+  "sourceKey": "srd_floating-disk",
+  "name": "Floating Disk",
+  "range": "30 feet",
+  "description": "This spell creates a circular, horizontal plane of force, 3 feet in diameter and 1 inch thick, that floats 3 feet above the ground in an unoccupied space of your choice that you can see within range. The disk remains for the duration, and can hold up to 500 pounds. If more weight is placed on it, the spell ends, and everything on the disk falls to the ground. The disk is immobile while you are within 20 feet of it. If you move more than 20 feet away from it, the disk follows you so that it remains within 20 feet of you. If can move across uneven terrain, up or down stairs, slopes and the like, but it can't cross an elevation change of 10 feet or more. For example, the disk can't move across a 10-foot-deep pit, nor could it leave such a pit if it was created at the bottom. If you move more than 100 feet away from the disk (typically because it can't move around an obstacle to follow you), the spell ends.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a horizontal disk of force 3 feet in diameter and 1 inch thick floating 3 feet above the ground (an object, not an area of effect). Holds up to 500 pounds; more weight ends the spell. Follows the caster to stay within 20 feet; can't cross an elevation change of 10 feet or more. Spell ends if the caster moves more than 100 feet away.",
+  "pass2Note": "Not captured: creates a 3-foot-diameter, 1-inch-thick plane of force floating 3 feet above the ground that holds up to 500 pounds and follows the caster within 20 feet; spell ends if overloaded or if the caster moves more than 100 feet away."
+ },
+ {
+  "sourceKey": "srd_forbiddance",
+  "name": "Forbiddance",
+  "range": "Touch",
+  "description": "You create a ward against magical travel that protects up to 40,000 square feet of floor space to a height of 30 feet above the floor. For the duration, creatures can't teleport into the area or use portals, such as those created by the gate spell, to enter the area. The spell proofs the area against planar travel, and therefore prevents creatures from accessing the area by way of the Astral Plane, Ethereal Plane, Feywild, Shadowfell, or the plane shift spell. In addition, the spell damages types of creatures that you choose when you cast it. Choose one or more of the following: celestials, elementals, fey, fiends, and undead. When a chosen creature enters the spell's area for the first time on a turn or starts its turn there, the creature takes 5d10 radiant or necrotic damage (your choice when you cast this spell). When you cast this spell, you can designate a password. A creature that speaks the password as it enters the area takes no damage from the spell. The spell's area can't overlap with the area of another forbiddance spell. If you cast forbiddance every day for 30 days in the same location, the spell lasts until it is dispelled, and the material components are consumed on the last casting.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is up to 40,000 square feet of floor space to a height of 30 feet (not a supported shape). Blocks teleportation, portals and planar travel into the area. Damage type is radiant or necrotic, chosen by the caster at casting, so damageType is null. Damage applies to chosen creature types (celestials, elementals, fey, fiends, undead) when they enter the area for the first time on a turn or start their turn there; no save stated. A creature speaking the designated password takes no damage. Can't overlap another forbiddance. Cast every day for 30 days in the same location, it lasts until dispelled.",
+  "pass2Note": "Damage type is chosen at casting (radiant or necrotic), so damageType is null. Damage applies only to chosen creature types (celestials, elementals, fey, fiends, undead) when they enter the area for the first time on a turn or start their turn there, with no save; a password exempts creatures. Area not captured: up to 40,000 square feet of floor space to a height of 30 feet. Also blocks teleportation and planar travel into the area. Casting it daily for 30 days in the same location makes it last until dispelled, and the material components are consumed on the last casting."
+ },
+ {
+  "sourceKey": "srd_gate",
+  "name": "Gate",
+  "range": "60 feet",
+  "description": "You conjure a portal linking an unoccupied space you can see within range to a precise location on a different plane of existence. The portal is a circular opening, which you can make 5 to 20 feet in diameter. You can orient the portal in any direction you choose. The portal lasts for the duration. The portal has a front and a back on each plane where it appears. Travel through the portal is possible only by moving through its front. Anything that does so is instantly transported to the other plane, appearing in the unoccupied space nearest to the portal. Deities and other planar rulers can prevent portals created by this spell from opening in their presence or anywhere within their domains. When you cast this spell, you can speak the name of a specific creature (a pseudonym, title, or nickname doesn't work). If that creature is on a plane other than the one you are on, the portal opens in the named creature's immediate vicinity and draws the creature through it to the nearest unoccupied space on your side of the portal. You gain no special power over the creature, and it is free to act as the DM deems appropriate. It might leave, attack you, or help you.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a circular portal 5 to 20 feet in diameter (caster's choice) to a location on another plane; not an area of effect. Travel only through its front. Naming a specific creature on another plane draws it through the portal. Deities and planar rulers can block it.",
+  "pass2Note": "Not captured: creates a circular portal 5 to 20 feet in diameter to a location on another plane; naming a specific creature on another plane draws it through the portal."
+ },
+ {
+  "sourceKey": "srd_giant-insect",
+  "name": "Giant Insect",
+  "range": "30 feet",
+  "description": "You transform up to ten centipedes, three spiders, five wasps, or one scorpion within range into giant versions of their natural forms for the duration. A centipede becomes a giant centipede, a spider becomes a giant spider, a wasp becomes a giant wasp, and a scorpion becomes a giant scorpion. Each creature obeys your verbal commands, and in combat, they act on your turn each round. The DM has the statistics for these creatures and resolves their actions and movement. A creature remains in its giant size for the duration, until it drops to 0 hit points, or until you use an action to dismiss the effect on it. The DM might allow you to choose different targets. For example, if you transform a bee, its giant version might have the same statistics as a giant wasp.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Target count depends on creature kind (up to ten centipedes, three spiders, five wasps, or one scorpion); not a single number, so targetCount left null. Transformed creatures use DM-provided giant insect statistics; not captured.",
+  "pass2Note": "Target count depends on creature kind (up to ten centipedes, three spiders, five wasps, or one scorpion); not captured as a single targetCount. Transformed creatures are DM-controlled statistics, not modelled."
+ },
+ {
+  "sourceKey": "srd_goodberry",
+  "name": "Goodberry",
+  "range": "Touch",
+  "description": "Up to ten berries appear in your hand and are infused with magic for the duration. A creature can use its action to eat one berry. Eating a berry restores 1 hit point, and the berry provides enough nourishment to sustain a creature for one day. The berries lose their potency if they have not been consumed within 24 hours of the casting of this spell.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates up to ten berries; each restores 1 hit point when eaten (a creature uses its action to eat one) and provides a day's nourishment. Flat healing with no dice cannot be expressed as a FLAT row (requires a die), so damages left empty. Berries lose potency after 24 hours despite the instantaneous duration.",
+  "pass2Note": "Creates up to ten berries; each eaten berry restores 1 hit point and provides a day of nourishment. Flat healing without dice cannot be expressed as a damage row, so damages is empty; healing also happens when a creature eats a berry, not on casting. Berries lose potency after 24 hours."
+ },
+ {
+  "sourceKey": "srd_grease",
+  "name": "Grease",
+  "range": "60 feet",
+  "description": "Slick grease covers the ground in a 10-foot square centered on a point within range and turns it into difficult terrain for the duration. When the grease appears, each creature standing in its area must succeed on a dexterity saving throw or fall prone. A creature that enters the area or ends its turn there must also succeed on a dexterity saving throw or fall prone.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a 10-foot square on the ground (not a cube), so area shape left NONE. Area becomes difficult terrain; failed save means falling prone.",
+  "pass2Note": "Area is a 10-foot square on the ground (not a cube), so areaOfEffectShape is NONE. Area becomes difficult terrain; save or fall prone on appearance, on entering, or on ending turn there."
+ },
+ {
+  "sourceKey": "srd_guardian-of-faith",
+  "name": "Guardian of Faith",
+  "range": "30 feet",
+  "description": "A Large spectral guardian appears and hovers for the duration in an unoccupied space of your choice that you can see within range. The guardian occupies that space and is indistinct except for a gleaming sword and shield emblazoned with the symbol of your deity. Any creature hostile to you that moves to a space within 10 feet of the guardian for the first time on a turn must succeed on a Dexterity saving throw. The creature takes 20 radiant damage on a failed save, or half as much damage on a successful one. The guardian vanishes when it has dealt a total of 60 damage.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Deals a flat 20 radiant damage (no dice) on a failed save; a FLAT row requires a die, so damages left empty. Damage triggers when a hostile creature moves within 10 feet of the guardian for the first time on a turn (trigger radius, not a spell area, so area left NONE). Half damage on a successful save. Guardian vanishes after dealing a total of 60 damage.",
+  "pass2Note": "Triggers on hostile creatures moving within 10 feet of the guardian for the first time on a turn (not a shaped area, so NONE). Deals a flat 20 radiant damage on a failed save (half on success); flat damage without dice cannot be expressed as a damage row, so damages is empty. Guardian vanishes after dealing a total of 60 damage."
+ },
+ {
+  "sourceKey": "srd_guards-and-wards",
+  "name": "Guards and Wards",
+  "range": "Touch",
+  "description": "You create a ward that protects up to 2,500 square feet of floor space (an area 50 feet square, or one hundred 5-foot squares or twenty-five 10-foot squares). The warded area can be up to 20 feet tall, and shaped as you desire. You can ward several stories of a stronghold by dividing the area among them, as long as you can walk into each contiguous area while you are casting the spell. When you cast this spell, you can specify individuals that are unaffected by any or all of the effects that you choose. You can also specify a password that, when spoken aloud, makes the speaker immune to these effects. Guards and wards creates the following effects within the warded area.\n\n**Corridors.** Fog fills all the warded corridors, making them heavily obscured. In addition, at each intersection or branching passage offering a choice of direction, there is a 50 percent chance that a creature other than you will believe it is going in the opposite direction from the one it chooses.\n\n**Doors.** All doors in the warded area are magically locked, as if sealed by an arcane lock spell. In addition, you can cover up to ten doors with an illusion (equivalent to the illusory object function of the minor illusion spell) to make them appear as plain sections of wall\n\n **Stairs.** Webs fill all stairs in the warded area from top to bottom, as the web spell. These strands regrow in 10 minutes if they are burned or torn away while guards and wards lasts.\n\n**Other Spell Effect.** You can place your choice of one of the following magical effects within the warded area of the stronghold. \n- Place dancing lights in four corridors. You can designate a simple program that the lights repeat as long as guards and wards lasts. \n- Place magic mouth in two locations. \n- Place stinking cloud in two locations. The vapors appear in the places you designate; they return within 10 minutes if dispersed by wind while guards and wards lasts. \n- Place a constant gust of wind in one corridor or room. \n- Place a suggestion in one location. You select an area of up to 5 feet square, and any creature that enters or passes through the area receives the suggestion mentally. The whole warded area radiates magic. A dispel magic cast on a specific effect, if successful, removes only that effect. You can create a permanently guarded and warded structure by casting this spell there every day for one year.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Warded area is up to 2,500 square feet of floor space, up to 20 feet tall, shaped as desired; not a standard shape, so area left NONE. Multiple effects (fog in corridors, arcane-locked doors, webs on stairs, one other spell effect such as stinking cloud or suggestion) reuse other spells' mechanics; not captured. Casting daily for one year makes it permanent.",
+  "pass2Note": "Wards up to 2,500 square feet of floor space, up to 20 feet tall, shaped as desired; not a model shape, so NONE. Multiple sub-effects (fog, arcane lock, web, chosen spell effect such as stinking cloud or suggestion) not modelled. Can be made permanent by casting daily for one year."
+ },
+ {
+  "sourceKey": "srd_hallow",
+  "name": "Hallow",
+  "range": "Touch",
+  "description": "You touch a point and infuse an area around it with holy (or unholy) power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect a hallow spell. The affected area is subject to the following effects. First, celestials, elementals, fey, fiends, and undead can't enter the area, nor can such creatures charm, frighten, or possess creatures within it. Any creature charmed, frightened, or possessed by such a creature is no longer charmed, frightened, or possessed upon entering the area. You can exclude one or more of those types of creatures from this effect. Second, you can bind an extra effect to the area. Choose the effect from the following list, or choose an effect offered by the DM. Some of these effects apply to creatures in the area; you can designate whether the effect applies to all creatures, creatures that follow a specific deity or leader, or creatures of a specific sort, such as ores or trolls. When a creature that would be affected enters the spell's area for the first time on a turn or starts its turn there, it can make a charisma saving throw. On a success, the creature ignores the extra effect until it leaves the area.\n\n**Courage.** Affected creatures can't be frightened while in the area.\n\n**Darkness.** Darkness fills the area. Normal light, as well as magical light created by spells of a lower level than the slot you used to cast this spell, can't illuminate the area\n\n **Daylight.** Bright light fills the area. Magical darkness created by spells of a lower level than the slot you used to cast this spell can't extinguish the light.\n\n**Energy Protection.** Affected creatures in the area have resistance to one damage type of your choice, except for bludgeoning, piercing, or slashing\n\n **Energy Vulnerability.** Affected creatures in the area have vulnerability to one damage type of your choice, except for bludgeoning, piercing, or slashing.\n\n**Everlasting Rest.** Dead bodies interred in the area can't be turned into undead.\n\n**Extradimensional Interference.** Affected creatures can't move or travel using teleportation or by extradimensional or interplanar means.\n\n**Fear.** Affected creatures are frightened while in the area.\n\n**Silence.** No sound can emanate from within the area, and no sound can reach into it.\n\n**Tongues.** Affected creatures can communicate with any other creature in the area, even if they don't share a common language.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a radius up to 60 feet around the touched point; shape not named (sphere vs cylinder) and size is a maximum, so area left NONE. Save applies only to the bound extra effect (Courage, Darkness, Daylight, Energy Protection, etc.); effect choices not captured.",
+  "pass2Note": "Area is described as a radius of up to 60 feet around a touched point, with no stated shape, so areaOfEffectShape is NONE. Bars certain creature types; one chosen extra effect (courage, darkness, daylight, energy protection/vulnerability, etc.) that affected creatures can resist with a Charisma save."
+ },
+ {
+  "sourceKey": "srd_heat-metal",
+  "name": "Heat Metal",
+  "range": "60 feet",
+  "description": "Choose a manufactured metal object, such as a metal weapon or a suit of heavy or medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 fire damage when you cast the spell. Until the spell ends, you can use a bonus action on each of your subsequent turns to cause this damage again. If a creature is holding or wearing the object and takes the damage from it, the creature must succeed on a constitution saving throw or drop the object if it can. If it doesn't drop the object, it has disadvantage on attack rolls and ability checks until the start of your next turn.",
+  "higherLevels": "When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d8 for each slot level above 2nd.",
+  "pass1": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": 3,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": 1,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": 3,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Target is one metal object, not a creature (targetCount 1 marked unsure); damage hits any creature in contact with it. Damage can be repeated with a bonus action on each subsequent turn (not captured). The Constitution save only determines whether the object is dropped; it doesn't reduce damage. Disadvantage on attacks/checks if not dropped is not captured.",
+  "pass2Note": "The target is one metal object; damage goes to any creature in physical contact with it (targetCount unsure). The damage can be repeated with a bonus action on each subsequent turn while the spell lasts. The Constitution save is to avoid dropping the object, not to reduce damage; failing to drop it imposes disadvantage on attack rolls and ability checks."
+ },
+ {
+  "sourceKey": "srd_illusory-script",
+  "name": "Illusory Script",
+  "range": "Touch",
+  "description": "You write on parchment, paper, or some other suitable writing material and imbue it with a potent illusion that lasts for the duration. To you and any creatures you designate when you cast the spell, the writing appears normal, written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, you can cause the writing to appear to be an entirely different message, written in a different hand and language, though the language must be one you know. Should the spell be dispelled, the original script and the illusion both disappear. A creature with truesight can read the hidden message.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": null,
+  "pass2Note": "Affects a piece of writing, not a creature; no target count stated. Material component (10gp ink) is consumed."
+ },
+ {
+  "sourceKey": "srd_mage-hand",
+  "name": "Mage Hand",
+  "range": "30 feet",
+  "description": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration or until you dismiss it as an action. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again. You can use your action to control the hand. You can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. You can move the hand up to 30 feet each time you use it. The hand can't attack, activate magic items, or carry more than 10 pounds.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a spectral hand that can manipulate objects (up to 10 pounds) and move up to 30 feet per use; it cannot attack. Hand vanishes if more than 30 feet from you. Not captured.",
+  "pass2Note": "Creates a spectral hand that manipulates objects (up to 10 pounds, moves up to 30 feet per use, vanishes beyond 30 feet); not modelled."
+ },
+ {
+  "sourceKey": "srd_magic-missile",
+  "name": "Magic Missile",
+  "range": "120 feet",
+  "description": "You create three glowing darts of magical force. Each dart hits a creature of your choice that you can see within range. A dart deals 1d4 + 1 force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.",
+  "higherLevels": "When you cast this spell using a spell slot of 2nd level or higher, the spell creates one more dart for each slot level above 1st.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 2,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 4,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 3,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 5,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 6,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 7,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 8,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 9,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 10,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 11,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 2,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 4,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 3,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 5,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 6,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 7,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 8,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 9,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 10,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 11,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Darts hit automatically and can target one creature or several, so targetCount is null.",
+  "pass2Note": "Darts can be directed at one creature or several, so targetCount is left null."
+ },
+ {
+  "sourceKey": "srd_magnificent-mansion",
+  "name": "Magnificent Mansion",
+  "range": "300 feet",
+  "description": "You conjure an extradimensional dwelling in range that lasts for the duration. You choose where its one entrance is located. The entrance shimmers faintly and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the portal remains open. You can open or close the portal if you are within 30 feet of it. While closed, the portal is invisible. Beyond the portal is a magnificent foyer with numerous chambers beyond. The atmosphere is clean, fresh, and warm. You can create any floor plan you like, but the space can't exceed 50 cubes, each cube being 10 feet on each side. The place is furnished and decorated as you choose. It contains sufficient food to serve a nine course banquet for up to 100 people. A staff of 100 near-transparent servants attends all who enter. You decide the visual appearance of these servants and their attire. They are completely obedient to your orders. Each servant can perform any task a normal human servant could perform, but they can't attack or take any action that would directly harm another creature. Thus the servants can fetch things, clean, mend, fold clothes, light fires, serve food, pour wine, and so on. The servants can go anywhere in the mansion but can't leave it. Furnishings and other objects created by this spell dissipate into smoke if removed from the mansion. When the spell ends, any creatures inside the extradimensional space are expelled into the open spaces nearest to the entrance.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Extradimensional dwelling up to 50 cubes of 10 feet each, entrance 5 feet wide and 10 feet tall, with 100 servants and food for 100 people; the space is not a shaped area and is not captured.",
+  "pass2Note": "Extradimensional dwelling up to 50 10-foot cubes with a 5-by-10-foot entrance and 100 servants; the space is not a shaped area of effect and is not modelled."
+ },
+ {
+  "sourceKey": "srd_major-image",
+  "name": "Major Image",
+  "range": "120 feet",
+  "description": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot cube. The image appears at a spot that you can see within range and lasts for the duration. It seems completely real, including sounds, smells, and temperature appropriate to the thing depicted. You can't create sufficient heat or cold to cause damage, a sound loud enough to deal thunder damage or deafen a creature, or a smell that might sicken a creature (like a troglodyte's stench). As long as you are within range of the illusion, you can use your action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example. Physical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the spell lasts until dispelled, without requiring your concentration.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": "UNTIL_DISPELLED",
+     "areaSize": null,
+     "concentration": false
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": "UNTIL_DISPELLED",
+     "areaSize": null,
+     "concentration": false
+    }
+   ]
+  },
+  "pass1Note": "Image is no larger than a 20-foot cube; this is a size limit on the illusion, not an area of effect, so area is NONE. Discerning the illusion uses an Intelligence (Investigation) check against spell save DC, not a saving throw. Upcast row at 6th level sets durationUnit UNTIL_DISPELLED with duration null (validator rejects 0 in upcast columns).",
+  "pass2Note": "Image is no larger than a 20-foot cube; this is a size limit, not an area of effect, so area is NONE. At 6th-level slot or higher the spell becomes until dispelled without concentration; upcast duration left null (validator forbids 0) with durationUnit UNTIL_DISPELLED. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
+ },
+ {
+  "sourceKey": "srd_mass-cure-wounds",
+  "name": "Mass Cure Wounds",
+  "range": "60 feet",
+  "description": "A wave of healing energy washes out from a point of your choice within range. Choose up to six creatures in a 30-foot-radius sphere centered on that point. Each target regains hit points equal to 3d8 + your spellcasting ability modifier. This spell has no effect on undead or constructs.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the healing increases by 1d8 for each slot level above 5th.",
+  "pass1": {
+   "targetCount": 6,
+   "areaOfEffectShape": "SPHERE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 6,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": 6,
+   "areaOfEffectShape": "SPHERE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 6,
+     "dieAmount": 4,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 5,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Healing adds your spellcasting ability modifier, which names no fixed ability, so no bonus row. targetCount unsure: the text states \"up to six creatures\" but they are chosen within a 30-foot-radius sphere (area spell). No effect on undead or constructs.",
+  "pass2Note": "Healing also adds your spellcasting ability modifier, which names no fixed ability, so no bonus row is added. Up to six creatures chosen within the 30-foot-radius sphere (targetCount 6 and sphere both recorded). No effect on undead or constructs."
+ },
+ {
+  "sourceKey": "srd_mass-heal",
+  "name": "Mass Heal",
+  "range": "60 feet",
+  "description": "A flood of healing energy flows from you into injured creatures around you. You restore up to 700 hit points, divided as you choose among any number of creatures that you can see within range. Creatures healed by this spell are also cured of all diseases and any effect making them blinded or deafened. This spell has no effect on undead or constructs.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Healing is a pool of up to 700 hit points divided as the caster chooses among any number of creatures; a FLAT row requires dice, so a dice-less 700 HP pool cannot be expressed and damages is left empty (unsure). Also cures all diseases and blinded/deafened effects. No effect on undead or constructs. Target count not stated (\"any number of creatures\").",
+  "pass2Note": "Restores up to 700 hit points divided as the caster chooses among any number of creatures; a dice-less flat healing pool can't be expressed as a damage row, so damages is empty. Also cures all diseases and blinded/deafened effects; no effect on undead or constructs."
+ },
+ {
+  "sourceKey": "srd_meld-into-stone",
+  "name": "Meld into Stone",
+  "range": "Touch",
+  "description": "You step into a stone object or surface large enough to fully contain your body, melding yourself and all the equipment you carry with the stone for the duration. Using your movement, you step into the stone at a point you can touch. Nothing of your presence remains visible or otherwise detectable by nonmagical senses. While merged with the stone, you can't see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use your movement to leave the stone where you entered it, which ends the spell. You otherwise can't move. Minor physical damage to the stone doesn't harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 bludgeoning damage to you. The stone's complete destruction (or transmutation into a different substance) expels you and deals 50 bludgeoning damage to you. If expelled, you fall prone in an unoccupied space closest to where you first entered.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "TOUCH",
+   "upcastRows": []
+  },
+  "pass1Note": "Caster-only spell (steps into stone). Conditional self-damage not captured as rows: 6d6 bludgeoning if the stone is partially destroyed or reshaped, or 50 bludgeoning if completely destroyed or transmuted; the caster is then expelled and falls prone.",
+  "pass2Note": "Affects only the caster (steps into stone). Conditional damage to the caster is not modelled as rows: partial destruction or reshaping of the stone expels the caster and deals 6d6 bludgeoning damage; complete destruction or transmutation deals 50 bludgeoning damage."
+ },
+ {
+  "sourceKey": "srd_minor-illusion",
+  "name": "Minor Illusion",
+  "range": "30 feet",
+  "description": "You create a sound or an image of an object within range that lasts for the duration. The illusion also ends if you dismiss it as an action or cast this spell again. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends. If you create an image of an object-such as a chair, muddy footprints, or a small chest-it must be no larger than a 5-foot cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, because things can pass through it. If a creature uses its action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a sound or an image of an object; an image must be no larger than a 5-foot cube, which is a size limit rather than an area of effect, so area is NONE. No saving throw: a creature can use its action for an Intelligence (Investigation) check against your spell save DC to discern the illusion.",
+  "pass2Note": "Creates a sound or an image of an object no larger than a 5-foot cube (a size limit, not an area of effect, so area is NONE). A creature can discern the illusion with an Intelligence (Investigation) check against the spell save DC, which is not a saving throw."
+ },
+ {
+  "sourceKey": "srd_mirage-arcane",
+  "name": "Mirage Arcane",
+  "range": "Sight",
+  "description": "You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. The terrain's general shape remains the same, however. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other difficult or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road. Similarly, you can alter the appearance of structures, or add them where none are present. The spell doesn't disguise, conceal, or add creatures. The illusion includes audible, visual, tactile, and olfactory elements, so it can turn clear ground into difficult terrain (or vice versa) or otherwise impede movement through the area. Any piece of the illusory terrain (such as a rock or stick) that is removed from the spell's area disappears immediately. Creatures with truesight can see through the illusion to the terrain's true form; however, all other elements of the illusion remain, so while the creature is aware of the illusion's presence, the creature can still physically interact with the illusion.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "SIGHT",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "SIGHT",
+   "upcastRows": []
+  },
+  "pass1Note": "Affects terrain in an area up to 1 mile square, which the area shapes cannot express, so area is NONE. Creatures with truesight see through the illusion but can still physically interact with it.",
+  "pass2Note": "Affects terrain in an area up to 1 mile square, which the area shapes can't express; area left as NONE."
+ },
+ {
+  "sourceKey": "srd_move-earth",
+  "name": "Move Earth",
+  "range": "120 feet",
+  "description": "Choose an area of terrain no larger than 40 feet on a side within range. You can reshape dirt, sand, or clay in the area in any manner you choose for the duration. You can raise or lower the area's elevation, create or fill in a trench, erect or flatten a wall, or form a pillar. The extent of any such changes can't exceed half the area's largest dimension. So, if you affect a 40-foot square, you can create a pillar up to 20 feet high, raise or lower the square's elevation by up to 20 feet, dig a trench up to 20 feet deep, and so on. It takes 10 minutes for these changes to complete. At the end of every 10 minutes you spend concentrating on the spell, you can choose a new area of terrain to affect. Because the terrain's transformation occurs slowly, creatures in the area can't usually be trapped or injured by the ground's movement. This spell can't manipulate natural stone or stone construction. Rocks and structures shift to accommodate the new terrain. If the way you shape the terrain would make a structure unstable, it might collapse. Similarly, this spell doesn't directly affect plant growth. The moved earth carries any plants along with it.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is described as terrain \"no larger than 40 feet on a side\" (a square of ground), not a modelled shape, so area is NONE. Changes can't exceed half the area's largest dimension, take 10 minutes to complete, and every 10 minutes of concentration a new area can be chosen. Cannot manipulate natural stone or stone construction.",
+  "pass2Note": "Area is a square of terrain no larger than 40 feet on a side (not a modeled shape); changes limited to half the largest dimension and take 10 minutes to complete; a new area can be chosen every 10 minutes of concentration. Cannot manipulate natural stone or stone construction."
+ },
+ {
+  "sourceKey": "srd_passwall",
+  "name": "Passwall",
+  "range": "30 feet",
+  "description": "A passage appears at a point of your choice that you can see on a wooden, plaster, or stone surface (such as a wall, a ceiling, or a floor) within range, and lasts for the duration. You choose the opening's dimensions: up to 5 feet wide, 8 feet tall, and 20 feet deep. The passage creates no instability in a structure surrounding it. When the opening disappears, any creatures or objects still in the passage created by the spell are safely ejected to an unoccupied space nearest to the surface on which you cast the spell.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a passage up to 5 feet wide, 8 feet tall and 20 feet deep in a wooden, plaster, or stone surface; this is not a modelled area shape, so area is NONE. Creatures/objects in the passage when it disappears are safely ejected.",
+  "pass2Note": "Creates a passage up to 5 feet wide, 8 feet tall, and 20 feet deep in a wooden, plaster, or stone surface; not expressible as a modeled area shape. Occupants are safely ejected when it disappears."
+ },
+ {
+  "sourceKey": "srd_phantom-steed",
+  "name": "Phantom Steed",
+  "range": "30 feet",
+  "description": "A Large quasi-real, horselike creature appears on the ground in an unoccupied space of your choice within range. You decide the creature's appearance, but it is equipped with a saddle, bit, and bridle. Any of the equipment created by the spell vanishes in a puff of smoke if it is carried more than 10 feet away from the steed. For the duration, you or a creature you choose can ride the steed. The creature uses the statistics for a riding horse, except it has a speed of 100 feet and can travel 10 miles in an hour, or 13 miles at a fast pace. When the spell ends, the steed gradually fades, giving the rider 1 minute to dismount. The spell ends if you use an action to dismiss it or if the steed takes any damage.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a Large quasi-real horselike steed using riding horse statistics but with speed 100 feet (10 miles per hour, 13 at a fast pace). Spell ends if dismissed with an action or the steed takes any damage; rider gets 1 minute to dismount. Summoned creature not modelled.",
+  "pass2Note": "Creates a Large quasi-real horselike steed using riding horse statistics with speed 100 feet (10 miles per hour, 13 at a fast pace). Spell ends if the steed takes any damage or is dismissed; rider gets 1 minute to dismount."
+ },
+ {
+  "sourceKey": "srd_planar-ally",
+  "name": "Planar Ally",
+  "range": "60 feet",
+  "description": "You beseech an otherworldly entity for aid. The being must be known to you: a god, a primordial, a demon prince, or some other being of cosmic power. That entity sends a celestial, an elemental, or a fiend loyal to it to aid you, making the creature appear in an unoccupied space within range. If you know a specific creature's name, you can speak that name when you cast this spell to request that creature, though you might get a different creature anyway (DM's choice). When the creature appears, it is under no compulsion to behave in any particular way. You can ask the creature to perform a service in exchange for payment, but it isn't obliged to do so. The requested task could range from simple (fly us across the chasm, or help us fight a battle) to complex (spy on our enemies, or protect us during our foray into the dungeon). You must be able to communicate with the creature to bargain for its services. Payment can take a variety of forms. A celestial might require a sizable donation of gold or magic items to an allied temple, while a fiend might demand a living sacrifice or a gift of treasure. Some creatures might exchange their service for a quest undertaken by you. As a rule of thumb, a task that can be measured in minutes requires a payment worth 100 gp per minute. A task measured in hours requires 1,000 gp per hour. And a task measured in days (up to 10 days) requires 10,000 gp per day. The DM can adjust these payments based on the circumstances under which you cast the spell. If the task is aligned with the creature's ethos, the payment might be halved or even waived. Nonhazardous tasks typically require only half the suggested payment, while especially dangerous tasks might require a greater gift. Creatures rarely accept tasks that seem suicidal. After the creature completes the task, or when the agreed-upon duration of service expires, the creature returns to its home plane after reporting back to you, if appropriate to the task and if possible. If you are unable to agree on a price for the creature's service, the creature immediately returns to its home plane. A creature enlisted to join your group counts as a member of it, receiving a full share of experience points awarded.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Summons a celestial, elemental, or fiend that may perform a service for payment (guideline 100 gp per minute, 1,000 gp per hour, 10,000 gp per day up to 10 days). Summoned creature and bargaining terms not modelled.",
+  "pass2Note": "Summons a celestial, elemental, or fiend sent by an otherworldly entity; service must be bargained for (rule-of-thumb payments: 100 gp per minute, 1,000 gp per hour, 10,000 gp per day up to 10 days). Summoned creature and service terms are not modeled."
+ },
+ {
+  "sourceKey": "srd_prestidigitation",
+  "name": "Prestidigitation",
+  "range": "10 feet",
+  "description": "This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within 'range': \n- You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor. \n- You instantaneously light or snuff out a candle, a torch, or a small campfire. \n- You instantaneously clean or soil an object no larger than 1 cubic foot. \n- You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour. \n- You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour. \n- You create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn. \nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Caster chooses one of several minor effects, some instantaneous, some lasting 1 hour or until the end of your next turn; up to three non-instantaneous effects can be active at a time. Effects limited to 1 cubic foot of material are not modelled as an area.",
+  "pass2Note": "Caster picks one of several minor effects; some are instantaneous, some last 1 hour, the trinket/illusory image lasts until the end of your next turn. Up to three non-instantaneous effects can be active at once and can be dismissed as an action."
+ },
+ {
+  "sourceKey": "srd_prismatic-wall",
+  "name": "Prismatic Wall",
+  "range": "60 feet",
+  "description": "A shimmering, multicolored plane of light forms a vertical opaque wall-up to 90 feet long, 30 feet high, and 1 inch thick-centered on a point you can see within range. Alternatively, you can shape the wall into a sphere up to 30 feet in diameter centered on a point you choose within range. The wall remains in place for the duration. If you position the wall so that it passes through a space occupied by a creature, the spell fails, and your action and the spell slot are wasted. The wall sheds bright light out to a range of 100 feet and dim light for an additional 100 feet. You and creatures you designate at the time you cast the spell can pass through and remain near the wall without harm. If another creature that can see the wall moves to within 20 feet of it or starts its turn there, the creature must succeed on a constitution saving throw or become blinded for 1 minute. The wall consists of seven layers, each with a different color. When a creature attempts to reach into or pass through the wall, it does so one layer at a time through all the wall's layers. As it passes or reaches through each layer, the creature must make a dexterity saving throw or be affected by that layer's properties as described below. The wall can be destroyed, also one layer at a time, in order from red to violet, by means specific to each layer. Once a layer is destroyed, it remains so for the duration of the spell. A rod of cancellation destroys a prismatic wall, but an antimagic field has no effect on it.\n\n**1. Red.** The creature takes 10d6 fire damage on a failed save, or half as much damage on a successful one. While this layer is in place, nonmagical ranged attacks can't pass through the wall. The layer can be destroyed by dealing at least 25 cold damage to it.\n\n**2. Orange.** The creature takes 10d6 acid damage on a failed save, or half as much damage on a successful one. While this layer is in place, magical ranged attacks can't pass through the wall. The layer is destroyed by a strong wind.\n\n**3. Yellow.** The creature takes 10d6 lightning damage on a failed save, or half as much damage on a successful one. This layer can be destroyed by dealing at least 60 force damage to it.\n\n**4. Green.** The creature takes 10d6 poison damage on a failed save, or half as much damage on a successful one. A passwall spell, or another spell of equal or greater level that can open a portal on a solid surface, destroys this layer.\n\n**5. Blue.** The creature takes 10d6 cold damage on a failed save, or half as much damage on a successful one. This layer can be destroyed by dealing at least 25 fire damage to it.\n\n**6. Indigo.** On a failed save, the creature is restrained. It must then make a constitution saving throw at the end of each of its turns. If it successfully saves three times, the spell ends. If it fails its save three times, it permanently turns to stone and is subjected to the petrified condition. The successes and failures don't need to be consecutive; keep track of both until the creature collects three of a kind. While this layer is in place, spells can't be cast through the wall. The layer is destroyed by bright light shed by a daylight spell or a similar spell of equal or higher level.\n\n**7. Violet.** On a failed save, the creature is blinded. It must then make a wisdom saving throw at the start of your next turn. A successful save ends the blindness. If it fails that save, the creature is transported to another plane of the DM's choosing and is no longer blinded. (Typically, a creature that is on a plane that isn't its home plane is banished home, while other creatures are usually cast into the Astral or Ethereal planes.) This layer is destroyed by a dispel magic spell or a similar spell of equal or higher level that can end spells and magical effects.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a wall (up to 90 ft long, 30 ft high, 1 in thick) or a sphere up to 30 ft in diameter, so shape is NONE. A creature passing through the wall goes through each layer in turn, each with its own DEX save: red 10d6 fire, orange 10d6 acid, yellow 10d6 lightning, green 10d6 poison, blue 10d6 cold (half on success); rows listed per layer, unsure whether separate rows is the intended model. Indigo restrains with CON saves leading to petrification; violet blinds with WIS save or plane shift. Creatures within 20 ft that can see the wall make a CON save or are blinded for 1 minute. Layers destroyed by specific means; sheds light 100 ft bright / 100 ft dim.",
+  "pass2Note": "Area is a wall (up to 90 ft long, 30 ft high, 1 inch thick) or alternatively a sphere up to 30 ft in diameter; recorded as NONE. A creature reaching into or passing through the wall goes through each layer, making a DEX save per layer (half damage on success): red 10d6 fire, orange 10d6 acid, yellow 10d6 lightning, green 10d6 poison, blue 10d6 cold; recorded as separate rows, but each is conditional on passing that layer and layers can be destroyed. Indigo restrains (CON saves, petrification), violet blinds (WIS save or planar banishment). Creatures that see the wall and come within 20 ft must succeed on a CON save or be blinded for 1 minute. Sheds bright light 100 ft and dim light 100 ft more. saveAbility set to DEX (the layer save); CON and WIS saves also occur."
+ },
+ {
+  "sourceKey": "srd_programmed-illusion",
+  "name": "Programmed Illusion",
+  "range": "120 feet",
+  "description": "You create an illusion of an object, a creature, or some other visible phenomenon within range that activates when a specific condition occurs. The illusion is imperceptible until then. It must be no larger than a 30-foot cube, and you decide when you cast the spell how the illusion behaves and what sounds it makes. This scripted performance can last up to 5 minutes. When the condition you specify occurs, the illusion springs into existence and performs in the manner you described. Once the illusion finishes performing, it disappears and remains dormant for 10 minutes. After this time, the illusion can be activated again. The triggering condition can be as general or as detailed as you like, though it must be based on visual or audible conditions that occur within 30 feet of the area. For example, you could create an illusion of yourself to appear and warn off others who attempt to open a trapped door, or you could set the illusion to trigger only when a creature says the correct word or phrase. Physical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and any noise it makes sounds hollow to the creature.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "The illusion must be no larger than a 30-foot cube; this is a size limit on the illusion rather than an area effect, so shape is NONE (unsure). Trigger condition must occur within 30 feet of the area; performance lasts up to 5 minutes and then goes dormant for 10 minutes. Discerned with an Intelligence (Investigation) check against spell save DC, not a saving throw.",
+  "pass2Note": "The illusion must be no larger than a 30-foot cube; this is a size limit on the created illusion rather than an area of effect, so recorded as NONE (unsure). Triggered by a visual or audible condition within 30 feet of the area; performance lasts up to 5 minutes, then dormant 10 minutes before it can reactivate. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
+ },
+ {
+  "sourceKey": "srd_project-image",
+  "name": "Project Image",
+  "range": "500 miles",
+  "description": "You create an illusory copy of yourself that lasts for the duration. The copy can appear at any location within range that you have seen before, regardless of intervening obstacles. The illusion looks and sounds like you but is intangible. If the illusion takes any damage, it disappears, and the spell ends. You can use your action to move this illusion up to twice your speed, and make it gesture, speak, and behave in whatever way you choose. It mimics your mannerisms perfectly. You can see through its eyes and hear through its ears as if you were in its space. On your turn as a bonus action, you can switch from using its senses to using your own, or back again. While you are using its senses, you are blinded and deafened in regard to your own surroundings. Physical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and any noise it makes sounds hollow to the creature.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Copy must appear at a location you have seen before. Discerned with an Intelligence (Investigation) check against spell save DC, not a saving throw.",
+  "pass2Note": "Copy must appear at a location within range you have seen before. Moving the illusion (up to twice your speed) takes your action; switching senses is a bonus action. Illusion disappears if it takes damage. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
+ },
+ {
+  "sourceKey": "srd_scorching-ray",
+  "name": "Scorching Ray",
+  "range": "120 feet",
+  "description": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage.",
+  "higherLevels": "When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 4,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 5,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 6,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 7,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 8,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 9,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 10,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 3,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 4,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 4,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 5,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 5,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 6,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 7,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 8,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 9,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": null,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": 10,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Rays can be hurled at one target or several, so no fixed target count.",
+  "pass2Note": "Rays can be hurled at one target or several, so targetCount is not a fixed number."
+ },
+ {
+  "sourceKey": "srd_seeming",
+  "name": "Seeming",
+  "range": "30 feet",
+  "description": "This spell allows you to change the appearance of any number of creatures that you can see within range. You give each target you choose a new, illusory appearance. An unwilling target can make a charisma saving throw, and if it succeeds, it is unaffected by this spell. The spell disguises physical appearance as well as clothing, armor, weapons, and equipment. You can make each creature seem 1 foot shorter or taller and appear thin, fat, or in between. You can't change a target's body type, so you must choose a form that has the same basic arrangement of limbs. Otherwise, the extent of the illusion is up to you. The spell lasts for the duration, unless you use your action to dismiss it sooner. The changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to a creature's outfit, objects pass through the hat, and anyone who touches it would feel nothing or would feel the creature's head and hair. If you use this spell to appear thinner than you are, the hand of someone who reaches out to touch you would bump into you while it was seemingly still in midair. A creature can use its action to inspect a target and make an Intelligence (Investigation) check against your spell save DC. If it succeeds, it becomes aware that the target is disguised.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Affects any number of creatures you can see within range (no fixed target count). Only unwilling targets may make the Charisma save. Illusion can be discerned by an Intelligence (Investigation) check against your spell save DC; changes fail physical inspection. Can be dismissed early with an action.",
+  "pass2Note": "Affects any number of creatures you can see within range (no fixed target count). Only unwilling targets get the Charisma save. Can dismiss with an action; illusion fails physical inspection; a creature can use its action for an Intelligence (Investigation) check against your spell save DC to notice the disguise."
+ },
+ {
+  "sourceKey": "srd_teleport",
+  "name": "Teleport",
+  "range": "10 feet",
+  "description": "This spell instantly transports you and up to eight willing creatures of your choice that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be able to fit entirely inside a 10-foot cube, and it can't be held or carried by an unwilling creature. The destination you choose must be known to you, and it must be on the same plane of existence as you. Your familiarity with the destination determines whether you arrive there successfully. The DM rolls d100 and consults the table.\n\n**Familiarity.** \"Permanent circle\" means a permanent teleportation circle whose sigil sequence you know. \"Associated object\" means that you possess an object taken from the desired destination within the last six months, such as a book from a wizard's library, bed linen from a royal suite, or a chunk of marble from a lich's secret tomb. \"Very familiar\" is a place you have been very often, a place you have carefully studied, or a place you can see when you cast the spell. \"Seen casually\" is someplace you have seen more than once but with which you aren't very familiar. \"Viewed once\" is a place you have seen once, possibly using magic. \"Description\" is a place whose location and appearance you know through someone else's description, perhaps from a map. \"False destination\" is a place that doesn't exist. Perhaps you tried to scry an enemy's sanctum but instead viewed an illusion, or you are attempting to teleport to a familiar location that no longer exists.\n\n**On Target.** You and your group (or the target object) appear where you want to.\n\n**Off Target.** You and your group (or the target object) appear a random distance away from the destination in a random direction. Distance off target is 1d10 × 1d10 percent of the distance that was to be traveled. For example, if you tried to travel 120 miles, landed off target, and rolled a 5 and 3 on the two d10s, then you would be off target by 15 percent, or 18 miles. The GM determines the direction off target randomly by rolling a d8 and designating 1 as north, 2 as northeast, 3 as east, and so on around the points of the compass. If you were teleporting to a coastal city and wound up 18 miles out at sea, you could be in trouble.\n\n**Similar Area.** You and your group (or the target object) wind up in a different area that's visually or thematically similar to the target area. If you are heading for your home laboratory, for example, you might wind up in another wizard's laboratory or in an alchemical supply shop that has many of the same tools and implements as your laboratory. Generally, you appear in the closest similar place, but since the spell has no range limit, you could conceivably wind up anywhere on the plane.\n\n**Mishap.** The spell's unpredictable magic results in a difficult journey. Each teleporting creature (or the target object) takes 3d10 force damage, and the GM rerolls on the table to see where you wind up (multiple mishaps can occur, dealing damage each time).",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": 8,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": 8,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Targets are you plus up to eight willing creatures, or instead a single object that fits in a 10-foot cube (the cube is a size limit, not an area of effect); targetCount 8 is the maximum number of other creatures. Arrival is determined by a d100 familiarity table (table not included in text). On a Mishap each teleporting creature takes 3d10 force damage and the table is rerolled (can repeat); this random conditional damage is not captured as a damage row. Off Target distance is 1d10 x 1d10 percent of the distance traveled.",
+  "pass2Note": "Transports the caster plus up to eight willing creatures (targetCount 8 excludes the caster), or alternatively a single object that fits in a 10-foot cube. Destination on the same plane; outcome determined by DM rolling d100 on a familiarity table (not included in text). Mishap result deals 3d10 force damage to each teleporting creature (possibly repeatedly); this is random/conditional, so it is not recorded as a damage row. Off target distance is 1d10 x 1d10 percent of travel distance."
+ },
+ {
+  "sourceKey": "srd_teleportation-circle",
+  "name": "Teleportation Circle",
+  "range": "10 feet",
+  "description": "As you cast the spell, you draw a 10-foot-diameter circle on the ground inscribed with sigils that link your location to a permanent teleportation circle of your choice whose sigil sequence you know and that is on the same plane of existence as you. A shimmering portal opens within the circle you drew and remains open until the end of your next turn. Any creature that enters the portal instantly appears within 5 feet of the destination circle or in the nearest unoccupied space if that space is occupied. Many major temples, guilds, and other important places have permanent teleportation circles inscribed somewhere within their confines. Each such circle includes a unique sigil sequence-a string of magical runes arranged in a particular pattern. When you first gain the ability to cast this spell, you learn the sigil sequences for two destinations on the Material Plane, determined by the DM. You can learn additional sigil sequences during your adventures. You can commit a new sigil sequence to memory after studying it for 1 minute. You can create a permanent teleportation circle by casting this spell in the same location every day for one year. You need not use the circle to teleport when you cast the spell in this way.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Draws a 10-foot-diameter circle on the ground containing a portal (a circle area not expressible as a shape here; left NONE). The portal stays open until the end of your next turn. Creatures entering appear within 5 feet of the destination circle. Casting in the same location every day for one year creates a permanent teleportation circle.",
+  "pass2Note": "Draws a 10-foot-diameter circle on the ground linked to a known permanent teleportation circle on the same plane; area not captured as a shaped area of effect. Portal stays open until the end of your next turn. Casting in the same location every day for one year creates a permanent circle."
+ },
+ {
+  "sourceKey": "srd_thaumaturgy",
+  "name": "Thaumaturgy",
+  "range": "30 feet",
+  "description": "You manifest a minor wonder, a sign of supernatural power, within range. You create one of the following magical effects within range. \n- Your voice booms up to three times as loud as normal for 1 minute. \n- You cause flames to flicker, brighten, dim, or change color for 1 minute. \n- You cause harmless tremors in the ground for 1 minute. \n- You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers. \n- You instantaneously cause an unlocked door or window to fly open or slam shut. \n- You alter the appearance of your eyes for 1 minute. \nIf you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time, and you can dismiss such an effect as an action.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Duration is up to 1 minute; some of the six effect options (a sound, a door flying open or slamming shut) are instantaneous. Up to three 1-minute effects can be active at a time, and you can dismiss one as an action.",
+  "pass2Note": "Choose one of six minor effects; some last 1 minute, others (sound, door) are instantaneous. Up to three 1-minute effects can be active at a time and dismissed as an action."
+ },
+ {
+  "sourceKey": "srd_transport-via-plants",
+  "name": "Transport via Plants",
+  "range": "10 feet",
+  "description": "This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Links a Large or larger inanimate plant within range to another plant at any distance on the same plane that you have seen or touched. Any creature can step in and exit from the destination plant using 5 feet of movement.",
+  "pass2Note": "Links a Large or larger inanimate plant within range to another plant at any distance on the same plane (must have seen or touched it before). Any creature can step through using 5 feet of movement."
+ },
+ {
+  "sourceKey": "srd_unseen-servant",
+  "name": "Unseen Servant",
+  "range": "60 feet",
+  "description": "This spell creates an invisible, mindless, shapeless force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 hit point, and a Strength of 2, and it can't attack. If it drops to 0 hit points, the spell ends. Once on each of your turns as a bonus action, you can mentally command the servant to move up to 15 feet and interact with an object. The servant can perform simple tasks that a human servant could do, such as fetching things, cleaning, mending, folding clothes, lighting fires, serving food, and pouring wind. Once you give the command, the servant performs the task to the best of its ability until it completes the task, then waits for your next command. If you command the servant to perform a task that would move it more than 60 feet away from you, the spell ends.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Creates a servant (AC 10, 1 hit point, Strength 2, can't attack) commanded as a bonus action to move up to 15 feet; spell ends if it drops to 0 hp or is sent more than 60 feet away. Not captured by the model.",
+  "pass2Note": "Creates an invisible servant (AC 10, 1 hit point, Strength 2, can't attack) commanded as a bonus action to move up to 15 feet and interact with objects; spell ends if it drops to 0 hit points or is sent more than 60 feet away. Not modelled."
+ },
+ {
+  "sourceKey": "srd_wall-of-fire",
+  "name": "Wall of Fire",
+  "range": "120 feet",
+  "description": "You create a wall of fire on a solid surface within range. You can make the wall up to 60 feet long, 20 feet high, and 1 foot thick, or a ringed wall up to 20 feet in diameter, 20 feet high, and 1 foot thick. The wall is opaque and lasts for the duration. When the wall appears, each creature within its area must make a Dexterity saving throw. On a failed save, a creature takes 5d8 fire damage, or half as much damage on a successful save. One side of the wall, selected by you when you cast this spell, deals 5d8 fire damage to each creature that ends its turn within 10 feet o f that side or inside the wall. A creature takes the same damage when it enters the wall for the first time on a turn or ends its turn there. The other side o f the wall deals no damage. The other side of the wall deals no damage.",
+  "higherLevels": "When you cast this spell using a level spell slot 5 or more, the damage of the spell increases by 1d8 for each level of higher spell slot to 4.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 5,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 10,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 5,
+     "dieAmount": 6,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 6,
+     "dieAmount": 7,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 7,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 10,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Wall area not modelled: up to 60 ft long, 20 ft high, 1 ft thick, or a ringed wall up to 20 ft in diameter, 20 ft high, 1 ft thick. Ongoing damage not captured as a row: one chosen side deals 5d8 fire to each creature that ends its turn within 10 feet of that side or inside the wall, or enters the wall for the first time on a turn. Upcast text is garbled (\"for each level of higher spell slot to 4\"); read as +1d8 per slot level above 4th.",
+  "pass2Note": "Wall area not expressible: up to 60 feet long, 20 feet high, 1 foot thick, or a ring up to 20 feet in diameter, 20 feet high, 1 foot thick; shape left NONE. Half damage on a successful save. One chosen side also deals 5d8 fire damage to each creature ending its turn within 10 feet of that side or inside the wall, or entering the wall for the first time on a turn; this ongoing damage is not a separate row. Upcast text is garbled (\"for each level of higher spell slot to 4\"); interpreted as +1d8 per slot level above 4th."
+ },
+ {
+  "sourceKey": "srd_wall-of-force",
+  "name": "Wall of Force",
+  "range": "120 feet",
+  "description": "An invisible wall of force springs into existence at a point you choose within range. The wall appears in any orientation you choose, as a horizontal or vertical barrier or at an angle. It can be free floating or resting on a solid surface. You can form it into a hemispherical dome or a sphere with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. In any form, the wall is 1/4 inch thick. It lasts for the duration. If the wall cuts through a creature's space when it appears, the creature is pushed to one side of the wall (your choice which side). Nothing can physically pass through the wall. It is immune to all damage and can't be dispelled by dispel magic. A disintegrate spell destroys the wall instantly, however. The wall also extends into the Ethereal Plane, blocking ethereal travel through the wall.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Wall area not modelled: a hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-by-10-foot panels, 1/4 inch thick. Wall is immune to all damage, can't be dispelled by dispel magic, is destroyed by disintegrate, and extends into the Ethereal Plane.",
+  "pass2Note": "Wall area not expressible: a hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-foot-by-10-foot panels, 1/4 inch thick; shape left NONE. Wall is immune to all damage, can't be dispelled by dispel magic, is destroyed by disintegrate, and extends into the Ethereal Plane."
+ },
+ {
+  "sourceKey": "srd_wall-of-ice",
+  "name": "Wall of Ice",
+  "range": "120 feet",
+  "description": "You create a wall of ice on a solid surface within range. You can form it into a hemispherical dome or a sphere with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-square panels. Each panel must be contiguous with another panel. In any form, the wall is 1 foot thick and lasts for the duration. If the wall cuts through a creature's space when it appears, the creature within its area is pushed to one side of the wall and must make a dexterity saving throw. On a failed save, the creature takes 10d6 cold damage, or half as much damage on a successful save. The wall is an object that can be damaged and thus breached. It has AC 12 and 30 hit points per 10-foot section, and it is vulnerable to fire damage. Reducing a 10-foot section of wall to 0 hit points destroys it and leaves behind a sheet of frigid air in the space the wall occupied. A creature moving through the sheet of frigid air for the first time on a turn must make a constitution saving throw. That creature takes 5d6 cold damage on a failed save, or half as much damage on a successful one.",
+  "higherLevels": "When you cast this spell using a spell slot of 7th level or higher, the damage the wall deals when it appears increases by 2d6, and the damage from passing through the sheet of frigid air increases by 1d6, for each slot level above 6th.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": 12,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 14,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 16,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": 12,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 14,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 16,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Wall area not modelled: hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-foot-square panels, 1 foot thick. Wall has AC 12, 30 hp per 10-foot section, vulnerable to fire. A destroyed section leaves frigid air: a creature moving through it for the first time on a turn makes a Constitution save, taking 5d6 cold damage on a failure (half on success); this conditional damage is not a row, and it scales by +1d6 per slot level above 6th (not captured).",
+  "pass2Note": "Wall area not expressible: a hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-foot-square panels, 1 foot thick; shape left NONE. Half damage on a successful save. Wall has AC 12 and 30 hit points per 10-foot section, vulnerable to fire. A destroyed section leaves frigid air: a creature moving through it for the first time on a turn makes a Constitution save, taking 5d6 cold damage (half on success); this conditional damage and its save are not modelled as a row, and its upcast (+1d6 per slot level above 6th) is not captured."
+ },
+ {
+  "sourceKey": "srd_wall-of-stone",
+  "name": "Wall of Stone",
+  "range": "120 feet",
+  "description": "A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by-10-foot panels. Each panel must be contiguous with at least one other panel. Alternatively, you can create 10-foot-by-20-foot panels that are only 3 inches thick. If the wall cuts through a creature's space when it appears, the creature is pushed to one side of the wall (your choice). If a creature would be surrounded on all sides by the wall (or the wall and another solid surface), that creature can make a dexterity saving throw. On a success, it can use its reaction to move up to its speed so that it is no longer enclosed by the wall. The wall can have any shape you desire, though it can't occupy the same space as a creature or object. The wall doesn't need to be vertical or rest on any firm foundation. It must, however, merge with and be solidly supported by existing stone. Thus, you can use this spell to bridge a chasm or create a ramp. If you create a span greater than 20 feet in length, you must halve the size of each panel to create supports. You can crudely shape the wall to create crenellations, battlements, and so on. The wall is an object made of stone that can be damaged and thus breached. Each panel has AC 15 and 30 hit points per inch of thickness. Reducing a panel to 0 hit points destroys it and might cause connected panels to collapse at the DM's discretion. If you maintain your concentration on this spell for its whole duration, the wall becomes permanent and can't be dispelled. Otherwise, the wall disappears when the spell ends.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Wall area not modelled: ten 10-by-10-foot panels 6 inches thick, or 10-by-20-foot panels 3 inches thick. The Dexterity save only applies to a creature that would be enclosed, letting it move out. Each panel has AC 15 and 30 hp per inch of thickness. Wall becomes permanent if concentration is maintained for the full duration.",
+  "pass2Note": "Wall area not expressible: ten 10-foot-by-10-foot panels 6 inches thick, or 10-foot-by-20-foot panels 3 inches thick; shape left NONE. The Dexterity save only applies to a creature that would be enclosed, letting it move out on a success. Each panel has AC 15 and 30 hit points per inch of thickness. If concentration is maintained for the full duration the wall becomes permanent and can't be dispelled."
+ },
+ {
+  "sourceKey": "srd_wall-of-thorns",
+  "name": "Wall of Thorns",
+  "range": "120 feet",
+  "description": "You create a wall of tough, pliable, tangled brush bristling with needle-sharp thorns. The wall appears within range on a solid surface and lasts for the duration. You choose to make the wall up to 60 feet long, 10 feet high, and 5 feet thick or a circle that has a 20-foot diameter and is up to 20 feet high and 5 feet thick. The wall blocks line of sight. When the wall appears, each creature within its area must make a dexterity saving throw. On a failed save, a creature takes 7d8 piercing damage, or half as much damage on a successful save. A creature can move through the wall, albeit slowly and painfully. For every 1 foot a creature moves through the wall, it must spend 4 feet of movement. Furthermore, the first time a creature enters the wall on a turn or ends its turn there, the creature must make a dexterity saving throw. It takes 7d8 slashing damage on a failed save, or half as much damage on a successful one.",
+  "higherLevels": "When you cast this spell using a spell slot of 7th level or higher, both types of damage increase by 1d8 for each slot level above 6th.",
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 10,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": [
+    {
+     "level": 7,
+     "dieAmount": 8,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 8,
+     "dieAmount": 9,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    },
+    {
+     "level": 9,
+     "dieAmount": 10,
+     "dieType": null,
+     "flatDamage": null,
+     "quantityOfCasts": null,
+     "targetCount": null,
+     "duration": null,
+     "durationUnit": null,
+     "areaSize": null,
+     "concentration": null
+    }
+   ]
+  },
+  "pass1Note": "Wall area not modelled: up to 60 ft long, 10 ft high, 5 ft thick, or a circle 20 ft in diameter, up to 20 ft high, 5 ft thick. Moving through the wall costs 4 feet per foot. Conditional damage not captured as a row: a creature entering the wall for the first time on a turn or ending its turn there makes a Dexterity save, taking 7d8 slashing on a failure (half on success); this also increases by 1d8 per slot level above 6th.",
+  "pass2Note": "Wall area not expressible: up to 60 feet long, 10 feet high, 5 feet thick, or a circle 20 feet in diameter, up to 20 feet high and 5 feet thick; shape left NONE. Half damage on a successful save. Moving through the wall costs 4 feet per foot. A creature entering the wall for the first time on a turn or ending its turn there makes a Dexterity save, taking 7d8 slashing damage (half on success); this conditional damage is not a row, and its upcast (+1d8 per slot level above 6th) is not captured."
+ },
+ {
+  "sourceKey": "srd_wind-wall",
+  "name": "Wind Wall",
+  "range": "120 feet",
+  "description": "A wall of strong wind rises from the ground at a point you choose within range. You can make the wall up to 50 feet long, 15 feet high, and 1 foot thick. You can shape the wall in any way you choose so long as it makes one continuous path along the ground. The wall lasts for the duration. When the wall appears, each creature within its area must make a strength saving throw. A creature takes 3d8 bludgeoning damage on a failed save, or half as much damage on a successful one. The strong wind keeps fog, smoke, and other gases at bay. Small or smaller flying creatures or objects can't pass through the wall. Loose, lightweight materials brought into the wall fly upward. Arrows, bolts, and other ordinary projectiles launched at targets behind the wall are deflected upward and automatically miss. (Boulders hurled by giants or siege engines, and similar projectiles, are unaffected.) Creatures in gaseous form can't pass through it.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": null,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "Area is a wall (up to 50 feet long, 15 feet high, 1 foot thick, shapeable along the ground), not expressible as a shape; set to NONE. Half damage on a successful save. Wall's other effects (blocks gases, small flyers, deflects projectiles) not captured.",
+  "pass2Note": "Area is a wall (up to 50 feet long, 15 feet high, 1 foot thick, shapeable along a continuous path), so shape is NONE. Half damage on a successful save. Wall effects (blocks fog/gases, small flyers, deflects ordinary projectiles, blocks gaseous form) not captured."
+ },
+ {
+  "sourceKey": "srd_word-of-recall",
+  "name": "Word of Recall",
+  "range": "5 feet",
+  "description": "You and up to five willing creatures within 5 feet of you instantly teleport to a previously designated sanctuary. You and any creatures that teleport with you appear in the nearest unoccupied space to the spot you designated when you prepared your sanctuary (see below). If you cast this spell without first preparing a sanctuary, the spell has no effect. You must designate a sanctuary by casting this spell within a location, such as a temple, dedicated to or strongly linked to your deity. If you attempt to cast the spell in this manner in an area that isn't dedicated to your deity, the spell has no effect.",
+  "higherLevels": null,
+  "pass1": {
+   "targetCount": 5,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass2": {
+   "targetCount": 5,
+   "areaOfEffectShape": "NONE",
+   "rangeType": "RANGED",
+   "upcastRows": []
+  },
+  "pass1Note": "targetCount unsure: text says 'you and up to five willing creatures', i.e. up to five others plus the caster (six creatures total); recorded 5. Requires a previously designated sanctuary, set by casting the spell in a location dedicated to your deity; not captured.",
+  "pass2Note": "targetCount unsure: text says 'you and up to five willing creatures', so 5 other creatures plus the caster (6 total). Requires a previously designated sanctuary (designated by casting in a location dedicated to your deity); otherwise no effect."
+ }
+]

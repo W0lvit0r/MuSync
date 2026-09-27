@@ -19,6 +19,16 @@
       "id": "R4",
       "decided": "2026-09-27",
       "rule": "An area given as a maximum (\"no larger than a 15-foot cube\") is stored as that shape at its maximum size, with a curationNote saying it is an upper bound."
+    },
+    {
+      "id": "R5",
+      "decided": "2026-09-27",
+      "rule": "Dice-less flat damage or healing uses the supported flat-only row: die NONE, amount 0, baseDamage = the number; upcast rows scale it via flatDamage."
+    },
+    {
+      "id": "R6",
+      "decided": "2026-09-27",
+      "rule": "Where a spell creates or animates a fixed number of creatures that scales with slot level (Animate Dead, Create Undead), the count goes in targetCount, base and upcast, with a curationNote saying they are created creatures."
     }
   ],
   "decisions": [
@@ -219,6 +229,61 @@
       "field": "upcastRows",
       "decided": "2026-09-27",
       "ruling": "either pass (equivalent: explicit HOUR vs unchanged HOUR); use pass 2"
+    },
+    {
+      "spell": "srd_heal",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "R5: [{die NONE, amount 0, baseDamage 70, HEALING}]; upcastRows 7->flatDamage 80, 8->90, 9->100"
+    },
+    {
+      "spell": "srd_mass-heal",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "R5: [{die NONE, amount 0, baseDamage 700, HEALING}]; note: a pool divided among any number of creatures"
+    },
+    {
+      "spell": "srd_contact-other-plane",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "[] (the 6d6 psychic hits the caster); note it"
+    },
+    {
+      "spell": "srd_contact-other-plane",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "null (the caster makes the save); note it"
+    },
+    {
+      "spell": "srd_animate-dead",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R6: base 1; upcast as extracted (3,5,7,9,11,13)"
+    },
+    {
+      "spell": "srd_create-undead",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R6: base 3; upcast as extracted (4,5,6)"
+    },
+    {
+      "spell": "*",
+      "field": "*",
+      "decided": "2026-09-27",
+      "ruling": "Accept both passes as extracted for: damages of Geas, Weird, Control Water, Earthquake, Prismatic Spray, Hunter's Mark, Alter Self; empty damages of Dimension Door, Shillelagh, Heroes' Feast; upcastRows of Bestow Curse, Geas, Mass Suggestion (366 DAY), Planar Binding (366 DAY), Create or Destroy Water; Astral Projection duration UNTIL_DISPELLED; Creation 1 DAY; Dream UNLIMITED; Plant Growth 1 ACTION; Sanctuary WIS."
+    },
+    {
+      "spell": "*",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R3 applied (rules/r3-applied.json): additionally Dimension Door, Clone, Illusory Script, Transport via Plants -> 1; Astral Projection -> 8. Magic Missile and Scorching Ray stay null: projectiles are counted by castQuantity/quantityOfCasts, which the upcast rows scale."
+    },
+    {
+      "spell": "*",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "R4 applied (rules/r4-applied.json): Alarm CUBE 20, Antipathy/Sympathy CUBE 200, Major Image CUBE 20, Minor Illusion CUBE 5, Programmed Illusion CUBE 30. Object-size limits (Fabricate, Creation, Light, Nondetection, Prestidigitation, True Polymorph) stay NONE."
     }
-  ]
+  ],
+  "overridesFile": "overrides.json"
 }

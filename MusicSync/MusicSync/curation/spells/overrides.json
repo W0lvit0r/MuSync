@@ -1,0 +1,430 @@
+{
+  "srd_arcane-hand": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_branding-smite": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_faithful-hound": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_magic-mouth": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_magic-weapon": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_mending": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_rope-trick": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_shillelagh": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_tongues": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_true-resurrection": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_true-seeing": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_dimension-door": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_clone": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_illusory-script": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_transport-via-plants": {
+    "targetCount": 1,
+    "_why": [
+      "R3"
+    ]
+  },
+  "srd_astral-projection": {
+    "targetCount": 8,
+    "_why": [
+      "R3 (others only, as Plane Shift)"
+    ]
+  },
+  "srd_plane-shift": {
+    "targetCount": 8,
+    "_why": [
+      "owner: 8, caster noted"
+    ]
+  },
+  "srd_call-lightning": {
+    "areaOfEffectShape": "SPHERE",
+    "areaOfEffectSize": 5,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "owner bundle"
+    ]
+  },
+  "srd_forcecage": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 20,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "owner bundle"
+    ]
+  },
+  "srd_plant-growth": {
+    "areaOfEffectShape": "SPHERE",
+    "areaOfEffectSize": 100,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "owner bundle"
+    ]
+  },
+  "srd_silent-image": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 15,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_alarm": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 20,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_antipathysympathy": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 200,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_major-image": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 20,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_minor-illusion": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 5,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_programmed-illusion": {
+    "areaOfEffectShape": "CUBE",
+    "areaOfEffectSize": 30,
+    "areaOfEffectSize2": null,
+    "_why": [
+      "R4"
+    ]
+  },
+  "srd_symbol": {
+    "saveAbility": null,
+    "_why": [
+      "R1"
+    ]
+  },
+  "srd_flame-strike": {
+    "upcastRows": [
+      {
+        "level": 6,
+        "dieAmount": 5,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 7,
+        "dieAmount": 6,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 8,
+        "dieAmount": 7,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 9,
+        "dieAmount": 8,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      }
+    ],
+    "_why": [
+      "owner: scale fire row (pass 2 rows)"
+    ]
+  },
+  "srd_magic-circle": {
+    "upcastRows": [
+      {
+        "level": 4,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 2,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 5,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 3,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 6,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 4,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 7,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 5,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 8,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 6,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 9,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": null,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": 7,
+        "durationUnit": "HOUR",
+        "areaSize": null,
+        "concentration": null
+      }
+    ],
+    "_why": [
+      "equivalent; pass 2"
+    ]
+  },
+  "srd_meteor-swarm": {
+    "damages": [
+      {
+        "die": "D6",
+        "amount": 20,
+        "baseDamage": null,
+        "damageType": "FIRE",
+        "valueSource": "FLAT",
+        "abilityRef": null,
+        "castQuantity": 4
+      },
+      {
+        "die": "D6",
+        "amount": 20,
+        "baseDamage": null,
+        "damageType": "BLUDGEONING",
+        "valueSource": "FLAT",
+        "abilityRef": null,
+        "castQuantity": 4
+      }
+    ],
+    "_why": [
+      "owner: castQuantity 4 (pass 2)"
+    ]
+  },
+  "srd_heal": {
+    "damages": [
+      {
+        "die": "NONE",
+        "amount": 0,
+        "baseDamage": 70,
+        "damageType": "HEALING",
+        "valueSource": "FLAT",
+        "abilityRef": null,
+        "castQuantity": 1
+      }
+    ],
+    "upcastRows": [
+      {
+        "level": 7,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": 80,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 8,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": 90,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      },
+      {
+        "level": 9,
+        "dieAmount": null,
+        "dieType": null,
+        "flatDamage": 100,
+        "quantityOfCasts": null,
+        "targetCount": null,
+        "duration": null,
+        "durationUnit": null,
+        "areaSize": null,
+        "concentration": null
+      }
+    ],
+    "_why": [
+      "R5"
+    ]
+  },
+  "srd_mass-heal": {
+    "damages": [
+      {
+        "die": "NONE",
+        "amount": 0,
+        "baseDamage": 700,
+        "damageType": "HEALING",
+        "valueSource": "FLAT",
+        "abilityRef": null,
+        "castQuantity": 1
+      }
+    ],
+    "_why": [
+      "R5"
+    ]
+  },
+  "srd_contact-other-plane": {
+    "damages": [],
+    "saveAbility": null,
+    "_why": [
+      "owner: caster risk goes to note"
+    ]
+  },
+  "srd_animate-dead": {
+    "targetCount": 1,
+    "_why": [
+      "R6"
+    ]
+  },
+  "srd_create-undead": {
+    "targetCount": 3,
+    "_why": [
+      "R6"
+    ]
+  }
+}
