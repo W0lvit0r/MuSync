@@ -1,0 +1,413 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "school-of-evocation",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-evocation.evocation-savant",
+          "name": "Evocation Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Halved copying cost/time for evocation spells; the model has no spellbook-copying cost field, so text only.",
+          "evidence": "the gold and time you must spend to copy an evocation spell into your spellbook is halved",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.sculpt-spells",
+          "name": "Sculpt Spells",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional effect on evocation spells (1 + spell level chosen creatures auto-succeed and take no damage on half-damage saves); not expressible, text only.",
+          "evidence": "choose a number of them equal to 1 + the spell's level. The chosen creatures automatically succeed on their saving throws",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.potent-cantrip",
+          "name": "Potent Cantrip",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional rider on cantrip saves (half damage on a success); not expressible, text only.",
+          "evidence": "When a creature succeeds on a saving throw against your cantrip, the creature takes half the cantrip's damage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.empowered-evocation",
+          "name": "Empowered Evocation",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Adds the Intelligence modifier to one damage roll of wizard evocation spells; the model has no spell-damage modifier target scoped to a school, so text only.",
+          "evidence": "add your Intelligence modifier to one damage roll of any wizard evocation spell you cast",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.overchannel",
+          "name": "Overchannel",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Maximum damage on a 1st-5th level damaging wizard spell. First use per long rest is free; repeat uses deal escalating necrotic self-damage (2d12 per spell level, +1d12 per further use) that ignores resistance and immunity. Not a hard use limit, so no uses modelled; text only.",
+          "evidence": "you can deal maximum damage with that spell. The first time you do so, you suffer no adverse effect",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-abjuration",
+      "curationNote": "Non-SRD (PHB 2014); features authored as paraphrase.",
+      "features": [
+        {
+          "sourceKey": "school-of-abjuration.abjuration-savant",
+          "name": "Abjuration Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying an abjuration spell into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "No spellbook-copying cost field in the model; text only.",
+          "evidence": "PHB 2014 School of Abjuration, 2nd-level savant feature (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-abjuration.arcane-ward",
+          "name": "Arcane Ward",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "When you cast an abjuration spell of 1st level or higher, you can create a magical ward on yourself that lasts until your next long rest; you can create it only once per long rest. The ward has hit points equal to twice your wizard level plus your Intelligence modifier and absorbs damage you take first. Casting further 1st-level-or-higher abjuration spells restores ward hit points equal to twice the spell's level.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses model only the once-per-long-rest creation. The ward's hit-point pool (2 x wizard level + INT modifier), its damage absorption and its recharge from abjuration casting are not expressible; text only.",
+          "evidence": "PHB 2014 School of Abjuration, Arcane Ward (paraphrased)",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-abjuration.projected-ward",
+          "name": "Projected Ward",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When a creature you can see within 30 feet of you takes damage, you can use your reaction to have your Arcane Ward absorb that damage instead. If the damage reduces the ward to 0 hit points, the protected creature takes any remaining damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Projected Ward",
+              "description": "Reaction when a creature you can see within 30 feet takes damage: your Arcane Ward absorbs the damage instead; leftover damage goes to that creature.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Conditional reaction tied to the Arcane Ward pool; the action is a descriptive reaction only, the redirection itself is not modelled.",
+          "evidence": "PHB 2014 School of Abjuration, Projected Ward (paraphrased)",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-abjuration.improved-abjuration",
+          "name": "Improved Abjuration",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "When you cast an abjuration spell that requires an ability check as part of casting it (such as Counterspell or Dispel Magic), you add your proficiency bonus to that check.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus on spell ability checks; not expressible, text only.",
+          "evidence": "PHB 2014 School of Abjuration, Improved Abjuration (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-abjuration.spell-resistance",
+          "name": "Spell Resistance",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against spells, and you have resistance to the damage of spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against spells and resistance to spell damage are not expressible (S0/D16); text only.",
+          "evidence": "PHB 2014 School of Abjuration, Spell Resistance (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-conjuration",
+      "curationNote": "Non-SRD (PHB 2014); features authored as paraphrase.",
+      "features": [
+        {
+          "sourceKey": "school-of-conjuration.conjuration-savant",
+          "name": "Conjuration Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying a conjuration spell into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "No spellbook-copying cost field in the model; text only.",
+          "evidence": "PHB 2014 School of Conjuration, 2nd-level savant feature (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.minor-conjuration",
+          "name": "Minor Conjuration",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "As an action, you conjure a nonmagical, inanimate object in your hand or on the ground within 10 feet. It can be no larger than 3 feet on a side, weigh at most 10 pounds, and must be something you have seen. It is visibly magical, sheds dim light in 5 feet, and vanishes after 1 hour, when you use this feature again, or if it deals or takes damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Minor Conjuration",
+              "description": "Conjure a nonmagical inanimate object (max 3 ft per side, 10 lb, of a form you have seen) within 10 feet; it lasts 1 hour or until it deals or takes damage or you use the feature again.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Object size, weight, light and duration stay in text; the action has no uses limit (a new use ends the previous object).",
+          "evidence": "PHB 2014 School of Conjuration, Minor Conjuration (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.benign-transposition",
+          "name": "Benign Transposition",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "As an action, you teleport up to 30 feet to an unoccupied space you can see, or swap places with a willing Small or Medium creature within that range. Once used, you can't use it again until you finish a long rest or cast a conjuration spell of 1st level or higher.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Benign Transposition",
+              "description": "Teleport up to 30 feet to an unoccupied space you can see, or trade places with a willing Small or Medium creature within 30 feet.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Also recharges when you cast a conjuration spell of 1st level or higher; that alternate recharge is not expressible.",
+          "evidence": "PHB 2014 School of Conjuration, Benign Transposition (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.focused-conjuration",
+          "name": "Focused Conjuration",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "While you are concentrating on a conjuration spell, taking damage can't break your concentration on it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional concentration protection; not expressible, text only.",
+          "evidence": "PHB 2014 School of Conjuration, Focused Conjuration (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.durable-summons",
+          "name": "Durable Summons",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "Any creature you summon or create with a conjuration spell gains 30 temporary hit points.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Applies to summoned creatures, not the character; text only.",
+          "evidence": "PHB 2014 School of Conjuration, Durable Summons (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-divination",
+      "curationNote": "Non-SRD (PHB 2014); features authored as paraphrase.",
+      "features": [
+        {
+          "sourceKey": "school-of-divination.divination-savant",
+          "name": "Divination Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying a divination spell into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "No spellbook-copying cost field in the model; text only.",
+          "evidence": "PHB 2014 School of Divination, 2nd-level savant feature (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.portent",
+          "name": "Portent",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "When you finish a long rest, roll two d20s and record the results. You can replace any attack roll, saving throw or ability check made by you or a creature you can see with one of these rolls, choosing before the roll is made. Each foretold roll can be used once; unused ones are lost at your next long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 2,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 14,
+                "maxUses": 3
+              }
+            ],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses count the portent dice: 2, rising to 3 at 14th level through Greater Portent. The pre-rolled values themselves and the replacement are not modelled.",
+          "evidence": "PHB 2014 School of Divination, Portent (paraphrased)",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-divination.expert-divination",
+          "name": "Expert Divination",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When you cast a divination spell of 2nd level or higher using a spell slot, you regain one expended spell slot of a level lower than the spell you cast, and no higher than 5th.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional slot recovery; not expressible, text only.",
+          "evidence": "PHB 2014 School of Divination, Expert Divination (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.the-third-eye",
+          "name": "The Third Eye",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "As an action, choose one benefit that lasts until you are incapacitated or take a short or long rest: darkvision out to 60 feet; seeing into the Ethereal Plane within 60 feet; reading any language; or seeing invisible creatures and objects within 10 feet that are in your line of sight. You can't use it again until you finish a rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "The Third Eye",
+              "description": "Gain one chosen sight: darkvision 60 ft, ethereal sight 60 ft, read any language, or see invisibility within 10 ft; lasts until incapacitated or you rest.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Benefit is picked at each use, not permanently, so no CHOICE and no darkvision SENSE modification (it would be always-on).",
+          "evidence": "PHB 2014 School of Divination, The Third Eye (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.greater-portent",
+          "name": "Greater Portent",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "You roll three d20s for your Portent feature instead of two.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as a uses row (14: 3) on the Portent feature; text only here.",
+          "evidence": "PHB 2014 School of Divination, Greater Portent (paraphrased)",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

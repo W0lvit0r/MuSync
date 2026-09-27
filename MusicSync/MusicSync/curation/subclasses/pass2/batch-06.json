@@ -1,0 +1,932 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "oath-of-the-ancients",
+      "curationNote": "Non-SRD subclass (PHB 2014): descriptions are paraphrased. Ensnaring Strike is not an SRD spell and is not granted.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "Your oath commits you to cherish and defend life, joy, beauty and hope against the forces that would snuff them out: nurture goodness in others, protect what is beautiful and alive, keep your own spirit bright, and be an example of joy and kindness. The tenets are roleplaying guidance with no mechanics.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.tenets-of-the-ancients",
+          "name": "Tenets of the Ancients",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 3 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Ensnaring Strike, Speak with Animals.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (3rd level)",
+              "description": "Always-prepared oath spells gained at paladin level 3.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Speak with Animals",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Ensnaring Strike is not in the SRD, so only Speak with Animals is granted; Ensnaring Strike stays in the description.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.oath-spells-3",
+          "name": "Oath Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, use Channel Divinity to make spectral vines grab a creature you can see within 10 feet. It must succeed on a Strength or Dexterity saving throw (its choice) or be restrained. It repeats the save at the end of each of its turns, freeing itself on a success.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Nature's Wrath",
+              "description": "Channel Divinity: a creature within 10 feet makes a Strength or Dexterity save (its choice) or is restrained; it repeats the save at the end of each of its turns.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends the paladin's shared Channel Divinity use (class feature, one per short or long rest), so no uses are set here. The target's saving throw, DC (paladin spell save DC) and the condition it suffers are text: passives only apply to the character, not to targets.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.channel-divinity-natures-wrath",
+          "name": "Channel Divinity: Nature's Wrath",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, use Channel Divinity and speak ancient words. Each fey or fiend within 30 feet that can hear you makes a Wisdom saving throw; on a failure it is turned for 1 minute or until it takes damage. A turned creature must move away from you and can't willingly come near you. A creature hiding its true form under an illusion or shapechange is revealed.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Turn the Faithless",
+              "description": "Channel Divinity: fey and fiends within 30 feet that can hear you make a Wisdom save or are turned for 1 minute or until damaged; disguised ones show their true form.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends the paladin's shared Channel Divinity use (class feature, one per short or long rest), so no uses are set here. The target's saving throw, DC (paladin spell save DC) and the condition it suffers are text: passives only apply to the character, not to targets. 'Turned' is not a condition in the model.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.channel-divinity-turn-the-faithless",
+          "name": "Channel Divinity: Turn the Faithless",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 5 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Misty Step, Moonbeam.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (5th level)",
+              "description": "Always-prepared oath spells gained at paladin level 5.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Misty Step",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Moonbeam",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.oath-spells-5",
+          "name": "Oath Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You and friendly creatures within 10 feet of you have resistance to damage from spells while you are conscious. At paladin level 18 the aura reaches 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance (to spell damage) and an aura affecting allies can't be modelled (S0/D16); the 18th-level range increase to 30 feet is also text only.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.aura-of-warding",
+          "name": "Aura of Warding",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 9 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Plant Growth, Protection from Energy.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (9th level)",
+              "description": "Always-prepared oath spells gained at paladin level 9.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Plant Growth",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Protection from Energy",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.oath-spells-9",
+          "name": "Oath Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 13 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Ice Storm, Stoneskin.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (13th level)",
+              "description": "Always-prepared oath spells gained at paladin level 13.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Ice Storm",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Stoneskin",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.oath-spells-13",
+          "name": "Oath Spells (13th level)",
+          "level": 13
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead; once used, you can't do so again until you finish a long rest. You also suffer none of the drawbacks of old age and can't be aged magically.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The drop-to-1-HP effect is a conditional trigger, so it is text; only its once-per-long-rest use count is modelled. The ageing immunity is text.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.undying-sentinel",
+          "name": "Undying Sentinel",
+          "level": 15
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 17 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Commune with Nature, Tree Stride.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (17th level)",
+              "description": "Always-prepared oath spells gained at paladin level 17.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Commune with Nature",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Tree Stride",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.oath-spells-17",
+          "name": "Oath Spells (17th level)",
+          "level": 17
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, take on the form of an ancient force of nature for 1 minute. During it you regain 10 hit points at the start of each of your turns, you can cast paladin spells with a casting time of 1 action as a bonus action, and enemies within 10 feet have disadvantage on saves against your paladin spells and Channel Divinity. Once per long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Elder Champion",
+              "description": "Transform for 1 minute: regain 10 HP at the start of each of your turns, cast 1-action paladin spells as a bonus action, and enemies within 10 feet have disadvantage on saves against your paladin spells and Channel Divinity.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The transformation's effects (per-turn healing, bonus-action casting, enemy save disadvantage) are temporary and conditional, so they stay as text.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-the-ancients.elder-champion",
+          "name": "Elder Champion",
+          "level": 20
+        }
+      ]
+    },
+    {
+      "sourceKey": "oath-of-vengeance",
+      "curationNote": "Non-SRD subclass (PHB 2014): descriptions are paraphrased. All oath spells are SRD spells.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "Your oath commits you to punish grave wrongdoing: put the worst evil first, show no mercy to the truly wicked, set aside scruples when needed to bring them down, and help make amends to those harmed. The tenets are roleplaying guidance with no mechanics.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.tenets-of-vengeance",
+          "name": "Tenets of Vengeance",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 3 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Bane, Hunter's Mark.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (3rd level)",
+              "description": "Always-prepared oath spells gained at paladin level 3.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Bane",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Hunter's Mark",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.oath-spells-3",
+          "name": "Oath Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, use Channel Divinity to target one creature you can see within 60 feet. It makes a Wisdom saving throw (fiends and undead roll with disadvantage). On a failure it is frightened for 1 minute or until it takes damage, and its speed is 0. On a success its speed is halved for 1 minute or until it takes damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Abjure Enemy",
+              "description": "Channel Divinity: one creature within 60 feet makes a Wisdom save (disadvantage for fiends and undead); fail = frightened with speed 0, success = speed halved, each for 1 minute or until it takes damage.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends the paladin's shared Channel Divinity use (class feature, one per short or long rest), so no uses are set here. The target's saving throw, DC (paladin spell save DC) and the condition it suffers are text: passives only apply to the character, not to targets.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.channel-divinity-abjure-enemy",
+          "name": "Channel Divinity: Abjure Enemy",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As a bonus action, use Channel Divinity to swear a vow against a creature you can see within 10 feet. For 1 minute, or until the creature drops to 0 hit points or falls unconscious, you have advantage on attack rolls against it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Vow of Enmity",
+              "description": "Channel Divinity: advantage on attack rolls against one creature within 10 feet for 1 minute or until it drops to 0 HP or falls unconscious.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Spends the paladin's shared Channel Divinity use (class feature), so no uses are set here. Advantage on attacks against one target can't be modelled; text only.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.channel-divinity-vow-of-enmity",
+          "name": "Channel Divinity: Vow of Enmity",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 5 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Hold Person, Misty Step.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (5th level)",
+              "description": "Always-prepared oath spells gained at paladin level 5.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hold Person",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Misty Step",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.oath-spells-5",
+          "name": "Oath Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you hit a creature with an opportunity attack, you can move up to half your speed right after the attack as part of the same reaction. This movement doesn't provoke opportunity attacks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional rider on an opportunity attack (a reaction); text only.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.relentless-avenger",
+          "name": "Relentless Avenger",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 9 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Haste, Protection from Energy.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (9th level)",
+              "description": "Always-prepared oath spells gained at paladin level 9.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Haste",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Protection from Energy",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.oath-spells-9",
+          "name": "Oath Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 13 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Banishment, Dimension Door.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (13th level)",
+              "description": "Always-prepared oath spells gained at paladin level 13.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Banishment",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Dimension Door",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.oath-spells-13",
+          "name": "Oath Spells (13th level)",
+          "level": 13
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature under your Vow of Enmity makes an attack, you can use your reaction to make a melee weapon attack against it if it is within range.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional reaction; text only. The weapon attack uses the wielded weapon, so no damage is modelled.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.soul-of-vengeance",
+          "name": "Soul of Vengeance",
+          "level": 15
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At paladin level 17 you gain these oath spells. They are always prepared and don't count against the number of spells you prepare each day: Hold Monster, Scrying.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath Spells (17th level)",
+              "description": "Always-prepared oath spells gained at paladin level 17.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hold Monster",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Scrying",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.oath-spells-17",
+          "name": "Oath Spells (17th level)",
+          "level": 17
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, transform for 1 hour: you sprout wings and gain a 60-foot flying speed, and you radiate a 30-foot aura of menace. An enemy that first enters the aura or starts its turn there makes a Wisdom save or is frightened of you for 1 minute or until it takes damage; attacks against a creature frightened this way have advantage. Once per long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Avenging Angel",
+              "description": "Transform for 1 hour: 60-foot flying speed and a 30-foot aura that frightens enemies failing a Wisdom save (1 minute or until damaged); attacks against those frightened creatures have advantage.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The flying speed only exists while transformed, so it is not a permanent SPEED modification; the aura and its save are text.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "oath-of-vengeance.avenging-angel",
+          "name": "Avenging Angel",
+          "level": 20
+        }
+      ]
+    },
+    {
+      "sourceKey": "hunter",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "hunter.hunters-prey.colossus-slayer",
+              "name": "Colossus Slayer",
+              "description": "Once per turn, a weapon hit against a creature below its hit point maximum deals an extra 1d8 damage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.hunters-prey.giant-killer",
+              "name": "Giant Killer",
+              "description": "When a Large or larger creature you can see within 5 feet hits or misses you with an attack, you can use your reaction to attack it right after its attack.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.hunters-prey.horde-breaker",
+              "name": "Horde Breaker",
+              "description": "Once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature within 5 feet of the original target and within range.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One pick at 3rd level. All three options are conditional riders or reactions (the Colossus Slayer 1d8 depends on the target being hurt and on the weapon's damage type), so they stay as text.",
+          "evidence": "\"you gain one of the following features of your choice\"",
+          "unsure": false,
+          "sourceKey": "hunter.hunters-prey",
+          "name": "Hunter's Prey",
+          "level": 3
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 7,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "hunter.defensive-tactics.escape-the-horde",
+              "name": "Escape the Horde",
+              "description": "Opportunity attacks against you have disadvantage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.defensive-tactics.multiattack-defense",
+              "name": "Multiattack Defense",
+              "description": "After a creature hits you with an attack, you gain +4 AC against its later attacks for the rest of that turn.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.defensive-tactics.steel-will",
+              "name": "Steel Will",
+              "description": "You have advantage on saving throws against being frightened.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Steel Will",
+                  "description": "Advantage on saving throws against being frightened.",
+                  "modifications": [],
+                  "conditions": [
+                    {
+                      "condition": "FRIGHTENED",
+                      "mode": "ADVANTAGE_AGAINST"
+                    }
+                  ],
+                  "spells": []
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One pick at 7th level. Escape the Horde and Multiattack Defense are conditional (text only); Steel Will is FRIGHTENED / ADVANTAGE_AGAINST.",
+          "evidence": "\"You have advantage on saving throws against being frightened.\"",
+          "unsure": false,
+          "sourceKey": "hunter.defensive-tactics",
+          "name": "Defensive Tactics",
+          "level": 7
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 11,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "hunter.multiattack.volley",
+              "name": "Volley",
+              "description": "As an action, make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon's range, with a separate attack roll and a piece of ammunition for each.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Volley",
+                  "description": "Ranged weapon attack against every chosen creature within 10 feet of a point in range; separate attack roll and ammunition per target.",
+                  "actionType": "ACTION",
+                  "attack": false,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.multiattack.whirlwind-attack",
+              "name": "Whirlwind Attack",
+              "description": "As an action, make a melee attack against any number of creatures within 5 feet of you, with a separate attack roll for each.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Whirlwind Attack",
+                  "description": "Melee weapon attack against any number of creatures within 5 feet; separate attack roll per target.",
+                  "actionType": "ACTION",
+                  "attack": false,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One pick at 11th level. The actions use the wielded weapon, so they carry no damage dice (attack: false).",
+          "evidence": "\"You can use your action to make a ranged attack\"; \"You can use your action to make a melee attack\"",
+          "unsure": false,
+          "sourceKey": "hunter.multiattack",
+          "name": "Multiattack",
+          "level": 11
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 15,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "hunter.superior-hunters-defense.evasion",
+              "name": "Evasion",
+              "description": "When an effect lets you make a Dexterity save for half damage, you take no damage on a success and half on a failure.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.superior-hunters-defense.stand-against-the-tide",
+              "name": "Stand Against the Tide",
+              "description": "When a hostile creature misses you with a melee attack, you can use your reaction to make it repeat the attack against another creature of your choice (not itself).",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "hunter.superior-hunters-defense.uncanny-dodge",
+              "name": "Uncanny Dodge",
+              "description": "When an attacker you can see hits you with an attack, you can use your reaction to halve that attack's damage against you.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One pick at 15th level. All options are conditional effects or reactions, so they stay as text.",
+          "evidence": "\"you gain one of the following features of your choice\"",
+          "unsure": false,
+          "sourceKey": "hunter.superior-hunters-defense",
+          "name": "Superior Hunter's Defense",
+          "level": 15
+        }
+      ]
+    },
+    {
+      "sourceKey": "beast-master",
+      "curationNote": "Non-SRD subclass (PHB 2014, original Beast Master, not Tasha's Primal Companion): descriptions are paraphrased. The companion is a creature and is not modelled (D16).",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "You gain a beast companion: a Medium or smaller beast of challenge rating 1/4 or lower. Add your proficiency bonus to its AC, attack and damage rolls, and saves and skills it is proficient in; its hit point maximum is its normal maximum or four times your ranger level, whichever is higher. It acts on your turn; you use your action to command it to Attack, Dash, Disengage, Dodge or Help, otherwise it takes the Dodge action. If it dies, you can bond with a new beast over 8 hours.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Companion creature and its stat changes can't be modelled (D16); text only. The command action is part of the companion rules and is left out of actions.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "beast-master.rangers-companion",
+          "name": "Ranger's Companion",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "On any of your turns when your companion doesn't attack, you can use a bonus action to command it to take the Dash, Disengage, Dodge or Help action. Its attacks also count as magical for overcoming resistance and immunity to nonmagical attacks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Affects the companion only; text only. Unsure whether the 2014 list of bonus-action commands includes Dodge.",
+          "evidence": null,
+          "unsure": true,
+          "sourceKey": "beast-master.exceptional-training",
+          "name": "Exceptional Training",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you command your beast companion to take the Attack action, it can make two attacks, or use its Multiattack if it has one.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Affects the companion only; text only. Unsure whether the 2014 text mentions using the beast's Multiattack; the core is two attacks per Attack command.",
+          "evidence": null,
+          "unsure": true,
+          "sourceKey": "beast-master.bestial-fury",
+          "name": "Bestial Fury",
+          "level": 11
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you cast a spell that targets only yourself, you can have it also affect your beast companion if the beast is within 30 feet of you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional spell rider affecting the companion; text only.",
+          "evidence": null,
+          "unsure": false,
+          "sourceKey": "beast-master.share-spells",
+          "name": "Share Spells",
+          "level": 15
+        }
+      ]
+    }
+  ]
+}

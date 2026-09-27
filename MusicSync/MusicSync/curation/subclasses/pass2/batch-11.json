@@ -1,0 +1,1286 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "alchemist",
+      "curationNote": "Ray of Sickness (Alchemist Spells, 3rd level) is not an SRD spell and is not granted.",
+      "features": [
+        {
+          "sourceKey": "alchemist.tool-proficiency",
+          "name": "Tool Proficiency",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with alchemist's supplies. If you already have it, you gain proficiency with one other type of artisan's tools of your choice.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Tool proficiency (and the fallback artisan's-tools pick) is not expressible (S0/D16); text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemist-spells-3",
+          "name": "Alchemist Spells (3rd level)",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At artificer level 3 you always have Healing Word and Ray of Sickness prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alchemist Spells (3rd level)",
+              "description": "Always prepared: Healing Word.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Healing Word",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Not in the SRD, so not granted: Ray of Sickness. Named here for the owner.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemist-spells-5",
+          "name": "Alchemist Spells (5th level)",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "At artificer level 5 you always have Flaming Sphere and Acid Arrow prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alchemist Spells (5th level)",
+              "description": "Always prepared: Flaming Sphere, Acid Arrow.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Flaming Sphere",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Acid Arrow",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemist-spells-9",
+          "name": "Alchemist Spells (9th level)",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "At artificer level 9 you always have Gaseous Form and Mass Healing Word prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alchemist Spells (9th level)",
+              "description": "Always prepared: Gaseous Form, Mass Healing Word.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Gaseous Form",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Mass Healing Word",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemist-spells-13",
+          "name": "Alchemist Spells (13th level)",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "At artificer level 13 you always have Blight and Death Ward prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alchemist Spells (13th level)",
+              "description": "Always prepared: Blight, Death Ward.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Blight",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Death Ward",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemist-spells-17",
+          "name": "Alchemist Spells (17th level)",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "At artificer level 17 you always have Cloudkill and Raise Dead prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alchemist Spells (17th level)",
+              "description": "Always prepared: Cloudkill, Raise Dead.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Cloudkill",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Raise Dead",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.experimental-elixir",
+          "name": "Experimental Elixir",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "After each long rest, using alchemist's supplies you make one free elixir in an empty flask (two at 6th level, three at 15th), its effect rolled on a d6: Healing (regain 2d4 + Int mod HP), Swiftness (+10 ft walking speed, 1 hour), Resilience (+1 AC, 10 minutes), Boldness (add a d4 to attacks and saves, 1 minute), Flight (10 ft fly speed, 10 minutes) or Transformation (Alter Self, 10 minutes). You may also spend a spell slot as an action to make one of your choice. Drinking one takes an action; unused elixirs vanish at your next long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 6,
+                "maxUses": 2
+              },
+              {
+                "level": 15,
+                "maxUses": 3
+              }
+            ],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Drink Experimental Elixir",
+              "description": "A creature drinks (or is given) one of your elixirs and gains its rolled or chosen effect.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses = free elixirs made after a long rest (1, 2 at 6, 3 at 15). Extra elixirs bought with spell slots, the random d6 table and each effect (healing, speed, AC, d4 bonus, fly speed, Alter Self) are text only: temporary, conditional effects the model can't hold. Alter Self is not granted as a spell.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.alchemical-savant",
+          "name": "Alchemical Savant",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "When you cast a spell using alchemist's supplies as your focus, add your Intelligence modifier (minimum +1) to one roll of that spell, provided the roll restores hit points or deals acid, fire, necrotic or poison damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus to one spell roll; not expressible, text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.restorative-reagents",
+          "name": "Restorative Reagents",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "A creature that drinks one of your experimental elixirs also gains temporary hit points equal to 2d6 + your Intelligence modifier (minimum 1). You can also cast Lesser Restoration a number of times equal to your Intelligence modifier (minimum once) without a spell slot or preparing it, using alchemist's supplies as the focus; these uses return on a long rest.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "INT",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cast Lesser Restoration",
+              "description": "Cast Lesser Restoration without expending a spell slot, using alchemist's supplies as the focus.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses track the free Lesser Restoration casts (Int mod, min 1, per long rest). The spell isn't a LIMITED spell grant because maxUses can't follow an ability modifier. Temporary HP on drinking an elixir is text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "alchemist.chemical-mastery",
+          "name": "Chemical Mastery",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": "You gain resistance to acid and poison damage and immunity to the poisoned condition. Once each per long rest, you can cast Greater Restoration and Heal without a spell slot, without preparing them, and without material components, using alchemist's supplies as the focus.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Chemical Mastery",
+              "description": "Immune to the poisoned condition; Greater Restoration and Heal once each per long rest without a slot.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "POISONED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": [
+                {
+                  "spellName": "Greater Restoration",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                },
+                {
+                  "spellName": "Heal",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": "Acid and poison damage resistance is text only (S0). Casting without material components isn't expressible.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "armorer",
+      "curationNote": "Arcane Armor and its two armor models are text-heavy (the suit itself is not modelled, per the brief). The Guardian/Infiltrator choice also drives Perfected Armor at 15th level, which the model can't link.",
+      "features": [
+        {
+          "sourceKey": "armorer.tools-of-the-trade",
+          "name": "Tools of the Trade",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with heavy armor and with smith's tools; if you already have smith's tools, choose another type of artisan's tools instead. Making nonmagical armor with smith's tools takes you half the usual time.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Armor and tool proficiencies are not expressible (S0/D16); text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armorer-spells-3",
+          "name": "Armorer Spells (3rd level)",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At artificer level 3 you always have Magic Missile and Thunderwave prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Armorer Spells (3rd level)",
+              "description": "Always prepared: Magic Missile, Thunderwave.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Magic Missile",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Thunderwave",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armorer-spells-5",
+          "name": "Armorer Spells (5th level)",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "At artificer level 5 you always have Mirror Image and Shatter prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Armorer Spells (5th level)",
+              "description": "Always prepared: Mirror Image, Shatter.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Mirror Image",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Shatter",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armorer-spells-9",
+          "name": "Armorer Spells (9th level)",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "At artificer level 9 you always have Hypnotic Pattern and Lightning Bolt prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Armorer Spells (9th level)",
+              "description": "Always prepared: Hypnotic Pattern, Lightning Bolt.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hypnotic Pattern",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Lightning Bolt",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armorer-spells-13",
+          "name": "Armorer Spells (13th level)",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "At artificer level 13 you always have Fire Shield and Greater Invisibility prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Armorer Spells (13th level)",
+              "description": "Always prepared: Fire Shield, Greater Invisibility.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fire Shield",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Greater Invisibility",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armorer-spells-17",
+          "name": "Armorer Spells (17th level)",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "At artificer level 17 you always have Passwall and Wall of Force prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Armorer Spells (17th level)",
+              "description": "Always prepared: Passwall, Wall of Force.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Passwall",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wall of Force",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.arcane-armor",
+          "name": "Arcane Armor",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "As an action while holding smith's tools, you turn armor you're wearing into Arcane Armor. It works as a focus for your artificer spells, ignores Strength requirements, covers your whole body, can replace missing limbs, and can't be removed against your will. You can don or doff it as an action. It stays Arcane Armor until you use this on other armor or die.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Create Arcane Armor",
+              "description": "While holding smith's tools, turn the armor you wear into Arcane Armor.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The armor suit is not modelled (brief: Armorer's suits stay text).",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armor-model",
+          "name": "Armor Model",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": "Choose Guardian or Infiltrator as your Arcane Armor's model; its special weapons use Intelligence for attack and damage rolls. You can switch models after a short or long rest while holding smith's tools.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "armorer.armor-model.guardian",
+              "name": "Guardian",
+              "description": "Thunder Gauntlets: each gauntlet is a simple melee weapon dealing 1d8 thunder damage; a creature you hit has disadvantage on attacks against anyone but you until your next turn starts. Defensive Field: as a bonus action, gain temporary hit points equal to your artificer level (lost if you doff the armor), a number of times equal to your proficiency bonus per long rest.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 2,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [
+                  {
+                    "level": 5,
+                    "maxUses": 3
+                  },
+                  {
+                    "level": 9,
+                    "maxUses": 4
+                  },
+                  {
+                    "level": 13,
+                    "maxUses": 5
+                  },
+                  {
+                    "level": 17,
+                    "maxUses": 6
+                  }
+                ],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [
+                {
+                  "name": "Thunder Gauntlets",
+                  "description": "Melee weapon attack with an armored gauntlet (simple melee weapon, Intelligence for attack and damage). On a hit the target has disadvantage on attacks against creatures other than you until the start of your next turn.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "INT",
+                  "range": 5,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D8",
+                      "amount": 1,
+                      "baseDamage": 0,
+                      "damageType": "THUNDER",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": []
+                    }
+                  ]
+                },
+                {
+                  "name": "Defensive Field",
+                  "description": "Gain temporary hit points equal to your artificer level, replacing any you have.",
+                  "actionType": "BONUS_ACTION",
+                  "attack": false,
+                  "mainAbility": null,
+                  "range": null,
+                  "durationAmount": null,
+                  "durationUnit": null,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "armorer.armor-model.infiltrator",
+              "name": "Infiltrator",
+              "description": "Lightning Launcher: a simple ranged weapon (range 90/300) dealing 1d6 lightning damage; once on each of your turns a hit deals an extra 1d6 lightning. Powered Steps: your walking speed increases by 5 feet. Dampening Field: advantage on Dexterity (Stealth) checks; if the armor imposes disadvantage on them, the two cancel.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Lightning Launcher",
+                  "description": "Ranged weapon attack from a gem-like node on the armor (range 90/300, Intelligence for attack and damage). Once on each of your turns, a hit deals an extra 1d6 lightning damage.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "INT",
+                  "range": 90,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 1,
+                      "baseDamage": 0,
+                      "damageType": "LIGHTNING",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": []
+                    }
+                  ]
+                }
+              ],
+              "passives": [
+                {
+                  "name": "Powered Steps",
+                  "description": "Walking speed increases by 5 feet.",
+                  "modifications": [
+                    {
+                      "targetType": "SPEED",
+                      "speedType": "WALKING",
+                      "type": "BONUS",
+                      "valueSource": "FLAT",
+                      "flatValue": 5,
+                      "sourceAbility": null,
+                      "label": "Powered Steps"
+                    }
+                  ],
+                  "conditions": [],
+                  "spells": []
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Defensive Field uses are proficiency bonus per long rest, written as FLAT 2 with rows 5:3, 9:4, 13:5, 17:6 (class levels; exact only for a single-class artificer). The Thunder Gauntlets attack does not spend those uses. Attack durations of 1 round are a model workaround (instantaneous). The once-per-turn extra 1d6 lightning, the gauntlet's disadvantage rider, and Dampening Field's Stealth advantage are text only. The model can be switched after a rest.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": true
+        },
+        {
+          "sourceKey": "armorer.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "When you take the Attack action on your turn, you can attack twice instead of once.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not expressible; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.armor-modifications",
+          "name": "Armor Modifications",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "Your Arcane Armor counts as separate items for artificer infusions: armor (chest), boots, helmet and the armor's special weapon, each able to hold one infusion. The most infused items you can have rises by 2, but those extra items must be parts of your Arcane Armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Infusion slots are not modelled; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "armorer.perfected-armor",
+          "name": "Perfected Armor",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": "Guardian: when a Huge or smaller creature you can see ends its turn within 30 ft of you, you can use your reaction to force a Strength save against your spell save DC, pulling it up to 25 ft toward you on a failure; if it ends within 5 ft, you may make a melee weapon attack against it as part of the reaction. Usable proficiency bonus times per long rest. Infiltrator: a creature hit by your Lightning Launcher glimmers until your next turn, shedding dim light, having disadvantage on attacks against you, and giving the next attack against it advantage plus 1d6 extra lightning damage on a hit.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Effect depends on the Armor Model already chosen; there is no new pick, so this is a single GRANTED text feature. Reaction trigger, save pull and glimmer rider are conditional effects the model can't hold. The Guardian pull distance and use count are from memory; please check.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": true
+        }
+      ]
+    },
+    {
+      "sourceKey": "artillerist",
+      "curationNote": "The Eldritch Cannon is a created object/creature and stays text per the brief (Artillerist's cannon).",
+      "features": [
+        {
+          "sourceKey": "artillerist.tool-proficiency",
+          "name": "Tool Proficiency",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with woodcarver's tools. If you already have it, you gain proficiency with one other type of artisan's tools of your choice.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Tool proficiency (and the fallback artisan's-tools pick) is not expressible (S0/D16); text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.artillerist-spells-3",
+          "name": "Artillerist Spells (3rd level)",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At artificer level 3 you always have Shield and Thunderwave prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Artillerist Spells (3rd level)",
+              "description": "Always prepared: Shield, Thunderwave.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Shield",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Thunderwave",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.artillerist-spells-5",
+          "name": "Artillerist Spells (5th level)",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "At artificer level 5 you always have Scorching Ray and Shatter prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Artillerist Spells (5th level)",
+              "description": "Always prepared: Scorching Ray, Shatter.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Scorching Ray",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Shatter",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.artillerist-spells-9",
+          "name": "Artillerist Spells (9th level)",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "At artificer level 9 you always have Fireball and Wind Wall prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Artillerist Spells (9th level)",
+              "description": "Always prepared: Fireball, Wind Wall.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fireball",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wind Wall",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.artillerist-spells-13",
+          "name": "Artillerist Spells (13th level)",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "At artificer level 13 you always have Ice Storm and Wall of Fire prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Artillerist Spells (13th level)",
+              "description": "Always prepared: Ice Storm, Wall of Fire.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Ice Storm",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wall of Fire",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.artillerist-spells-17",
+          "name": "Artillerist Spells (17th level)",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "At artificer level 17 you always have Cone of Cold and Wall of Force prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Artillerist Spells (17th level)",
+              "description": "Always prepared: Cone of Cold, Wall of Force.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Cone of Cold",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wall of Force",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.eldritch-cannon",
+          "name": "Eldritch Cannon",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "As an action with woodcarver's or smith's tools, you create a Small or Tiny magical cannon within 5 ft (AC 18, HP 5 x artificer level) lasting 1 hour. Once free per long rest; afterward it costs a spell slot. One cannon at a time. As a bonus action within 60 ft you activate it: Flamethrower (15-ft cone, Dex save, 2d8 fire, half on a save), Force Ballista (ranged spell attack, 120 ft, 2d8 force, push 5 ft) or Protector (you and chosen creatures within 10 ft gain 1d8 + Int mod temporary HP).",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Create Eldritch Cannon",
+              "description": "Create the cannon with woodcarver's or smith's tools (the free creation; later ones need a spell slot).",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Brief: the cannon stays text. Uses count only the free creation per long rest; slot-bought cannons aren't tracked. The cannon's stats, activation and its three attacks are not modelled as your actions.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.arcane-firearm",
+          "name": "Arcane Firearm",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "At the end of a long rest you can use woodcarver's tools to carve sigils into a wand, staff or rod, making it your arcane firearm. It serves as a focus for your artificer spells, and when you cast an artificer spell through it, roll a d8 and add it to one of the spell's damage rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The d8 bonus to a spell damage roll is conditional; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.explosive-cannon",
+          "name": "Explosive Cannon",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "Your eldritch cannon's damage rolls increase by 1d8. As an action you can command a cannon within 60 ft to detonate, destroying it; each creature within 20 ft of it makes a Dexterity save against your spell save DC, taking 3d8 force damage on a failure or half on a success.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Cannon improvements and detonation belong to the cannon (text per brief).",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artillerist.fortified-position",
+          "name": "Fortified Position",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": "You and your allies have half cover while within 10 ft of one of your eldritch cannons. You can have two cannons at once, creating both with one action (but not one spell slot) and activating both with one bonus action; you choose each cannon's type separately.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Cover and the second cannon are cannon effects; text only. The detail that the free creation can't pay for two cannons at once is from memory.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": true
+        }
+      ]
+    },
+    {
+      "sourceKey": "battle-smith",
+      "curationNote": "Aura of Vitality, Conjure Barrage, Aura of Purity and Banishing Smite are not SRD spells and are not granted. The Steel Defender stays text per the brief.",
+      "features": [
+        {
+          "sourceKey": "battle-smith.tool-proficiency",
+          "name": "Tool Proficiency",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with smith's tools. If you already have it, you gain proficiency with one other type of artisan's tools of your choice.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Tool proficiency (and the fallback artisan's-tools pick) is not expressible (S0/D16); text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-smith-spells-3",
+          "name": "Battle Smith Spells (3rd level)",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At artificer level 3 you always have Heroism and Shield prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Battle Smith Spells (3rd level)",
+              "description": "Always prepared: Heroism, Shield.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Heroism",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Shield",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-smith-spells-5",
+          "name": "Battle Smith Spells (5th level)",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "At artificer level 5 you always have Branding Smite and Warding Bond prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Battle Smith Spells (5th level)",
+              "description": "Always prepared: Branding Smite, Warding Bond.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Branding Smite",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Warding Bond",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-smith-spells-9",
+          "name": "Battle Smith Spells (9th level)",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "At artificer level 9 you always have Aura of Vitality and Conjure Barrage prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Not in the SRD, so not granted: Aura of Vitality, Conjure Barrage. Named here for the owner.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-smith-spells-13",
+          "name": "Battle Smith Spells (13th level)",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "At artificer level 13 you always have Aura of Purity and Fire Shield prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Battle Smith Spells (13th level)",
+              "description": "Always prepared: Fire Shield.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fire Shield",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Not in the SRD, so not granted: Aura of Purity. Named here for the owner.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-smith-spells-17",
+          "name": "Battle Smith Spells (17th level)",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "At artificer level 17 you always have Banishing Smite and Mass Cure Wounds prepared; they don't count against the number of artificer spells you prepare.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Battle Smith Spells (17th level)",
+              "description": "Always prepared: Mass Cure Wounds.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Mass Cure Wounds",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Not in the SRD, so not granted: Banishing Smite. Named here for the owner.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.battle-ready",
+          "name": "Battle Ready",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You gain proficiency with martial weapons. When you attack with a magic weapon, you can use your Intelligence modifier instead of Strength or Dexterity for the attack and damage rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiency and the Intelligence-for-magic-weapons swap are not expressible; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.steel-defender",
+          "name": "Steel Defender",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You build a steel defender, a Medium construct companion that acts on your initiative right after you, obeys you and takes the Dodge action unless you use a bonus action to command it. It has its own stat block that scales with your artificer level and proficiency bonus, and can be repaired or rebuilt with smith's tools or a spell slot.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Companion creature; not modelled (brief: Battle Smith's Steel Defender stays text).",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "When you take the Attack action on your turn, you can attack twice instead of once.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not expressible; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.arcane-jolt",
+          "name": "Arcane Jolt",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "When you or your steel defender hit a target with a magic weapon attack, you can channel magic through the strike: either deal an extra 2d6 force damage to the target, or restore 2d6 hit points to a creature or object you can see within 30 ft of it. Usable a number of times equal to your Intelligence modifier (minimum once) per long rest, but only once per turn.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "INT",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "On-hit rider (damage or healing) is a conditional trigger; text only. Uses: Int mod (min 1) per long rest.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "battle-smith.improved-defender",
+          "name": "Improved Defender",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": "Your Arcane Jolt's extra damage and healing rise to 4d6. Your steel defender gains +2 AC, and whenever it uses its Deflect Attack reaction, the attacker takes force damage equal to 1d4 + your Intelligence modifier.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Dice growth on Arcane Jolt has no model column, and the defender changes belong to the companion; text only.",
+          "evidence": "Non-SRD (Tasha's Cauldron of Everything); no input text, mechanics paraphrased from the 2014-era rules.",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,400 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "school-of-evocation",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-evocation.evocation-savant",
+          "name": "Evocation Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": "the gold and time you must spend to copy an evocation spell into your spellbook is halved",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.sculpt-spells",
+          "name": "Sculpt Spells",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spell-targeting rider (choose 1 + spell level creatures who auto-succeed and take no damage on half-damage saves); no model field. Text only.",
+          "evidence": "you can choose a number of them equal to 1 + the spell's level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.potent-cantrip",
+          "name": "Potent Cantrip",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rider on cantrip saves (half damage on a success); no model field. Text only.",
+          "evidence": "the creature takes half the cantrip's damage (if any)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.empowered-evocation",
+          "name": "Empowered Evocation",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Adds INT modifier to one damage roll of a wizard evocation spell; spell damage bonuses are not modelled. Text only.",
+          "evidence": "add your Intelligence modifier to one damage roll of any wizard evocation spell you cast",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-evocation.overchannel",
+          "name": "Overchannel",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Not modelled as limited uses: the first use per long rest is free, later uses are still allowed but deal 2d12 necrotic per spell level (+1d12 per further use), ignoring resistance and immunity. Escalating self-damage has no model field. Text only.",
+          "evidence": "you can deal maximum damage with that spell ... If you use this feature again before you finish a long rest, you take 2d12 necrotic damage for each level of the spell",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-abjuration",
+      "curationNote": "Non-SRD (PHB 2014); descriptions are original paraphrases.",
+      "features": [
+        {
+          "sourceKey": "school-of-abjuration.abjuration-savant",
+          "name": "Abjuration Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "From 2nd level, copying a abjuration spell into your spellbook costs you half the usual gold and time.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-abjuration.arcane-ward",
+          "name": "Arcane Ward",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "When you cast an abjuration spell of 1st level or higher, you can also create a magical ward on yourself that lasts until your next long rest. Its hit point maximum is twice your wizard level plus your Intelligence modifier. Damage hits the ward first. Casting further abjuration spells of 1st level or higher restores it by twice the spell's level. You can create it once per long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses model the once-per-long-rest creation only. The ward's hit pool (2 x wizard level + INT mod), damage absorption and recharge from abjuration casting have no model field; text only. Creation happens as part of casting, so no action is declared.",
+          "evidence": null,
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-abjuration.projected-ward",
+          "name": "Projected Ward",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When a creature you can see within 30 feet of you takes damage, you can use your reaction to have your Arcane Ward absorb that damage instead. Any damage beyond the ward's remaining hit points goes to the creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional reaction that redirects damage to the Arcane Ward; kept as text per the brief (no reaction action declared).",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-abjuration.improved-abjuration",
+          "name": "Improved Abjuration",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "When an abjuration spell you cast makes you roll an ability check (as Counterspell and Dispel Magic do), add your proficiency bonus to that check.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Bonus applies only to ability checks made as part of abjuration spells; no model target. Text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-abjuration.spell-resistance",
+          "name": "Spell Resistance",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against spells, and you have resistance to damage dealt by spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against spells and resistance to spell damage are not expressible (S0/D16); text only.",
+          "evidence": null,
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-conjuration",
+      "curationNote": "Non-SRD (PHB 2014); descriptions are original paraphrases.",
+      "features": [
+        {
+          "sourceKey": "school-of-conjuration.conjuration-savant",
+          "name": "Conjuration Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "From 2nd level, copying a conjuration spell into your spellbook costs you half the usual gold and time.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.minor-conjuration",
+          "name": "Minor Conjuration",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "As an action, you conjure a nonmagical inanimate object that you have seen, either in your hand or on the ground within 10 feet. It can be no more than 3 feet on a side and weigh no more than 10 pounds. It vanishes after 1 hour, when you use this feature again, or when it takes or deals damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Minor Conjuration",
+              "description": "Conjure a nonmagical object (max 3 ft per side, 10 lb) in hand or within 10 ft; it lasts up to 1 hour.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "At-will action with no use limit; object limits and duration are in the description.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.benign-transposition",
+          "name": "Benign Transposition",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "As an action, you teleport up to 30 feet to an unoccupied space you can see, or swap places with a willing Small or Medium creature within that range. Once used, you regain it after a long rest or when you cast a conjuration spell of 1st level or higher.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Benign Transposition",
+              "description": "Teleport up to 30 ft to a space you can see, or swap places with a willing Small or Medium creature within 30 ft.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Also recharges when you cast a conjuration spell of 1st level or higher; that trigger has no model field.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.focused-conjuration",
+          "name": "Focused Conjuration",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "While you concentrate on a conjuration spell, taking damage can't break your concentration.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Concentration protection is not modelled; text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-conjuration.durable-summons",
+          "name": "Durable Summons",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "Any creature you summon or create with a conjuration spell gains 30 temporary hit points.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Applies to summoned creatures, which the model doesn't hold; text only.",
+          "evidence": null,
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-divination",
+      "curationNote": "Non-SRD (PHB 2014); descriptions are original paraphrases.",
+      "features": [
+        {
+          "sourceKey": "school-of-divination.divination-savant",
+          "name": "Divination Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "From 2nd level, copying a divination spell into your spellbook costs you half the usual gold and time.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.portent",
+          "name": "Portent",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "After each long rest, roll two d20s and record the results. You can replace any attack roll, saving throw, or ability check made by you or a creature you can see with one of these rolls, choosing before the roll is made. Each result can be used once, and you can use this at most once per turn. Unused results are lost at your next long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 2,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 14,
+                "maxUses": 3
+              }
+            ],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses stand for the recorded portent dice (2, rising to 3 at 14th level via Greater Portent). The stored d20 values and the once-per-turn limit have no model field; no action declared since using a die costs no action.",
+          "evidence": null,
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-divination.expert-divination",
+          "name": "Expert Divination",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When you cast a divination spell of 2nd level or higher using a spell slot, you regain one expended spell slot. It must be of a lower level than the spell you cast and no higher than 5th level.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spell-slot recovery trigger is not modelled; text only.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.the-third-eye",
+          "name": "The Third Eye",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "As an action, choose one benefit that lasts until you are incapacitated or take a short or long rest: darkvision out to 60 feet; seeing into the Ethereal Plane within 60 feet; reading any language; or seeing invisible creatures and objects within 10 feet. You can't use this again until you finish a short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "The Third Eye",
+              "description": "Gain one chosen benefit (60 ft darkvision, 60 ft ethereal sight, read any language, or see invisibility within 10 ft) until incapacitated or you rest.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The benefit is picked at each use, not at build time, so it is not a CHOICE; the darkvision option is temporary and not added as a SENSE modification.",
+          "evidence": null,
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-divination.greater-portent",
+          "name": "Greater Portent",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "Your Portent feature now gives you three d20s to roll and record after each long rest instead of two.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as the 14:3 uses row on the Portent feature; text only here.",
+          "evidence": null,
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,522 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "thief",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "thief.fast-hands",
+          "name": "Fast Hands",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Fast Hands",
+              "description": "With the bonus action from Cunning Action, make a Dexterity (Sleight of Hand) check, use thieves' tools to disarm a trap or open a lock, or take the Use an Object action.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Extends Cunning Action's bonus action; modelled as a bonus-action entry with no cost.",
+          "evidence": "use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check ... or take the Use an Object action",
+          "unsure": false
+        },
+        {
+          "sourceKey": "thief.second-story-work",
+          "name": "Second-Story Work",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: climbing costs no extra movement (no 'climb speed equal to walking speed' value source), and running-jump distance + DEX modifier has no target in the model.",
+          "evidence": "climbing no longer costs you extra movement; running jump ... increases by a number of feet equal to your Dexterity modifier",
+          "unsure": false
+        },
+        {
+          "sourceKey": "thief.supreme-sneak",
+          "name": "Supreme Sneak",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: conditional advantage on Stealth (only when moving no more than half speed); the model has no conditional skill advantage.",
+          "evidence": "advantage on a Dexterity (Stealth) check if you move no more than half your speed on the same turn",
+          "unsure": false
+        },
+        {
+          "sourceKey": "thief.use-magic-device",
+          "name": "Use Magic Device",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: ignoring magic item class/race/level requirements has no model equivalent.",
+          "evidence": "You ignore all class, race, and level requirements on the use of magic items.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "thief.thiefs-reflexes",
+          "name": "Thief's Reflexes",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: an extra turn in the first round (at initiative minus 10, not when surprised) has no model equivalent.",
+          "evidence": "You can take two turns during the first round of any combat.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "assassin",
+      "curationNote": "Non-SRD (PHB 2014) subclass; all descriptions are authored paraphrases. Nothing beyond text is modellable: tool proficiencies, conditional advantage, automatic crits and doubled damage are all outside the model.",
+      "features": [
+        {
+          "sourceKey": "assassin.bonus-proficiencies",
+          "name": "Bonus Proficiencies",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At 3rd level you become proficient with the disguise kit and the poisoner's kit.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only (S0): tool proficiencies (disguise kit, poisoner's kit) can't be expressed.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "assassin.assassinate",
+          "name": "Assassinate",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "From 3rd level you have advantage on attack rolls against any creature that hasn't taken a turn yet in the combat. Any hit you score against a surprised creature is a critical hit.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: conditional attack advantage and automatic critical hits against surprised creatures have no model equivalent.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "assassin.infiltration-expertise",
+          "name": "Infiltration Expertise",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "At 9th level you can build a reliable false identity. Over seven days and 25 gp you establish its history, profession and connections. You can't take on an identity that already belongs to someone else. Others accept you as that person until given clear reason to doubt it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: downtime/roleplay feature.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "assassin.impostor",
+          "name": "Impostor",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "At 13th level, after studying someone's speech, handwriting and behavior for at least three hours, you can mimic them without error. Casual observers can't see through it. If a wary creature suspects something, you have advantage on Charisma (Deception) checks made to avoid being found out.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: the Deception advantage applies only to avoiding detection while impersonating, so it isn't a flat skill modification.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "assassin.death-strike",
+          "name": "Death Strike",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "At 17th level, when you hit a surprised creature, it must make a Constitution saving throw (DC 8 + your Dexterity modifier + your proficiency bonus). On a failure, the attack's damage against it is doubled.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: a save-triggered damage doubling has no model equivalent.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "arcane-trickster",
+      "curationNote": "Non-SRD (PHB 2014) subclass; descriptions are authored paraphrases. Spell slots, cantrips known and spells known come from the subclass spellcasting budget (third caster, INT). The enchantment/illusion school restriction on wizard spells is not modellable.",
+      "features": [
+        {
+          "sourceKey": "arcane-trickster.spellcasting",
+          "name": "Spellcasting",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "At 3rd level you cast wizard spells using Intelligence. You know Mage Hand plus two other wizard cantrips (a third at 10th level). Your leveled spells known come from the wizard list and must be enchantment or illusion, except the ones gained at 3rd, 8th, 14th and 20th level, which can be from any school. Replace one known spell on level-up.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Mage Hand",
+              "description": "You always know the Mage Hand cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Mage Hand",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Mage Hand granted as a permanent cantrip. Other cantrips/spells known, slots and INT casting ability come from the subclass spellcasting budget; the wizard list and the enchantment/illusion school restriction (with any-school picks at 3, 8, 14, 20) can't be enforced.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "arcane-trickster.mage-hand-legerdemain",
+          "name": "Mage Hand Legerdemain",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "From 3rd level, your Mage Hand can be invisible, and you can use it to stow or retrieve an object in a container someone is wearing or carrying, pick locks and disarm traps with thieves' tools at range, and use it to do so unnoticed with a Sleight of Hand check contested by the target's Perception. You can control the hand with your Cunning Action bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Control Mage Hand",
+              "description": "Use the bonus action from Cunning Action to control your spectral hand, including the extra Legerdemain tasks.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The extra tasks and the contested Sleight of Hand check are text only.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "arcane-trickster.magical-ambush",
+          "name": "Magical Ambush",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": "From 9th level, if you are hidden from a creature when you cast a spell on it, that creature has disadvantage on any saving throw it makes against the spell this turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: conditional disadvantage imposed on a target's save.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "arcane-trickster.versatile-trickster",
+          "name": "Versatile Trickster",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": "From 13th level, as a bonus action you can direct your Mage Hand to distract a creature within 5 feet of the hand, giving you advantage on attack rolls against that creature until the end of the turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Versatile Trickster",
+              "description": "Bonus action: your Mage Hand distracts a creature within 5 feet of it; you have advantage on attacks against that creature until the end of the turn.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The advantage on attacks is text only.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "arcane-trickster.spell-thief",
+          "name": "Spell Thief",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "From 17th level, when a creature casts a spell targeting you or including you in its area, you can use your reaction to force it to make a saving throw with its spellcasting ability against your spell save DC. On a failure you negate the spell's effect on you and steal it: if it's 1st level or higher and of a level you can cast, you know it for 8 hours and the caster can't cast it for those 8 hours. Once per long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Spell Thief",
+              "description": "Reaction when a creature casts a spell that targets or includes you: it saves with its spellcasting ability against your spell save DC; on a failure you negate the spell's effect on you and may know the spell for 8 hours while the caster loses it.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The stolen spell (known for 8 hours) and the caster's loss of it are text only.",
+          "evidence": "Authored paraphrase (non-SRD); no book text in the repo.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "draconic-bloodline",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "draconic-bloodline.draconic-resilience",
+          "name": "Draconic Resilience",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: +1 hit point maximum per sorcerer level is S0 (no +HP per level). Unarmored AC 13 + DEX applies only without armor; the model has no armor condition, so no ARMOR_CLASS modification was added.",
+          "evidence": "hit point maximum increases by 1 and increases by 1 again whenever you gain a level in this class; When you aren't wearing armor, your AC equals 13 + your Dexterity modifier",
+          "unsure": true
+        },
+        {
+          "sourceKey": "draconic-bloodline.dragon-ancestor",
+          "name": "Dragon Ancestor",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.black",
+              "name": "Black Dragon",
+              "description": "Your ancestor is a black dragon; your ancestry's damage type is acid.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.blue",
+              "name": "Blue Dragon",
+              "description": "Your ancestor is a blue dragon; your ancestry's damage type is lightning.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.brass",
+              "name": "Brass Dragon",
+              "description": "Your ancestor is a brass dragon; your ancestry's damage type is fire.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.bronze",
+              "name": "Bronze Dragon",
+              "description": "Your ancestor is a bronze dragon; your ancestry's damage type is lightning.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.copper",
+              "name": "Copper Dragon",
+              "description": "Your ancestor is a copper dragon; your ancestry's damage type is acid.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.gold",
+              "name": "Gold Dragon",
+              "description": "Your ancestor is a gold dragon; your ancestry's damage type is fire.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.green",
+              "name": "Green Dragon",
+              "description": "Your ancestor is a green dragon; your ancestry's damage type is poison.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.red",
+              "name": "Red Dragon",
+              "description": "Your ancestor is a red dragon; your ancestry's damage type is fire.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.silver",
+              "name": "Silver Dragon",
+              "description": "Your ancestor is a silver dragon; your ancestry's damage type is cold.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "draconic-bloodline.dragon-ancestor.white",
+              "name": "White Dragon",
+              "description": "Your ancestor is a white dragon; your ancestry's damage type is cold.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One option per dragon (damage type used by Elemental Affinity). Knowing Draconic (fixed language, S0) and doubled proficiency on Charisma checks with dragons are text only.",
+          "evidence": "you choose one type of dragon as your ancestor. The damage type associated with each dragon is used by features you gain later.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "draconic-bloodline.elemental-affinity",
+          "name": "Elemental Affinity",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: adding CHA modifier to one damage roll of ancestry-type spells is conditional; the 1-sorcery-point resistance for 1 hour is a damage resistance (S0) and sorcery points aren't feature uses.",
+          "evidence": "add your Charisma modifier to one damage roll of that spell; spend 1 sorcery point to gain resistance to that damage type for 1 hour",
+          "unsure": false
+        },
+        {
+          "sourceKey": "draconic-bloodline.dragon-wings",
+          "name": "Dragon Wings",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Manifest Dragon Wings",
+              "description": "Bonus action: sprout dragon wings, gaining a flying speed equal to your current speed until you dismiss them as a bonus action. Not usable in armor that doesn't accommodate them.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Flying speed equal to current speed has no value source (and is toggled), so no SPEED modification; dismissing also takes a bonus action.",
+          "evidence": "gaining a flying speed equal to your current speed. You can create these wings as a bonus action on your turn.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "draconic-bloodline.draconic-presence",
+          "name": "Draconic Presence",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Draconic Presence",
+              "description": "Action, 5 sorcery points: exude a 60-foot aura of awe or fear for 1 minute (concentration). Hostile creatures starting their turn in it make a Wisdom save or are charmed (awe) or frightened (fear) until it ends; a success grants 24-hour immunity.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The 5-sorcery-point cost isn't a feature use, so useCost stays 1; the aura's WIS save, 60-ft area, concentration and charmed/frightened effect are text (conditions APPLY would misstate who is affected).",
+          "evidence": "As an action, you can spend 5 sorcery points ... charmed (if you chose awe) or frightened (if you chose fear)",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,945 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "wild-magic",
+      "curationNote": "Non-SRD (PHB 2014) subclass, descriptions paraphrased. Sorcery points and the Wild Magic Surge table are not modelled.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "Your magic is unstable. Right after you cast a sorcerer spell of 1st level or higher, the DM may have you roll a d20. On a 1, roll on the Wild Magic Surge table to produce a random magical effect.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Random table effect after casting; the surge table itself is book content and is not reproduced or modelled.",
+          "evidence": "authored: d20 after a 1st+ level sorcerer spell; a 1 triggers the surge table",
+          "unsure": false,
+          "sourceKey": "wild-magic.wild-magic-surge",
+          "name": "Wild Magic Surge",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Once, you can give yourself advantage on one attack roll, ability check or saving throw. You regain this after a long rest. Before then, if you cast a sorcerer spell of 1st level or higher, the DM can have you roll on the Wild Magic Surge table, and you regain the use.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Tides of Chaos",
+              "description": "Gain advantage on one attack roll, ability check or saving throw.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / LONG_REST. The early recharge (DM-triggered surge roll after casting a 1st+ level sorcerer spell) is text only. Advantage on a single chosen roll has no modification target.",
+          "evidence": "authored: advantage on one attack, check or save; once per long rest, recharged by a surge",
+          "unsure": false,
+          "sourceKey": "wild-magic.tides-of-chaos",
+          "name": "Tides of Chaos",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature you can see makes an attack roll, ability check or saving throw, you can use your reaction and spend 2 sorcery points to roll a d4 and add it to or subtract it from that roll. You decide after the roll but before its outcome is known.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction with a sorcery point cost: left as text (sorcery points and triggered reactions are not modelled).",
+          "evidence": "authored: reaction, 2 sorcery points, 1d4 added or subtracted",
+          "unsure": false,
+          "sourceKey": "wild-magic.bend-luck",
+          "name": "Bend Luck",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Whenever you roll on the Wild Magic Surge table, roll twice and choose which of the two results happens.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Table-roll modifier; text only.",
+          "evidence": "authored: roll twice on the surge table, use either",
+          "unsure": false,
+          "sourceKey": "wild-magic.controlled-chaos",
+          "name": "Controlled Chaos",
+          "level": 14
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you roll damage for a spell and any die shows its highest number, pick one such die, roll it again and add that roll to the damage. Once per turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once-per-turn damage reroll-and-add; conditional, left as text.",
+          "evidence": "authored: max die rerolled and added, once per turn",
+          "unsure": false,
+          "sourceKey": "wild-magic.spell-bombardment",
+          "name": "Spell Bombardment",
+          "level": 18
+        }
+      ]
+    },
+    {
+      "sourceKey": "the-fiend",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional trigger (reducing a hostile creature to 0 HP) granting temporary HP = CHA modifier + warlock level (min 1); temporary HP is not modelled, left as text.",
+          "evidence": "\"when you reduce a hostile creature to 0 hit points, you gain temporary hit points equal to your Charisma modifier + your warlock level\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.dark-ones-blessing",
+          "name": "Dark One's Blessing",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fiend Expanded Spells (1st-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Burning Hands, Command.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Burning Hands",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Command",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"1st | burning hands, command\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.expanded-spell-list-1",
+          "name": "Expanded Spell List (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fiend Expanded Spells (2nd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Blindness/Deafness, Scorching Ray.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Blindness/Deafness",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Scorching Ray",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"2nd | blindness/deafness, scorching ray\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.expanded-spell-list-3",
+          "name": "Expanded Spell List (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fiend Expanded Spells (3rd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Fireball, Stinking Cloud.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fireball",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Stinking Cloud",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"3rd | fireball, stinking cloud\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.expanded-spell-list-5",
+          "name": "Expanded Spell List (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Dark One's Own Luck",
+              "description": "Add a d10 to an ability check or saving throw you just made, after seeing the roll but before its effects occur.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / SHORT_REST (short or long rest). The +1d10 to one check or save has no modification target; kept in the action description.",
+          "evidence": "\"add a d10 to your roll\"; \"can't use it again until you finish a short or long rest\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.dark-ones-own-luck",
+          "name": "Dark One's Own Luck",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fiend Expanded Spells (4th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Fire Shield, Wall of Fire.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fire Shield",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Wall of Fire",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"4th | fire shield, wall of fire\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.expanded-spell-list-7",
+          "name": "Expanded Spell List (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fiend Expanded Spells (5th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Flame Strike, Hallow.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Flame Strike",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Hallow",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"5th | flame strike, hallow\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.expanded-spell-list-9",
+          "name": "Expanded Spell List (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Chosen damage resistance (changeable on a short or long rest, bypassed by magical or silvered weapons): damage resistances are not modelled (S0), left as text.",
+          "evidence": "\"choose one damage type when you finish a short or long rest. You gain resistance to that damage type\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.fiendish-resilience",
+          "name": "Fiendish Resilience",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Hurl Through Hell",
+              "description": "When you hit a creature with an attack, banish it through the lower planes until the end of your next turn; a non-fiend takes 10d10 psychic damage.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / LONG_REST. On-hit trigger: the 10d10 psychic damage (non-fiends only) is not modelled as an attack action, since it rides on another attack; kept as text.",
+          "evidence": "\"when you hit a creature with an attack\"; \"takes 10d10 psychic damage\"; \"can't use it again until you finish a long rest\"",
+          "unsure": false,
+          "sourceKey": "the-fiend.hurl-through-hell",
+          "name": "Hurl Through Hell",
+          "level": 14
+        }
+      ]
+    },
+    {
+      "sourceKey": "the-archfey",
+      "curationNote": "Non-SRD (PHB 2014) subclass, descriptions paraphrased. Phantasmal Force (3rd-level tier) is not an SRD spell and is not granted.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "At 1st level, when you learn warlock spells you can pick from these 1st-level spells, which count as warlock spells for you: Faerie Fire and Sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Archfey Expanded Spells (1st-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Faerie Fire, Sleep.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Faerie Fire",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Sleep",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 1st-level patron spells Faerie Fire, Sleep",
+          "unsure": false,
+          "sourceKey": "the-archfey.expanded-spell-list-1",
+          "name": "Expanded Spell List (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, force each creature in a 10-foot cube starting from you to make a Wisdom save against your warlock spell save DC. Those that fail are charmed or frightened by you (your choice) until the end of your next turn. Usable once per short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Fey Presence",
+              "description": "Creatures in a 10-foot cube from you make a Wisdom save vs your warlock spell save DC or are charmed or frightened (your choice) until the end of your next turn.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / SHORT_REST. The save, area and conditions imposed on others stay in the description (a passive condition APPLY would target the character).",
+          "evidence": "authored: action, 10-foot cube, Wisdom save, charmed or frightened, once per short or long rest",
+          "unsure": false,
+          "sourceKey": "the-archfey.fey-presence",
+          "name": "Fey Presence",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 3rd level, when you learn warlock spells you can pick from these 2nd-level spells, which count as warlock spells for you: Calm Emotions and Phantasmal Force.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Archfey Expanded Spells (2nd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Calm Emotions, Phantasmal Force.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Calm Emotions",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Phantasmal Force is not an SRD spell, so it is not granted; only Calm Emotions is granted as EXPANDED_LIST.",
+          "evidence": "authored: 2nd-level patron spells Calm Emotions, Phantasmal Force",
+          "unsure": false,
+          "sourceKey": "the-archfey.expanded-spell-list-3",
+          "name": "Expanded Spell List (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 5th level, when you learn warlock spells you can pick from these 3rd-level spells, which count as warlock spells for you: Blink and Plant Growth.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Archfey Expanded Spells (3rd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Blink, Plant Growth.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Blink",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Plant Growth",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 3rd-level patron spells Blink, Plant Growth",
+          "unsure": false,
+          "sourceKey": "the-archfey.expanded-spell-list-5",
+          "name": "Expanded Spell List (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you take damage, you can use your reaction to turn invisible and teleport up to 60 feet to an unoccupied space you can see. You stay invisible until the start of your next turn or until you attack or cast a spell. Usable once per short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / SHORT_REST. Triggered reaction (on taking damage) with invisibility and teleport: left as text per the brief.",
+          "evidence": "authored: reaction when damaged, invisible, teleport 60 ft, once per short or long rest",
+          "unsure": false,
+          "sourceKey": "the-archfey.misty-escape",
+          "name": "Misty Escape",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 7th level, when you learn warlock spells you can pick from these 4th-level spells, which count as warlock spells for you: Dominate Beast and Greater Invisibility.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Archfey Expanded Spells (4th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Dominate Beast, Greater Invisibility.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Beast",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Greater Invisibility",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 4th-level patron spells Dominate Beast, Greater Invisibility",
+          "unsure": false,
+          "sourceKey": "the-archfey.expanded-spell-list-7",
+          "name": "Expanded Spell List (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 9th level, when you learn warlock spells you can pick from these 5th-level spells, which count as warlock spells for you: Dominate Person and Seeming.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Archfey Expanded Spells (5th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Dominate Person, Seeming.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Person",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Seeming",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 5th-level patron spells Dominate Person, Seeming",
+          "unsure": false,
+          "sourceKey": "the-archfey.expanded-spell-list-9",
+          "name": "Expanded Spell List (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You can't be charmed. When another creature tries to charm you, you can use your reaction to try to turn it back: the creature makes a Wisdom save against your warlock spell save DC or is charmed by you for 1 minute or until it takes damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Beguiling Defenses",
+              "description": "Immune to being charmed.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Charm immunity modelled as CHARMED / IMMUNE. The reflecting reaction (Wisdom save or charmed by you) is left as text.",
+          "evidence": "authored: immune to being charmed; reaction to turn the charm back",
+          "unsure": false,
+          "sourceKey": "the-archfey.beguiling-defenses",
+          "name": "Beguiling Defenses",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, pick a creature you can see within 60 feet. It makes a Wisdom save against your warlock spell save DC or is charmed or frightened by you (your choice) for 1 minute or until your concentration breaks, lost in an illusory realm. Taking damage ends it. Usable once per short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Dark Delirium",
+              "description": "One creature within 60 feet makes a Wisdom save vs your warlock spell save DC or is charmed or frightened (your choice) for up to 1 minute, as if you were concentrating on a spell; ends if it takes damage.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / SHORT_REST. Save, range, concentration-like duration and the illusory realm are text only.",
+          "evidence": "authored: action, 60 ft, Wisdom save, charmed or frightened for 1 minute, concentration, once per short or long rest",
+          "unsure": false,
+          "sourceKey": "the-archfey.dark-delirium",
+          "name": "Dark Delirium",
+          "level": 14
+        }
+      ]
+    },
+    {
+      "sourceKey": "the-great-old-one",
+      "curationNote": "Non-SRD (PHB 2014) subclass, descriptions paraphrased. Dissonant Whispers (1st-level tier) and Phantasmal Force (3rd-level tier) are not SRD spells and are not granted. Tasha's Hideous Laughter and Evard's Black Tentacles use their SRD names Hideous Laughter and Black Tentacles.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "At 1st level, when you learn warlock spells you can pick from these 1st-level spells, which count as warlock spells for you: Hideous Laughter and Dissonant Whispers.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Great Old One Expanded Spells (1st-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Hideous Laughter, Dissonant Whispers.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hideous Laughter",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Dissonant Whispers is not an SRD spell, so it is not granted; only Hideous Laughter is granted as EXPANDED_LIST.",
+          "evidence": "authored: 1st-level patron spells Hideous Laughter, Dissonant Whispers",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.expanded-spell-list-1",
+          "name": "Expanded Spell List (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You can speak telepathically to any creature you can see within 30 feet. You don't need a shared language, but the creature must understand at least one language.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Telepathy (30 ft) has no sense or modification target; left as text.",
+          "evidence": "authored: telepathic speech to a seen creature within 30 ft that knows a language",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.awakened-mind",
+          "name": "Awakened Mind",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 3rd level, when you learn warlock spells you can pick from these 2nd-level spells, which count as warlock spells for you: Detect Thoughts and Phantasmal Force.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Great Old One Expanded Spells (2nd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Detect Thoughts, Phantasmal Force.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Detect Thoughts",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Phantasmal Force is not an SRD spell, so it is not granted; only Detect Thoughts is granted as EXPANDED_LIST.",
+          "evidence": "authored: 2nd-level patron spells Detect Thoughts, Phantasmal Force",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.expanded-spell-list-3",
+          "name": "Expanded Spell List (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 5th level, when you learn warlock spells you can pick from these 3rd-level spells, which count as warlock spells for you: Clairvoyance and Sending.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Great Old One Expanded Spells (3rd-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Clairvoyance, Sending.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Clairvoyance",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Sending",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 3rd-level patron spells Clairvoyance, Sending",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.expanded-spell-list-5",
+          "name": "Expanded Spell List (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature makes an attack roll against you, you can use your reaction to give it disadvantage. If the attack misses, your next attack roll against that creature before the end of your next turn has advantage. Usable once per short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / SHORT_REST. Triggered reaction (disadvantage on an incoming attack, advantage on your follow-up after a miss) left as text per the brief.",
+          "evidence": "authored: reaction, disadvantage on the attack, advantage on your next attack if it misses, once per short or long rest",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.entropic-ward",
+          "name": "Entropic Ward",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 7th level, when you learn warlock spells you can pick from these 4th-level spells, which count as warlock spells for you: Dominate Beast and Black Tentacles.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Great Old One Expanded Spells (4th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Dominate Beast, Black Tentacles.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Beast",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Black Tentacles",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 4th-level patron spells Dominate Beast, Black Tentacles",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.expanded-spell-list-7",
+          "name": "Expanded Spell List (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At 9th level, when you learn warlock spells you can pick from these 5th-level spells, which count as warlock spells for you: Dominate Person and Telekinesis.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Great Old One Expanded Spells (5th-level spells)",
+              "description": "Added to your warlock spell list when you learn warlock spells: Dominate Person, Telekinesis.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Person",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Telekinesis",
+                  "accessType": "EXPANDED_LIST",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "authored: 5th-level patron spells Dominate Person, Telekinesis",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.expanded-spell-list-9",
+          "name": "Expanded Spell List (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "No one can read your thoughts by telepathy or other means unless you allow it. You have resistance to psychic damage, and whenever a creature deals psychic damage to you, it takes the same amount of damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Psychic resistance is not modelled (S0); thought-reading protection and damage reflection are conditional; all left as text.",
+          "evidence": "authored: thoughts unreadable, psychic resistance, psychic damage reflected",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.thought-shield",
+          "name": "Thought Shield",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, touch an incapacitated humanoid to charm it. It stays charmed until remove curse is cast on it, the charmed condition is removed from it, or you use this feature again. While you are on the same plane, you can communicate telepathically with it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Create Thrall",
+              "description": "Touch an incapacitated humanoid; it is charmed by you until remove curse ends it, the charm is removed, or you use this feature again. Telepathic link while on the same plane.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "No rest-based limit (only one thrall at a time). The charm on the target and the telepathic link are text only.",
+          "evidence": "authored: action, touch an incapacitated humanoid, charmed until remove curse or reuse, telepathy on the same plane",
+          "unsure": false,
+          "sourceKey": "the-great-old-one.create-thrall",
+          "name": "Create Thrall",
+          "level": 14
+        }
+      ]
+    }
+  ]
+}
