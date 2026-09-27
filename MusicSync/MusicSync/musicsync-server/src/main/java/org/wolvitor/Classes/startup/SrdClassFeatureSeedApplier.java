@@ -146,7 +146,11 @@ public class SrdClassFeatureSeedApplier {
             prepare(feature, seed, features, options, seededKeys);
         }
         warnAboutUnseeded(cls, seededKeys);
-        classRepository.saveAndFlush(cls);
+        // The class is already managed (it was loaded, never created here):
+        // flush, don't save. save() would MERGE it, and merge cascades copy
+        // each new feature into a fresh managed instance -- phase 3 would then
+        // add children to the stale originals and they'd never be written.
+        classRepository.flush();
 
         for (PendingFeature p : features) {
             writer.addChildren(p.feature(), p.seed().uses(), p.seed().actions(), p.seed().passives());
@@ -155,7 +159,7 @@ public class SrdClassFeatureSeedApplier {
         for (PendingOption o : options) {
             writer.addChildren(o.option(), o.seed().uses(), o.seed().actions(), o.seed().passives());
         }
-        classRepository.saveAndFlush(cls);
+        classRepository.flush();
     }
 
     // A class feature or a nested Selection: scalars, then clear its replaced

@@ -1,0 +1,16 @@
+{
+  "rogue.slippery-mind": {
+    "passives": [
+      {
+        "name": "Slippery Mind",
+        "description": "Proficiency in Wisdom saving throws.",
+        "modifications": [
+          { "targetType": "SAVING_THROW", "savingThrowAbility": "WIS", "type": "BONUS", "valueSource": "PROFICIENCY_BONUS", "label": "Slippery Mind (Wisdom save proficiency)" }
+        ],
+        "conditions": [],
+        "spells": []
+      }
+    ],
+    "curationNote": "Owner ruling K1: Wisdom save proficiency stored S2-style as a proficiency-bonus BONUS on Wisdom saves (the model has no save proficiency flag); double-counts if the character is already proficient."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "id": "K1",
+      "decided": "2026-09-27",
+      "rule": "Saving-throw proficiency granted by a class feature (Diamond Soul, Slippery Mind) is stored S2-style: a SAVING_THROW modification, BONUS, PROFICIENCY_BONUS, per affected save, with a note. Diamond Soul covers INT/WIS/CHA/CON (the monk's STR/DEX come from the class)."
+    },
+    {
+      "id": "K2",
+      "decided": "2026-09-27",
+      "rule": "Two picks at different spell levels (Spell Mastery) are a one-option OPTIONS choice holding nested SPELLS selections, so the sheet records them; the free casting stays text."
+    },
+    {
+      "id": "K3",
+      "decided": "2026-09-27",
+      "rule": "Artificer infusions change the infused item, not the artificer: their effects stay text. The Artificer's paraphrased features (pass 1) are approved (D9)."
+    }
+  ],
+  "approved": ["artificer", "barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"],
+  "use": {
+    "artificer": "pass1",
+    "monk.diamond-soul": "pass1",
+    "wizard.spell-mastery": "pass2",
+    "rogue.cunning-action": "pass2",
+    "rogue.stroke-of-luck": "pass1",
+    "ranger.primeval-awareness": "pass1"
+  }
+}
