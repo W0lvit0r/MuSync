@@ -210,4 +210,21 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
         assertThatThrownBy(doctoredApplier::apply).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not-a-class");
     }
+
+    // A newer version adds a feature to a class that already has seeded ones:
+    // its children (here an action) must be written too.
+    @Test
+    void aNewFeatureInALaterVersionKeepsItsChildren() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        new SrdClassFeatureSeedApplier(classRepository, writer(), seedStateRepository,
+                SeedFileWithNewFeature.of("seed/srd-class-features.json", "features", "classKey", "fighter",
+                        "fighter.seeder-probe", 20)).apply();
+        flushAndClear();
+
+        assertThat(feature("fighter", "fighter.seeder-probe").getActions()).extracting(a -> a.getName())
+                .containsExactly(SeedFileWithNewFeature.ACTION_NAME);
+    }
 }

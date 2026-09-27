@@ -166,7 +166,14 @@ public class SrdFeatSeedApplier {
             preparePart(feature, seed, parts, options, seededKeys);
         }
         warnAboutUnseeded(feat, seededKeys);
-        feat = featRepository.saveAndFlush(feat);
+        // Persist a NEW feat (save() keeps the instances); only flush one that
+        // was loaded. save() on a loaded one would MERGE it, and merge copies
+        // each new feature into a fresh managed instance -- phase 3 would then
+        // add children to the stale originals and they'd never be written.
+        if (feat.getId() == null) {
+            featRepository.save(feat);
+        }
+        featRepository.flush();
 
         for (PendingPart p : parts) {
             writer.addChildren(p.feature(), p.seed().uses(), p.seed().actions(), p.seed().passives());
@@ -175,7 +182,8 @@ public class SrdFeatSeedApplier {
         for (PendingOption o : options) {
             writer.addChildren(o.option(), o.seed().uses(), o.seed().actions(), o.seed().passives());
         }
-        return featRepository.saveAndFlush(feat);
+        featRepository.flush();
+        return feat;
     }
 
     // A top-level part or a nested Selection: scalars, then clear its

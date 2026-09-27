@@ -303,4 +303,22 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         assertThat(speciesRepository.findBySourceKey(ROLLBACK_KEY)).isEmpty();
         assertThat(seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME)).isEmpty();
     }
+
+    // A newer version adds a feature to an existing species: its children
+    // (here an action) must be written too, not dropped by a merge copy.
+    @Test
+    void aNewFeatureOnAnExistingSpeciesKeepsItsChildren() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+                seedStateRepository, SeedFileWithNewFeature.of("seed/srd-species.json", "features", "sourceKey",
+                "dwarf", "dwarf.seeder-probe", 1)).apply();
+        flushAndClear();
+
+        assertThat(species("dwarf").getFeatures()).filteredOn(f -> "dwarf.seeder-probe".equals(f.getSourceKey()))
+                .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
+                        .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
+    }
 }

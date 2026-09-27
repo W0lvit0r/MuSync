@@ -180,7 +180,14 @@ public class SrdSpeciesSeedApplier {
             }
         }
         warnAboutUnseededFeatures(species, seededKeys);
-        species = speciesRepository.saveAndFlush(species);
+        // Persist a NEW species (save() keeps the instances); only flush one that
+        // was loaded. save() on a loaded one would MERGE it, and merge copies
+        // each new feature into a fresh managed instance -- phase 3 would then
+        // add children to the stale originals and they'd never be written.
+        if (species.getId() == null) {
+            speciesRepository.save(species);
+        }
+        speciesRepository.flush();
 
         // Phase 2: add the replacements, then flush again. Without this second
         // flush an IDENTITY insert's out-of-band INSERT leaves a stale
@@ -192,7 +199,8 @@ public class SrdSpeciesSeedApplier {
         for (Map.Entry<Feature, SeedOption> e : options.entrySet()) {
             writer.addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
         }
-        return speciesRepository.saveAndFlush(species);
+        speciesRepository.flush();
+        return species;
     }
 
     // Owner ruling S5. Only runs when the global is new: an existing global

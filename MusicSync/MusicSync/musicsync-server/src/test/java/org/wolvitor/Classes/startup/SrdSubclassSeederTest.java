@@ -205,4 +205,23 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         assertThat(subclassRepository.findById(homebrewOther.getId()).orElseThrow().getName()).isEqualTo("Rune Knight");
         assertThat(subclass("champion").getCampaignId()).isNull();
     }
+
+    // A newer version adds a feature to an existing subclass: its children
+    // (here an action) must be written too, not dropped by a merge copy.
+    @Test
+    void aNewFeatureOnAnExistingSubclassKeepsItsChildren() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        new SrdSubclassSeedApplier(subclassRepository, classRepository, budgetRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository,
+                SeedFileWithNewFeature.of("seed/srd-subclasses.json", "features", "sourceKey", "champion",
+                        "champion.seeder-probe", 3)).apply();
+        flushAndClear();
+
+        assertThat(subclass("champion").getFeatures()).filteredOn(f -> "champion.seeder-probe".equals(f.getSourceKey()))
+                .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
+                        .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
+    }
 }

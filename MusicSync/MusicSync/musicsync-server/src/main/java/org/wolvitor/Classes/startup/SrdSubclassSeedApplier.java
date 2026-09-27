@@ -179,7 +179,14 @@ public class SrdSubclassSeedApplier {
             }
         }
         warnAboutUnseeded(subclass, seededKeys);
-        subclass = subclassRepository.saveAndFlush(subclass);
+        // Persist a NEW subclass (save() keeps the instances); only flush one that
+        // was loaded. save() on a loaded one would MERGE it, and merge copies
+        // each new feature into a fresh managed instance -- phase 3 would then
+        // add children to the stale originals and they'd never be written.
+        if (subclass.getId() == null) {
+            subclassRepository.save(subclass);
+        }
+        subclassRepository.flush();
 
         // Phase 3: add, then flush again (see SeedFeatureWriter).
         for (Map.Entry<Feature, SeedFeature> e : features.entrySet()) {
@@ -189,7 +196,8 @@ public class SrdSubclassSeedApplier {
         for (Map.Entry<Feature, SeedOption> e : options.entrySet()) {
             writer.addChildren(e.getKey(), e.getValue().uses(), e.getValue().actions(), e.getValue().passives());
         }
-        return subclassRepository.saveAndFlush(subclass);
+        subclassRepository.flush();
+        return subclass;
     }
 
     private void renameCollidingHomebrew(CharacterClass parent, String name, String normalized) {

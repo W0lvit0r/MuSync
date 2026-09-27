@@ -215,4 +215,23 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
         assertThat(feat("tough").getName()).isEqualTo("Tough");
         assertThat(feat("tough").getCampaignId()).isNull();
     }
+
+    // A newer version adds a part to an existing feat: its children (here an
+    // action) must be written too, not dropped by a merge copy.
+    @Test
+    void aNewPartOnAnExistingFeatKeepsItsChildren() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        new SrdFeatSeedApplier(featRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository,
+                SeedFileWithNewFeature.of("seed/srd-feats.json", "parts", "sourceKey", "grappler",
+                        "grappler.seeder-probe", null)).apply();
+        flushAndClear();
+
+        assertThat(feat("grappler").getFeatures()).filteredOn(f -> "grappler.seeder-probe".equals(f.getSourceKey()))
+                .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
+                        .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
+    }
 }
