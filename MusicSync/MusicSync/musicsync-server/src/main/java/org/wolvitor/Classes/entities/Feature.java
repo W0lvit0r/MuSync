@@ -37,6 +37,7 @@ public class Feature implements Serializable {
 
     private int level;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     // Short display label (BE-1). Distinct from description, which stays the

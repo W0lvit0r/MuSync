@@ -54,6 +54,7 @@ public class Action implements Serializable {
     // Lombok generates isAttack()/setAttack(boolean) from this field.
     private boolean attack;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     // Short display label (BE-1). Distinct from description, which stays the
