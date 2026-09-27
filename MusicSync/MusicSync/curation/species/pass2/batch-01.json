@@ -1,0 +1,1433 @@
+{
+  "species": [
+    {
+      "sourceKey": "dragonborn",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "dragonborn.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no ability-score modifications.",
+          "evidence": "Your Strength score increases by 2, and your Charisma score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "dragonborn.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "dragonborn.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Draconic) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Draconic.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "dragonborn.draconic-ancestry",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.black",
+              "name": "Black Dragon",
+              "description": "Black dragon ancestry. Breath weapon: acid damage in a 5 by 30 ft. line (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: acid.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 acid damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "ACID",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.blue",
+              "name": "Blue Dragon",
+              "description": "Blue dragon ancestry. Breath weapon: lightning damage in a 5 by 30 ft. line (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: lightning.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 lightning damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "LIGHTNING",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.brass",
+              "name": "Brass Dragon",
+              "description": "Brass dragon ancestry. Breath weapon: fire damage in a 5 by 30 ft. line (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: fire.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.bronze",
+              "name": "Bronze Dragon",
+              "description": "Bronze dragon ancestry. Breath weapon: lightning damage in a 5 by 30 ft. line (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: lightning.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 lightning damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "LIGHTNING",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.copper",
+              "name": "Copper Dragon",
+              "description": "Copper dragon ancestry. Breath weapon: acid damage in a 5 by 30 ft. line (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: acid.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 acid damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "ACID",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.gold",
+              "name": "Gold Dragon",
+              "description": "Gold dragon ancestry. Breath weapon: fire damage in a 15 ft. cone (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: fire.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 15 ft. cone. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.green",
+              "name": "Green Dragon",
+              "description": "Green dragon ancestry. Breath weapon: poison damage in a 15 ft. cone (Constitution saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: poison.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 poison damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "POISON",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.red",
+              "name": "Red Dragon",
+              "description": "Red dragon ancestry. Breath weapon: fire damage in a 15 ft. cone (Dexterity saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: fire.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 15 ft. cone. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.silver",
+              "name": "Silver Dragon",
+              "description": "Silver dragon ancestry. Breath weapon: cold damage in a 15 ft. cone (Constitution saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: cold.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 cold damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "COLD",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.white",
+              "name": "White Dragon",
+              "description": "White dragon ancestry. Breath weapon: cold damage in a 15 ft. cone (Constitution saving throw, DC 8 + your Constitution modifier + your proficiency bonus). Damage resistance: cold.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale destructive energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 cold damage on a failed save, or half as much on a success. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level. Once used, you can't use it again until you finish a short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "COLD",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Per S4: OPTIONS choice, one pick at level 1, 10 options from the SRD Draconic Ancestry table. Each option carries uses (FLAT 1, SHORT_REST) and a Breath Weapon attack action (S3 workaround): mainAbility CON (save DC 8 + CON mod + PB), range = area length (30 for the 5x30 ft line, 15 for the 15 ft cone), duration 1 round as a placeholder for instantaneous, 2d6 scaling to 3d6/4d6/5d6 at levels 6/11/16. The save ability, DC and area shape are in the description only. Damage resistance per option is text only (S0). Options aren't applied on the sheet until picks are stored.",
+          "evidence": "Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type",
+          "unsure": false
+        },
+        {
+          "sourceKey": "dragonborn.breath-weapon",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Kept as a plain text feature per S4; the mechanical Breath Weapon action and its uses live on each Draconic Ancestry option.",
+          "evidence": "A creature takes 2d6 damage on a failed save... increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "dragonborn.damage-resistance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance can't be expressed in the model (S0/D16); text only. The type depends on the Draconic Ancestry pick (named in each option's description).",
+          "evidence": "You have resistance to the damage type associated with your draconic ancestry.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "half-elf",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "half-elf.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no ability-score modifications. The choice of two other abilities (+1 each, not Charisma) is also left as text rather than an ABILITY/SCORE_INCREASE choice.",
+          "evidence": "Your Charisma score increases by 2, and two other ability scores of your choice increase by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-elf.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-elf.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-elf.languages",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as a LANGUAGE proficiency choice (1 pick) for the extra language of your choice. The fixed languages Common and Elvish can't be expressed (S0/D16) and remain in the text.",
+          "evidence": "Common, Elvish, and one extra language of your choice",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-elf.fey-ancestry",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Advantage against being charmed is CHARMED / ADVANTAGE_AGAINST. Immunity to magical sleep can't be expressed (not a general UNCONSCIOUS immunity); left as text.",
+          "evidence": "advantage on saving throws against being charmed, and magic can't put you to sleep",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-elf.skill-versatility",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "SKILL proficiency choice, 2 picks from any skill.",
+          "evidence": "You gain proficiency in two skills of your choice.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "half-orc",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "half-orc.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no ability-score modifications.",
+          "evidence": "Your Strength score increases by 2, and your Constitution score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Orc) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Orc.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.menacing",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Intimidation proficiency",
+              "description": "You have proficiency in the Intimidation skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "skill": "Intimidation",
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Intimidation proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Per S2: modelled as a SKILL BONUS equal to the proficiency bonus on Intimidation; this is a bonus, not a proficiency flag.",
+          "evidence": "You gain proficiency in the Intimidation skill.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.relentless-endurance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Relentless Endurance",
+              "description": "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. Once used, you can't use it again until you finish a long rest.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 per long rest. Modelled as a FREE_ACTION so the use can be spent; it is really a triggered effect (on dropping to 0 HP), not an action. The drop-to-1-HP effect itself is text.",
+          "evidence": "you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "half-orc.savage-attacks",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "An extra weapon damage die on melee critical hits can't be expressed in the model; text only.",
+          "evidence": "roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "high-elf",
+      "spellcastingAbilities": [
+        "INT"
+      ],
+      "features": [
+        {
+          "sourceKey": "high-elf.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no ability-score modifications.",
+          "evidence": "Your Dexterity score increases by 2. Your Intelligence score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Elvish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.keen-senses",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Perception proficiency",
+              "description": "You have proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "skill": "Perception",
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Perception proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Per S2: modelled as a SKILL BONUS equal to the proficiency bonus on Perception; this is a bonus, not a proficiency flag.",
+          "evidence": "You have proficiency in the Perception skill.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.fey-ancestry",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Advantage against being charmed is CHARMED / ADVANTAGE_AGAINST. Immunity to magical sleep can't be expressed (not a general UNCONSCIOUS immunity); left as text.",
+          "evidence": "advantage on saving throws against being charmed, and magic can't put you to sleep",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.trance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rest/sleep replacement (4-hour trance) has no model equivalent; text only.",
+          "evidence": "meditate deeply, remaining semiconscious, for 4 hours a day",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.elf-weapon-training",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) can't be expressed in the model (S0/D16); text only.",
+          "evidence": "You have proficiency with the longsword, shortsword, shortbow, and longbow.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.cantrip",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 0,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "SPELLS choice, 1 cantrip (spellLevel 0). The restriction to the wizard spell list can't be expressed on a species choice; it must come from the wizard list. Intelligence is the spellcasting ability (species spellcastingAbilities INT).",
+          "evidence": "You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "high-elf.extra-language",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "LANGUAGE proficiency choice, 1 pick.",
+          "evidence": "one extra language of your choice",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "hill-dwarf",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "hill-dwarf.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no ability-score modifications.",
+          "evidence": "Your Constitution score increases by 2. Your Wisdom score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Base walking speed 25 ft as SET_BASE. 'Speed is not reduced by wearing heavy armor' can't be expressed; text only.",
+          "evidence": "Your base walking speed is 25 feet. Your speed is not reduced by wearing heavy armor.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Dwarvish) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Dwarvish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-resilience",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saving throws against poison (in general, not the poisoned condition) and resistance to poison damage can't be expressed (S0/D16); text only. Not modelled as POISONED / ADVANTAGE_AGAINST.",
+          "evidence": "advantage on saving throws against poison, and you have resistance against poison damage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-combat-training",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (battleaxe, handaxe, light hammer, warhammer) can't be expressed in the model (S0/D16); text only.",
+          "evidence": "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.tool-proficiency",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "TOOL proficiency choice, 1 pick. The model can't narrow the list; allowed: smith's tools, brewer's supplies, or mason's tools.",
+          "evidence": "the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.stonecunning",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Situational expertise (double proficiency on History checks about the origin of stonework) can't be expressed; text only. Not modelled as a History bonus since it applies only to stonework.",
+          "evidence": "you are considered proficient in the History skill and add double your proficiency bonus to the check",
+          "unsure": false
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-toughness",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra hit points per level (+1 HP max per level) can't be expressed in the model (S0/D16); text only.",
+          "evidence": "Your hit point maximum increases by 1, and it increases by 1 every time you gain a level.",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,706 @@
+{
+  "species": [
+    {
+      "sourceKey": "human",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "human.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications.",
+          "evidence": "Your ability scores each increase by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "human.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "human.languages",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as a LANGUAGE proficiency choice for the one extra language. The fixed Common language can't be expressed (S0/D16) and stays as text.",
+          "evidence": "Common and one extra language of your choice",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "lightfoot",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "lightfoot.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications.",
+          "evidence": "Your Dexterity score increases by 2. Your Charisma score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 25 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Halfling.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.lucky",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reroll-on-natural-1 has no model representation; text only.",
+          "evidence": "When you roll a 1 on the d20 ... you can reroll the die and must use the new roll.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.brave",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Brave",
+              "description": "You have advantage on saving throws against being frightened.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "FRIGHTENED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "advantage on saving throws against being frightened",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.halfling-nimbleness",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Movement rule with no model representation; text only.",
+          "evidence": "You can move through the space of any creature that is of a size larger than yours.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "lightfoot.naturally-stealthy",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Situational hiding rule, not a Stealth bonus; text only.",
+          "evidence": "You can attempt to hide even when you are obscured only by a creature that is at least one size larger than you.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "rock-gnome",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "rock-gnome.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications.",
+          "evidence": "Your Intelligence score increases by 2. Your Constitution score increases by 1.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 25 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Gnomish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.gnome-cunning",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves by ability (INT/WIS/CHA) against magic can't be expressed (S0/D16); text only.",
+          "evidence": "advantage on all Intelligence, Wisdom, and Charisma saving throws against magic",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.artificers-lore",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional double proficiency on specific History checks; a flat SKILL modification would apply to all History checks, so not modelled (never approximate).",
+          "evidence": "Intelligence (History) check related to magic items, alchemical objects, or technological devices, you can add twice your proficiency bonus",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rock-gnome.tinker",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed tool proficiency (tinker's tools) can't be expressed (S0/D16). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only.",
+          "evidence": "You have proficiency with artisan's tools (tinker's tools). ... construct a Tiny clockwork device (AC 5, 1 hp)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "tiefling",
+      "spellcastingAbilities": [
+        "CHA"
+      ],
+      "features": [
+        {
+          "sourceKey": "tiefling.ability-score-increase",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications.",
+          "evidence": "Your Intelligence score increases by 1, and your Charisma score increases by 2.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Infernal) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Infernal.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.hellish-resistance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance (fire) can't be expressed (S0/D16); text only.",
+          "evidence": "You have resistance to fire damage.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Thaumaturgy",
+              "description": "You know the thaumaturgy cantrip. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Thaumaturgy",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You know the thaumaturgy cantrip. ... Charisma is your spellcasting ability for these spells.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy-hellish-rebuke",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Hellish Rebuke",
+              "description": "You can cast hellish rebuke as a 2nd-level spell once, regaining the ability when you finish a long rest. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hellish Rebuke",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": "Cast at 2nd level; the spell grant has no cast-level field, so the upcast level is kept in text.",
+          "evidence": "When you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell once with this trait and regain the ability to do so when you finish a long rest.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy-darkness",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Darkness",
+              "description": "You can cast darkness once, regaining the ability when you finish a long rest. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Darkness",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "When you reach 5th level, you can cast the darkness spell once with this trait and regain the ability to do so when you finish a long rest.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "mountain-dwarf",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "mountain-dwarf.ability-score-increase",
+          "kind": "GRANTED",
+          "description": "Your Constitution score increases by 2, and your Strength score increases by 2.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20). Both parts are marked author: Constitution +2 (dwarf) and Strength +2 (mountain dwarf, per 2014 PHB), paraphrased.",
+          "evidence": "Your Constitution score increases by 2.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet. Not reduced by wearing heavy armor.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "speedType": "WALKING",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "The heavy-armor exemption from speed reduction has no model representation; kept in text.",
+          "evidence": "Your base walking speed is 25 feet. Your speed is not reduced by wearing heavy armor.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Dwarvish) can't be expressed in the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Dwarvish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-resilience",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against poison in general and poison damage resistance can't be expressed (S0/D16); not the poisoned condition, so no POISONED condition; text only.",
+          "evidence": "advantage on saving throws against poison, and you have resistance against poison damage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-combat-training",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed weapon proficiencies can't be expressed (S0/D16); text only.",
+          "evidence": "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.tool-proficiency",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Choice can't be narrowed in the model; allowed list: smith's tools, brewer's supplies, or mason's tools.",
+          "evidence": "artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.stonecunning",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional double proficiency on stonework-origin History checks only; a SKILL modification would apply to all History checks, so not modelled (never approximate).",
+          "evidence": "Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus",
+          "unsure": false
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-armor-training",
+          "kind": "GRANTED",
+          "description": "You are proficient with light and medium armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Armor proficiencies can't be expressed (S0/D16); text only. Non-SRD paraphrase.",
+          "evidence": "No source text (non-SRD); mechanics per 2014 PHB mountain dwarf.",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}
