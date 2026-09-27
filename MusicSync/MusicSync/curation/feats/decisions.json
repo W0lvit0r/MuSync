@@ -1,0 +1,73 @@
+{
+  "rules": [
+    {
+      "id": "F1",
+      "decided": "2026-09-27",
+      "rule": "Owner ruling S5 (species) applies to feats: a new global feat renames a same-named homebrew feat to \"<name> (Homebrew)\" once, logged."
+    }
+  ],
+  "approved": [
+    "actor",
+    "alert",
+    "athlete",
+    "charger",
+    "crossbow-expert",
+    "defensive-duelist",
+    "dual-wielder",
+    "dungeon-delver",
+    "durable",
+    "elemental-adept",
+    "grappler",
+    "great-weapon-master",
+    "healer",
+    "heavily-armored",
+    "heavy-armor-master",
+    "inspiring-leader",
+    "keen-mind",
+    "lightly-armored",
+    "linguist",
+    "lucky",
+    "mage-slayer",
+    "magic-initiate",
+    "martial-adept",
+    "medium-armor-master",
+    "mobile",
+    "moderately-armored",
+    "mounted-combatant",
+    "observant",
+    "polearm-master",
+    "resilient",
+    "ritual-caster",
+    "savage-attacker",
+    "sentinel",
+    "sharpshooter",
+    "shield-master",
+    "skilled",
+    "skulker",
+    "spell-sniper",
+    "tavern-brawler",
+    "tough",
+    "war-caster",
+    "weapon-master"
+  ],
+  "use": {
+    "charger": "pass2",
+    "defensive-duelist": "pass2",
+    "crossbow-expert": "pass2",
+    "shield-master": "pass2",
+    "dungeon-delver": "pass2",
+    "resilient": "pass2",
+    "ritual-caster": "pass2"
+  },
+  "decisions": [
+    {
+      "decided": "2026-09-27",
+      "ruling": "All 42 feats approved by the owner after reading report.md. For the 11 disagreements: pass 1 for Alert, Magic Initiate, Spell Sniper, Polearm Master; pass 2 for Charger, Defensive Duelist, Crossbow Expert, Shield Master, Dungeon Delver, Resilient, Ritual Caster."
+    },
+    {
+      "feat": "polearm-master",
+      "decided": "2026-09-27",
+      "ruling": "Butt-end strike range 10 ft, note that it is 5 ft with a quarterstaff or spear."
+    }
+  ]
+}
