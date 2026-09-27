@@ -1,0 +1,420 @@
+{
+  "classes": [
+    {
+      "classKey": "artificer",
+      "features": [
+        {
+          "sourceKey": "artificer.magical-tinkering",
+          "name": "Magical Tinkering",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "With thieves' or artisan's tools in hand, use an action to touch a Tiny nonmagical object and give it one minor magic property: shedding dim light, a short recorded message, a lingering odor or sound, or a static image or text. You can keep a number of objects affected equal to your Intelligence modifier (minimum one); another ends the oldest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Magical Tinkering",
+              "description": "Touch a Tiny nonmagical object and give it one minor property: light, a recorded message, an odor or nonverbal sound, or a static visual effect. Requires thieves' or artisan's tools.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Limit on simultaneously affected objects (Intelligence modifier, minimum 1) and the tool requirement are text; the action has no uses.",
+          "evidence": "TCoE Artificer, level 1 feature: action, tools in hand, Tiny nonmagical object, Int-modifier limit on affected objects",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You cast artificer spells using Intelligence, preparing a number equal to your Intelligence modifier plus half your artificer level (minimum one) after a long rest. You must hold thieves' tools, an artisan's tool or an infused item as a focus when casting, and you can cast prepared ritual spells as rituals.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; slots, cantrips and preparation are modelled elsewhere. Tool/focus requirement and ritual casting are text.",
+          "evidence": "TCoE Artificer, level 1 feature: Intelligence casting, prepared spells, tools as focus, ritual casting",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.infuse-item",
+          "name": "Infuse Item",
+          "level": 2,
+          "kind": "CHOICE",
+          "description": "You learn artificer infusions (4 at level 2, growing to 12). After a long rest you can touch a nonmagical object and infuse it, turning it into a magic item. Each infusion works on one object at a time; you can maintain 2 infused items at level 2, up to 6 at level 18. You may swap one known infusion when you gain a level.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 2,
+                "picks": 4
+              },
+              {
+                "level": 6,
+                "picks": 6
+              },
+              {
+                "level": 10,
+                "picks": 8
+              },
+              {
+                "level": 14,
+                "picks": 10
+              },
+              {
+                "level": 18,
+                "picks": 12
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "artificer.infuse-item.arcane-propulsion-armor",
+              "name": "Arcane Propulsion Armor",
+              "description": "Requires artificer level 14. Armor (attunement). Wearer gains +5 ft walking speed; gauntlets become magic simple melee weapons dealing 1d8 force, thrown 20/60 ft and flying back after the throw; the armor can't be removed against the wearer's will and replaces missing limbs.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Propulsion Gauntlet",
+                  "description": "Attack with an armor gauntlet: a magic simple melee weapon dealing 1d8 force damage, proficient if you're proficient with the armor; can be thrown (range 20/60 ft) and returns to the hand. Strength modifier to damage is not modelled.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "STR",
+                  "range": 60,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D8",
+                      "amount": 1,
+                      "baseDamage": 0,
+                      "damageType": "FORCE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": []
+                    }
+                  ]
+                }
+              ],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.armor-of-magical-strength",
+              "name": "Armor of Magical Strength",
+              "description": "Armor (attunement), 6 charges, regains 1d6 at dawn. Wearer may use Intelligence for Strength checks and saves. Spend a charge to add Int modifier to a Strength check or save, or as a reaction to avoid being knocked prone.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.boots-of-the-winding-path",
+              "name": "Boots of the Winding Path",
+              "description": "Requires artificer level 6. Boots (attunement). As a bonus action, the wearer teleports up to 15 feet to an unoccupied space they can see that they occupied earlier in the same turn.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Winding Path Teleport",
+                  "description": "Teleport up to 15 feet to an unoccupied space you can see that you occupied at some point during this turn.",
+                  "actionType": "BONUS_ACTION",
+                  "attack": false,
+                  "mainAbility": null,
+                  "range": null,
+                  "durationAmount": null,
+                  "durationUnit": null,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.enhanced-arcane-focus",
+              "name": "Enhanced Arcane Focus",
+              "description": "Rod, staff or wand (attunement). The holder gets +1 to spell attack rolls (+2 from artificer level 10) and their spell attacks ignore half cover.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.enhanced-defense",
+              "name": "Enhanced Defense",
+              "description": "A suit of armor or a shield. Anyone wearing or wielding it gets +1 to Armor Class, rising to +2 once you reach artificer level 10.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.enhanced-weapon",
+              "name": "Enhanced Weapon",
+              "description": "A simple or martial weapon becomes a magic weapon with +1 to attack and damage rolls, rising to +2 once you reach artificer level 10.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.helm-of-awareness",
+              "name": "Helm of Awareness",
+              "description": "Requires artificer level 10. Helmet (attunement). The wearer has advantage on initiative rolls and can't be surprised while not incapacitated.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.homunculus-servant",
+              "name": "Homunculus Servant",
+              "description": "A gem or crystal worth at least 100 gp becomes a tiny homunculus construct that serves you, acts on your turn, and can deliver your touch spells. Its stat block and hit points scale with your artificer level.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.mind-sharpener",
+              "name": "Mind Sharpener",
+              "description": "Armor or robes, 4 charges, regains 1d4 at dawn. When the wearer fails a Constitution save to keep concentration, they can use a reaction and a charge to succeed instead.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.radiant-weapon",
+              "name": "Radiant Weapon",
+              "description": "Requires artificer level 6. Simple or martial weapon (attunement): +1 to attack and damage, sheds light on command (bonus action), 4 charges regaining 1d4 at dawn. When hit, the wielder can react and spend a charge to blind the attacker (Con save vs your spell DC).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.repeating-shot",
+              "name": "Repeating Shot",
+              "description": "Simple or martial weapon with the ammunition property (attunement): +1 to attack and damage, ignores the loading property, and makes its own magic ammunition when fired without any loaded.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.replicate-magic-item",
+              "name": "Replicate Magic Item",
+              "description": "Learn to make one magic item from the artificer's replicable list for your level (lists open at artificer levels 2, 6, 10 and 14). Can be learned more than once, choosing a different item each time.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.repulsion-shield",
+              "name": "Repulsion Shield",
+              "description": "Requires artificer level 6. Shield (attunement): +1 AC, 4 charges regaining 1d4 at dawn. When hit by a melee attack, the wielder can react and spend a charge to push the attacker up to 15 feet away.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.resistant-armor",
+              "name": "Resistant Armor",
+              "description": "Requires artificer level 6. Armor (attunement). The wearer gains resistance to one damage type (acid, cold, fire, force, lightning, necrotic, poison, psychic, radiant or thunder) chosen when you infuse it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.returning-weapon",
+              "name": "Returning Weapon",
+              "description": "A simple or martial weapon with the thrown property: +1 to attack and damage, and it flies back to the thrower's hand right after being used for a ranged attack.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "artificer.infuse-item.spell-refueling-ring",
+              "name": "Spell-Refueling Ring",
+              "description": "Requires artificer level 6. Ring (attunement). Once per dawn, as an action, the wearer recovers one expended spell slot of up to 3rd level.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Infusions known are the pickCounts. The Infused Items column (2 at level 2, 3 at 6, 4 at 10, 5 at 14, 6 at 18), infusion minimum artificer levels, and Replicate Magic Item's repeatability are text (the model has no option prerequisites or repeat picks). Infusion effects apply to the infused item and its user, so they stay text; Arcane Propulsion Armor's gauntlet is modelled as an attack without its Strength damage bonus.",
+          "evidence": "TCoE Artificer: Infusions Known column 4/6/8/10/12 at levels 2/6/10/14/18; Infused Items column 2-6",
+          "unsure": true
+        },
+        {
+          "sourceKey": "artificer.the-right-tool-for-the-job",
+          "name": "The Right Tool for the Job",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "With thieves' tools or artisan's tools in hand, you can spend 1 hour, which can be during a short or long rest, to magically create one set of artisan's tools in an unoccupied space within 5 feet. The tools vanish when you use this feature again.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A 1-hour activity, not an action; text only.",
+          "evidence": "TCoE Artificer, level 3 feature: 1 hour of work creates one set of artisan's tools",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.tool-expertise",
+          "name": "Tool Expertise",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "Your proficiency bonus is doubled for any ability check that uses your proficiency with a tool.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Expertise (doubled proficiency bonus on tool checks) can't be expressed; text only.",
+          "evidence": "TCoE Artificer, level 6 feature: double proficiency bonus with tools",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.flash-of-genius",
+          "name": "Flash of Genius",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": "When you or a creature you can see within 30 feet makes an ability check or saving throw, you can use your reaction to add your Intelligence modifier to the roll. You can do this a number of times equal to your Intelligence modifier (minimum once), regaining all uses after a long rest.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "INT",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Flash of Genius",
+              "description": "When you or a creature you can see within 30 feet makes an ability check or saving throw, add your Intelligence modifier to that roll.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The trigger and the Intelligence bonus to another creature's roll are text; the minimum of one use isn't modelled.",
+          "evidence": "TCoE Artificer, level 7 feature: reaction, +Int modifier to a check or save within 30 ft, Int-modifier uses per long rest",
+          "unsure": true
+        },
+        {
+          "sourceKey": "artificer.magic-item-adept",
+          "name": "Magic Item Adept",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "You can attune to up to four magic items at once. Crafting a common or uncommon magic item takes you a quarter of the normal time and costs you half the usual gold.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Attunement limit and crafting discounts can't be expressed; text only.",
+          "evidence": "TCoE Artificer, level 10 feature: four attuned items, faster and cheaper common/uncommon crafting",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.spell-storing-item",
+          "name": "Spell-Storing Item",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": "After a long rest, touch a simple or martial weapon or a spellcasting focus and store in it a 1st- or 2nd-level artificer spell with a casting time of 1 action. A creature holding it can use an action to cast the spell with your ability modifier. It works twice your Intelligence modifier times (minimum twice), until you store a new spell.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses equal to twice the Intelligence modifier (minimum 2) can't be expressed (no multiplier on ABILITY_MODIFIER), and the item's holder, not you, spends them; text only. Restriction to 1st/2nd-level artificer spells with a 1-action casting time is text.",
+          "evidence": "TCoE Artificer, level 11 feature: store a 1st/2nd-level spell in an item, 2x Int modifier uses",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.magic-item-savant",
+          "name": "Magic Item Savant",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "You can attune to up to five magic items at once, and you ignore all class, race, spell and level requirements on attuning to or using a magic item.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Attunement limit and ignored item requirements can't be expressed; text only.",
+          "evidence": "TCoE Artificer, level 14 feature: five attuned items, ignore item requirements",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.magic-item-master",
+          "name": "Magic Item Master",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": "You can attune to up to six magic items at once.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Attunement limit can't be expressed; text only.",
+          "evidence": "TCoE Artificer, level 18 feature: six attuned items",
+          "unsure": false
+        },
+        {
+          "sourceKey": "artificer.soul-of-artifice",
+          "name": "Soul of Artifice",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": "You gain a +1 bonus to all saving throws for each magic item you are currently attuned to. If you are reduced to 0 hit points but not killed outright, you can use your reaction to end one of your artificer infusions and drop to 1 hit point instead.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The saving-throw bonus depends on the number of attuned items and can't be expressed; the reaction to avoid dropping to 0 is a conditional trigger. Text only.",
+          "evidence": "TCoE Artificer, level 20 feature: +1 to saves per attuned item; reaction to end an infusion and stay at 1 hp",
+          "unsure": false
+        }
+      ],
+      "curationNote": "Artificer (Tasha's Cauldron of Everything) authored from scratch; all descriptions paraphrased. Artificer Specialist, ASI and spell-slot progression omitted per brief."
+    }
+  ]
+}
