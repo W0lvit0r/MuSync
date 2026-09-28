@@ -79,8 +79,15 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
         return new SrdClassFeatureSeedApplier(classRepository, writer(), seedStateRepository);
     }
 
+    // ANALYZE after the flush: every row here was inserted inside the test's
+    // uncommitted transaction, so without it the planner still thinks the
+    // feature tables are empty. A re-apply's nested SUBSELECT collection loads
+    // (Feature.options -> options -> pick counts) then get nested-loop plans
+    // that can run for hours. Production re-applies only on a version bump,
+    // long after autovacuum has analyzed the tables.
     private void flushAndClear() {
         entityManager.flush();
+        entityManager.createNativeQuery("ANALYZE").executeUpdate();
         entityManager.clear();
     }
 
