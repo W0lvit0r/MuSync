@@ -123,6 +123,18 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         }
     }
 
+    // The committed seed file's own version, read rather than hard-coded:
+    // every curation run bumps it (v1 was the pre-curation snapshot parse),
+    // and the end-to-end tests only care that the applier records whatever
+    // version the real file carries.
+    private static int realFileVersion() {
+        try (var in = new org.springframework.core.io.ClassPathResource("seed/srd-spells.json").getInputStream()) {
+            return MAPPER.readTree(in).get("version").asInt();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private SrdSpellSeedApplier applierFor(SeedSpellFile file) {
         return new SrdSpellSeedApplier(spellRepository, seedStateRepository, () -> resourceOf(file));
     }
@@ -189,7 +201,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
 
         assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
-                .isEqualTo(1);
+                .isEqualTo(realFileVersion());
         List<Spell> globals = spellRepository.findByCampaignIdIsNull();
         assertThat(globals).hasSize(319);
         assertThat(spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("magic missile")).isPresent();
@@ -516,7 +528,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         assertThat(after).hasSize(319);
         assertThat(after.stream().map(Spell::getId).sorted().toList()).isEqualTo(idsBefore);
         assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
-                .isEqualTo(1);
+                .isEqualTo(realFileVersion());
     }
 
     // --- failure rollback -----------------------------------------------------

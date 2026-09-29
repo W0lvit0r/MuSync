@@ -1,0 +1,1957 @@
+{
+  "batch": "batch-08",
+  "spells": [
+    {
+      "sourceKey": "srd_faithful-hound",
+      "fields": {
+        "level": {
+          "value": 4,
+          "evidence": "level: 4",
+          "unsure": false
+        },
+        "school": {
+          "value": "CONJURATION",
+          "evidence": "Conjuration",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 30 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 30,
+          "evidence": "range: 30 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 8,
+          "evidence": "8 hours",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "HOUR",
+          "evidence": "8 hours",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": true,
+          "evidence": "The hound's attack bonus is equal to your spellcasting ability modifier + your proficiency bonus",
+          "unsure": true
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D8",
+              "amount": 4,
+              "baseDamage": null,
+              "damageType": "PIERCING",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "it deals 4d8 piercing damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "The damage comes from the conjured hound's bite, made at the start of each of your turns against one hostile creature within 5 feet of the hound; its attack bonus is spellcasting ability modifier + proficiency bonus (effectively a spell attack, but the text doesn't call it one, hence attackRoll unsure). Also not captured: the hound is invisible to everyone but you and can't be harmed, barks at Small or larger creatures within 30 feet that don't speak the password, sees invisible creatures and into the Ethereal Plane, ignores illusions; the spell ends early if you dismiss it or move more than 100 feet away.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_false-life",
+      "fields": {
+        "level": {
+          "value": 1,
+          "evidence": "level: 1",
+          "unsure": false
+        },
+        "school": {
+          "value": "NECROMANCY",
+          "evidence": "Necromancy",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "SELF",
+          "evidence": "range: Self",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 1,
+          "evidence": "1 hour",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "HOUR",
+          "evidence": "1 hour",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Grants 1d4 + 4 temporary hit points for the duration; temporary hit points are not healing, so no damage row. At higher levels: +5 additional temporary hit points for each slot level above 1st (i.e. 1d4 + 9 at 2nd, ... 1d4 + 44 at 9th); not expressible as an upcast row.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_fear",
+      "fields": {
+        "level": {
+          "value": 3,
+          "evidence": "level: 3",
+          "unsure": false
+        },
+        "school": {
+          "value": "ILLUSION",
+          "evidence": "Illusion",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "SELF",
+          "evidence": "range: Self",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "CONE",
+          "evidence": "Each creature in a 30-foot cone",
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": 30,
+          "evidence": "Each creature in a 30-foot cone",
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": true,
+          "evidence": "concentration: true",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 1,
+          "evidence": "duration: 1 minute",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "MINUTE",
+          "evidence": "duration: 1 minute",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": "WIS",
+          "evidence": "must succeed on a wisdom saving throw",
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "On a failed save a creature drops whatever it is holding and is frightened for the duration; while frightened it must take the Dash action and move away from you by the safest route each turn. If it ends its turn without line of sight to you, it can repeat the Wisdom save, ending the spell for itself on a success.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_feather-fall",
+      "fields": {
+        "level": {
+          "value": 1,
+          "evidence": "level: 1",
+          "unsure": false
+        },
+        "school": {
+          "value": "TRANSMUTATION",
+          "evidence": "Transmutation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "REACTION",
+          "evidence": "castingTime: reaction",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: reaction",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 60 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 60,
+          "evidence": "range: 60 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": false,
+          "evidence": "somatic: false",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 1,
+          "evidence": "duration: 1 minute",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "MINUTE",
+          "evidence": "duration: 1 minute",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": 5,
+          "evidence": "Choose up to five falling creatures within range",
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Reaction trigger: when you or a creature within 60 feet of you falls. 'Up to five' creatures (targetCount is the maximum). A falling creature's descent slows to 60 feet per round; if it lands before the spell ends it takes no falling damage and lands on its feet, and the spell ends for that creature.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_feeblemind",
+      "fields": {
+        "level": {
+          "value": 8,
+          "evidence": "level: 8",
+          "unsure": false
+        },
+        "school": {
+          "value": "ENCHANTMENT",
+          "evidence": "Enchantment",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 150,
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": "INT",
+          "evidence": "must make an intelligence saving throw",
+          "unsure": false
+        },
+        "targetCount": {
+          "value": 1,
+          "evidence": "the mind of a creature that you can see",
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D6",
+              "amount": 4,
+              "baseDamage": null,
+              "damageType": "PSYCHIC",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "The target takes 4d6 psychic damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "The 4d6 psychic damage is dealt regardless of the save outcome (the save only governs the secondary effect). On a failed save the creature's Intelligence and Charisma become 1 and it can't cast spells, activate magic items, understand language, or communicate intelligibly (it can still identify, follow and protect its friends). Although the duration is instantaneous, the effect persists: the creature repeats the save at the end of every 30 days, ending the spell on a success; it can also be ended by greater restoration, heal, or wish.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_find-familiar",
+      "fields": {
+        "level": {
+          "value": 1,
+          "evidence": "level: 1",
+          "unsure": false
+        },
+        "school": {
+          "value": "CONJURATION",
+          "evidence": "Conjuration",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "HOUR",
+          "evidence": "castingTime: 1hour",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: 1hour",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 10 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 10,
+          "evidence": "range: 10 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": true,
+          "evidence": "ritual: true",
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Material component costs 10 gp and is consumed by fire. Summons a familiar (celestial, fey, or fiend) in one of the listed animal forms; it can't attack, communicates telepathically within 100 feet, lets you see/hear through its senses as an action, can be dismissed to a pocket dimension and recalled within 30 feet, can deliver your touch spells using its reaction when within 100 feet. Only one familiar at a time; recasting changes its form.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_find-steed",
+      "fields": {
+        "level": {
+          "value": 2,
+          "evidence": "level: 2",
+          "unsure": false
+        },
+        "school": {
+          "value": "CONJURATION",
+          "evidence": "Conjuration",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "MINUTE",
+          "evidence": "castingTime: 10minutes",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 10,
+          "evidence": "castingTime: 10minutes",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 30 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 30,
+          "evidence": "range: 30 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": false,
+          "evidence": "material: false",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Summons a steed spirit (celestial, fey, or fiend) in a chosen mount form (e.g. warhorse, pony, camel, elk, mastiff); Intelligence raised to at least 6 and it understands one language you speak. Self-targeting spells you cast while mounted can also target the steed; telepathy within 1 mile. It disappears at 0 hit points or when dismissed (action), and recasting summons the same steed at full hit points. Only one steed bonded at a time.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_find-the-path",
+      "fields": {
+        "level": {
+          "value": 6,
+          "evidence": "level: 6",
+          "unsure": false
+        },
+        "school": {
+          "value": "DIVINATION",
+          "evidence": "Divination",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "MINUTE",
+          "evidence": "castingTime: 1minute",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: 1minute",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "SELF",
+          "evidence": "range: Self",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": true,
+          "evidence": "concentration: true",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 24,
+          "evidence": "duration: 24 hours",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "HOUR",
+          "evidence": "duration: 24 hours",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Material component worth 100 gp (divinatory tools) plus an object from the destination. Destination must be a specific fixed location you are familiar with on the same plane, otherwise the spell fails. You know the destination's distance and direction and always identify the shortest, most direct path.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_find-traps",
+      "fields": {
+        "level": {
+          "value": 2,
+          "evidence": "level: 2",
+          "unsure": false
+        },
+        "school": {
+          "value": "DIVINATION",
+          "evidence": "Divination",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 120 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 120,
+          "evidence": "range: 120 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": false,
+          "evidence": "material: false",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Senses the presence of any trap within range and line of sight (including magical ones like alarm or glyph of warding); reveals only that a trap is present and the general nature of its danger, not its location.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_finger-of-death",
+      "fields": {
+        "level": {
+          "value": 7,
+          "evidence": "level: 7",
+          "unsure": false
+        },
+        "school": {
+          "value": "NECROMANCY",
+          "evidence": "Necromancy",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 60 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 60,
+          "evidence": "range: 60 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": false,
+          "evidence": "material: false",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": "CON",
+          "evidence": "must make a constitution saving throw",
+          "unsure": false
+        },
+        "targetCount": {
+          "value": 1,
+          "evidence": "a creature that you can see within range",
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D8",
+              "amount": 7,
+              "baseDamage": 30,
+              "damageType": "NECROTIC",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "7d8 + 30 necrotic damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Half damage on a successful save. A humanoid killed by this spell rises at the start of your next turn as a zombie permanently under your command.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_fire-bolt",
+      "fields": {
+        "level": {
+          "value": 0,
+          "evidence": "level: 0",
+          "unsure": false
+        },
+        "school": {
+          "value": "EVOCATION",
+          "evidence": "Evocation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 120 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 120,
+          "evidence": "range: 120 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": false,
+          "evidence": "material: false",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": true,
+          "evidence": "Make a ranged spell attack",
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": 1,
+          "evidence": "a creature or object within range",
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D10",
+              "amount": 1,
+              "baseDamage": null,
+              "damageType": "FIRE",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "the target takes 1d10 fire damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [
+            {
+              "level": 5,
+              "dieAmount": 2,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 11,
+              "dieAmount": 3,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 17,
+              "dieAmount": 4,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            }
+          ],
+          "evidence": "5th level (2d10), 11th level (3d10), and 17th level (4d10)",
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "A flammable object hit by this spell ignites if it isn't being worn or carried.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_fire-shield",
+      "fields": {
+        "level": {
+          "value": 4,
+          "evidence": "level: 4",
+          "unsure": false
+        },
+        "school": {
+          "value": "EVOCATION",
+          "evidence": "Evocation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "SELF",
+          "evidence": "range: Self",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 10,
+          "evidence": "duration: 10 minutes",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "MINUTE",
+          "evidence": "duration: 10 minutes",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D8",
+              "amount": 2,
+              "baseDamage": null,
+              "damageType": null,
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "suffers 2d8 points of fire damage or cold",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Damage type depends on the shield you choose (heat or cold), so damageType is null: 2d8 fire or cold damage to a creature within 5 feet that hits you with a melee attack (a retaliation effect, not a direct hit). The shield also grants resistance (the source text is garbled: 'heat shield gives you cold damage resistance and the cold resistance to fire damage'). Sheds bright light in a 10-foot radius and dim light for another 10 feet (not an area of effect). You can end the spell early as an action.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_fire-storm",
+      "fields": {
+        "level": {
+          "value": 7,
+          "evidence": "level: 7",
+          "unsure": false
+        },
+        "school": {
+          "value": "EVOCATION",
+          "evidence": "Evocation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 150,
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": false,
+          "evidence": "material: false",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": "DEX",
+          "evidence": "must make a dexterity saving throw",
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D10",
+              "amount": 7,
+              "baseDamage": null,
+              "damageType": "FIRE",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "It takes 7d10 fire damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [],
+          "evidence": null,
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Area is up to ten 10-foot cubes arranged as you wish (each cube must share a face with another); not expressible as a single shape, so areaOfEffectShape is NONE. Half damage on a successful save. Damages objects and ignites unattended flammable objects; you can choose to leave plant life unaffected.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_fireball",
+      "fields": {
+        "level": {
+          "value": 3,
+          "evidence": "level: 3",
+          "unsure": false
+        },
+        "school": {
+          "value": "EVOCATION",
+          "evidence": "Evocation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "ACTION",
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "RANGED",
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": 150,
+          "evidence": "range: 150 feet",
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "SPHERE",
+          "evidence": "a 20-foot-radius sphere",
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": 20,
+          "evidence": "a 20-foot-radius sphere",
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": false,
+          "evidence": "concentration: false",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 0,
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "INSTANTANEOUS",
+          "evidence": "duration: instantaneous",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": "DEX",
+          "evidence": "must make a dexterity saving throw",
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D6",
+              "amount": 8,
+              "baseDamage": null,
+              "damageType": "FIRE",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "A target takes 8d6 fire damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [
+            {
+              "level": 4,
+              "dieAmount": 9,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 5,
+              "dieAmount": 10,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 6,
+              "dieAmount": 11,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 7,
+              "dieAmount": 12,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 8,
+              "dieAmount": 13,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 9,
+              "dieAmount": 14,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            }
+          ],
+          "evidence": "the damage increases by 1d6 for each slot level above 3rd",
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "Half damage on a successful save. The fire spreads around corners and ignites unattended flammable objects in the area.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    },
+    {
+      "sourceKey": "srd_flame-blade",
+      "fields": {
+        "level": {
+          "value": 2,
+          "evidence": "level: 2",
+          "unsure": false
+        },
+        "school": {
+          "value": "EVOCATION",
+          "evidence": "Evocation",
+          "unsure": false
+        },
+        "castingTime": {
+          "value": "BONUS_ACTION",
+          "evidence": "castingTime: bonus-action",
+          "unsure": false
+        },
+        "castingTimeAmount": {
+          "value": 1,
+          "evidence": "castingTime: bonus-action",
+          "unsure": false
+        },
+        "rangeType": {
+          "value": "SELF",
+          "evidence": "range: Self",
+          "unsure": false
+        },
+        "rangeFeet": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectShape": {
+          "value": "NONE",
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "areaOfEffectSize2": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "verbalComponent": {
+          "value": true,
+          "evidence": "verbal: true",
+          "unsure": false
+        },
+        "somaticComponent": {
+          "value": true,
+          "evidence": "somatic: true",
+          "unsure": false
+        },
+        "materialComponent": {
+          "value": true,
+          "evidence": "material: true",
+          "unsure": false
+        },
+        "concentration": {
+          "value": true,
+          "evidence": "concentration: true",
+          "unsure": false
+        },
+        "ritual": {
+          "value": false,
+          "evidence": null,
+          "unsure": false
+        },
+        "duration": {
+          "value": 10,
+          "evidence": "duration: 10 minutes",
+          "unsure": false
+        },
+        "durationUnit": {
+          "value": "MINUTE",
+          "evidence": "duration: 10 minutes",
+          "unsure": false
+        },
+        "attackRoll": {
+          "value": true,
+          "evidence": "make a melee spell attack with the fiery blade",
+          "unsure": false
+        },
+        "saveAbility": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "targetCount": {
+          "value": null,
+          "evidence": null,
+          "unsure": false
+        },
+        "damages": {
+          "value": [
+            {
+              "die": "D6",
+              "amount": 3,
+              "baseDamage": null,
+              "damageType": "FIRE",
+              "valueSource": "FLAT",
+              "abilityRef": null,
+              "castQuantity": 1
+            }
+          ],
+          "evidence": "the target takes 3d6 fire damage",
+          "unsure": false
+        },
+        "upcastRows": {
+          "value": [
+            {
+              "level": 4,
+              "dieAmount": 4,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 6,
+              "dieAmount": 5,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            },
+            {
+              "level": 8,
+              "dieAmount": 6,
+              "dieType": null,
+              "flatDamage": null,
+              "quantityOfCasts": null,
+              "targetCount": null,
+              "duration": null,
+              "durationUnit": null,
+              "areaSize": null,
+              "concentration": null
+            }
+          ],
+          "evidence": "increases by 1d6 for every two slot levels above 2nd",
+          "unsure": false
+        },
+        "curationNote": {
+          "value": "You can use your action on each turn of the duration to make a melee spell attack with the blade (one attack per action); if you let go it disappears but can be re-evoked as a bonus action. The blade sheds bright light in a 10-foot radius and dim light for another 10 feet.",
+          "evidence": null,
+          "unsure": false
+        }
+      }
+    }
+  ]
+}

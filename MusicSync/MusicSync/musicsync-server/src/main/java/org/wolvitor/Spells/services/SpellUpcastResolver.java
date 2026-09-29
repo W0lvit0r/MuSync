@@ -65,7 +65,7 @@ public class SpellUpcastResolver {
 
     // The spell's own dice expression. Nothing orders it first in the
     // collection: the homebrew API stores SpellRequestDTO.damages in the
-    // order the client sent them (SpellManagementService.applyDamages),
+    // order the client sent them (SpellManagementService.addDamages),
     // unvalidated, so damages.get(0) may be a bonus row -- which would
     // resolve the spell to "0 dice of DamageDie.NONE" and discard its real
     // dice. Two kinds of row have to be stepped over, not one:

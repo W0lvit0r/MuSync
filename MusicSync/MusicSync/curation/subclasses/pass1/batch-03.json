@@ -1,0 +1,1913 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "tempest-domain",
+      "curationNote": "Channel Divinity features spend the cleric class's Channel Divinity uses; no uses are declared on the subclass features. Destructive Wave (9th-level domain spell) is not in the SRD.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 1 you gain Fog Cloud and Thunderwave as Tempest domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Tempest Domain Spells (1st level)",
+              "description": "Always prepared: Fog Cloud, Thunderwave.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Fog Cloud",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Thunderwave",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.domain-spells-1",
+          "name": "Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You gain proficiency with martial weapons and heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.bonus-proficiencies",
+          "name": "Bonus Proficiencies",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you that you can see hits you with an attack, you can use your reaction to force it to make a Dexterity saving throw. It takes 2d8 lightning or thunder damage (your choice) on a failure, half on a success. Uses equal your Wisdom modifier (minimum 1), regained on a long rest.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "WIS",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Triggered reaction with save-based damage (2d8 lightning or thunder, Dex save, half on success) stays text (D16); only the use count is modelled. Minimum of 1 use is not expressible.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.wrath-of-the-storm",
+          "name": "Wrath of the Storm",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you roll lightning or thunder damage, you can spend a use of Channel Divinity to deal the maximum possible damage instead of rolling.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses the cleric's Channel Divinity pool; damage maximisation is not expressible, text only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.channel-divinity-destructive-wrath",
+          "name": "Channel Divinity: Destructive Wrath",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 3 you gain Gust of Wind and Shatter as Tempest domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Tempest Domain Spells (3rd level)",
+              "description": "Always prepared: Gust of Wind, Shatter.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Gust of Wind",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Shatter",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.domain-spells-3",
+          "name": "Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 5 you gain Call Lightning and Sleet Storm as Tempest domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Tempest Domain Spells (5th level)",
+              "description": "Always prepared: Call Lightning, Sleet Storm.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Call Lightning",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Sleet Storm",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.domain-spells-5",
+          "name": "Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you deal lightning damage to a Large or smaller creature, you can also push it up to 10 feet away from you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional trigger (push on lightning damage); text only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.thunderbolt-strike",
+          "name": "Thunderbolt Strike",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 7 you gain Control Water and Ice Storm as Tempest domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Tempest Domain Spells (7th level)",
+              "description": "Always prepared: Control Water, Ice Storm.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Control Water",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Ice Storm",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.domain-spells-7",
+          "name": "Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Once on each of your turns, when you hit a creature with a weapon attack, you can deal an extra 1d8 thunder damage. At 14th level the extra damage becomes 2d8.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once-per-turn damage rider on weapon hits whose dice grow at 14th level (1d8 -> 2d8); no model column for a rider, so text only (D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.divine-strike",
+          "name": "Divine Strike",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 9 you gain Destructive Wave and Insect Plague as Tempest domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Tempest Domain Spells (9th level)",
+              "description": "Always prepared: Insect Plague.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Insect Plague",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Destructive Wave is not an SRD spell and is not granted; it belongs on this tier (Tempest domain, cleric level 9).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.domain-spells-9",
+          "name": "Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You have a flying speed equal to your current walking speed whenever you are not underground or indoors.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional flying speed equal to walking speed; the model has no 'equal to walking speed' value source and no location condition, so text only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "tempest-domain.stormborn",
+          "name": "Stormborn",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "trickery-domain",
+      "curationNote": "Channel Divinity features spend the cleric class's Channel Divinity uses; their actions carry no subclass uses.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 1 you gain Charm Person and Disguise Self as Trickery domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Trickery Domain Spells (1st level)",
+              "description": "Always prepared: Charm Person, Disguise Self.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Charm Person",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Disguise Self",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.domain-spells-1",
+          "name": "Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, you touch a willing creature other than yourself. It has advantage on Dexterity (Stealth) checks for 1 hour, or until you use this feature again.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Blessing of the Trickster",
+              "description": "Touch a willing creature other than yourself: it has advantage on Dexterity (Stealth) checks for 1 hour or until you use this again.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Advantage granted to another creature is not expressible; modelled as an action only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.blessing-of-the-trickster",
+          "name": "Blessing of the Trickster",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity to create an illusory duplicate of yourself within 30 feet, lasting up to 1 minute (concentration). As a bonus action you can move it up to 30 feet; it must stay within 120 feet of you. You can cast spells as if from its space, and have advantage on attacks against a creature within 5 feet of both you and it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Invoke Duplicity",
+              "description": "Spend a Channel Divinity use to create an illusory duplicate within 30 feet for up to 1 minute (concentration). Bonus action: move it up to 30 feet (must stay within 120 feet).",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses the cleric's Channel Divinity pool. The duplicate, casting from its space and the conditional attack advantage stay text.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.channel-divinity-invoke-duplicity",
+          "name": "Channel Divinity: Invoke Duplicity",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 3 you gain Mirror Image and Pass without Trace as Trickery domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Trickery Domain Spells (3rd level)",
+              "description": "Always prepared: Mirror Image, Pass without Trace.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Mirror Image",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Pass without Trace",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.domain-spells-3",
+          "name": "Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 5 you gain Blink and Dispel Magic as Trickery domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Trickery Domain Spells (5th level)",
+              "description": "Always prepared: Blink, Dispel Magic.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Blink",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Dispel Magic",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.domain-spells-5",
+          "name": "Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "As an action, spend Channel Divinity to become invisible until the end of your next turn. The invisibility ends early if you attack or cast a spell.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cloak of Shadows",
+              "description": "Spend a Channel Divinity use to become invisible until the end of your next turn; ends if you attack or cast a spell.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses the cleric's Channel Divinity pool. Temporary invisibility is not a permanent condition, so no INVISIBLE passive.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.channel-divinity-cloak-of-shadows",
+          "name": "Channel Divinity: Cloak of Shadows",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 7 you gain Dimension Door and Polymorph as Trickery domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Trickery Domain Spells (7th level)",
+              "description": "Always prepared: Dimension Door, Polymorph.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dimension Door",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Polymorph",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.domain-spells-7",
+          "name": "Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Once on each of your turns, when you hit a creature with a weapon attack, you can deal an extra 1d8 poison damage. At 14th level the extra damage becomes 2d8.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once-per-turn damage rider on weapon hits whose dice grow at 14th level (1d8 -> 2d8); no model column for a rider, so text only (D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.divine-strike",
+          "name": "Divine Strike",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 9 you gain Dominate Person and Modify Memory as Trickery domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Trickery Domain Spells (9th level)",
+              "description": "Always prepared: Dominate Person, Modify Memory.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dominate Person",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Modify Memory",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.domain-spells-9",
+          "name": "Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Invoke Duplicity now creates up to four duplicates instead of one, and your bonus action can move any number of them.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modifies Invoke Duplicity; text only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "trickery-domain.improved-duplicity",
+          "name": "Improved Duplicity",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "war-domain",
+      "curationNote": "Channel Divinity features spend the cleric class's Channel Divinity uses. Crusader's Mantle (5th-level domain spell) is not in the SRD.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 1 you gain Divine Favor and Shield of Faith as War domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "War Domain Spells (1st level)",
+              "description": "Always prepared: Divine Favor, Shield of Faith.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Divine Favor",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Shield of Faith",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.domain-spells-1",
+          "name": "Domain Spells (1st level)",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You gain proficiency with martial weapons and heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.bonus-proficiencies",
+          "name": "Bonus Proficiencies",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you take the Attack action, you can make one weapon attack as a bonus action. Uses equal your Wisdom modifier (minimum 1), regained on a long rest.",
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "WIS",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "War Priest Attack",
+              "description": "After taking the Attack action, make one weapon attack as a bonus action.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Bonus-action attack only available after taking the Attack action (condition stays text). Minimum of 1 use is not expressible.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.war-priest",
+          "name": "War Priest",
+          "level": 1
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you make an attack roll, you can spend Channel Divinity to add +10 to it. You decide after seeing the roll but before the DM says whether it hits.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses the cleric's Channel Divinity pool; a one-off +10 to a single roll is not expressible, text only.",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.channel-divinity-guided-strike",
+          "name": "Channel Divinity: Guided Strike",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 3 you gain Magic Weapon and Spiritual Weapon as War domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "War Domain Spells (3rd level)",
+              "description": "Always prepared: Magic Weapon, Spiritual Weapon.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Magic Weapon",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Spiritual Weapon",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.domain-spells-3",
+          "name": "Domain Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 5 you gain Crusader's Mantle and Spirit Guardians as War domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "War Domain Spells (5th level)",
+              "description": "Always prepared: Spirit Guardians.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Spirit Guardians",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Crusader's Mantle is not an SRD spell and is not granted; it belongs on this tier (War domain, cleric level 5).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.domain-spells-5",
+          "name": "Domain Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When a creature within 30 feet of you makes an attack roll, you can use your reaction and spend Channel Divinity to give it +10 to that roll, deciding after the roll but before the outcome is known.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Uses the cleric's Channel Divinity pool; triggered reaction granting +10 to another creature's roll stays text (D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.channel-divinity-war-gods-blessing",
+          "name": "Channel Divinity: War God's Blessing",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 7 you gain Freedom of Movement and Stoneskin as War domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "War Domain Spells (7th level)",
+              "description": "Always prepared: Freedom of Movement, Stoneskin.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Freedom of Movement",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Stoneskin",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.domain-spells-7",
+          "name": "Domain Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Once on each of your turns, when you hit a creature with a weapon attack, you can deal an extra 1d8 damage of the same type the weapon deals. At 14th level the extra damage becomes 2d8.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once-per-turn damage rider on weapon hits whose dice grow at 14th level (1d8 -> 2d8); no model column for a rider, so text only (D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.divine-strike",
+          "name": "Divine Strike",
+          "level": 8
+        },
+        {
+          "kind": "GRANTED",
+          "description": "At cleric level 9 you gain Flame Strike and Hold Monster as War domain spells. They are always prepared and don't count against the number of spells you prepare each day.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "War Domain Spells (9th level)",
+              "description": "Always prepared: Flame Strike, Hold Monster.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Flame Strike",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Hold Monster",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.domain-spells-9",
+          "name": "Domain Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You have resistance to bludgeoning, piercing and slashing damage from nonmagical attacks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistances are not expressible; text only (S0/D16).",
+          "evidence": "non-SRD: authored paraphrase, no source text in repo",
+          "unsure": false,
+          "sourceKey": "war-domain.avatar-of-battle",
+          "name": "Avatar of Battle",
+          "level": 17
+        }
+      ]
+    },
+    {
+      "sourceKey": "circle-of-the-land",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 0,
+            "pickCounts": [
+              {
+                "level": 2,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Restricted to the druid cantrip list; a SPELLS selection on a subclass has no class filter.",
+          "evidence": "\"you learn one additional druid cantrip of your choice\"",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.bonus-cantrip",
+          "name": "Bonus Cantrip",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once per long rest, used during a short rest. Recovered slots total up to half the druid level (rounded up), none 6th level or higher; slot recovery is not expressible, text only.",
+          "evidence": "\"During a short rest, you choose expended spell slots to recover\"; \"You can't use this feature again until you finish a long rest.\"",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.natural-recovery",
+          "name": "Natural Recovery",
+          "level": 2
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.arctic",
+              "name": "Arctic",
+              "description": "Arctic circle spells at druid level 3: Hold Person, Spike Growth. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Arctic Circle Spells (3rd level)",
+                  "description": "Always prepared: Hold Person, Spike Growth.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Hold Person",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Spike Growth",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.coast",
+              "name": "Coast",
+              "description": "Coast circle spells at druid level 3: Mirror Image, Misty Step. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Coast Circle Spells (3rd level)",
+                  "description": "Always prepared: Mirror Image, Misty Step.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Mirror Image",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Misty Step",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.desert",
+              "name": "Desert",
+              "description": "Desert circle spells at druid level 3: Blur, Silence. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Desert Circle Spells (3rd level)",
+                  "description": "Always prepared: Blur, Silence.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Blur",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Silence",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.forest",
+              "name": "Forest",
+              "description": "Forest circle spells at druid level 3: Barkskin, Spider Climb. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Forest Circle Spells (3rd level)",
+                  "description": "Always prepared: Barkskin, Spider Climb.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Barkskin",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Spider Climb",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.grassland",
+              "name": "Grassland",
+              "description": "Grassland circle spells at druid level 3: Invisibility, Pass without Trace. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Grassland Circle Spells (3rd level)",
+                  "description": "Always prepared: Invisibility, Pass without Trace.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Invisibility",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Pass without Trace",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.mountain",
+              "name": "Mountain",
+              "description": "Mountain circle spells at druid level 3: Spider Climb, Spike Growth. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mountain Circle Spells (3rd level)",
+                  "description": "Always prepared: Spider Climb, Spike Growth.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Spider Climb",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Spike Growth",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-3.swamp",
+              "name": "Swamp",
+              "description": "Swamp circle spells at druid level 3: Acid Arrow, Darkness. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Swamp Circle Spells (3rd level)",
+                  "description": "Always prepared: Acid Arrow, Darkness.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Acid Arrow",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Darkness",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The land is chosen once (when the circle is chosen); every tier's pick must be the same land, which the model can't enforce. Spells off the druid list count as druid spells for you (not expressible).",
+          "evidence": "\"At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid\"; \"you always have it prepared\"; e.g. Arctic | 3rd | hold person, spike growth |",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.circle-spells-3",
+          "name": "Circle Spells (3rd level)",
+          "level": 3
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 5,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.arctic",
+              "name": "Arctic",
+              "description": "Arctic circle spells at druid level 5: Sleet Storm, Slow. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Arctic Circle Spells (5th level)",
+                  "description": "Always prepared: Sleet Storm, Slow.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Sleet Storm",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Slow",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.coast",
+              "name": "Coast",
+              "description": "Coast circle spells at druid level 5: Water Breathing, Water Walk. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Coast Circle Spells (5th level)",
+                  "description": "Always prepared: Water Breathing, Water Walk.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Water Breathing",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Water Walk",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.desert",
+              "name": "Desert",
+              "description": "Desert circle spells at druid level 5: Create Food and Water, Protection from Energy. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Desert Circle Spells (5th level)",
+                  "description": "Always prepared: Create Food and Water, Protection from Energy.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Create Food and Water",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Protection from Energy",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.forest",
+              "name": "Forest",
+              "description": "Forest circle spells at druid level 5: Call Lightning, Plant Growth. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Forest Circle Spells (5th level)",
+                  "description": "Always prepared: Call Lightning, Plant Growth.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Call Lightning",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Plant Growth",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.grassland",
+              "name": "Grassland",
+              "description": "Grassland circle spells at druid level 5: Daylight, Haste. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Grassland Circle Spells (5th level)",
+                  "description": "Always prepared: Daylight, Haste.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Daylight",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Haste",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.mountain",
+              "name": "Mountain",
+              "description": "Mountain circle spells at druid level 5: Lightning Bolt, Meld into Stone. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mountain Circle Spells (5th level)",
+                  "description": "Always prepared: Lightning Bolt, Meld into Stone.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Lightning Bolt",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Meld into Stone",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-5.swamp",
+              "name": "Swamp",
+              "description": "Swamp circle spells at druid level 5: Water Walk, Stinking Cloud. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Swamp Circle Spells (5th level)",
+                  "description": "Always prepared: Water Walk, Stinking Cloud.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Water Walk",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Stinking Cloud",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The land is chosen once (when the circle is chosen); every tier's pick must be the same land, which the model can't enforce. Spells off the druid list count as druid spells for you (not expressible).",
+          "evidence": "\"At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid\"; \"you always have it prepared\"; e.g. Arctic | 5th | sleet storm, slow |",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.circle-spells-5",
+          "name": "Circle Spells (5th level)",
+          "level": 5
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Difficult-terrain immunity and advantage on saves against magical plants are not expressible; text only (D16).",
+          "evidence": "\"moving through nonmagical difficult terrain costs you no extra movement\"; \"advantage on saving throws against plants that are magically created or manipulated\"",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.lands-stride",
+          "name": "Land's Stride",
+          "level": 6
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 7,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.arctic",
+              "name": "Arctic",
+              "description": "Arctic circle spells at druid level 7: Freedom of Movement, Ice Storm. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Arctic Circle Spells (7th level)",
+                  "description": "Always prepared: Freedom of Movement, Ice Storm.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Freedom of Movement",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Ice Storm",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.coast",
+              "name": "Coast",
+              "description": "Coast circle spells at druid level 7: Control Water, Freedom of Movement. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Coast Circle Spells (7th level)",
+                  "description": "Always prepared: Control Water, Freedom of Movement.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Control Water",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Freedom of Movement",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.desert",
+              "name": "Desert",
+              "description": "Desert circle spells at druid level 7: Blight, Hallucinatory Terrain. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Desert Circle Spells (7th level)",
+                  "description": "Always prepared: Blight, Hallucinatory Terrain.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Blight",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Hallucinatory Terrain",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.forest",
+              "name": "Forest",
+              "description": "Forest circle spells at druid level 7: Divination, Freedom of Movement. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Forest Circle Spells (7th level)",
+                  "description": "Always prepared: Divination, Freedom of Movement.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Divination",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Freedom of Movement",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.grassland",
+              "name": "Grassland",
+              "description": "Grassland circle spells at druid level 7: Divination, Freedom of Movement. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Grassland Circle Spells (7th level)",
+                  "description": "Always prepared: Divination, Freedom of Movement.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Divination",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Freedom of Movement",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.mountain",
+              "name": "Mountain",
+              "description": "Mountain circle spells at druid level 7: Stone Shape, Stoneskin. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mountain Circle Spells (7th level)",
+                  "description": "Always prepared: Stone Shape, Stoneskin.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Stone Shape",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Stoneskin",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-7.swamp",
+              "name": "Swamp",
+              "description": "Swamp circle spells at druid level 7: Freedom of Movement, Locate Creature. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Swamp Circle Spells (7th level)",
+                  "description": "Always prepared: Freedom of Movement, Locate Creature.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Freedom of Movement",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Locate Creature",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The land is chosen once (when the circle is chosen); every tier's pick must be the same land, which the model can't enforce. Spells off the druid list count as druid spells for you (not expressible).",
+          "evidence": "\"At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid\"; \"you always have it prepared\"; e.g. Arctic | 7th | freedom of movement, ice storm |",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.circle-spells-7",
+          "name": "Circle Spells (7th level)",
+          "level": 7
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 9,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.arctic",
+              "name": "Arctic",
+              "description": "Arctic circle spells at druid level 9: Commune with Nature, Cone of Cold. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Arctic Circle Spells (9th level)",
+                  "description": "Always prepared: Commune with Nature, Cone of Cold.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Commune with Nature",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Cone of Cold",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.coast",
+              "name": "Coast",
+              "description": "Coast circle spells at druid level 9: Conjure Elemental, Scrying. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Coast Circle Spells (9th level)",
+                  "description": "Always prepared: Conjure Elemental, Scrying.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Conjure Elemental",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Scrying",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.desert",
+              "name": "Desert",
+              "description": "Desert circle spells at druid level 9: Insect Plague, Wall of Stone. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Desert Circle Spells (9th level)",
+                  "description": "Always prepared: Insect Plague, Wall of Stone.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Insect Plague",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Wall of Stone",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.forest",
+              "name": "Forest",
+              "description": "Forest circle spells at druid level 9: Commune with Nature, Tree Stride. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Forest Circle Spells (9th level)",
+                  "description": "Always prepared: Commune with Nature, Tree Stride.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Commune with Nature",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Tree Stride",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.grassland",
+              "name": "Grassland",
+              "description": "Grassland circle spells at druid level 9: Dream, Insect Plague. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Grassland Circle Spells (9th level)",
+                  "description": "Always prepared: Dream, Insect Plague.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Dream",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Insect Plague",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.mountain",
+              "name": "Mountain",
+              "description": "Mountain circle spells at druid level 9: Passwall, Wall of Stone. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mountain Circle Spells (9th level)",
+                  "description": "Always prepared: Passwall, Wall of Stone.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Passwall",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Wall of Stone",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "sourceKey": "circle-of-the-land.circle-spells-9.swamp",
+              "name": "Swamp",
+              "description": "Swamp circle spells at druid level 9: Insect Plague, Scrying. Always prepared; they don't count against spells prepared.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Swamp Circle Spells (9th level)",
+                  "description": "Always prepared: Insect Plague, Scrying.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Insect Plague",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    },
+                    {
+                      "spellName": "Scrying",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The land is chosen once (when the circle is chosen); every tier's pick must be the same land, which the model can't enforce. Spells off the druid list count as druid spells for you (not expressible).",
+          "evidence": "\"At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid\"; \"you always have it prepared\"; e.g. Arctic | 9th | commune with nature, cone of cold |",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.circle-spells-9",
+          "name": "Circle Spells (9th level)",
+          "level": 9
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Nature's Ward",
+              "description": "Immune to the poisoned condition (part of immunity to poison).",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "POISONED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Modelled only the poisoned-condition immunity, reading 'immune to poison' as covering both poison damage and the poisoned condition. Poison damage immunity, disease immunity, and charm/fright immunity limited to elementals and fey are not expressible (no CHARMED/FRIGHTENED IMMUNE, it is source-limited); text only.",
+          "evidence": "\"you are immune to poison and disease\"; \"can't be charmed or frightened by elementals or fey\"",
+          "unsure": true,
+          "sourceKey": "circle-of-the-land.natures-ward",
+          "name": "Nature's Ward",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Triggered save forcing beasts and plants to retarget or miss; conditional, text only (D16).",
+          "evidence": "\"When a beast or plant creature attacks you, that creature must make a Wisdom saving throw against your druid spell save DC\"",
+          "unsure": false,
+          "sourceKey": "circle-of-the-land.natures-sanctuary",
+          "name": "Nature's Sanctuary",
+          "level": 14
+        }
+      ]
+    }
+  ]
+}

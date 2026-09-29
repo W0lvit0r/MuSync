@@ -1,0 +1,302 @@
+[
+  {
+    "sourceKey": "srd_mass-heal",
+    "name": "Mass Heal",
+    "level": 9,
+    "school": "Conjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "60 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "A flood of healing energy flows from you into injured creatures around you. You restore up to 700 hit points, divided as you choose among any number of creatures that you can see within range. Creatures healed by this spell are also cured of all diseases and any effect making them blinded or deafened. This spell has no effect on undead or constructs.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mass-healing-word",
+    "name": "Mass Healing Word",
+    "level": 3,
+    "school": "Evocation",
+    "castingTime": "bonus-action",
+    "reactionCondition": null,
+    "range": "60 feet",
+    "components": {
+      "verbal": true,
+      "somatic": false,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "As you call out words of restoration, up to six creatures of your choice that you can see within range regain hit points equal to 1d4 + your spellcasting ability modifier. This spell has no effect on undead or constructs.",
+    "higherLevels": "When you cast this spell using a spell slot of 4th level or higher, the healing increases by 1d4 for each slot level above 3rd."
+  },
+  {
+    "sourceKey": "srd_mass-suggestion",
+    "name": "Mass Suggestion",
+    "level": 6,
+    "school": "Enchantment",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "60 feet",
+    "components": {
+      "verbal": true,
+      "somatic": false,
+      "material": true,
+      "materialText": "A snake's tongue and either a bit of honeycomb or a drop of sweet oil."
+    },
+    "duration": "24 hours",
+    "concentration": false,
+    "ritual": false,
+    "description": "You suggest a course of activity (limited to a sentence or two) and magically influence up to twelve creatures of your choice that you can see within range and that can hear and understand you. Creatures that can't be charmed are immune to this effect. The suggestion must be worded in such a manner as to make the course of action sound reasonable. Asking the creature to stab itself, throw itself onto a spear, immolate itself, or do some other obviously harmful act automatically negates the effect of the spell. Each target must make a wisdom saving throw. On a failed save, it pursues the course of action you described to the best of its ability. The suggested course of action can continue for the entire duration. If the suggested activity can be completed in a shorter time, the spell ends when the subject finishes what it was asked to do. You can also specify conditions that will trigger a special activity during the duration. For example, you might suggest that a group of soldiers give all their money to the first beggar they meet. If the condition isn't met before the spell ends, the activity isn't performed. If you or any of your companions damage a creature affected by this spell, the spell ends for that creature.",
+    "higherLevels": "When you cast this spell using a 7th-level spell slot, the duration is 10 days. When you use an 8th-level spell slot, the duration is 30 days. When you use a 9th-level spell slot, the duration is a year and a day."
+  },
+  {
+    "sourceKey": "srd_maze",
+    "name": "Maze",
+    "level": 8,
+    "school": "Conjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "60 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "10 minutes",
+    "concentration": true,
+    "ritual": false,
+    "description": "You banish a creature that you can see within range into a labyrinthine demiplane. The target remains there for the duration or until it escapes the maze. The target can use its action to attempt to escape. When it does so, it makes a DC 20 Intelligence check. If it succeeds, it escapes, and the spell ends (a minotaur or goristro demon automatically succeeds). When the spell ends, the target reappears in the space it left or, if that space is occupied, in the nearest unoccupied space.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_meld-into-stone",
+    "name": "Meld into Stone",
+    "level": 3,
+    "school": "Transmutation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "8 hours",
+    "concentration": false,
+    "ritual": true,
+    "description": "You step into a stone object or surface large enough to fully contain your body, melding yourself and all the equipment you carry with the stone for the duration. Using your movement, you step into the stone at a point you can touch. Nothing of your presence remains visible or otherwise detectable by nonmagical senses. While merged with the stone, you can't see what occurs outside it, and any Wisdom (Perception) checks you make to hear sounds outside it are made with disadvantage. You remain aware of the passage of time and can cast spells on yourself while merged in the stone. You can use your movement to leave the stone where you entered it, which ends the spell. You otherwise can't move. Minor physical damage to the stone doesn't harm you, but its partial destruction or a change in its shape (to the extent that you no longer fit within it) expels you and deals 6d6 bludgeoning damage to you. The stone's complete destruction (or transmutation into a different substance) expels you and deals 50 bludgeoning damage to you. If expelled, you fall prone in an unoccupied space closest to where you first entered.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mending",
+    "name": "Mending",
+    "level": 0,
+    "school": "Transmutation",
+    "castingTime": "1minute",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "Two lodestones."
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "This spell repairs a single break or tear in an object you touch, such as a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no longer than 1 foot in any dimension, you mend it, leaving no trace of the former damage. This spell can physically repair a magic item or construct, but the spell can't restore magic to such an object.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_message",
+    "name": "Message",
+    "level": 0,
+    "school": "Transmutation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "120 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A short piece of copper wire."
+    },
+    "duration": "1 round",
+    "concentration": false,
+    "ritual": false,
+    "description": "You point your finger toward a creature within range and whisper a message. The target (and only the target) hears the message and can reply in a whisper that only you can hear. You can cast this spell through solid objects if you are familiar with the target and know it is beyond the barrier. Magical silence, 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood blocks the spell. The spell doesn't have to follow a straight line and can travel freely around corners or through openings.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_meteor-swarm",
+    "name": "Meteor Swarm",
+    "level": 9,
+    "school": "Evocation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "1 mile",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "Blazing orbs of fire plummet to the ground at four different points you can see within range. Each creature in a 40-foot-radius sphere centered on each point you choose must make a dexterity saving throw. The sphere spreads around corners. A creature takes 20d6 fire damage and 20d6 bludgeoning damage on a failed save, or half as much damage on a successful one. A creature in the area of more than one fiery burst is affected only once. The spell damages objects in the area and ignites flammable objects that aren't being worn or carried.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mind-blank",
+    "name": "Mind Blank",
+    "level": 8,
+    "school": "Abjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "24 hours",
+    "concentration": false,
+    "ritual": false,
+    "description": "Until the spell ends, one willing creature you touch is immune to psychic damage, any effect that would sense its emotions or read its thoughts, divination spells, and the charmed condition. The spell even foils wish spells and spells or effects of similar power used to affect the target's mind or to gain information about the target.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_minor-illusion",
+    "name": "Minor Illusion",
+    "level": 0,
+    "school": "Illusion",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "30 feet",
+    "components": {
+      "verbal": false,
+      "somatic": true,
+      "material": true,
+      "materialText": "A bit of fleece."
+    },
+    "duration": "1 minute",
+    "concentration": false,
+    "ritual": false,
+    "description": "You create a sound or an image of an object within range that lasts for the duration. The illusion also ends if you dismiss it as an action or cast this spell again. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends. If you create an image of an object-such as a chair, muddy footprints, or a small chest-it must be no larger than a 5-foot cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, because things can pass through it. If a creature uses its action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mirage-arcane",
+    "name": "Mirage Arcane",
+    "level": 7,
+    "school": "Illusion",
+    "castingTime": "10minutes",
+    "reactionCondition": null,
+    "range": "Sight",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "10 days",
+    "concentration": false,
+    "ritual": false,
+    "description": "You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. The terrain's general shape remains the same, however. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other difficult or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road. Similarly, you can alter the appearance of structures, or add them where none are present. The spell doesn't disguise, conceal, or add creatures. The illusion includes audible, visual, tactile, and olfactory elements, so it can turn clear ground into difficult terrain (or vice versa) or otherwise impede movement through the area. Any piece of the illusory terrain (such as a rock or stick) that is removed from the spell's area disappears immediately. Creatures with truesight can see through the illusion to the terrain's true form; however, all other elements of the illusion remain, so while the creature is aware of the illusion's presence, the creature can still physically interact with the illusion.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mirror-image",
+    "name": "Mirror Image",
+    "level": 2,
+    "school": "Illusion",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Self",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "1 minute",
+    "concentration": false,
+    "ritual": false,
+    "description": "Three illusionary duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it's impossible to track which image is real. You can use your action to dismiss the illusory duplicates.\n\nEach time a creature targets you with an attack during the spell's duration, roll a d20 to determine  roll a d20 to determine whether the attack instead targets one of your duplicates.\n\nIf you have three duplicates, you must roll a 6 or higher to change the attack’s target to a duplicate. With two duplicates, you must roll an 8 or higher. With one duplicate, you must roll an 11 or higher.\n\nA duplicate’s AC equals 10 + your Dexterity modifier. If an attack hits a duplicate, the duplicate is destroyed. A duplicate can be destroyed only by an attack that hits it. It ignores all other damage and effects. The spell ends when all three duplicates are destroyed.\n\nA creature is unaffected by this spell if it can’t see, if it relies on senses other than sight, such as blindsight, or if it can perceive illusions as false, as with truesight.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_mislead",
+    "name": "Mislead",
+    "level": 5,
+    "school": "Illusion",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Self",
+    "components": {
+      "verbal": false,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "1 hour",
+    "concentration": true,
+    "ritual": false,
+    "description": "You become invisible at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends if you attack or cast a spell. You can use your action to move your illusory double up to twice your speed and make it gesture, speak, and behave in whatever way you choose. You can see through its eyes and hear through its ears as if you were located where it is. On each of your turns as a bonus action, you can switch from using its senses to using your own, or back again. While you are using its senses, you are blinded and deafened in regard to your own surroundings.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_misty-step",
+    "name": "Misty Step",
+    "level": 2,
+    "school": "Conjuration",
+    "castingTime": "bonus-action",
+    "reactionCondition": null,
+    "range": "Self",
+    "components": {
+      "verbal": true,
+      "somatic": false,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space that you can see.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_modify-memory",
+    "name": "Modify Memory",
+    "level": 5,
+    "school": "Enchantment",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "30 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "You attempt to reshape another creature's memories. One creature that you can see must make a wisdom saving throw. If you are fighting the creature, it has advantage on the saving throw. On a failed save, the target becomes charmed by you for the duration. The charmed target is incapacitated and unaware of its surroundings, though it can still hear you. If it takes any damage or is targeted by another spell, this spell ends, and none of the target's memories are modified. While this charm lasts, you can affect the target's memory of an event that it experienced within the last 24 hours and that lasted no more than 10 minutes. You can permanently eliminate all memory of the event, allow the target to recall the event with perfect clarity and exacting detail, change its memory of the details of the event, or create a memory of some other event. You must speak to the target to describe how its memories are affected, and it must be able to understand your language for the modified memories to take root. Its mind fills in any gaps in the details of your description. If the spell ends before you have finished describing the modified memories, the creature's memory isn't altered. Otherwise, the modified memories take hold when the spell ends. A modified memory doesn't necessarily affect how a creature behaves, particularly if the memory contradicts the creature's natural inclinations, alignment, or beliefs. An illogical modified memory, such as implanting a memory of how much the creature enjoyed dousing itself in acid, is dismissed, perhaps as a bad dream. The DM might deem a modified memory too nonsensical to affect a creature in a significant manner. A remove curse or greater restoration spell cast on the target restores the creature's true memory.",
+    "higherLevels": "If you cast this spell using a spell slot of 6th level or higher, you can alter the target's memories of an event that took place up to 7 days ago (6th level), 30 days ago (7th level), 1 year ago (8th level), or any time in the creature's past (9th level)."
+  }
+]

@@ -1,0 +1,686 @@
+{
+  "feats": [
+    {
+      "sourceKey": "skilled",
+      "repeatable": false,
+      "description": "You become proficient in three skills or tools of your choice, in any mix.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "skilled.proficiencies",
+          "name": "Proficiencies",
+          "kind": "CHOICE",
+          "description": "Choose three proficiencies, each either a skill or a tool, in any combination.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 3
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as a SKILL proficiency Selection with 3 picks, but the feat also lets any of the three be a tool; the model can't express a mixed skill-or-tool pool."
+        }
+      ],
+      "curationNote": "A Selection has one proficiency category, so the skill-or-tool mix of the three picks isn't expressible; declared as SKILL, 3 picks.",
+      "unsure": true
+    },
+    {
+      "sourceKey": "skulker",
+      "repeatable": false,
+      "description": "You excel at staying hidden: you can hide in light cover, a missed ranged shot doesn't give you away, and dim light doesn't hinder your sight-based Perception.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "DEX"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "skulker.hide-in-light-obscurement",
+          "name": "Hide in Light Obscurement",
+          "kind": "GRANTED",
+          "description": "You can attempt to hide even when you are only lightly obscured from the creature you are hiding from.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "skulker.silent-miss",
+          "name": "Silent Miss",
+          "kind": "GRANTED",
+          "description": "While hidden, missing a creature with a ranged weapon attack doesn't reveal where you are.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "skulker.dim-light-vision",
+          "name": "Dim Light Vision",
+          "kind": "GRANTED",
+          "description": "Dim light doesn't give you disadvantage on Wisdom (Perception) checks that rely on sight.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "All three benefits are situational rules with no model target; kept as text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "spell-sniper",
+      "repeatable": false,
+      "description": "Your attack-roll spells reach twice as far and ignore partial cover, and you learn one attack-roll cantrip from a spellcasting class list of your choice.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "spell-sniper.double-range",
+          "name": "Extended Range",
+          "kind": "GRANTED",
+          "description": "Any spell you cast that requires an attack roll has its range doubled.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spell range modification; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "spell-sniper.ignore-cover",
+          "name": "Ignore Cover",
+          "kind": "GRANTED",
+          "description": "Your ranged spell attacks ignore half cover and three-quarters cover.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "spell-sniper.bonus-cantrip",
+          "name": "Spell List",
+          "kind": "CHOICE",
+          "description": "Learn one cantrip that requires an attack roll from the bard, cleric, druid, sorcerer, warlock or wizard list. The chosen list sets its spellcasting ability.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.bard",
+              "name": "Bard",
+              "description": "Take the cantrip from the bard spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.bard.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One bard cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "bard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.cleric",
+              "name": "Cleric",
+              "description": "Take the cantrip from the cleric spell list; Wisdom is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.cleric.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One cleric cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "cleric",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.druid",
+              "name": "Druid",
+              "description": "Take the cantrip from the druid spell list; Wisdom is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.druid.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One druid cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "druid",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.sorcerer",
+              "name": "Sorcerer",
+              "description": "Take the cantrip from the sorcerer spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.sorcerer.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One sorcerer cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "sorcerer",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.warlock",
+              "name": "Warlock",
+              "description": "Take the cantrip from the warlock spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.warlock.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One warlock cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "warlock",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.wizard",
+              "name": "Wizard",
+              "description": "Take the cantrip from the wizard spell list; Intelligence is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.wizard.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One wizard cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "wizard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Cantrip picks can't be filtered to spells needing an attack roll; noted on each nested cantrip Selection. Range doubling and cover-ignoring are text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "tavern-brawler",
+      "repeatable": false,
+      "description": "Built for bar fights: +1 Strength or Constitution, proficiency with improvised weapons, d4 unarmed strikes, and a bonus-action grapple after a hit.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "tavern-brawler.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Constitution by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "CON"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "tavern-brawler.improvised-weapons",
+          "name": "Improvised Weapon Proficiency",
+          "kind": "GRANTED",
+          "description": "You are proficient with improvised weapons.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed weapon proficiency; not expressible (S0), kept as text."
+        },
+        {
+          "sourceKey": "tavern-brawler.unarmed-strike",
+          "name": "Brawler's Fists",
+          "kind": "GRANTED",
+          "description": "Your unarmed strikes deal 1d4 damage instead of the usual amount.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Changes the unarmed strike's damage die; weapon-property change not expressible, kept as text."
+        },
+        {
+          "sourceKey": "tavern-brawler.grapple",
+          "name": "Follow-Up Grapple",
+          "kind": "GRANTED",
+          "description": "On your turn, after you hit a creature with an unarmed strike or an improvised weapon, you can use a bonus action to try to grapple it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Bonus action triggered by a hit (conditional attack rider); not modelled as an action, kept as text."
+        }
+      ],
+      "curationNote": "Only the ability score increase is structured; the improvised-weapon proficiency, d4 unarmed strike and hit-triggered grapple are text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "tough",
+      "repeatable": false,
+      "description": "Your hit point maximum grows by 2 for every character level you have, now and as you level up.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "tough.extra-hit-points",
+          "name": "Extra Hit Points",
+          "kind": "GRANTED",
+          "description": "When you take this feat, your hit point maximum increases by twice your character level. Each later level you gain adds another 2 to your hit point maximum.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Hit-point maximum increase; not expressible (S0), kept as text."
+        }
+      ],
+      "curationNote": "Hit-point maximum increase isn't expressible; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "war-caster",
+      "repeatable": false,
+      "description": "You cast well in melee: advantage to hold concentration when damaged, somatic components with full hands, and a spell in place of an opportunity attack.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "war-caster.steady-concentration",
+          "name": "Steady Concentration",
+          "kind": "GRANTED",
+          "description": "You have advantage on Constitution saving throws you make to keep concentration on a spell after taking damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on a Constitution save; not expressible (S0), kept as text."
+        },
+        {
+          "sourceKey": "war-caster.full-hands",
+          "name": "Full-Handed Casting",
+          "kind": "GRANTED",
+          "description": "You can perform somatic components of spells even while holding weapons or a shield in one or both hands.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "war-caster.reactive-spell",
+          "name": "Reactive Spell",
+          "kind": "GRANTED",
+          "description": "When a hostile creature's movement provokes an opportunity attack from you, you can use your reaction to cast a spell at it instead. The spell must have a casting time of 1 action and target only that creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger; not expressible, kept as text."
+        }
+      ],
+      "curationNote": "Concentration-save advantage and the opportunity-attack reaction aren't expressible; all benefits are text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "weapon-master",
+      "repeatable": false,
+      "description": "Weapons training grants +1 Strength or Dexterity and proficiency with four weapons of your choice.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "weapon-master.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "weapon-master.weapon-proficiencies",
+          "name": "Weapon Proficiencies",
+          "kind": "CHOICE",
+          "description": "Gain proficiency with four weapons of your choice, each a simple or martial weapon.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "WEAPON",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 4
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": null,
+      "unsure": false
+    }
+  ]
+}

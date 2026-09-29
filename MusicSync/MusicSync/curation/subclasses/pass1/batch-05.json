@@ -1,0 +1,760 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "way-of-the-open-hand",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "way-of-the-open-hand.open-hand-technique",
+          "name": "Open Hand Technique",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional on-hit rider for Flurry of Blows hits (DEX save or prone; STR save or pushed 15 ft; or no reactions until end of your next turn). Save DC is the monk's ki save DC. The model has no on-hit rider or forced-save effect, so this stays text; PRONE is not applied as a passive condition.",
+          "evidence": "\"Whenever you hit a creature with one of the attacks granted by your Flurry of Blows, you can impose one of the following effects\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-the-open-hand.wholeness-of-body",
+          "name": "Wholeness of Body",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Wholeness of Body",
+              "description": "Regain hit points equal to three times your monk level.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Healing of 3 x monk level is text: the action is not an attack and the model has no column for level-multiplied healing.",
+          "evidence": "\"As an action, you can regain hit points equal to three times your monk level. You must finish a long rest before you can use this feature again.\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-the-open-hand.tranquility",
+          "name": "Tranquility",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "An ongoing sanctuary effect gained at the end of each long rest (DC 8 + WIS mod + proficiency bonus), not a spell you know or cast, so no spell grant is made.",
+          "evidence": "\"At the end of a long rest, you gain the effect of a sanctuary spell that lasts until the start of your next long rest\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-the-open-hand.quivering-palm",
+          "name": "Quivering Palm",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Quivering Palm (end vibrations)",
+              "description": "End the vibrations in a creature you struck: it makes a CON save, dropping to 0 hit points on a failure or taking 10d10 necrotic damage on a success.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Setting up the vibrations costs 3 ki on an unarmed-strike hit; ki is a monk class resource not held on this feature. The save-or-drop / 10d10 necrotic outcome is text (not an attack; S3 covers breath weapons only). Duration is days equal to monk level; one target at a time.",
+          "evidence": "\"you can spend 3 ki points to start these imperceptible vibrations\"; \"If it fails, it is reduced to 0 hit points. If it succeeds, it takes 10d10 necrotic damage.\"",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "way-of-shadow",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "way-of-shadow.shadow-arts",
+          "name": "Shadow Arts",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You can spend 2 ki points to cast darkness, darkvision, pass without trace or silence without needing material components. You also learn the minor illusion cantrip if you don't already know it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Shadow Arts cantrip",
+              "description": "You know the minor illusion cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Minor Illusion",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Darkness, Darkvision, Pass without Trace and Silence are cast by spending 2 ki each; ki is a class resource and no access type expresses a ki-cost cast, so they are text, not spell grants. Minor Illusion is granted as a cantrip; the book gives no spellcasting ability for it here (monk features use WIS for the ki save DC).",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-shadow.shadow-step",
+          "name": "Shadow Step",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "While in dim light or darkness, you can use a bonus action to teleport up to 60 feet to an unoccupied space you can see that is also in dim light or darkness. You then have advantage on the first melee attack you make before the end of that turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Shadow Step",
+              "description": "Teleport up to 60 feet from dim light or darkness to a visible unoccupied space also in dim light or darkness; advantage on your first melee attack before the turn ends.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The light requirement and the advantage on the next melee attack are conditional, so they stay text.",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-shadow.cloak-of-shadows",
+          "name": "Cloak of Shadows",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": "While in dim light or darkness, you can use your action to become invisible. The invisibility lasts until you make an attack, cast a spell, or end up in bright light.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cloak of Shadows",
+              "description": "Become invisible while in dim light or darkness, until you attack, cast a spell or are in bright light.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "INVISIBLE is not applied as a passive condition: it is a temporary, conditional state entered by the action.",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-shadow.opportunist",
+          "name": "Opportunist",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you is hit by an attack made by someone other than you, you can use your reaction to make a melee attack against that creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Opportunist",
+              "description": "Make a melee attack against a creature within 5 feet that was just hit by someone else's attack.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Conditional reaction trigger; the resulting melee attack uses your normal weapon or unarmed strike, so no attack dice are attached.",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "way-of-the-four-elements",
+      "curationNote": "Disciplines are paid for with ki, a monk class resource the model doesn't hold on subclass features, so the spells they cast are named in text and notes rather than granted. Minimum-level prerequisites of individual disciplines (6th, 11th, 17th) cannot be enforced on options.",
+      "features": [
+        {
+          "sourceKey": "way-of-the-four-elements.disciple-of-the-elements",
+          "name": "Disciple of the Elements",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You learn elemental disciplines fuelled by ki: Elemental Attunement plus one other at 3rd level, and one more at 6th, 11th and 17th. Whenever you learn a new one you may swap a known one. Discipline spells use your ki save DC and need no material components. Maximum ki per spell: 2 (3rd), 3 (5th), 4 (9th), 5 (13th), 6 (17th).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The ki-per-spell cap and the swap rule have no model field and stay text. The picks themselves are the elemental-disciplines CHOICE; Elemental Attunement is its own granted feature. Casting a discipline spell with extra ki raises its spell slot level by one per extra ki point.",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-the-four-elements.elemental-attunement",
+          "name": "Elemental Attunement",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "As an action, you briefly control nearby elemental forces within 30 feet: make a harmless sensory effect, light or snuff a small flame, chill or warm up to 1 pound of nonliving material for an hour, or shape a 1-foot cube of earth, fire, water or mist into a crude form for a minute.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Elemental Attunement",
+              "description": "Create a minor elemental effect within 30 feet (sensory effect, light or snuff a small flame, chill or warm a small object, or shape a 1-foot cube of an element briefly).",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Always known as one of the disciplines; costs no ki.",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "way-of-the-four-elements.elemental-disciplines",
+          "name": "Elemental Disciplines",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": "Choose elemental disciplines in addition to Elemental Attunement: one at 3rd level, and one more at 6th, 11th and 17th. Some disciplines require a minimum monk level.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              },
+              {
+                "level": 6,
+                "picks": 2
+              },
+              {
+                "level": 11,
+                "picks": 3
+              },
+              {
+                "level": 17,
+                "picks": 4
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.breath-of-winter",
+              "name": "Breath of Winter",
+              "description": "Requires 17th level. Spend 6 ki to cast cone of cold.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.clench-of-the-north-wind",
+              "name": "Clench of the North Wind",
+              "description": "Requires 6th level. Spend 3 ki to cast hold person.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.eternal-mountain-defense",
+              "name": "Eternal Mountain Defense",
+              "description": "Requires 17th level. Spend 5 ki to cast stoneskin, targeting only yourself.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.fangs-of-the-fire-snake",
+              "name": "Fangs of the Fire Snake",
+              "description": "When you take the Attack action, spend 1 ki so your unarmed strikes reach 10 extra feet this turn and deal fire damage instead of bludgeoning; spend 1 more ki on a hit to add 1d10 fire damage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.fist-of-four-thunders",
+              "name": "Fist of Four Thunders",
+              "description": "Spend 2 ki to cast thunderwave.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.fist-of-unbroken-air",
+              "name": "Fist of Unbroken Air",
+              "description": "As an action, spend 2 ki (or more) to target a creature within 30 feet: STR save or 3d10 bludgeoning damage, plus 1d10 per extra ki, and it is pushed up to 20 feet and knocked prone. On a success, half damage and no push or prone.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.flames-of-the-phoenix",
+              "name": "Flames of the Phoenix",
+              "description": "Requires 11th level. Spend 4 ki to cast fireball.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.gong-of-the-summit",
+              "name": "Gong of the Summit",
+              "description": "Requires 6th level. Spend 3 ki to cast shatter.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.mist-stance",
+              "name": "Mist Stance",
+              "description": "Requires 11th level. Spend 4 ki to cast gaseous form, targeting only yourself.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.ride-the-wind",
+              "name": "Ride the Wind",
+              "description": "Requires 11th level. Spend 4 ki to cast fly, targeting only yourself.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.river-of-hungry-flame",
+              "name": "River of Hungry Flame",
+              "description": "Requires 17th level. Spend 5 ki to cast wall of fire.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.rush-of-the-gale-spirits",
+              "name": "Rush of the Gale Spirits",
+              "description": "Spend 2 ki to cast gust of wind.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.shape-the-flowing-river",
+              "name": "Shape the Flowing River",
+              "description": "As an action, spend 1 ki to affect ice or water in a cube up to 30 feet on a side within 120 feet: turn water to ice or ice to water, or reshape it (raise or lower up to 15 feet, dig trenches, build walls). It can't trap or hurt creatures.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.sweeping-cinder-strike",
+              "name": "Sweeping Cinder Strike",
+              "description": "Spend 2 ki to cast burning hands.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.water-whip",
+              "name": "Water Whip",
+              "description": "As a bonus action, spend 2 ki (or more) to target a creature within 30 feet: DEX save or 3d10 bludgeoning damage, plus 1d10 per extra ki, and you either knock it prone or pull it up to 25 feet closer. On a success, half damage only.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "way-of-the-four-elements.elemental-disciplines.wave-of-rolling-earth",
+              "name": "Wave of Rolling Earth",
+              "description": "Requires 17th level. Spend 6 ki to cast wall of stone.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "16 disciplines besides Elemental Attunement. Level prerequisites are in each option's description only. Spell-casting disciplines (Cone of Cold, Hold Person, Stoneskin, Thunderwave, Fireball, Shatter, Gaseous Form, Fly, Wall of Fire, Gust of Wind, Burning Hands, Wall of Stone) are not granted as spells because they cost ki. Save-based damage (Fist of Unbroken Air, Water Whip) is text: not attacks, and damage scales with ki spent, not level. Water Whip uses a bonus action per the PHB errata (the original printing said an action).",
+          "evidence": "No source text in the input (non-SRD); mechanics follow the 2014 Player's Handbook, paraphrased.",
+          "unsure": true
+        }
+      ]
+    },
+    {
+      "sourceKey": "oath-of-devotion",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "oath-of-devotion.channel-divinity",
+          "name": "Channel Divinity",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Sacred Weapon",
+              "description": "Channel Divinity: for 1 minute a held weapon adds your CHA modifier (minimum +1) to its attack rolls, sheds bright light 20 ft and dim light 20 ft more, and counts as magical.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Turn the Unholy",
+              "description": "Channel Divinity: each fiend or undead within 30 feet that can see or hear you makes a WIS save or is turned for 1 minute or until it takes damage.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Both options spend the paladin's class Channel Divinity use, which lives on the class feature, so no uses are set here. The Sacred Weapon attack bonus applies only to one weapon for 1 minute and Turn the Unholy targets only fiends/undead; both are text.",
+          "evidence": "\"you gain the following two Channel Divinity options\"; \"you add your Charisma modifier to attack rolls made with that weapon (with a minimum bonus of +1)\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.oath-spells-3",
+          "name": "Oath Spells (3rd level)",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath of Devotion Spells (3rd level)",
+              "description": "Always prepared from paladin level 3; they don't count against the number of spells you prepare.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Protection from Evil and Good",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Sanctuary",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"| 3rd | protection from evil and good, sanctuary |\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.tenets-of-devotion",
+          "name": "Tenets of Devotion",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Roleplaying guidance only; no mechanics.",
+          "evidence": "\"paladins of this oath share these tenets\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.oath-spells-5",
+          "name": "Oath Spells (5th level)",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath of Devotion Spells (5th level)",
+              "description": "Always prepared from paladin level 5; they don't count against the number of spells you prepare.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Lesser Restoration",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Zone of Truth",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"| 5th | lesser restoration, zone of truth |\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.aura-of-devotion",
+          "name": "Aura of Devotion",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Aura of Devotion",
+              "description": "You can't be charmed while you are conscious.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "CHARMED immunity is modelled for the paladin only; it holds only while conscious (text). Extending it to friendly creatures within 10 feet (30 feet at 18th level) is an aura the model can't express.",
+          "evidence": "\"you and friendly creatures within 10 feet of you can't be charmed while you are conscious\"; \"At 18th level, the range of this aura increases to 30 feet.\"",
+          "unsure": true
+        },
+        {
+          "sourceKey": "oath-of-devotion.oath-spells-9",
+          "name": "Oath Spells (9th level)",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath of Devotion Spells (9th level)",
+              "description": "Always prepared from paladin level 9; they don't count against the number of spells you prepare.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Beacon of Hope",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Dispel Magic",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"| 9th | beacon of hope, dispel magic |\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.oath-spells-13",
+          "name": "Oath Spells (13th level)",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath of Devotion Spells (13th level)",
+              "description": "Always prepared from paladin level 13; they don't count against the number of spells you prepare.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Freedom of Movement",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Guardian of Faith",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"| 13th | freedom of movement, guardian of faith |\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.purity-of-spirit",
+          "name": "Purity of Spirit",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A permanent protection from evil and good effect (disadvantage for aberrations, celestials, elementals, fey, fiends and undead attacking you; can't be charmed, frightened or possessed by them). It is not a spell you cast, and the creature-type conditions can't be modelled, so it stays text.",
+          "evidence": "\"you are always under the effects of a protection from evil and good spell\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.oath-spells-17",
+          "name": "Oath Spells (17th level)",
+          "level": 17,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Oath of Devotion Spells (17th level)",
+              "description": "Always prepared from paladin level 17; they don't count against the number of spells you prepare.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Commune",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                },
+                {
+                  "spellName": "Flame Strike",
+                  "accessType": "ALWAYS_PREPARED",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "\"| 17th | commune, flame strike |\"",
+          "unsure": false
+        },
+        {
+          "sourceKey": "oath-of-devotion.holy-nimbus",
+          "name": "Holy Nimbus",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Holy Nimbus",
+              "description": "For 1 minute, shed bright sunlight in a 30-foot radius and dim light 30 feet beyond; enemies starting their turn in the bright light take 10 radiant damage, and you have advantage on saves against spells cast by fiends or undead.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The flat 10 radiant aura damage and the advantage on saves against fiend/undead spells are text: not an attack, and advantage by caster type has no model field.",
+          "evidence": "\"Whenever an enemy creature starts its turn in the bright light, the creature takes 10 radiant damage.\"; \"you can't use it again until you finish a long rest\"",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

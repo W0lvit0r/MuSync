@@ -1,0 +1,343 @@
+{
+  "feats": [
+    {
+      "sourceKey": "actor",
+      "repeatable": false,
+      "description": "You are a practiced performer and impersonator: your Charisma rises by 1, you are better at passing yourself off as someone else, and you can imitate voices and sounds.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "actor.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Charisma score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied (feats D19)."
+        },
+        {
+          "sourceKey": "actor.impersonation",
+          "name": "Impersonation",
+          "kind": "GRANTED",
+          "description": "While you are trying to pass yourself off as a different person, you have advantage on Charisma (Deception) and Charisma (Performance) checks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional advantage on two skill checks (only while impersonating) can't be expressed; left as text (S0/D16)."
+        },
+        {
+          "sourceKey": "actor.mimicry",
+          "name": "Mimicry",
+          "kind": "GRANTED",
+          "description": "You can imitate another person's speech or the sounds made by other creatures, provided you have heard the person speak or the creature make the sound for at least 1 minute. A listener who succeeds on a Wisdom (Insight) check contested by your Charisma (Deception) check realizes the sound is faked.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Contested-check mechanic is text only."
+        }
+      ],
+      "curationNote": "Situational advantage and the mimicry contest are not modelled; the +1 Charisma is a declared ABILITY selection.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "alert",
+      "repeatable": false,
+      "description": "Always watchful, you gain +5 to initiative, can't be surprised while conscious, and unseen creatures gain no advantage on attacks against you for being hidden.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "alert.initiative-bonus",
+          "name": "Initiative Bonus",
+          "kind": "GRANTED",
+          "description": "You gain a +5 bonus to initiative.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alert",
+              "description": "+5 bonus to initiative.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INITIATIVE",
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 5,
+                  "sourceAbility": null,
+                  "label": "Alert"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "alert.ever-ready",
+          "name": "Ever Ready",
+          "kind": "GRANTED",
+          "description": "You can't be surprised while you are conscious.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Immunity to surprise isn't a condition in the model; text only."
+        },
+        {
+          "sourceKey": "alert.unseen-attackers",
+          "name": "No Blind Spots",
+          "kind": "GRANTED",
+          "description": "Other creatures don't gain advantage on attack rolls against you as a result of being unseen by you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Denying advantage to unseen attackers can't be expressed; text only."
+        }
+      ],
+      "curationNote": "Only the +5 initiative is modelled; surprise immunity and the unseen-attacker rule stay as text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "athlete",
+      "repeatable": false,
+      "description": "Physical training raises your Strength or Dexterity by 1 and makes you better at standing up, climbing and jumping.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "athlete.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied (feats D19)."
+        },
+        {
+          "sourceKey": "athlete.quick-recovery",
+          "name": "Quick to Rise",
+          "kind": "GRANTED",
+          "description": "When you are prone, standing up costs only 5 feet of your movement.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "athlete.climber",
+          "name": "Climber",
+          "kind": "GRANTED",
+          "description": "Climbing doesn't cost you extra movement.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Not modelled as a climbing speed: the feat removes the extra movement cost but grants no climb speed. Text only."
+        },
+        {
+          "sourceKey": "athlete.running-jump",
+          "name": "Running Jump",
+          "kind": "GRANTED",
+          "description": "You can make a running long jump or a running high jump after moving only 5 feet on foot, rather than 10 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Movement-cost changes can't be expressed; left as text. The +1 is a declared ABILITY selection (STR or DEX).",
+      "unsure": false
+    },
+    {
+      "sourceKey": "charger",
+      "repeatable": false,
+      "description": "When you Dash, you can follow up with a bonus-action melee attack or shove, gaining extra damage or push if you charged in a straight line first.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "charger.charge",
+          "name": "Charge",
+          "kind": "GRANTED",
+          "description": "When you use your action to Dash, you can use a bonus action to make one melee weapon attack or to shove a creature. If you moved at least 10 feet in a straight line immediately before taking this bonus action, you either gain a +5 bonus to the attack's damage roll (if you chose to attack and hit) or push the target up to 10 feet away from you (if you chose to shove and succeeded).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A bonus-action attack that depends on the Dash action and on straight-line movement, plus a conditional damage rider, can't be expressed; text only (D16)."
+        }
+      ],
+      "curationNote": "Entirely conditional attack riders; nothing modelled beyond text.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "crossbow-expert",
+      "repeatable": false,
+      "description": "Thanks to extensive crossbow practice, you ignore the loading property of crossbows, shoot well at close range, and can fire a hand crossbow as a bonus action.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "crossbow-expert.quick-loading",
+          "name": "Quick Loading",
+          "kind": "GRANTED",
+          "description": "You ignore the loading property of crossbows you are proficient with.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon-property change; text only (D16)."
+        },
+        {
+          "sourceKey": "crossbow-expert.close-quarters",
+          "name": "Close-Quarters Shooting",
+          "kind": "GRANTED",
+          "description": "Being within 5 feet of a hostile creature doesn't impose disadvantage on your ranged attack rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Removal of a situational disadvantage can't be expressed; text only."
+        },
+        {
+          "sourceKey": "crossbow-expert.hand-crossbow-follow-up",
+          "name": "Hand Crossbow Follow-Up",
+          "kind": "GRANTED",
+          "description": "When you use the Attack action and attack with a one-handed weapon, you can use a bonus action to attack with a hand crossbow you are holding.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus-action attack; text only (D16)."
+        }
+      ],
+      "curationNote": "All three benefits are weapon-property changes or conditional attack rules; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "defensive-duelist",
+      "repeatable": false,
+      "description": "While wielding a finesse weapon you are proficient with, you can use your reaction to add your proficiency bonus to your AC against a melee attack that would hit you.",
+      "prerequisites": [
+        {
+          "value": 13,
+          "abilities": [
+            "DEX"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null,
+          "type": "MIN_ABILITY"
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "defensive-duelist.parry",
+          "name": "Parry",
+          "kind": "GRANTED",
+          "description": "When a creature you can see hits you with a melee attack while you are wielding a finesse weapon you are proficient with, you can use your reaction to add your proficiency bonus to your AC for that attack, which may cause it to miss.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger and a temporary, per-attack AC bonus can't be expressed; text only (D16). No REACTION action added, to avoid approximating the trigger."
+        }
+      ],
+      "curationNote": "Prerequisite is Dexterity 13 or higher. The reaction is text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "dual-wielder",
+      "repeatable": false,
+      "description": "You master fighting with a weapon in each hand: +1 AC while dual-wielding melee weapons, two-weapon fighting with non-light weapons, and drawing or stowing two weapons at once.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "dual-wielder.dual-defense",
+          "name": "Dual Defense",
+          "kind": "GRANTED",
+          "description": "While you are wielding a separate melee weapon in each hand, you gain a +1 bonus to AC.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional AC bonus (only while wielding two melee weapons); not modelled as a permanent ARMOR_CLASS bonus to avoid approximating (D16)."
+        },
+        {
+          "sourceKey": "dual-wielder.heavier-off-hand",
+          "name": "Heavier Off-Hand",
+          "kind": "GRANTED",
+          "description": "You can use two-weapon fighting even when the one-handed melee weapons you are wielding aren't light.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon-property rule change; text only (D16)."
+        },
+        {
+          "sourceKey": "dual-wielder.quick-draw",
+          "name": "Quick Draw",
+          "kind": "GRANTED",
+          "description": "You can draw or stow two one-handed weapons when you would normally be able to draw or stow only one.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The +1 AC is conditional and kept as text; nothing else is expressible.",
+      "unsure": false
+    }
+  ]
+}

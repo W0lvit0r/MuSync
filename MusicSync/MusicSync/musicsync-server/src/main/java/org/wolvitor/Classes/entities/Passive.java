@@ -44,8 +44,10 @@ public class Passive implements Serializable {
     @Column(name = "requires_attunement")
     private boolean requiresAttunement;
 
+    @Column(columnDefinition = "TEXT")
     private String name;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     // Three separate lists, not one polymorphic List<Effect> -- mirrors how

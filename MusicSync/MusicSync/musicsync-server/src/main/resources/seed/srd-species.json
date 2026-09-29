@@ -1,0 +1,3318 @@
+{
+  "version": 1,
+  "generatedAt": "2026-09-27T16:02:04.333Z",
+  "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
+  "entries": [
+    {
+      "sourceKey": "dwarf",
+      "name": "Dwarf",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your dwarf character has an assortment of inborn abilities, part and parcel of dwarven nature.\n\nAge. Dwarves mature at the same rate as humans, but they're considered young until they reach the age of 50. On average, they live about 350 years.\n\nAlignment. Most dwarves are lawful, believing firmly in the benefits of a well-ordered society. They tend toward good as well, with a strong sense of fair play and a belief that everyone deserves to share in the benefits of a just order.\n\nSize. Dwarves stand between 4 and 5 feet tall and average about 150 pounds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": []
+    },
+    {
+      "sourceKey": "elf",
+      "name": "Elf",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your elf character has a variety of natural abilities, the result of thousands of years of elven refinement.\n\nAge. Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old.\n\nAlignment. Elves love freedom, variety, and self-­expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others’ freedom as well as their own, and they are more often good than not.\n\nSize. Elves range from under 5 to over 6 feet tall and have slender builds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": []
+    },
+    {
+      "sourceKey": "gnome",
+      "name": "Gnome",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your gnome character has certain characteristics in common with all other gnomes.\n\nAge. Gnomes mature at the same rate humans do, and most are expected to settle down into an adult life by around age 40. They can live 350 to almost 500 years.\n\nAlignment. Gnomes are most often good. Those who tend toward law are sages, engineers, researchers, scholars, investigators, or inventors. Those who tend toward chaos are minstrels, tricksters, wanderers, or fanciful jewelers. Gnomes are good-hearted, and even the tricksters among them are more playful than vicious.\n\nSize. Gnomes are between 3 and 4 feet tall and average about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [],
+      "features": []
+    },
+    {
+      "sourceKey": "halfling",
+      "name": "Halfling",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your halfling character has a number of traits in common with all other halflings.\n\nAge. A halfling reaches adulthood at the age of 20 and generally lives into the middle of his or her second century.\n\nAlignment. Most halflings are lawful good. As a rule, they are good-hearted and kind, hate to see others in pain, and have no tolerance for oppression. They are also very orderly and traditional, leaning heavily on the support of their community and the comfort of their old ways.\n\nSize. Halflings average about 3 feet tall and weigh about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [],
+      "features": []
+    },
+    {
+      "sourceKey": "dragonborn",
+      "name": "Dragonborn",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your draconic heritage manifests in a variety of traits you share with other dragonborn.\n\nAge. Young dragonborn grow quickly. They walk hours after hatching, attain the size and development of a 10-year-old human child by the age of 3, and reach adulthood by 15. They live to be around 80.\n\nAlignment. Dragonborn tend to extremes, making a conscious choice for one side or the other in the cosmic war between good and evil. Most dragonborn are good, but those who side with evil can be terrible villains.\n\nSize. Dragonborn are taller and heavier than humans, standing well over 6 feet tall and averaging almost 250 pounds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "dragonborn.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Strength score increases by 2, and your Charisma score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+        },
+        {
+          "sourceKey": "dragonborn.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dragonborn.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Draconic. Draconic is thought to be one of the oldest languages and is often used in the study of magic. The language sounds harsh to most other creatures and includes numerous hard consonants and sibilants.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Draconic) cannot be expressed by the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "dragonborn.draconic-ancestry",
+          "name": "Draconic Ancestry",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type, as shown in the table.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.black",
+              "name": "Black Dragon",
+              "description": "Black dragon ancestry. Damage type: Acid. Breath Weapon: 5 by 30 ft. line, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to acid damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale acid energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 acid damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "ACID",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.blue",
+              "name": "Blue Dragon",
+              "description": "Blue dragon ancestry. Damage type: Lightning. Breath Weapon: 5 by 30 ft. line, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to lightning damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale lightning energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 lightning damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "LIGHTNING",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.brass",
+              "name": "Brass Dragon",
+              "description": "Brass dragon ancestry. Damage type: Fire. Breath Weapon: 5 by 30 ft. line, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to fire damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale fire energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.bronze",
+              "name": "Bronze Dragon",
+              "description": "Bronze dragon ancestry. Damage type: Lightning. Breath Weapon: 5 by 30 ft. line, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to lightning damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale lightning energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 lightning damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "LIGHTNING",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.copper",
+              "name": "Copper Dragon",
+              "description": "Copper dragon ancestry. Damage type: Acid. Breath Weapon: 5 by 30 ft. line, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to acid damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale acid energy in a 5 by 30 ft. line. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 acid damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 30,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "ACID",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.gold",
+              "name": "Gold Dragon",
+              "description": "Gold dragon ancestry. Damage type: Fire. Breath Weapon: 15 ft. cone, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to fire damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale fire energy in a 15 ft. cone. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.green",
+              "name": "Green Dragon",
+              "description": "Green dragon ancestry. Damage type: Poison. Breath Weapon: 15 ft. cone, Constitution saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to poison damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale poison energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 poison damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "POISON",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.red",
+              "name": "Red Dragon",
+              "description": "Red dragon ancestry. Damage type: Fire. Breath Weapon: 15 ft. cone, Dexterity saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to fire damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale fire energy in a 15 ft. cone. Each creature in the area makes a Dexterity saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 fire damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "FIRE",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.silver",
+              "name": "Silver Dragon",
+              "description": "Silver dragon ancestry. Damage type: Cold. Breath Weapon: 15 ft. cone, Constitution saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to cold damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale cold energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 cold damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "COLD",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            },
+            {
+              "sourceKey": "dragonborn.draconic-ancestry.white",
+              "name": "White Dragon",
+              "description": "White dragon ancestry. Damage type: Cold. Breath Weapon: 15 ft. cone, Constitution saving throw (DC 8 + Constitution modifier + proficiency bonus). You have resistance to cold damage.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "SHORT_REST"
+              },
+              "actions": [
+                {
+                  "name": "Breath Weapon",
+                  "description": "Exhale cold energy in a 15 ft. cone. Each creature in the area makes a Constitution saving throw (DC 8 + your Constitution modifier + your proficiency bonus), taking 2d6 cold damage on a failed save or half as much on a success. Damage increases to 3d6 at 6th level, 4d6 at 11th, and 5d6 at 16th. Usable once per short or long rest.",
+                  "actionType": "ACTION",
+                  "attack": true,
+                  "mainAbility": "CON",
+                  "range": 15,
+                  "durationAmount": 1,
+                  "durationUnit": "ROUNDS",
+                  "useCost": 1,
+                  "damages": [
+                    {
+                      "die": "D6",
+                      "amount": 2,
+                      "baseDamage": 0,
+                      "damageType": "COLD",
+                      "valueSource": "FLAT",
+                      "abilityRef": null,
+                      "castQuantity": 1,
+                      "scalingRows": [
+                        {
+                          "level": 6,
+                          "amount": 3,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 11,
+                          "amount": 4,
+                          "die": null,
+                          "flatDamage": null
+                        },
+                        {
+                          "level": 16,
+                          "amount": 5,
+                          "die": null,
+                          "flatDamage": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Per S4: CHOICE (OPTIONS), one pick at level 1, 10 dragon options. Each option has uses FLAT 1 / SHORT_REST and a Breath Weapon action (S3 workaround: attack: true, mainAbility CON because the DC uses Constitution; range = area length, 30 ft line or 15 ft cone; duration 1 round is a placeholder for an instantaneous effect). Save ability, DC and area shape live in the description only. Damage resistance per option is text only (S0). Area/save/damage type taken from the SRD Draconic Ancestry table, which is referenced but not reproduced in the input text."
+        },
+        {
+          "sourceKey": "dragonborn.breath-weapon",
+          "name": "Breath Weapon",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can use your action to exhale destructive energy. Your draconic ancestry determines the size, shape, and damage type of the exhalation.\r\nWhen you use your breath weapon, each creature in the area of the exhalation must make a saving throw, the type of which is determined by your draconic ancestry. The DC for this saving throw equals 8 + your Constitution modifier + your proficiency bonus. A creature takes 2d6 damage on a failed save, and half as much damage on a successful one. The damage increases to 3d6 at 6th level, 4d6 at 11th level, and 5d6 at 16th level.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Plain text feature per S4; the Breath Weapon actions (2d6 scaling to 3d6/4d6/5d6 at levels 6/11/16, uses 1 per short rest) live on the Draconic Ancestry options."
+        },
+        {
+          "sourceKey": "dragonborn.damage-resistance",
+          "name": "Damage Resistance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have resistance to the damage type associated with your draconic ancestry.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance cannot be expressed by the model (S0/D16); the type depends on the chosen ancestry. Kept as text."
+        }
+      ]
+    },
+    {
+      "sourceKey": "half-elf",
+      "name": "Half-Elf",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your half-elf character has some qualities in common with elves and some that are unique to half-elves.\n\nAge. Half-elves mature at the same rate humans do and reach adulthood around the age of 20. They live much longer than humans, however, often exceeding 180 years.\n\nAlignment. Half-elves share the chaotic bent of their elven heritage. They value both personal freedom and creative expression, demonstrating neither love of leaders nor desire for followers. They chafe at rules, resent others' demands, and sometimes prove unreliable, or at least unpredictable.\n\nSize. Half-elves are about the same size as humans, ranging from 5 to 6 feet tall. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "half-elf.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Charisma score increases by 2, and two other ability scores of your choice increase by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only per spec D20; no modifications. The choice of two other abilities is also left as text (no ABILITY selection) under D20."
+        },
+        {
+          "sourceKey": "half-elf.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "half-elf.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Thanks to your elf blood, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "half-elf.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You can speak, read, and write Common, Elvish, and one extra language of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The one extra language of your choice is a LANGUAGE proficiency choice (1 pick). The fixed languages Common and Elvish cannot be expressed (S0/D16) and remain text."
+        },
+        {
+          "sourceKey": "half-elf.fey-ancestry",
+          "name": "Fey Ancestry",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Charm advantage modelled as CHARMED / ADVANTAGE_AGAINST. 'Magic can't put you to sleep' has no model equivalent (not the same as UNCONSCIOUS immunity); kept as text only."
+        },
+        {
+          "sourceKey": "half-elf.skill-versatility",
+          "name": "Skill Versatility",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You gain proficiency in two skills of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "half-orc",
+      "name": "Half-Orc",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Your half-orc character has certain traits deriving from your orc ancestry.\n\nAge. Half-orcs mature a little faster than humans, reaching adulthood around age 14. They age noticeably faster and rarely live longer than 75 years.\n\nAlignment. Half-orcs inherit a tendency toward chaos from their orc parents and are not strongly inclined toward good. Half-orcs raised among orcs and willing to live out their lives among them are usually evil.\n\nSize. Half-orcs are somewhat larger and bulkier than humans, and they range from 5 to well over 6 feet tall. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "half-orc.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Strength score increases by 2, and your Constitution score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+        },
+        {
+          "sourceKey": "half-orc.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "half-orc.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Thanks to your orc blood, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "half-orc.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Orc. Orc is a harsh, grating language with hard consonants. It has no script of its own but is written in the Dwarvish script.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Orc) cannot be expressed by the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "half-orc.menacing",
+          "name": "Menacing",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You gain proficiency in the Intimidation skill.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Intimidation Proficiency",
+              "description": "You have proficiency in the Intimidation skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "adjustableValue": null,
+                  "skill": "Intimidation",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Intimidation proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Per S2: modelled as a Intimidation SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
+        },
+        {
+          "sourceKey": "half-orc.relentless-endurance",
+          "name": "Relentless Endurance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "When you are reduced to 0 hit points but not killed outright, you can drop to 1 hit point instead. You can't use this feature again until you finish a long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Relentless Endurance",
+              "description": "When you are reduced to 0 hit points but not killed outright, you drop to 1 hit point instead. Once per long rest.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses FLAT 1 / LONG_REST. The triggered effect (drop to 1 HP instead of 0) is not a reaction in the rules; modelled as a FREE_ACTION so the use can be spent. The HP effect itself is not automated."
+        },
+        {
+          "sourceKey": "half-orc.savage-attacks",
+          "name": "Savage Attacks",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "When you score a critical hit with a melee weapon attack, you can roll one of the weapon's damage dice one additional time and add it to the extra damage of the critical hit.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra weapon damage die on a melee critical hit has no model equivalent; kept as text."
+        }
+      ]
+    },
+    {
+      "sourceKey": "high-elf",
+      "name": "High Elf",
+      "parentSourceKey": "elf",
+      "srd": true,
+      "description": "Your elf character has a variety of natural abilities, the result of thousands of years of elven refinement.\n\nAs a high elf, you have a keen mind and a mastery of at least the basics of magic. In many fantasy gaming worlds, there are two kinds of high elves. One type is haughty and reclusive, believing themselves to be superior to non-elves and even other elves. The other type is more common and more friendly, and often encountered among humans and other races.\n\nAge. Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old.\n\nAlignment. Elves love freedom, variety, and self-­expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others’ freedom as well as their own, and they are more often good than not.\n\nSize. Elves range from under 5 to over 6 feet tall and have slender builds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [
+        "INT"
+      ],
+      "features": [
+        {
+          "sourceKey": "high-elf.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2. Your Intelligence score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+        },
+        {
+          "sourceKey": "high-elf.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "high-elf.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "high-elf.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Elvish. Elvish is fluid, with subtle intonations and intricate grammar. Elven literature is rich and varied, and their songs and poems are famous among other races. Many bards learn their language so they can add Elvish ballads to their repertoires.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Elvish) cannot be expressed by the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "high-elf.keen-senses",
+          "name": "Keen Senses",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency in the Perception skill.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Perception Proficiency",
+              "description": "You have proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "adjustableValue": null,
+                  "skill": "Perception",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Perception proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Per S2: modelled as a Perception SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
+        },
+        {
+          "sourceKey": "high-elf.fey-ancestry",
+          "name": "Fey Ancestry",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Charm advantage modelled as CHARMED / ADVANTAGE_AGAINST. 'Magic can't put you to sleep' has no model equivalent (not the same as UNCONSCIOUS immunity); kept as text only."
+        },
+        {
+          "sourceKey": "high-elf.trance",
+          "name": "Trance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative rest rule (4 hours of trance instead of 8 hours sleep); no model equivalent, text only."
+        },
+        {
+          "sourceKey": "high-elf.elf-weapon-training",
+          "name": "Elf Weapon Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency with the longsword, shortsword, shortbow, and longbow.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) cannot be expressed by the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "high-elf.cantrip",
+          "name": "Cantrip",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You know one cantrip of your choice from the wizard spell list. Intelligence is your spellcasting ability for it.",
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 0,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One cantrip pick (spellLevel 0). Restriction to the wizard spell list cannot be enforced on a species selection. Intelligence is the spellcasting ability (species spellcastingAbilities = INT)."
+        },
+        {
+          "sourceKey": "high-elf.extra-language",
+          "name": "Extra Language",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You can speak, read, and write one extra language of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "hill-dwarf",
+      "name": "Hill Dwarf",
+      "parentSourceKey": "dwarf",
+      "srd": true,
+      "description": "Your dwarf character has an assortment of inborn abilities, part and parcel of dwarven nature.\n\nAs a hill dwarf, you have keen senses, deep intuition, and remarkable resilience.\n\nAge. Dwarves mature at the same rate as humans, but they're considered young until they reach the age of 50. On average, they live about 350 years.\n\nAlignment. Most dwarves are lawful, believing firmly in the benefits of a well-ordered society. They tend toward good as well, with a strong sense of fair play and a belief that everyone deserves to share in the benefits of a just order.\n\nSize. Dwarves stand between 4 and 5 feet tall and average about 150 pounds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "hill-dwarf.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Constitution score increases by 2. Your Wisdom score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+        },
+        {
+          "sourceKey": "hill-dwarf.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet. Your speed is not reduced by wearing heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Base walking speed 25 ft modelled as SET_BASE. 'Not reduced by wearing heavy armor' has no model equivalent; text only."
+        },
+        {
+          "sourceKey": "hill-dwarf.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "hill-dwarf.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Dwarvish. Dwarvish is full of hard consonants and guttural sounds, and those characteristics spill over into whatever other language a dwarf might speak.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Dwarvish) cannot be expressed by the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-resilience",
+          "name": "Dwarven Resilience",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against poison, and you have resistance against poison damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against poison in general and resistance to poison damage cannot be expressed (S0/D16); not approximated with POISONED / ADVANTAGE_AGAINST. Text only."
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-combat-training",
+          "name": "Dwarven Combat Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (battleaxe, handaxe, light hammer, warhammer) cannot be expressed by the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "hill-dwarf.tool-proficiency",
+          "name": "Tool Proficiency",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You gain proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "TOOL proficiency choice, 1 pick. Allowed list (not enforceable by the model): smith's tools, brewer's supplies, or mason's tools."
+        },
+        {
+          "sourceKey": "hill-dwarf.stonecunning",
+          "name": "Stonecunning",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional expertise on History checks about stonework has no model equivalent; text only."
+        },
+        {
+          "sourceKey": "hill-dwarf.dwarven-toughness",
+          "name": "Dwarven Toughness",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your hit point maximum increases by 1, and it increases by 1 every time you gain a level.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "+1 hit point maximum per level cannot be expressed by the model (S0/D16); text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "human",
+      "name": "Human",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "It’s hard to make generalizations about humans, but your human character has these traits.\n\nAge. Humans reach adulthood in their late teens and live less than a century.\n\nAlignment. Humans tend toward no particular alignment. The best and the worst are found among them.\n\nSize. Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "human.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your ability scores each increase by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+        },
+        {
+          "sourceKey": "human.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "human.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You can speak, read, and write Common and one extra language of your choice. Humans typically learn the languages of other peoples they deal with, including obscure dialects. They are fond of sprinkling their speech with words borrowed from other tongues: Orc curses, Elvish musical expressions, Dwarvish military phrases, and so on.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as a LANGUAGE proficiency choice for the one extra language. The fixed Common language can't be expressed (S0/D16) and stays as text."
+        }
+      ]
+    },
+    {
+      "sourceKey": "lightfoot",
+      "name": "Lightfoot",
+      "parentSourceKey": "halfling",
+      "srd": true,
+      "description": "Your halfling character has a number of traits in common with all other halflings.\n\nAs a lightfoot halfling, you can easily hide from notice, even using other people as cover. You're inclined to be affable and get along well with others. Lightfoots are more prone to wanderlust than other halflings, and often dwell alongside other races or take up a nomadic life.\n\nAge. A halfling reaches adulthood at the age of 20 and generally lives into the middle of his or her second century.\n\nAlignment. Most halflings are lawful good. As a rule, they are good-hearted and kind, hate to see others in pain, and have no tolerance for oppression. They are also very orderly and traditional, leaning heavily on the support of their community and the comfort of their old ways.\n\nSize. Halflings average about 3 feet tall and weigh about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "lightfoot.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2. Your Charisma score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+        },
+        {
+          "sourceKey": "lightfoot.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "lightfoot.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Halfling. The Halfling language isn't secret, but halflings are loath to share it with others. They write very little, so they don't have a rich body of literature. Their oral tradition, however, is very strong. Almost all halflings speak Common to converse with the people in whose lands they dwell or through which they are traveling.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "lightfoot.lucky",
+          "name": "Lucky",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "When you roll a 1 on the d20 for an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reroll-on-natural-1 has no model representation; text only."
+        },
+        {
+          "sourceKey": "lightfoot.brave",
+          "name": "Brave",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being frightened.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Brave",
+              "description": "You have advantage on saving throws against being frightened.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "FRIGHTENED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "lightfoot.halfling-nimbleness",
+          "name": "Halfling Nimbleness",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can move through the space of any creature that is of a size larger than yours.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Movement rule with no model representation; text only."
+        },
+        {
+          "sourceKey": "lightfoot.naturally-stealthy",
+          "name": "Naturally Stealthy",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can attempt to hide even when you are obscured only by a creature that is at least one size larger than you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Situational hiding rule, not a Stealth bonus; text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "rock-gnome",
+      "name": "Rock Gnome",
+      "parentSourceKey": "gnome",
+      "srd": true,
+      "description": "Your gnome character has certain characteristics in common with all other gnomes.\n\nAs a rock gnome, you have a natural inventiveness and hardiness beyond that of other gnomes.\n\nAge. Gnomes mature at the same rate humans do, and most are expected to settle down into an adult life by around age 40. They can live 350 to almost 500 years.\n\nAlignment. Gnomes are most often good. Those who tend toward law are sages, engineers, researchers, scholars, investigators, or inventors. Those who tend toward chaos are minstrels, tricksters, wanderers, or fanciful jewelers. Gnomes are good-hearted, and even the tricksters among them are more playful than vicious.\n\nSize. Gnomes are between 3 and 4 feet tall and average about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "rock-gnome.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Intelligence score increases by 2. Your Constitution score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+        },
+        {
+          "sourceKey": "rock-gnome.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "rock-gnome.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "rock-gnome.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Gnomish. The Gnomish language, which uses the Dwarvish script, is renowned for its technical treatises and its catalogs of knowledge about the natural world.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "rock-gnome.gnome-cunning",
+          "name": "Gnome Cunning",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves by ability (INT/WIS/CHA) against magic can't be expressed (S0/D16); text only."
+        },
+        {
+          "sourceKey": "rock-gnome.artificers-lore",
+          "name": "Artificer's Lore",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Whenever you make an Intelligence (History) check related to magic items, alchemical objects, or technological devices, you can add twice your proficiency bonus, instead of any proficiency bonus you normally apply.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional double proficiency on specific History checks; a flat SKILL modification would apply to all History checks, so not modelled (never approximate)."
+        },
+        {
+          "sourceKey": "rock-gnome.tinker",
+          "name": "Tinker",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency with artisan's tools (tinker's tools). Using those tools, you can spend 1 hour and 10 gp worth of materials to construct a Tiny clockwork device (AC 5, 1 hp). The device ceases to function after 24 hours (unless you spend 1 hour repairing it to keep the device functioning), or when you use your action to dismantle it; at that time, you can reclaim the materials used to create it. You can have up to three such devices active at a time.\r\n\r\nWhen you create a device, choose one of the following options:\r\n* _Clockwork Toy._ This toy is a clockwork animal, monster, or person, such as a frog, mouse, bird, dragon, or soldier. When placed on the ground, the toy moves 5 feet across the ground on each of your turns in a random direction. It makes noises as appropriate to the creature it represents.\r\n* _Fire Starter._ The device produces a miniature flame, which you can use to light a candle, torch, or campfire. Using the device requires your action.\r\n* _Music Box._ When opened, this music box plays a single song at a moderate volume. The box stops playing when it reaches the song's end or when it is closed.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed tool proficiency (tinker's tools) can't be expressed (S0/D16). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "tiefling",
+      "name": "Tiefling",
+      "parentSourceKey": null,
+      "srd": true,
+      "description": "Tieflings share certain racial traits as a result of their infernal descent.\n\nAge. Tieflings mature at the same rate as humans but live a few years longer.\n\nAlignment. Tieflings might not have an innate tendency toward evil, but many of them end up there. Evil or not, an independent nature inclines many tieflings toward a chaotic alignment.\n\nSize. Tieflings are about the same size and build as humans. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [
+        "CHA"
+      ],
+      "features": [
+        {
+          "sourceKey": "tiefling.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Intelligence score increases by 1, and your Charisma score increases by 2.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+        },
+        {
+          "sourceKey": "tiefling.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "tiefling.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Thanks to your infernal heritage, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "tiefling.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Infernal.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Infernal) can't be expressed in the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "tiefling.hellish-resistance",
+          "name": "Hellish Resistance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have resistance to fire damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance (fire) can't be expressed (S0/D16); text only."
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy",
+          "name": "Infernal Legacy",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You know the thaumaturgy cantrip. When you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell once with this trait and regain the ability to do so when you finish a long rest. When you reach 5th level, you can cast the darkness spell once with this trait and regain the ability to do so when you finish a long rest. Charisma is your spellcasting ability for these spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Thaumaturgy",
+              "description": "You know the thaumaturgy cantrip. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Thaumaturgy",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy-hellish-rebuke",
+          "name": "Infernal Legacy: Hellish Rebuke",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "You know the thaumaturgy cantrip. When you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell once with this trait and regain the ability to do so when you finish a long rest. When you reach 5th level, you can cast the darkness spell once with this trait and regain the ability to do so when you finish a long rest. Charisma is your spellcasting ability for these spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Hellish Rebuke",
+              "description": "You can cast hellish rebuke as a 2nd-level spell once, regaining the ability when you finish a long rest. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Hellish Rebuke",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": "Cast at 2nd level; the spell grant has no cast-level field, so the upcast level is kept in text."
+        },
+        {
+          "sourceKey": "tiefling.infernal-legacy-darkness",
+          "name": "Infernal Legacy: Darkness",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "You know the thaumaturgy cantrip. When you reach 3rd level, you can cast the hellish rebuke spell as a 2nd-level spell once with this trait and regain the ability to do so when you finish a long rest. When you reach 5th level, you can cast the darkness spell once with this trait and regain the ability to do so when you finish a long rest. Charisma is your spellcasting ability for these spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Infernal Legacy: Darkness",
+              "description": "You can cast darkness once, regaining the ability when you finish a long rest. Charisma is your spellcasting ability for it.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Darkness",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "mountain-dwarf",
+      "name": "Mountain Dwarf",
+      "parentSourceKey": "dwarf",
+      "srd": false,
+      "description": "Your dwarf character has an assortment of inborn abilities, part and parcel of dwarven nature.\n\nAge. Dwarves mature at the same rate as humans, but they're considered young until they reach the age of 50. On average, they live about 350 years.\n\nAlignment. Most dwarves are lawful, believing firmly in the benefits of a well-ordered society. They tend toward good as well, with a strong sense of fair play and a belief that everyone deserves to share in the benefits of a just order.\n\nSize. Dwarves stand between 4 and 5 feet tall and average about 150 pounds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "mountain-dwarf.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Constitution score increases by 2, and your Strength score increases by 2.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20). Both parts are marked author: Constitution +2 (dwarf) and Strength +2 (mountain dwarf, per 2014 PHB), paraphrased."
+        },
+        {
+          "sourceKey": "mountain-dwarf.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet. Your speed is not reduced by wearing heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet. Not reduced by wearing heavy armor.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "The heavy-armor exemption from speed reduction has no model representation; kept in text."
+        },
+        {
+          "sourceKey": "mountain-dwarf.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "mountain-dwarf.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Dwarvish. Dwarvish is full of hard consonants and guttural sounds, and those characteristics spill over into whatever other language a dwarf might speak.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Dwarvish) can't be expressed in the model (S0/D16); kept as text."
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-resilience",
+          "name": "Dwarven Resilience",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against poison, and you have resistance against poison damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against poison in general and poison damage resistance can't be expressed (S0/D16); not the poisoned condition, so no POISONED condition; text only."
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-combat-training",
+          "name": "Dwarven Combat Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency with the battleaxe, handaxe, light hammer, and warhammer.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed weapon proficiencies can't be expressed (S0/D16); text only."
+        },
+        {
+          "sourceKey": "mountain-dwarf.tool-proficiency",
+          "name": "Tool Proficiency",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You gain proficiency with the artisan's tools of your choice: smith's tools, brewer's supplies, or mason's tools.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Choice can't be narrowed in the model; allowed list: smith's tools, brewer's supplies, or mason's tools."
+        },
+        {
+          "sourceKey": "mountain-dwarf.stonecunning",
+          "name": "Stonecunning",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Whenever you make an Intelligence (History) check related to the origin of stonework, you are considered proficient in the History skill and add double your proficiency bonus to the check, instead of your normal proficiency bonus.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional double proficiency on stonework-origin History checks only; a SKILL modification would apply to all History checks, so not modelled (never approximate)."
+        },
+        {
+          "sourceKey": "mountain-dwarf.dwarven-armor-training",
+          "name": "Dwarven Armor Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You are proficient with light and medium armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Armor proficiencies can't be expressed (S0/D16); text only. Non-SRD paraphrase."
+        }
+      ]
+    },
+    {
+      "sourceKey": "wood-elf",
+      "name": "Wood Elf",
+      "parentSourceKey": "elf",
+      "srd": false,
+      "description": "Your elf character has a variety of natural abilities, the result of thousands of years of elven refinement.\n\nAge. Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old.\n\nAlignment. Elves love freedom, variety, and self-­expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others’ freedom as well as their own, and they are more often good than not.\n\nSize. Elves range from under 5 to over 6 feet tall and have slender builds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "wood-elf.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2 and your Wisdom score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the elf parent, Wis +1 from the wood elf subrace."
+        },
+        {
+          "sourceKey": "wood-elf.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to twilit forests and the night sky, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "wood-elf.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Elvish. Elvish is fluid, with subtle intonations and intricate grammar. Elven literature is rich and varied, and their songs and poems are famous among other races. Many bards learn their language so they can add Elvish ballads to their repertoires.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "wood-elf.keen-senses",
+          "name": "Keen Senses",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency in the Perception skill.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Keen Senses",
+              "description": "You have proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "adjustableValue": null,
+                  "skill": "Perception",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Keen Senses: Perception proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
+        },
+        {
+          "sourceKey": "wood-elf.fey-ancestry",
+          "name": "Fey Ancestry",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Immunity to magical sleep has no model equivalent (sleep is not a condition); stays as text."
+        },
+        {
+          "sourceKey": "wood-elf.trance",
+          "name": "Trance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative rest rule (4-hour trance instead of sleep); nothing to model."
+        },
+        {
+          "sourceKey": "wood-elf.elf-weapon-training",
+          "name": "Elf Weapon Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You are proficient with the longsword, shortsword, shortbow, and longbow.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) can't be expressed in the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "wood-elf.fleet-of-foot",
+          "name": "Fleet of Foot",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 35 feet instead of 30.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 35 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 35,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 35 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "wood-elf.mask-of-the-wild",
+          "name": "Mask of the Wild",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Natural cover such as leaves, rain, snow or mist is enough for you to try to hide, even when it only lightly obscures you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Situational hiding permission; no model equivalent, text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "drow",
+      "name": "Drow",
+      "parentSourceKey": "elf",
+      "srd": false,
+      "description": "Your elf character has a variety of natural abilities, the result of thousands of years of elven refinement.\n\nAge. Although elves reach physical maturity at about the same age as humans, the elven understanding of adulthood goes beyond physical growth to encompass worldly experience. An elf typically claims adulthood and an adult name around the age of 100 and can live to be 750 years old.\n\nAlignment. Elves love freedom, variety, and self-­expression, so they lean strongly toward the gentler aspects of chaos. They value and protect others’ freedom as well as their own, and they are more often good than not.\n\nSize. Elves range from under 5 to over 6 feet tall and have slender builds. Your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [
+        "CHA"
+      ],
+      "features": [
+        {
+          "sourceKey": "drow.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2 and your Charisma score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the elf parent, Cha +1 from the drow subrace."
+        },
+        {
+          "sourceKey": "drow.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "drow.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Elvish. Elvish is fluid, with subtle intonations and intricate grammar. Elven literature is rich and varied, and their songs and poems are famous among other races. Many bards learn their language so they can add Elvish ballads to their repertoires.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "drow.keen-senses",
+          "name": "Keen Senses",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have proficiency in the Perception skill.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Keen Senses",
+              "description": "You have proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "targetType": "SKILL",
+                  "adjustableValue": null,
+                  "skill": "Perception",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Keen Senses: Perception proficiency"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
+        },
+        {
+          "sourceKey": "drow.fey-ancestry",
+          "name": "Fey Ancestry",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "You have advantage on saving throws against being charmed, and magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Immunity to magical sleep has no model equivalent (sleep is not a condition); stays as text."
+        },
+        {
+          "sourceKey": "drow.trance",
+          "name": "Trance",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Elves don't need to sleep. Instead, they meditate deeply, remaining semiconscious, for 4 hours a day. (The Common word for such meditation is “trance.”) While meditating, you can dream after a fashion; such dreams are actually mental exercises that have become reflexive through years of practice. After resting in this way, you gain the same benefit that a human does from 8 hours of sleep.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative rest rule (4-hour trance instead of sleep); nothing to model."
+        },
+        {
+          "sourceKey": "drow.superior-darkvision",
+          "name": "Superior Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your darkvision reaches 120 feet: in dim light within that range you see as if in bright light, and in darkness as if in dim light, but only in shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Superior Darkvision",
+              "description": "You can see in dim light within 120 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 120,
+                  "sourceAbility": null,
+                  "label": "Darkvision 120 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Replaces the elf's 60 ft darkvision; this leaf has no separate darkvision feature."
+        },
+        {
+          "sourceKey": "drow.sunlight-sensitivity",
+          "name": "Sunlight Sensitivity",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Direct sunlight hampers you: you have disadvantage on attacks and on sight-based Wisdom (Perception) checks whenever you, your target, or what you are looking at is in it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional disadvantage on attacks and sight-based Perception can't be expressed in the model; text only."
+        },
+        {
+          "sourceKey": "drow.drow-magic",
+          "name": "Drow Magic",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You know the dancing lights cantrip. Charisma is your spellcasting ability for your Drow Magic spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic",
+              "description": "You know the dancing lights cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dancing Lights",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Charisma is the spellcasting ability (species spellcastingAbilities CHA)."
+        },
+        {
+          "sourceKey": "drow.drow-magic-faerie-fire",
+          "name": "Drow Magic: Faerie Fire",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": "From 3rd level, you can cast faerie fire once with this trait and regain the ability to do so after a long rest. Charisma is your spellcasting ability.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic: Faerie Fire",
+              "description": "Cast faerie fire once per long rest.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Faerie Fire",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "drow.drow-magic-darkness",
+          "name": "Drow Magic: Darkness",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": "From 5th level, you can cast darkness once with this trait and regain the ability to do so after a long rest. Charisma is your spellcasting ability.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic: Darkness",
+              "description": "Cast darkness once per long rest.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Darkness",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "drow.drow-weapon-training",
+          "name": "Drow Weapon Training",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You are proficient with rapiers, shortswords, and hand crossbows.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies (rapier, shortsword, hand crossbow) can't be expressed in the model (S0/D16); text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "stout-halfling",
+      "name": "Stout Halfling",
+      "parentSourceKey": "halfling",
+      "srd": false,
+      "description": "Your halfling character has a number of traits in common with all other halflings.\n\nAge. A halfling reaches adulthood at the age of 20 and generally lives into the middle of his or her second century.\n\nAlignment. Most halflings are lawful good. As a rule, they are good-hearted and kind, hate to see others in pain, and have no tolerance for oppression. They are also very orderly and traditional, leaning heavily on the support of their community and the comfort of their old ways.\n\nSize. Halflings average about 3 feet tall and weigh about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "stout-halfling.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2 and your Constitution score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the halfling parent, Con +1 from the stout subrace."
+        },
+        {
+          "sourceKey": "stout-halfling.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "stout-halfling.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Halfling. The Halfling language isn't secret, but halflings are loath to share it with others. They write very little, so they don't have a rich body of literature. Their oral tradition, however, is very strong. Almost all halflings speak Common to converse with the people in whose lands they dwell or through which they are traveling.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "stout-halfling.lucky",
+          "name": "Lucky",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "When you roll a 1 on the d20 for an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reroll of natural 1s on d20 attack rolls, ability checks and saves has no model equivalent; text only."
+        },
+        {
+          "sourceKey": "stout-halfling.brave",
+          "name": "Brave",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against being frightened.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Brave",
+              "description": "You have advantage on saving throws against being frightened.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "FRIGHTENED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "stout-halfling.halfling-nimbleness",
+          "name": "Halfling Nimbleness",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can move through the space of any creature that is of a size larger than yours.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Movement permission through larger creatures' spaces; no model equivalent, text only."
+        },
+        {
+          "sourceKey": "stout-halfling.stout-resilience",
+          "name": "Stout Resilience",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against poison, and you have resistance to poison damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against poison in general and resistance to poison damage can't be expressed in the model (S0/D16); text only. Not the POISONED condition."
+        }
+      ]
+    },
+    {
+      "sourceKey": "forest-gnome",
+      "name": "Forest Gnome",
+      "parentSourceKey": "gnome",
+      "srd": false,
+      "description": "Your gnome character has certain characteristics in common with all other gnomes.\n\nAge. Gnomes mature at the same rate humans do, and most are expected to settle down into an adult life by around age 40. They can live 350 to almost 500 years.\n\nAlignment. Gnomes are most often good. Those who tend toward law are sages, engineers, researchers, scholars, investigators, or inventors. Those who tend toward chaos are minstrels, tricksters, wanderers, or fanciful jewelers. Gnomes are good-hearted, and even the tricksters among them are more playful than vicious.\n\nSize. Gnomes are between 3 and 4 feet tall and average about 40 pounds. Your size is Small.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "SMALL"
+      ],
+      "spellcastingAbilities": [
+        "INT"
+      ],
+      "features": [
+        {
+          "sourceKey": "forest-gnome.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your Intelligence score increases by 2 and your Dexterity score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Int +2 from the gnome parent, Dex +1 from the forest gnome subrace."
+        },
+        {
+          "sourceKey": "forest-gnome.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 25 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 25 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 25 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "forest-gnome.darkvision",
+          "name": "Darkvision",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Accustomed to life underground, you have superior vision in dark and dim conditions. You can see in dim light within 60 feet of you as if it were bright light, and in darkness as if it were dim light. You can't discern color in darkness, only shades of gray.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light (shades of gray only).",
+              "modifications": [
+                {
+                  "targetType": "SENSE",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "label": "Darkvision 60 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "forest-gnome.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You can speak, read, and write Common and Gnomish. The Gnomish language, which uses the Dwarvish script, is renowned for its technical treatises and its catalogs of knowledge about the natural world.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); text only."
+        },
+        {
+          "sourceKey": "forest-gnome.gnome-cunning",
+          "name": "Gnome Cunning",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on Intelligence, Wisdom and Charisma saves against magic can't be expressed (advantage on saves by ability is outside the model, S0/D16); text only."
+        },
+        {
+          "sourceKey": "forest-gnome.natural-illusionist",
+          "name": "Natural Illusionist",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "You know the minor illusion cantrip. Intelligence is your spellcasting ability for it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Natural Illusionist",
+              "description": "You know the minor illusion cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Minor Illusion",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "Intelligence is the spellcasting ability (species spellcastingAbilities INT)."
+        },
+        {
+          "sourceKey": "forest-gnome.speak-with-small-beasts",
+          "name": "Speak with Small Beasts",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Using sounds and gestures, you can communicate simple ideas with beasts that are Small or smaller.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative communication ability; no model equivalent, text only."
+        }
+      ]
+    },
+    {
+      "sourceKey": "variant-human",
+      "name": "Variant Human",
+      "parentSourceKey": null,
+      "srd": false,
+      "description": "It’s hard to make generalizations about humans, but your human character has these traits.\n\nAge. Humans reach adulthood in their late teens and live less than a century.\n\nAlignment. Humans tend toward no particular alignment. The best and the worst are found among them.\n\nSize. Humans vary widely in height and build, from barely 5 feet to well over 6 feet tall. Regardless of your position in that range, your size is Medium.",
+      "creatureType": "HUMANOID",
+      "sizes": [
+        "MEDIUM"
+      ],
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "variant-human.speed",
+          "name": "Speed",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 30 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Your base walking speed is 30 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "label": "Base walking speed 30 ft"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "variant-human.languages",
+          "name": "Languages",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You can speak, read, and write Common and one extra language of your choice. Humans typically learn the languages of other peoples they deal with, including obscure dialects. They are fond of sprinkling their speech with words borrowed from other tongues: Orc curses, Elvish musical expressions, Dwarvish military phrases, and so on.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One extra language of the player's choice is a LANGUAGE proficiency choice (1 pick). Common is fixed and stays as text (S0/D16)."
+        },
+        {
+          "sourceKey": "variant-human.ability-score-increase",
+          "name": "Ability Score Increase",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Two different ability scores of your choice each increase by 1.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS",
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modelled as an ABILITY selection (2 different picks, SCORE_INCREASE) with no modifications. Unsure whether D20 (ASI text only) also forbids declaring the pick as a selection; if so, make it a GRANTED text feature."
+        },
+        {
+          "sourceKey": "variant-human.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You gain proficiency in one skill of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "variant-human.feat",
+          "name": "Feat",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "You gain one feat of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "FEAT",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1484 @@
+{
+  "classes": [
+    {
+      "classKey": "fighter",
+      "features": [
+        {
+          "sourceKey": "fighter.fighting-style",
+          "name": "Fighting Style",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "fighter.fighting-style.archery",
+              "name": "Archery",
+              "description": "You gain a +2 bonus to attack rolls you make with ranged weapons.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "fighter.fighting-style.defense",
+              "name": "Defense",
+              "description": "While you are wearing armor, you gain a +1 bonus to AC.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "fighter.fighting-style.dueling",
+              "name": "Dueling",
+              "description": "When you wield a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "fighter.fighting-style.great-weapon-fighting",
+              "name": "Great Weapon Fighting",
+              "description": "When you roll a 1 or 2 on a damage die for a melee weapon attack with a weapon wielded in two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "fighter.fighting-style.protection",
+              "name": "Protection",
+              "description": "When a creature you can see attacks a target other than you within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "fighter.fighting-style.two-weapon-fighting",
+              "name": "Two-Weapon Fighting",
+              "description": "When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Each option stays text: attack-roll and damage-roll bonuses have no modification target, the Defense AC bonus is gated on wearing armor (S0/D16), and rerolls/reactions are conditional. The rule that a style can't be taken twice (even if another feature grants a style later) is not enforced by the model.",
+          "evidence": "Choose one of the following options. You can't take a Fighting Style option more than once",
+          "unsure": false
+        },
+        {
+          "sourceKey": "fighter.second-wind",
+          "name": "Second Wind",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Second Wind",
+              "description": "Regain hit points equal to 1d10 + your fighter level.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The healing (1d10 + fighter level) stays in the action description; it is not modelled as a HEALING attack-action workaround. Regains on a short or long rest (SHORT_REST).",
+          "evidence": "use a bonus action to regain hit points equal to 1d10 + your fighter level. Once you use this feature, you must finish a short or long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "fighter.action-surge",
+          "name": "Action Surge",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 17,
+                "maxUses": 2
+              }
+            ],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Action Surge",
+              "description": "On your turn, take one additional action on top of your regular action and a possible bonus action.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "From 17th level the two uses can't both be spent on the same turn; that limit is text only.",
+          "evidence": "you must finish a short or long rest before you can use it again. Starting at 17th level, you can use it twice before a rest, but only once on the same turn.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "fighter.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not modelled (S0/D16): two attacks at 5th, three at 11th, four at 20th level stay text.",
+          "evidence": "you can attack twice ... increases to three when you reach 11th level ... and to four when you reach 20th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "fighter.indomitable",
+          "name": "Indomitable",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 13,
+                "maxUses": 2
+              },
+              {
+                "level": 17,
+                "maxUses": 3
+              }
+            ],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Indomitable",
+              "description": "Reroll a saving throw you just failed; you must use the new roll.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The reroll is triggered by a failed saving throw; the trigger is text only, the action just spends a use.",
+          "evidence": "you can reroll a saving throw that you fail ... can't use this feature again until you finish a long rest ... twice between long rests starting at 13th level and three times ... at 17th level",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "monk",
+      "features": [
+        {
+          "sourceKey": "monk.martial-arts",
+          "name": "Martial Arts",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only. Using Dexterity for unarmed strikes and monk weapons, the Martial Arts damage die (d4 at 1st, d6 at 5th, d8 at 11th, d10 at 17th; not in the input table), and the bonus-action unarmed strike after the Attack action are all conditional on being unarmored and wielding only monk weapons, and have no place in the model.",
+          "evidence": "You can roll a d4 in place of the normal damage ... This die changes as you gain monk levels, as shown in the Martial Arts column",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.unarmored-defense",
+          "name": "Unarmored Defense",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Unarmored Defense",
+              "description": "While you wear no armor and wield no shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 10,
+                  "sourceAbility": null,
+                  "label": "Unarmored Defense base AC"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "DEX",
+                  "label": "Unarmored Defense (Dexterity)"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "WIS",
+                  "label": "Unarmored Defense (Wisdom)"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Only applies while wearing no armor and not wielding a shield; the model can't enforce that gate.",
+          "evidence": "while you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.ki",
+          "name": "Ki",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "PER_LEVEL",
+            "flat": null,
+            "ability": null,
+            "perLevelMultiplier": 1,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Flurry of Blows",
+              "description": "Immediately after you take the Attack action on your turn, spend 1 ki point to make two unarmed strikes as a bonus action.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Patient Defense",
+              "description": "Spend 1 ki point to take the Dodge action as a bonus action on your turn.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Step of the Wind",
+              "description": "Spend 1 ki point to take the Disengage or Dash action as a bonus action on your turn; your jump distance is doubled for the turn.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Ki points equal monk level (PER_LEVEL x1, matches the Ki Points column from 2nd level). Regaining needs 30 minutes of meditation during the rest (text). Ki save DC (8 + proficiency + Wisdom modifier) is text. Flurry of Blows strikes are not modelled as attacks (Martial Arts die has no place).",
+          "evidence": "Your monk level determines the number of points you have ... When you spend a ki point, it is unavailable until you finish a short or long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.unarmored-movement",
+          "name": "Unarmored Movement",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only: the speed bonus is gated on wearing no armor and no shield and grows with monk level (+10 ft at 2nd, +15 at 6th, +20 at 10th, +25 at 14th, +30 at 18th per the Monk table), which a flat modification can't track. The 9th-level wall and liquid running is text.",
+          "evidence": "your speed increases by 10 feet while you are not wearing armor or wielding a shield. This bonus increases when you reach certain monk levels",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.deflect-missiles",
+          "name": "Deflect Missiles",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction triggered by being hit by a ranged weapon attack; damage reduction (1d10 + Dex modifier + monk level) and the 1-ki throw-back spend from the Ki pool, which this feature can't point at. Text only.",
+          "evidence": "you can use your reaction to deflect or catch the missile when you are hit by a ranged weapon attack",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.slow-fall",
+          "name": "Slow Fall",
+          "level": 4,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction when falling; reducing falling damage by five times monk level is text only.",
+          "evidence": "you can use your reaction when you fall to reduce any falling damage you take by an amount equal to five times your monk level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not modelled (S0/D16); text only.",
+          "evidence": "you can attack twice, instead of once, whenever you take the Attack action on your turn",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.stunning-strike",
+          "name": "Stunning Strike",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spends 1 ki point on a melee weapon hit, but the Ki feature's text doesn't describe it and an action here can't point at the Ki pool; the on-hit trigger and Constitution save are also a rider. Text only.",
+          "evidence": "When you hit another creature with a melee weapon attack, you can spend 1 ki point ... Constitution saving throw or be stunned",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.ki-empowered-strikes",
+          "name": "Ki-Empowered Strikes",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Unarmed strikes counting as magical against resistance/immunity is an attack rider; text only.",
+          "evidence": "your unarmed strikes count as magical for the purpose of overcoming resistance and immunity",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.evasion",
+          "name": "Evasion",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional save outcome on Dexterity saves for half damage; text only.",
+          "evidence": "you instead take no damage if you succeed on the saving throw, and only half damage if you fail",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.stillness-of-mind",
+          "name": "Stillness of Mind",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Stillness of Mind",
+              "description": "End one effect on yourself that is causing you to be charmed or frightened.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Ending a charmed or frightened effect has no condition mode; it stays in the action description.",
+          "evidence": "you can use your action to end one effect on yourself that is causing you to be charmed or frightened",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.purity-of-body",
+          "name": "Purity of Body",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Purity of Body",
+              "description": "You are immune to the poisoned condition.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "POISONED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "\"Immune to poison\" read as immunity to the poisoned condition (modelled) and to poison damage (damage immunity can't be expressed, S0). Immunity to disease is text.",
+          "evidence": "makes you immune to disease and poison",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.tongue-of-the-sun-and-moon",
+          "name": "Tongue of the Sun and Moon",
+          "level": 13,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Understanding all spoken languages and being understood are not language proficiencies; text only.",
+          "evidence": "you understand all spoken languages. Moreover, any creature that can understand a language can understand what you say",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.diamond-soul",
+          "name": "Diamond Soul",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Proficiency in all saving throws can't be expressed (saving-throw proficiency, S0); a SAVING_THROW proficiency-bonus workaround would double-count the monk's existing Strength and Dexterity save proficiencies, so it stays text. The 1-ki reroll of a failed save spends the Ki pool and is a trigger: text only.",
+          "evidence": "grants you proficiency in all saving throws ... whenever you make a saving throw and fail, you can spend 1 ki point to reroll it",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.timeless-body",
+          "name": "Timeless Body",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative aging and sustenance benefits; text only.",
+          "evidence": "you suffer none of the frailty of old age ... you no longer need food or water",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.empty-body",
+          "name": "Empty Body",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Both uses spend ki (4 points: invisible for 1 minute with resistance to all damage but force; 8 points: cast Astral Projection without material components, alone), but the Ki feature's text doesn't describe them and an action here can't point at the Ki pool. Damage resistance is S0. The Astral Projection casting is not granted as a spell because its cost is ki, not a use of this feature. Text only.",
+          "evidence": "spend 4 ki points to become invisible for 1 minute ... resistance to all damage but force damage ... spend 8 ki points to cast the astral projection spell",
+          "unsure": false
+        },
+        {
+          "sourceKey": "monk.perfect-self",
+          "name": "Perfect Self",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Regaining 4 ki points on initiative when at 0 is a conditional trigger on another feature's pool; text only.",
+          "evidence": "when you roll for initiative and have no ki points remaining, you regain 4 ki points",
+          "unsure": false
+        }
+      ],
+      "curationNote": "Ki-spending features outside the Ki feature's own text (Stunning Strike, Deflect Missiles throw, Diamond Soul reroll, Empty Body, Perfect Self) stay text: an action can't point at another feature's pool."
+    },
+    {
+      "classKey": "paladin",
+      "features": [
+        {
+          "sourceKey": "paladin.divine-sense",
+          "name": "Divine Sense",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "CHA",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Divine Sense",
+              "description": "Until the end of your next turn, know the location and type of any celestial, fiend or undead within 60 feet not behind total cover, and detect consecrated or desecrated places and objects in that radius.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses are 1 + Charisma modifier; the model holds only the Charisma modifier, so the +1 is missing.",
+          "evidence": "You can use this feature a number of times equal to 1 + your Charisma modifier. When you finish a long rest, you regain all expended uses.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.lay-on-hands",
+          "name": "Lay on Hands",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "PER_LEVEL",
+            "flat": null,
+            "ability": null,
+            "perLevelMultiplier": 5,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Lay on Hands",
+              "description": "Touch a creature and restore hit points from the pool, up to the amount remaining; each hit point restored spends one point of the pool.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Lay on Hands: Cure Disease or Poison",
+              "description": "Touch a creature and spend 5 points from the pool to cure one disease or neutralize one poison affecting it.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 5,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Pool = paladin level x 5 (PER_LEVEL x5). The healing action's cost is the number of hit points restored (variable); useCost 1 stands for one point. No effect on undead and constructs (text).",
+          "evidence": "restore a total number of hit points equal to your paladin level x 5 ... you can expend 5 hit points from your pool of healing to cure the target of one disease or neutralize one poison",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.divine-smite",
+          "name": "Divine Smite",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "On-hit rider that spends a spell slot (2d8 radiant for a 1st-level slot, +1d8 per slot level above 1st, max 5d8, +1d8 against undead or fiends); attack riders are text only (S0/D16).",
+          "evidence": "when you hit a creature with a melee weapon attack, you can expend one spell slot to deal radiant damage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.fighting-style",
+          "name": "Fighting Style",
+          "level": 2,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 2,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "paladin.fighting-style.defense",
+              "name": "Defense",
+              "description": "While you are wearing armor, you gain a +1 bonus to AC.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "paladin.fighting-style.dueling",
+              "name": "Dueling",
+              "description": "When you wield a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "paladin.fighting-style.great-weapon-fighting",
+              "name": "Great Weapon Fighting",
+              "description": "When you roll a 1 or 2 on a damage die for a melee weapon attack with a weapon wielded in two hands, you can reroll the die and must use the new roll. The weapon must have the two-handed or versatile property.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "paladin.fighting-style.protection",
+              "name": "Protection",
+              "description": "When a creature you can see attacks a target other than you within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Each option stays text: attack-roll and damage-roll bonuses have no modification target, the Defense AC bonus is gated on wearing armor (S0/D16), and rerolls/reactions are conditional. The rule that a style can't be taken twice (even if another feature grants a style later) is not enforced by the model.",
+          "evidence": "Choose one of the following options. You can't take a Fighting Style option more than once",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.spellcasting",
+          "name": "Spellcasting",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting is modelled elsewhere.",
+          "evidence": "Charisma is your spellcasting ability for your paladin spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.divine-health",
+          "name": "Divine Health",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Immunity to disease has no model target; text only.",
+          "evidence": "makes you immune to disease",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not modelled (S0/D16); text only.",
+          "evidence": "you can attack twice, instead of once, whenever you take the Attack action on your turn",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.aura-of-protection",
+          "name": "Aura of Protection",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Aura of Protection",
+              "description": "You add your Charisma modifier (minimum +1) to your saving throws while you are conscious.",
+              "modifications": [
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "STR",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (STR save)"
+                },
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "DEX",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (DEX save)"
+                },
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "CON",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (CON save)"
+                },
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "INT",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (INT save)"
+                },
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "WIS",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (WIS save)"
+                },
+                {
+                  "targetType": "SAVING_THROW",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": "CHA",
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CHA",
+                  "label": "Aura of Protection (CHA save)"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Only the paladin's own saves are modelled (six SAVING_THROW bonuses from the Charisma modifier). Not held: the minimum +1 bonus, the conscious requirement, and the aura for friendly creatures within 10 ft (30 ft from 18th level).",
+          "evidence": "the creature gains a bonus to the saving throw equal to your Charisma modifier (with a minimum bonus of +1). You must be conscious",
+          "unsure": true
+        },
+        {
+          "sourceKey": "paladin.aura-of-courage",
+          "name": "Aura of Courage",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Aura of Courage",
+              "description": "You can't be frightened while you are conscious.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "FRIGHTENED",
+                  "mode": "IMMUNE"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Only the paladin's own immunity to frightened is modelled. The conscious requirement and the aura for friendly creatures within 10 ft (30 ft from 18th level) are text.",
+          "evidence": "you and friendly creatures within 10 feet of you can't be frightened while you are conscious",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.improved-divine-smite",
+          "name": "Improved Divine Smite",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra 1d8 radiant on every melee weapon hit is an attack rider; text only (S0/D16).",
+          "evidence": "Whenever you hit a creature with a melee weapon, the creature takes an extra 1d8 radiant damage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "paladin.cleansing-touch",
+          "name": "Cleansing Touch",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "CHA",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cleansing Touch",
+              "description": "End one spell on yourself or on one willing creature you touch.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses equal the Charisma modifier with a minimum of one; the minimum isn't held by the model.",
+          "evidence": "a number of times equal to your Charisma modifier (a minimum of once). You regain expended uses when you finish a long rest.",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "ranger",
+      "features": [
+        {
+          "sourceKey": "ranger.favored-enemy",
+          "name": "Favored Enemy",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              },
+              {
+                "level": 6,
+                "picks": 2
+              },
+              {
+                "level": 14,
+                "picks": 3
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "ranger.favored-enemy.aberrations",
+              "name": "Aberrations",
+              "description": "Aberrations are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.beasts",
+              "name": "Beasts",
+              "description": "Beasts are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.celestials",
+              "name": "Celestials",
+              "description": "Celestials are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.constructs",
+              "name": "Constructs",
+              "description": "Constructs are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.dragons",
+              "name": "Dragons",
+              "description": "Dragons are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.elementals",
+              "name": "Elementals",
+              "description": "Elementals are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.fey",
+              "name": "Fey",
+              "description": "Fey are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.fiends",
+              "name": "Fiends",
+              "description": "Fiends are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.giants",
+              "name": "Giants",
+              "description": "Giants are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.monstrosities",
+              "name": "Monstrosities",
+              "description": "Monstrosities are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.oozes",
+              "name": "Oozes",
+              "description": "Oozes are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.plants",
+              "name": "Plants",
+              "description": "Plants are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.undead",
+              "name": "Undead",
+              "description": "Undead are a favored enemy: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.favored-enemy.two-humanoid-races",
+              "name": "Two Humanoid Races",
+              "description": "Two races of humanoid (such as gnolls and orcs) count as one favored-enemy choice: advantage on Wisdom (Survival) checks to track them and on Intelligence checks to recall information about them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on tracking and recall checks is conditional (text). Each pick also teaches one language spoken by that enemy, if it speaks one; the language isn't modelled as a nested LANGUAGE selection because several types speak none. The two humanoid races are free text within the option.",
+          "evidence": "Choose a type of favored enemy ... Alternatively, you can select two races of humanoid ... You choose one additional favored enemy, as well as an associated language, at 6th and 14th level.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.natural-explorer",
+          "name": "Natural Explorer",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              },
+              {
+                "level": 6,
+                "picks": 2
+              },
+              {
+                "level": 10,
+                "picks": 3
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "ranger.natural-explorer.arctic",
+              "name": "Arctic",
+              "description": "Arctic is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.coast",
+              "name": "Coast",
+              "description": "Coast is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.desert",
+              "name": "Desert",
+              "description": "Desert is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.forest",
+              "name": "Forest",
+              "description": "Forest is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.grassland",
+              "name": "Grassland",
+              "description": "Grassland is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.mountain",
+              "name": "Mountain",
+              "description": "Mountain is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.natural-explorer.swamp",
+              "name": "Swamp",
+              "description": "Swamp is a favored terrain: double proficiency bonus on Intelligence or Wisdom checks related to it using a proficient skill, plus the travel benefits (no slowing from difficult terrain, can't get lost except by magic, stay alert, stealth at normal pace alone, double forage, detailed tracking).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Doubling the proficiency bonus (expertise-like) and the travel benefits are text only.",
+          "evidence": "Choose one type of favored terrain: arctic, coast, desert, forest, grassland, mountain, or swamp ... You choose additional favored terrain types at 6th and 10th level.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.fighting-style",
+          "name": "Fighting Style",
+          "level": 2,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 2,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "ranger.fighting-style.archery",
+              "name": "Archery",
+              "description": "You gain a +2 bonus to attack rolls you make with ranged weapons.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.fighting-style.defense",
+              "name": "Defense",
+              "description": "While you are wearing armor, you gain a +1 bonus to AC.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.fighting-style.dueling",
+              "name": "Dueling",
+              "description": "When you wield a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "ranger.fighting-style.two-weapon-fighting",
+              "name": "Two-Weapon Fighting",
+              "description": "When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Each option stays text: attack-roll and damage-roll bonuses have no modification target, the Defense AC bonus is gated on wearing armor (S0/D16), and rerolls/reactions are conditional. The rule that a style can't be taken twice (even if another feature grants a style later) is not enforced by the model.",
+          "evidence": "Choose one of the following options. You can't take a Fighting Style option more than once",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.spellcasting",
+          "name": "Spellcasting",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting is modelled elsewhere.",
+          "evidence": "Wisdom is your spellcasting ability for your ranger spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.primeval-awareness",
+          "name": "Primeval Awareness",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Primeval Awareness",
+              "description": "Expend a ranger spell slot: for 1 minute per slot level, sense whether aberrations, celestials, dragons, elementals, fey, fiends or undead are within 1 mile (6 miles in favored terrain), but not their location or number.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The action's real cost is a ranger spell slot, which the model can't point at.",
+          "evidence": "you can use your action and expend one ranger spell slot to focus your awareness on the region around you",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks are not modelled (S0/D16); text only.",
+          "evidence": "you can attack twice, instead of once, whenever you take the Attack action on your turn",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.lands-stride",
+          "name": "Land's Stride",
+          "level": 8,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ignoring nonmagical difficult terrain and plant hazards has no model target; advantage on saves against magical plants is conditional (S0). Text only.",
+          "evidence": "moving through nonmagical difficult terrain costs you no extra movement ... advantage on saving throws against plants that are magically created",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.hide-in-plain-sight",
+          "name": "Hide in Plain Sight",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The +10 Stealth bonus applies only while camouflaged and motionless against a surface; a conditional skill bonus is text only.",
+          "evidence": "You gain a +10 bonus to Dexterity (Stealth) checks as long as you remain there without moving or taking actions",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.vanish",
+          "name": "Vanish",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Vanish",
+              "description": "Take the Hide action as a bonus action on your turn.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Not being trackable by nonmagical means (unless you choose) is text only.",
+          "evidence": "you can use the Hide action as a bonus action on your turn. Also, you can't be tracked by nonmagical means",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.feral-senses",
+          "name": "Feral Senses",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Not a blindsight sense: no disadvantage attacking unseen creatures, and awareness of invisible, non-hidden creatures within 30 ft while not blinded or deafened. Text only.",
+          "evidence": "your inability to see it doesn't impose disadvantage ... aware of the location of any invisible creature within 30 feet of you",
+          "unsure": false
+        },
+        {
+          "sourceKey": "ranger.foe-slayer",
+          "name": "Foe Slayer",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once per turn, add Wisdom modifier to an attack or damage roll against a favored enemy: a conditional attack rider, text only.",
+          "evidence": "Once on each of your turns, you can add your Wisdom modifier to the attack roll or the damage roll of an attack you make against one of your favored enemies",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    }
+  ]
+}

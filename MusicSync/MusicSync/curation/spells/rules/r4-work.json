@@ -1,0 +1,485 @@
+[
+ {
+  "sourceKey": "srd_alarm",
+  "name": "Alarm",
+  "range": "30 feet",
+  "description": "You set an alarm against unwanted intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot cube. Until the spell ends, an alarm alerts you whenever a Tiny or larger creature touches or enters the warded area. \n\nWhen you cast the spell, you can designate creatures that won't set off the alarm. You also choose whether the alarm is mental or audible. A mental alarm alerts you with a ping in your mind if you are within 1 mile of the warded area. This ping awakens you if you are sleeping. An audible alarm produces the sound of a hand bell for 10 seconds within 60 feet.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Wards a door, a window, or an area no larger than a 20-foot cube (an upper bound, not a created shaped area), so area left as NONE (unsure; could be read as CUBE 20). Designated creatures don't trigger it; mental alarm works within 1 mile, audible alarm is a hand bell for 10 seconds within 60 feet.",
+  "pass2Note": "The warded target is a door, a window, or an area no larger than a 20-foot cube; this is an upper bound on a chosen area rather than a fixed shaped area, so area is NONE (unsure; could be CUBE 20). Mental alarm works within 1 mile; audible alarm is heard within 60 feet. Designated creatures do not trigger it."
+ },
+ {
+  "sourceKey": "srd_antilife-shell",
+  "name": "Antilife Shell",
+  "range": "Self",
+  "description": "A shimmering barrier extends out from you in a 10-foot radius and moves with you, remaining centered on you and hedging out creatures other than undead and constructs. The barrier lasts for the duration. The barrier prevents an affected creature from passing or reaching through. An affected creature can cast spells or make attacks with ranged or reach weapons through the barrier. If you move so that an affected creature is forced to pass through the barrier, the spell ends.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 10,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 10,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass1Note": "Barrier in a 10-foot radius centered on and moving with you; the text gives a radius but does not name the shape, so SPHERE is unsure. Hedges out creatures other than undead and constructs; spell ends if you force an affected creature through the barrier.",
+  "pass2Note": "Shape is unsure: the text gives a 10-foot-radius barrier centered on and moving with you but never names a sphere. The barrier hedges out creatures other than undead and constructs."
+ },
+ {
+  "sourceKey": "srd_antipathysympathy",
+  "name": "Antipathy/Sympathy",
+  "range": "60 feet",
+  "description": "This spell attracts or repels creatures of your choice. You target something within range, either a Huge or smaller object or creature or an area that is no larger than a 200-foot cube. Then specify a kind of intelligent creature, such as red dragons, goblins, or vampires. You invest the target with an aura that either attracts or repels the specified creatures for the duration. Choose antipathy or sympathy as the aura's effect.\n\n**Antipathy.** The enchantment causes creatures of the kind you designated to feel an intense urge to leave the area and avoid the target. When such a creature can see the target or comes within 60 feet of it, the creature must succeed on a wisdom saving throw or become frightened. The creature remains frightened while it can see the target or is within 60 feet of it. While frightened by the target, the creature must use its movement to move to the nearest safe spot from which it can't see the target. If the creature moves more than 60 feet from the target and can't see it, the creature is no longer frightened, but the creature becomes frightened again if it regains sight of the target or moves within 60 feet of it.\n\n **Sympathy.** The enchantment causes the specified creatures to feel an intense urge to approach the target while within 60 feet of it or able to see it. When such a creature can see the target or comes within 60 feet of it, the creature must succeed on a wisdom saving throw or use its movement on each of its turns to enter the area or move within reach of the target. When the creature has done so, it can't willingly move away from the target. If the target damages or otherwise harms an affected creature, the affected creature can make a wisdom saving throw to end the effect, as described below.\n\n**Ending the Effect.** If an affected creature ends its turn while not within 60 feet of the target or able to see it, the creature makes a wisdom saving throw. On a successful save, the creature is no longer affected by the target and recognizes the feeling of repugnance or attraction as magical. In addition, a creature affected by the spell is allowed another wisdom saving throw every 24 hours while the spell persists. A creature that successfully saves against this effect is immune to it for 1 minute, after which time it can be affected again.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Target is a Huge or smaller object or creature, or an area no larger than a 200-foot cube (upper bound, not a created shaped area), so area NONE (unsure) and targetCount 1 (unsure). Affects a specified kind of intelligent creature within 60 feet or able to see the target: antipathy frightens, sympathy compels approach. Repeat Wisdom saves when not within 60 feet/unable to see and every 24 hours; success grants 1-minute immunity.",
+  "pass2Note": "The target is a Huge or smaller object or creature, or an area no larger than a 200-foot cube (an upper bound, so area is NONE); targetCount 1 is unsure because the target may be an area. The aura affects a chosen kind of intelligent creature within 60 feet or able to see the target. Repeated Wisdom saves (on ending a turn away from the target, every 24 hours) not captured."
+ },
+ {
+  "sourceKey": "srd_create-or-destroy-water",
+  "name": "Create or Destroy Water",
+  "range": "30 feet",
+  "description": "You either create or destroy water.\n\n**Create Water.** You create up to 10 gallons of clean water within range in an open container. Alternatively, the water falls as rain in a 30-foot cube within range\n\n **Destroy Water.** You destroy up to 10 gallons of water in an open container within range. Alternatively, you destroy fog in a 30-foot cube within range.",
+  "higherLevels": "When you cast this spell using a spell slot of 2nd level or higher, you create or destroy 10 additional gallons of water, or the size of the cube increases by 5 feet, for each slot level above 1st.",
+  "pass1": {
+   "areaOfEffectShape": "CUBE",
+   "areaOfEffectSize": 30,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "CUBE",
+   "areaOfEffectSize": 30,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "The 30-foot cube applies only to the alternative modes (water falls as rain / destroy fog); the main modes create or destroy up to 10 gallons of water in an open container. At higher levels you get either +10 gallons or +5 feet of cube per slot level above 1st; only the cube growth is captured in upcast areaSize, the gallons alternative is not modeled.",
+  "pass2Note": "Create or destroy up to 10 gallons of water in an open container, OR rain / destroy fog in a 30-foot cube; the cube is only the alternative mode, hence unsure. Upcast is either +10 gallons OR +5 feet cube per slot level above 1st; only the cube growth is captured in areaSize, gallons not modelled."
+ },
+ {
+  "sourceKey": "srd_creation",
+  "name": "Creation",
+  "range": "30 feet",
+  "description": "You pull wisps of shadow material from the Shadowfell to create a nonliving object of vegetable matter within 'range': soft goods, rope, wood, or something similar. You can also use this spell to create mineral objects such as stone, crystal, or metal. The object created must be no larger than a 5-foot cube, and the object must be of a form and material that you have seen before. The duration depends on the object's material. If the object is composed of multiple materials, use the shortest duration\n\n **Vegetable matter** 1 day **Stone or crystal** 12 hours **Precious metals** 1 hour **Gems** 10 minutes **Adamantine or mithral** 1 minute Using any material created by this spell as another spell's material component causes that spell to fail.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the cube increases by 5 feet for each slot level above 5th.",
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Duration is Special: it depends on the object's material (vegetable matter 1 day, stone or crystal 12 hours, precious metals 1 hour, gems 10 minutes, adamantine or mithral 1 minute; shortest applies for mixed materials). 1 DAY is the vegetable-matter maximum, marked unsure. The created object must fit within a 5-foot cube; this is an object size, not an area of effect, so area is NONE. At higher levels the cube grows by 5 feet per slot level above 5th, not modeled since there is no area.",
+  "pass2Note": "Duration is special; 1 day (vegetable matter, the longest case) given as best value, unsure. It depends on material (vegetable matter 1 day, stone or crystal 12 hours, precious metals 1 hour, gems 10 minutes, adamantine or mithral 1 minute; shortest applies). The created object must be no larger than a 5-foot cube; this is an object size limit, not an area of effect, so area left NONE. Upcast increases the cube by 5 feet per slot level above 5th; not captured."
+ },
+ {
+  "sourceKey": "srd_fabricate",
+  "name": "Fabricate",
+  "range": "120 feet",
+  "description": "You convert raw materials into products of the same material. For example, you can fabricate a wooden bridge from a clump of trees, a rope from a patch of hemp, and clothes from flax or wool. Choose raw materials that you can see within range. You can fabricate a Large or smaller object (contained within a 10-foot cube, or eight connected 5-foot cubes), given a sufficient quantity of raw material. If you are working with metal, stone, or another mineral substance, however, the fabricated object can be no larger than Medium (contained within a single 5-foot cube). The quality of objects made by the spell is commensurate with the quality of the raw materials. Creatures or magic items can't be created or transmuted by this spell. You also can't use it to create items that ordinarily require a high degree of craftsmanship, such as jewelry, weapons, glass, or armor, unless you have proficiency with the type of artisan's tools used to craft such objects.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "The 10-foot cube (or single 5-foot cube for metal/stone) is a size limit on the fabricated object, not a spell area, so area is NONE.",
+  "pass2Note": "The fabricated object must fit within a 10-foot cube (or a single 5-foot cube for metal, stone or mineral); this is a size limit on the product, not a spell area, so area is NONE."
+ },
+ {
+  "sourceKey": "srd_globe-of-invulnerability",
+  "name": "Globe of Invulnerability",
+  "range": "Self",
+  "description": "An immobile, faintly shimmering barrier springs into existence in a 10-foot radius around you and remains for the duration. Any spell of 5th level or lower cast from outside the barrier can't affect creatures or objects within it, even if the spell is cast using a higher level spell slot. Such a spell can target creatures and objects within the barrier, but the spell has no effect on them. Similarly, the area within the barrier is excluded from the areas affected by such spells.",
+  "higherLevels": "When you cast this spell using a spell slot of 7th level or higher, the barrier blocks spells of one level higher for each slot level above 6th.",
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 10,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 10,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass1Note": "Barrier is described as a 10-foot radius around the caster; shape not explicitly named as a sphere, so SPHERE is marked unsure. Upcast: barrier blocks spells of one level higher for each slot level above 6th (blocked spell level 5 at base); not expressible in upcast columns.",
+  "pass2Note": "Upcast: the barrier blocks spells of one level higher for each slot level above 6th (base: 5th level or lower); the model has no column for this, so upcastRows is empty. Sphere shape inferred from \"globe\"/\"radius around you\"."
+ },
+ {
+  "sourceKey": "srd_glyph-of-warding",
+  "name": "Glyph of Warding",
+  "range": "Touch",
+  "description": "When you cast this spell, you inscribe a glyph that harms other creatures, either upon a surface (such as a table or a section of floor or wall) or within an object that can be closed (such as a book, a scroll, or a treasure chest) to conceal the glyph. If you choose a surface, the glyph can cover an area of the surface no larger than 10 feet in diameter. If you choose an object, that object must remain in its place; if the object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered. The glyph is nearly invisible and requires a successful Intelligence (Investigation) check against your spell save DC to be found. You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, the most typical triggers include touching or standing on the glyph, removing another object covering the glyph, approaching within a certain distance of the glyph, or manipulating the object on which the glyph is inscribed. For glyphs inscribed within an object, the most common triggers include opening that object, approaching within a certain distance of the object, or seeing or reading the glyph. Once a glyph is triggered, this spell ends. You can further refine the trigger so the spell activates only under certain circumstances or according to physical characteristics (such as height or weight), creature kind (for example, the ward could be set to affect aberrations or drow), or alignment. You can also set conditions for creatures that don't trigger the glyph, such as those who say a certain password. When you inscribe the glyph, choose explosive runes or a spell glyph.\n\n**Explosive Runes.** When triggered, the glyph erupts with magical energy in a 20-­foot-­radius sphere centered on the glyph. The sphere spreads around corners. Each creature in the area must make a Dexterity saving throw. A creature takes 5d8 acid, cold, fire, lightning, or thunder damage on a failed saving throw (your choice when you create the glyph), or half as much damage on a successful one.\n\n**Spell Glyph.** You can store a prepared spell of 3rd level or lower in the glyph by casting it as part of creating the glyph. The spell must target a single creature or an area. The spell being stored has no immediate effect when cast in this way. When the glyph is triggered, the stored spell is cast. If the spell has a target, it targets the creature that triggered the glyph. If the spell affects an area, the area is centered on that creature. If the spell summons hostile creatures or creates harmful objects or traps, they appear as close as possible to the intruder and attack it. If the spell requires concentration, it lasts until the end of its full duration.",
+  "higherLevels": "When you cast this spell using a spell slot of 4th level or higher, the damage of an explosive runes glyph increases by 1d8 for each slot level above 3rd. If you create a spell glyph, you can store any spell of up to the same level as the slot you use for the glyph of warding.",
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass1Note": "Two modes: explosive runes or spell glyph. Area, save and damage describe the explosive runes option only. Damage type is chosen by the caster when creating the glyph (acid, cold, fire, lightning, or thunder), so damageType is null; half damage on a successful save. Duration is 'until dispelled or triggered'; the spell also ends when triggered. Glyph on a surface covers an area no larger than 10 feet in diameter. Spell glyph option stores a spell of 3rd level or lower (up to the slot level when upcast); not captured.",
+  "pass2Note": "Damage type chosen by caster (acid, cold, fire, lightning, or thunder), so damageType is null. Area, save and damage apply only to the explosive runes option; the spell glyph option (stores a spell of 3rd level or lower, up to the slot level when upcast) is not modelled. Glyph on a surface covers up to 10 feet in diameter. Duration also ends when triggered. Finding the glyph requires an Intelligence (Investigation) check."
+ },
+ {
+  "sourceKey": "srd_holy-aura",
+  "name": "Holy Aura",
+  "range": "Self",
+  "description": "Divine light washes out from you and coalesces in a soft radiance in a 30-foot radius around you. Creatures of your choice in that radius when you cast this spell shed dim light in a 5-foot radius and have advantage on all saving throws, and other creatures have disadvantage on attack rolls against them until the spell ends. In addition, when a fiend or an undead hits an affected creature with a melee attack, the aura flashes with brilliant light. The attacker must succeed on a constitution saving throw or be blinded until the spell ends.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 30,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 30,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass1Note": "Area is a 30-foot radius around the caster, recorded as SPHERE 30 (unsure: text says radius, not sphere). The Constitution save is made by a fiend or undead attacker that hits an affected creature, not by the aura's targets. Advantage on saves and disadvantage on attacks against affected creatures not captured.",
+  "pass2Note": "Area is a 30-foot radius around the caster; shape not named, modelled as a sphere (unsure). Chosen creatures shed dim light, have advantage on all saves, and attackers have disadvantage against them. The Constitution save is made by a fiend or undead that hits an affected creature with a melee attack, or it is blinded."
+ },
+ {
+  "sourceKey": "srd_light",
+  "name": "Light",
+  "range": "Touch",
+  "description": "You touch one object that is no larger than 10 feet in any dimension. Until the spell ends, the object sheds bright light in a 20-foot radius and dim light for an additional 20 feet. The light can be colored as you like. Completely covering the object with something opaque blocks the light. The spell ends if you cast it again or dismiss it as an action. If you target an object held or worn by a hostile creature, that creature must succeed on a dexterity saving throw to avoid the spell.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass1Note": "The object sheds bright light in a 20-foot radius and dim light for an additional 20 feet; this is emitted light, not a spell area, so the area fields are NONE. The DEX save applies only when targeting an object held or worn by a hostile creature.",
+  "pass2Note": "Object no larger than 10 feet in any dimension sheds bright light in a 20-foot radius and dim light for an additional 20 feet; this is illumination, not an area of effect, so area is NONE. DEX save applies only if the object is held or worn by a hostile creature."
+ },
+ {
+  "sourceKey": "srd_major-image",
+  "name": "Major Image",
+  "range": "120 feet",
+  "description": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot cube. The image appears at a spot that you can see within range and lasts for the duration. It seems completely real, including sounds, smells, and temperature appropriate to the thing depicted. You can't create sufficient heat or cold to cause damage, a sound loud enough to deal thunder damage or deafen a creature, or a smell that might sicken a creature (like a troglodyte's stench). As long as you are within range of the illusion, you can use your action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example. Physical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.",
+  "higherLevels": "When you cast this spell using a spell slot of 6th level or higher, the spell lasts until dispelled, without requiring your concentration.",
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Image is no larger than a 20-foot cube; this is a size limit on the illusion, not an area of effect, so area is NONE. Discerning the illusion uses an Intelligence (Investigation) check against spell save DC, not a saving throw. Upcast row at 6th level sets durationUnit UNTIL_DISPELLED with duration null (validator rejects 0 in upcast columns).",
+  "pass2Note": "Image is no larger than a 20-foot cube; this is a size limit, not an area of effect, so area is NONE. At 6th-level slot or higher the spell becomes until dispelled without concentration; upcast duration left null (validator forbids 0) with durationUnit UNTIL_DISPELLED. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
+ },
+ {
+  "sourceKey": "srd_minor-illusion",
+  "name": "Minor Illusion",
+  "range": "30 feet",
+  "description": "You create a sound or an image of an object within range that lasts for the duration. The illusion also ends if you dismiss it as an action or cast this spell again. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else's voice, a lion's roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends. If you create an image of an object-such as a chair, muddy footprints, or a small chest-it must be no larger than a 5-foot cube. The image can't create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, because things can pass through it. If a creature uses its action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Creates a sound or an image of an object; an image must be no larger than a 5-foot cube, which is a size limit rather than an area of effect, so area is NONE. No saving throw: a creature can use its action for an Intelligence (Investigation) check against your spell save DC to discern the illusion.",
+  "pass2Note": "Creates a sound or an image of an object no larger than a 5-foot cube (a size limit, not an area of effect, so area is NONE). A creature can discern the illusion with an Intelligence (Investigation) check against the spell save DC, which is not a saving throw."
+ },
+ {
+  "sourceKey": "srd_move-earth",
+  "name": "Move Earth",
+  "range": "120 feet",
+  "description": "Choose an area of terrain no larger than 40 feet on a side within range. You can reshape dirt, sand, or clay in the area in any manner you choose for the duration. You can raise or lower the area's elevation, create or fill in a trench, erect or flatten a wall, or form a pillar. The extent of any such changes can't exceed half the area's largest dimension. So, if you affect a 40-foot square, you can create a pillar up to 20 feet high, raise or lower the square's elevation by up to 20 feet, dig a trench up to 20 feet deep, and so on. It takes 10 minutes for these changes to complete. At the end of every 10 minutes you spend concentrating on the spell, you can choose a new area of terrain to affect. Because the terrain's transformation occurs slowly, creatures in the area can't usually be trapped or injured by the ground's movement. This spell can't manipulate natural stone or stone construction. Rocks and structures shift to accommodate the new terrain. If the way you shape the terrain would make a structure unstable, it might collapse. Similarly, this spell doesn't directly affect plant growth. The moved earth carries any plants along with it.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Area is described as terrain \"no larger than 40 feet on a side\" (a square of ground), not a modelled shape, so area is NONE. Changes can't exceed half the area's largest dimension, take 10 minutes to complete, and every 10 minutes of concentration a new area can be chosen. Cannot manipulate natural stone or stone construction.",
+  "pass2Note": "Area is a square of terrain no larger than 40 feet on a side (not a modeled shape); changes limited to half the largest dimension and take 10 minutes to complete; a new area can be chosen every 10 minutes of concentration. Cannot manipulate natural stone or stone construction."
+ },
+ {
+  "sourceKey": "srd_nondetection",
+  "name": "Nondetection",
+  "range": "Touch",
+  "description": "For the duration, you hide a target that you touch from divination magic. The target can be a willing creature or a place or an object no larger than 10 feet in any dimension. The target can't be targeted by any divination magic or perceived through magical scrying sensors.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass1Note": "Target can be a willing creature, or a place or object no larger than 10 feet in any dimension; it can't be targeted by divination magic or perceived through magical scrying sensors. Material component (25 gp diamond dust) is consumed.",
+  "pass2Note": "Target can be a willing creature, or a place or object no larger than 10 feet in any dimension. Material component (25 gp diamond dust) is consumed."
+ },
+ {
+  "sourceKey": "srd_prestidigitation",
+  "name": "Prestidigitation",
+  "range": "10 feet",
+  "description": "This spell is a minor magical trick that novice spellcasters use for practice. You create one of the following magical effects within 'range': \n- You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor. \n- You instantaneously light or snuff out a candle, a torch, or a small campfire. \n- You instantaneously clean or soil an object no larger than 1 cubic foot. \n- You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour. \n- You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour. \n- You create a nonmagical trinket or an illusory image that can fit in your hand and that lasts until the end of your next turn. \nIf you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time, and you can dismiss such an effect as an action.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Caster chooses one of several minor effects, some instantaneous, some lasting 1 hour or until the end of your next turn; up to three non-instantaneous effects can be active at a time. Effects limited to 1 cubic foot of material are not modelled as an area.",
+  "pass2Note": "Caster picks one of several minor effects; some are instantaneous, some last 1 hour, the trinket/illusory image lasts until the end of your next turn. Up to three non-instantaneous effects can be active at once and can be dismissed as an action."
+ },
+ {
+  "sourceKey": "srd_programmed-illusion",
+  "name": "Programmed Illusion",
+  "range": "120 feet",
+  "description": "You create an illusion of an object, a creature, or some other visible phenomenon within range that activates when a specific condition occurs. The illusion is imperceptible until then. It must be no larger than a 30-foot cube, and you decide when you cast the spell how the illusion behaves and what sounds it makes. This scripted performance can last up to 5 minutes. When the condition you specify occurs, the illusion springs into existence and performs in the manner you described. Once the illusion finishes performing, it disappears and remains dormant for 10 minutes. After this time, the illusion can be activated again. The triggering condition can be as general or as detailed as you like, though it must be based on visual or audible conditions that occur within 30 feet of the area. For example, you could create an illusion of yourself to appear and warn off others who attempt to open a trapped door, or you could set the illusion to trigger only when a creature says the correct word or phrase. Physical interaction with the image reveals it to be an illusion, because things can pass through it. A creature that uses its action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and any noise it makes sounds hollow to the creature.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "The illusion must be no larger than a 30-foot cube; this is a size limit on the illusion rather than an area effect, so shape is NONE (unsure). Trigger condition must occur within 30 feet of the area; performance lasts up to 5 minutes and then goes dormant for 10 minutes. Discerned with an Intelligence (Investigation) check against spell save DC, not a saving throw.",
+  "pass2Note": "The illusion must be no larger than a 30-foot cube; this is a size limit on the created illusion rather than an area of effect, so recorded as NONE (unsure). Triggered by a visual or audible condition within 30 feet of the area; performance lasts up to 5 minutes, then dormant 10 minutes before it can reactivate. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
+ },
+ {
+  "sourceKey": "srd_sleep",
+  "name": "Sleep",
+  "range": "90 feet",
+  "description": "This spell sends creatures into a magical slumber. Roll 5d8; the total is how many hit points of creatures this spell can affect. Creatures within 20 feet of a point you choose within range are affected in ascending order of their current hit points (ignoring unconscious creatures). Starting with the creature that has the lowest current hit points, each creature affected by this spell falls unconscious until the spell ends, the sleeper takes damage, or someone uses an action to shake or slap the sleeper awake. Subtract each creature's hit points from the total before moving on to the creature with the next lowest hit points. A creature's hit points must be equal to or less than the remaining total for that creature to be affected. Undead and creatures immune to being charmed aren't affected by this spell.",
+  "higherLevels": "When you cast this spell using a spell slot of 2nd level or higher, roll an additional 2d8 for each slot level above 1st.",
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "No damage or healing: roll 5d8 for a hit-point pool; creatures within 20 feet of a point (area not explicitly called a sphere, so SPHERE 20 is marked unsure) fall unconscious in ascending order of current hit points until the pool runs out. Upcast: roll an additional 2d8 per slot level above 1st (7d8 at 2nd ... 21d8 at 9th); this scales the hit-point pool, not damage, so no upcast rows. Undead and creatures immune to being charmed are unaffected. Sleepers wake on damage or being shaken/slapped awake.",
+  "pass2Note": "Area is \"creatures within 20 feet of a point\" (not explicitly called a sphere; recorded as a 20-foot sphere, unsure). No save and no damage: roll 5d8 for a hit-point pool of creatures affected in ascending order of current hit points; affected creatures fall unconscious. Upcast adds 2d8 to the pool per slot level above 1st (7d8 at 2nd ... 21d8 at 9th); this pool is not damage, so it is not modeled in damages/upcastRows. Undead and creatures immune to being charmed are unaffected."
+ },
+ {
+  "sourceKey": "srd_spike-growth",
+  "name": "Spike Growth",
+  "range": "150 feet",
+  "description": "The ground in a 20-foot radius centered on a point within range twists and sprouts hard spikes and thorns. The area becomes difficult terrain for the duration. When a creature moves into or within the area, it takes 2d4 piercing damage for every 5 feet it travels. The development of land is camouflaged to look natural. Any creature that does not see the area when the spell is spell casts must make a Wisdom (Perception) check against your spell save DC to recognize the terrain as hazardous before entering it.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 20,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Area is a 20-foot radius of ground; the text names no shape (SPHERE is a best guess). The 2d4 piercing damage is dealt for every 5 feet a creature travels in the area, which the damage row cannot express. Difficult terrain and the Wisdom (Perception) check to notice the hazard are not captured.",
+  "pass2Note": "Area is a 20-foot radius of ground; shape (sphere vs. cylinder/flat radius) is not stated, hence unsure. The 2d4 piercing damage is dealt for every 5 feet a creature moves into or within the area, which the row cannot express; the row is one instance. Spotting the hazard uses a Wisdom (Perception) check vs. spell save DC, not a saving throw."
+ },
+ {
+  "sourceKey": "srd_spirit-guardians",
+  "name": "Spirit Guardians",
+  "range": "Self",
+  "description": "You call forth spirits to protect you. They flit around you to a distance of 15 feet for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice). If you are evil, they appear fiendish. When you cast this spell, you can designate any number of creatures you can see to be unaffected by it. An affected creature's speed is halved in the area, and when the creature enters the area for the first time on a turn or starts its turn there, it must make a wisdom saving throw. On a failed save, the creature takes 3d8 radiant damage (if you are good or neutral) or 3d8 necrotic damage (if you are evil). On a successful save, the creature takes half as much damage.",
+  "higherLevels": "When you cast this spell using a spell slot of 4th level or higher, the damage increases by 1d8 for each slot level above 3rd.",
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 15,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 15,
+   "areaOfEffectSize2": null,
+   "rangeType": "SELF"
+  },
+  "pass1Note": "Area is spirits around you to a distance of 15 feet; the text names no shape (SPHERE is a best guess). Damage type is radiant if the caster is good or neutral, necrotic if evil, so damageType is null. Half damage on a successful save and halved speed in the area are not captured.",
+  "pass2Note": "Damage type depends on caster alignment: radiant if good or neutral, necrotic if evil, so damageType is null. Half damage on a successful save. Affected creatures have their speed halved in the area; caster can designate any number of creatures to be unaffected."
+ },
+ {
+  "sourceKey": "srd_storm-of-vengeance",
+  "name": "Storm of Vengeance",
+  "range": "Sight",
+  "description": "A churning storm cloud forms, centered on a point you can see and spreading to a radius of 360 feet. Lightning flashes in the area, thunder booms, and strong winds roar. Each creature under the cloud (no more than 5,000 feet beneath the cloud) when it appears must make a constitution saving throw. On a failed save, a creature takes 2d6 thunder damage and becomes deafened for 5 minutes. Each round you maintain concentration on this spell, the storm produces additional effects on your turn.\n\n**Round 2.** Acidic rain falls from the cloud. Each creature and object under the cloud takes 1d6 acid damage.\n\n**Round 3.** You call six bolts of lightning from the cloud to strike six creatures or objects of your choice beneath the cloud. A given creature or object can't be struck by more than one bolt. A struck creature must make a dexterity saving throw. The creature takes 10d6 lightning damage on a failed save, or half as much damage on a successful one.\n\n**Round 4.** Hailstones rain down from the cloud. Each creature under the cloud takes 2d6 bludgeoning damage.\n\n**Round 5-10.** Gusts and freezing rain assail the area under the cloud. The area becomes difficult terrain and is heavily obscured. Each creature there takes 1d6 cold damage. Ranged weapon attacks in the area are impossible. The wind and rain count as a severe distraction for the purposes of maintaining concentration on spells. Finally, gusts of strong wind (ranging from 20 to 50 miles per hour) automatically disperse fog, mists, and similar phenomena in the area, whether mundane or magical.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "CYLINDER",
+   "areaOfEffectSize": 360,
+   "areaOfEffectSize2": 5000,
+   "rangeType": "SIGHT"
+  },
+  "pass2": {
+   "areaOfEffectShape": "CYLINDER",
+   "areaOfEffectSize": 360,
+   "areaOfEffectSize2": 5000,
+   "rangeType": "SIGHT"
+  },
+  "pass1Note": "Area is a storm cloud of 360-foot radius affecting creatures up to 5,000 feet beneath it; modelled as a CYLINDER as a best guess. Damage happens in different rounds: round 1 2d6 thunder (CON save, deafened 5 minutes); round 2 1d6 acid; round 3 six bolts of 10d6 lightning at six chosen creatures, one bolt each, DEX save for half (castQuantity 6); round 4 2d6 bludgeoning; rounds 5-10 1d6 cold each round (repeats up to 6 times, not expressible). saveAbility records only the initial CON save; the round-3 DEX save is not captured. Difficult terrain, obscurement and other effects not captured.",
+  "pass2Note": "Area is a storm cloud of 360-foot radius affecting creatures up to 5,000 feet beneath it; modeled as a cylinder (radius 360, height 5000), unsure. Damage occurs in different rounds while concentration is maintained: 2d6 thunder on appearance (CON save, deafened 5 minutes on failure; no damage stated on success); round 2 1d6 acid; round 3 six lightning bolts at six different creatures/objects, each 10d6 lightning with a DEX save for half (castQuantity 6); round 4 2d6 bludgeoning; rounds 5-10 1d6 cold each round (repeats not captured). The round-3 DEX save is not captured in saveAbility. Rounds 5-10 also create difficult terrain, heavy obscurement, and prevent ranged weapon attacks."
+ },
+ {
+  "sourceKey": "srd_sunburst",
+  "name": "Sunburst",
+  "range": "150 feet",
+  "description": "Brilliant sunlight flashes in a 60-foot radius centered on a point you choose within range. Each creature in that light must make a constitution saving throw. On a failed save, a creature takes 12d6 radiant damage and is blinded for 1 minute. On a successful save, it takes half as much damage and isn't blinded by this spell. Undead and oozes have disadvantage on this saving throw. A creature blinded by this spell makes another constitution saving throw at the end of each of its turns. On a successful save, it is no longer blinded. This spell dispels any darkness in its area that was created by a spell.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 60,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 60,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Area is a 60-foot radius; the text names no shape (SPHERE is a best guess). Blinded for 1 minute on a failed save with repeat saves, half damage on success, disadvantage for undead and oozes, and dispelling magical darkness are not captured.",
+  "pass2Note": "Half damage on a successful save; blinded for 1 minute on a failure (repeat CON save at end of each turn); undead and oozes have disadvantage. Dispels spell-created darkness in the area."
+ },
+ {
+  "sourceKey": "srd_symbol",
+  "name": "Symbol",
+  "range": "Touch",
+  "description": "When you cast this spell, you inscribe a harmful glyph either on a surface (such as a section of floor, a wall, or a table) or within an object that can be closed to conceal the glyph (such as a book, a scroll, or a treasure chest). If you choose a surface, the glyph can cover an area of the surface no larger than 10 feet in diameter. If you choose an object, that object must remain in its place; if the object is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered. The glyph is nearly invisible, requiring an Intelligence (Investigation) check against your spell save DC to find it. You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, the most typical triggers include touching or stepping on the glyph, removing another object covering it, approaching within a certain distance of it, or manipulating the object that holds it. For glyphs inscribed within an object, the most common triggers are opening the object, approaching within a certain distance of it, or seeing or reading the glyph. You can further refine the trigger so the spell is activated only under certain circumstances or according to a creature's physical characteristics (such as height or weight), or physical kind (for example, the ward could be set to affect hags or shapechangers). You can also specify creatures that don't trigger the glyph, such as those who say a certain password. When you inscribe the glyph, choose one of the options below for its effect. Once triggered, the glyph glows, filling a 60-foot-radius sphere with dim light for 10 minutes, after which time the spell ends. Each creature in the sphere when the glyph activates is targeted by its effect, as is a creature that enters the sphere for the first time on a turn or ends its turn there.\n\n**Death.** Each target must make a constitution saving throw, taking 10d 10 necrotic damage on a failed save, or half as much damage on a successful save\n\n **Discord.** Each target must make a constitution saving throw. On a failed save, a target bickers and argues with other creatures for 1 minute. During this time, it is incapable of meaningful communication and has disadvantage on attack rolls and ability checks.\n\n**Fear.** Each target must make a wisdom saving throw and becomes frightened for 1 minute on a failed save. While frightened, the target drops whatever it is holding and must move at least 30 feet away from the glyph on each of its turns, if able.\n\n**Hopelessness.** Each target must make a charisma saving throw. On a failed save, the target is overwhelmed with despair for 1 minute. During this time, it can't attack or target any creature with harmful abilities, spells, or other magical effects.\n\n**Insanity.** Each target must make an intelligence saving throw. On a failed save, the target is driven insane for 1 minute. An insane creature can't take actions, can't understand what other creatures say, can't read, and speaks only in gibberish. The DM controls its movement, which is erratic.\n\n**Pain.** Each target must make a constitution saving throw and becomes incapacitated with excruciating pain for 1 minute on a failed save.\n\n**Sleep.** Each target must make a wisdom saving throw and falls unconscious for 10 minutes on a failed save. A creature awakens if it takes damage or if someone uses an action to shake or slap it awake.\n\n**Stunning.** Each target must make a wisdom saving throw and becomes stunned for 1 minute on a failed save.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 60,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass2": {
+   "areaOfEffectShape": "SPHERE",
+   "areaOfEffectSize": 60,
+   "areaOfEffectSize2": null,
+   "rangeType": "TOUCH"
+  },
+  "pass1Note": "The caster chooses one of eight glyph effects when inscribing; the save ability depends on the option (Death/Discord/Pain: CON; Fear/Sleep/Stunning: WIS; Hopelessness: CHA; Insanity: INT). saveAbility CON and the 10d10 necrotic damage row apply only to the Death option (half damage on a successful save). Once triggered, the glyph fills the 60-foot-radius sphere with dim light for 10 minutes, then the spell ends; creatures entering or ending turns in the sphere are also targeted. The glyph itself covers at most a 10-foot-diameter surface area; an object-held glyph breaks if moved more than 10 feet. Finding the glyph requires an Intelligence (Investigation) check against spell save DC. Conditions (frightened, incapacitated, unconscious, stunned, etc.) not captured.",
+  "pass2Note": "Duration is 'until dispelled or triggered'; once triggered, the glyph sheds dim light in a 60-foot-radius sphere for 10 minutes, then the spell ends. Glyph covers a surface area no larger than 10 feet in diameter (or is inscribed in an object); area fields record the 60-foot-radius triggered sphere whose creatures are targeted. Effect is chosen at casting from eight options with different saves: Death (CON, 10d10 necrotic, half on success), Discord (CON), Fear (WIS), Hopelessness (CHA), Insanity (INT), Pain (CON), Sleep (WIS), Stunning (WIS); saveAbility left null because it depends on the chosen option. The damage row applies only to the Death option. Glyph found with Intelligence (Investigation) check vs spell save DC; custom triggers."
+ },
+ {
+  "sourceKey": "srd_true-polymorph",
+  "name": "True Polymorph",
+  "range": "30 feet",
+  "description": "Choose one creature or nonmagical object that you can see within range. You transform the creature into a different creature, the creature into an object, or the object into a creature (the object must be neither worn nor carried by another creature).  The transformation lasts for the duration, or until the target drops to 0 hit points or dies. If you concentrate on this spell for the full duration, the transformation lasts until it is dispelled. This spell has no effect on a shapechanger or a creature with 0 hit points. An unwilling creature can make a Wisdom saving throw, and if it succeeds, it isn't affected by this spell.\n\n**Creature into Creature.** If you turn a creature into another kind of creature, the new form can be any kind you choose whose challenge rating is equal to or less than the target's (or its level, if the target doesn't have a challenge rating). The target's game statistics, including mental ability scores, are replaced by the statistics of the new form. It retains its alignment and personality. The target assumes the hit points of its new form, and when it reverts to its normal form, the creature returns to the number of hit points it had before it transformed. If it reverts as a result of dropping to 0 hit points, any excess damage carries over to its normal form. As long as the excess damage doesn't reduce the creature's normal form to 0 hit points, it isn't knocked unconscious. The creature is limited in the actions it can perform by the nature of its new form, and it can't speak, cast spells, or take any other action that requires hands or speech unless its new form is capable of such actions. The target's gear melds into the new form. The creature can't activate, use, wield, or otherwise benefit from any of its equipment.\n\n**Object into Creature.** You can turn an object into any kind of creature, as long as the creature's size is no larger than the object's size and the creature's challenge rating is 9 or lower. The creature is friendly to you and your companions. It acts on each of your turns. You decide what action it takes and how it moves. The DM has the creature's statistics and resolves all of its actions and movement. If the spell becomes permanent, you no longer control the creature. It might remain friendly to you, depending on how you have treated it.\n\n **Creature into Object.** If you turn a creature into an object, it transforms along with whatever it is wearing and carrying into that form. The creature's statistics become those of the object, and the creature has no memory of time spent in this form, after the spell ends and it returns to its normal form.",
+  "higherLevels": null,
+  "pass1": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass2": {
+   "areaOfEffectShape": "NONE",
+   "areaOfEffectSize": null,
+   "areaOfEffectSize2": null,
+   "rangeType": "RANGED"
+  },
+  "pass1Note": "Only an unwilling creature makes the Wisdom save. If you concentrate for the full duration, the transformation lasts until dispelled. Transformation lasts until the target drops to 0 hit points or dies. Creature into creature (CR/level limit), object into creature (CR 9 or lower, size limit), or creature into object. No effect on shapechangers or creatures with 0 hit points.",
+  "pass2Note": "Only unwilling creatures save. If you concentrate for the full duration, the transformation lasts until dispelled. Ends early if target drops to 0 hit points or dies. CR limits: new creature form CR <= target's CR/level; object into creature CR 9 or lower. No effect on shapechangers or creatures with 0 hit points."
+ }
+]

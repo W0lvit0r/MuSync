@@ -54,6 +54,7 @@ public class Action implements Serializable {
     // Lombok generates isAttack()/setAttack(boolean) from this field.
     private boolean attack;
 
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     // Short display label (BE-1). Distinct from description, which stays the
@@ -61,9 +62,9 @@ public class Action implements Serializable {
     // constructor below can keep the parameter list its ~100 existing callers
     // use -- it is safe in production only because every writer
     // (ClassManagementService, ItemAbilityService, WeaponAttackActionSync,
-    // BarbarianClassSeeder) sets a real name: validated on request paths,
-    // synced from the item for the weapon attack, literal in the seeder. A
-    // new writer must do the same.
+    // the SRD content seeders) sets a real name: validated on request paths,
+    // synced from the item for the weapon attack, from the seed file in the
+    // seeders. A new writer must do the same.
     @Column(nullable = false, length = 120)
     private String name = "Unnamed";
 

@@ -1,0 +1,350 @@
+{
+  "feats": [
+    {
+      "sourceKey": "heavy-armor-master",
+      "repeatable": false,
+      "description": "You are trained to let heavy armor absorb blows. Your Strength rises by 1, and nonmagical weapon hits deal less damage to you while you wear heavy armor.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": null,
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "HEAVY_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "heavy-armor-master.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "heavy-armor-master.damage-reduction",
+          "name": "Armored Resilience",
+          "kind": "GRANTED",
+          "description": "While you wear heavy armor, bludgeoning, piercing and slashing damage you take from nonmagical weapons is reduced by 3.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Flat damage reduction against nonmagical weapon damage while in heavy armor can't be expressed (no damage-reduction or resistance modification); kept as text."
+        }
+      ],
+      "curationNote": "The damage reduction is text only (model has no damage reduction). The +1 Strength is a declared ABILITY selection (D19).",
+      "unsure": false
+    },
+    {
+      "sourceKey": "inspiring-leader",
+      "repeatable": false,
+      "description": "With a stirring speech you steel your allies, giving them temporary hit points based on your level and Charisma.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "CHA"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "inspiring-leader.rousing-speech",
+          "name": "Rousing Speech",
+          "kind": "GRANTED",
+          "description": "Spend 10 minutes encouraging up to six friendly creatures (yourself included) within 30 feet that can see or hear you and understand you. Each gains temporary hit points equal to your level plus your Charisma modifier. A creature can't gain these temporary hit points again until it finishes a short or long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Temporary hit points, the 10-minute activity time and the per-creature once-per-rest limit can't be expressed; no action or uses modelled (the limit is per target, not a pool of uses)."
+        }
+      ],
+      "curationNote": "Whole feat is text: temporary hit points granted to others and a 10-minute activity have no model equivalent.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "keen-mind",
+      "repeatable": false,
+      "description": "Your mind tracks time, direction and detail with uncanny precision. Your Intelligence rises by 1.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "keen-mind.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "keen-mind.perfect-recall",
+          "name": "Perfect Recall",
+          "kind": "GRANTED",
+          "description": "You always know which direction is north and how many hours remain until the next sunrise or sunset. You can accurately recall anything you have seen or heard within the past month.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative benefits with no mechanical target; text only."
+        }
+      ],
+      "curationNote": null,
+      "unsure": false
+    },
+    {
+      "sourceKey": "lightly-armored",
+      "repeatable": false,
+      "description": "You have learned to wear light armor. Your Strength or Dexterity rises by 1 and you become proficient with light armor.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "lightly-armored.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "lightly-armored.light-armor-proficiency",
+          "name": "Light Armor Proficiency",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with light armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed armor proficiency can't be expressed (S0/D16); text only."
+        }
+      ],
+      "curationNote": "Light armor proficiency is text only (S0).",
+      "unsure": false
+    },
+    {
+      "sourceKey": "linguist",
+      "repeatable": false,
+      "description": "You have studied many tongues and codes. Your Intelligence rises by 1, you learn three languages, and you can write ciphers others struggle to break.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "linguist.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "linguist.languages",
+          "name": "Languages",
+          "kind": "CHOICE",
+          "description": "You learn three languages of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 3
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "linguist.ciphers",
+          "name": "Ciphers",
+          "kind": "GRANTED",
+          "description": "You can create written ciphers. Others can't decode one unless you teach them, they succeed on an Intelligence check with a DC equal to your Intelligence score plus your proficiency bonus, or they use magic to decipher it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Cipher creation and its decoding DC are text only."
+        }
+      ],
+      "curationNote": null,
+      "unsure": false
+    },
+    {
+      "sourceKey": "lucky",
+      "repeatable": false,
+      "description": "Fortune bends your way. You have three luck points per long rest to roll an extra d20 on your own tests or on attacks made against you.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "lucky.luck-points",
+          "name": "Luck Points",
+          "kind": "GRANTED",
+          "description": "You have 3 luck points and regain all spent ones when you finish a long rest. When you make an attack roll, ability check or saving throw, you can spend one to roll an additional d20, after the roll but before the outcome is known, and choose which d20 to use. When an attack roll is made against you, you can spend one to roll a d20 and choose whether the attacker uses your roll or theirs. If several creatures spend luck points on the same roll, they cancel out and no extra dice are rolled.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 3,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Lucky Reroll",
+              "description": "After making an attack roll, ability check or saving throw (before the result is revealed), spend a luck point to roll another d20 and use whichever d20 you choose.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Lucky Defense",
+              "description": "When an attack roll is made against you, spend a luck point to roll a d20; you choose whether the attacker uses your d20 or theirs.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Luck points modelled as FLAT 3 uses regained on a long rest, each spend a FREE_ACTION (it costs no reaction). The extra-d20 roll itself and the cancelling rule are text only."
+        }
+      ],
+      "curationNote": null,
+      "unsure": false
+    },
+    {
+      "sourceKey": "mage-slayer",
+      "repeatable": false,
+      "description": "You have trained to fight spellcasters up close: you punish nearby casting, disrupt concentration and resist spells cast beside you.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mage-slayer.punish-casting",
+          "name": "Punish Casting",
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you casts a spell, you can use your reaction to make a melee weapon attack against it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger with a weapon attack can't be expressed (no reaction triggers; damage depends on the weapon); text only."
+        },
+        {
+          "sourceKey": "mage-slayer.break-concentration",
+          "name": "Break Concentration",
+          "kind": "GRANTED",
+          "description": "When you damage a creature that is concentrating on a spell, it has disadvantage on the saving throw it makes to keep its concentration.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider imposing disadvantage on a concentration save; text only."
+        },
+        {
+          "sourceKey": "mage-slayer.spell-defense",
+          "name": "Spell Defense",
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against spells cast by creatures within 5 feet of you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against nearby spells has no condition or save target in the model; text only."
+        }
+      ],
+      "curationNote": "No ability score increase. All three benefits are text only: a reaction trigger, a conditional attack rider and situational save advantage.",
+      "unsure": false
+    }
+  ]
+}

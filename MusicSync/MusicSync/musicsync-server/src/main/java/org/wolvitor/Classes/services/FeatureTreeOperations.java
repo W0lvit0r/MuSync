@@ -199,7 +199,10 @@ public class FeatureTreeOperations {
                 || !feature.getUseRows().isEmpty();
         boolean requestHasFormulaFields = formulaSent(request.getUsesSource(), request.getUsesAbility(),
                 request.getUsesPerLevelMultiplier(), request.getUseRows());
-        if (storedHasFormulaOnlyUses && !requestHasFormulaFields) {
+        // clearUses is the explicit way out: validateFeatureRequest has
+        // already made sure it came with no uses fields, so applyUses below
+        // writes every uses field back to null and drops every use row.
+        if (storedHasFormulaOnlyUses && !requestHasFormulaFields && !Boolean.TRUE.equals(request.getClearUses())) {
             return badRequest("this feature uses a uses formula; resend it with the formula fields");
         }
         feature.setDescription(request.getDescription());
@@ -740,6 +743,12 @@ public class FeatureTreeOperations {
         }
         if (request.getName().trim().length() > 120) {
             return badRequest("name must be at most 120 characters");
+        }
+        if (Boolean.TRUE.equals(request.getClearUses())
+                && (request.getMaxUses() != null || request.getUsesFlat() != null || request.getRegainAt() != null
+                        || formulaSent(request.getUsesSource(), request.getUsesAbility(),
+                                request.getUsesPerLevelMultiplier(), request.getUseRows()))) {
+            return badRequest("clearUses must be sent without any uses fields");
         }
         ResponseEntity<?> uses = validateUses(request.getMaxUses(), request.getUsesSource(), request.getUsesFlat(),
                 request.getUsesAbility(), request.getUsesPerLevelMultiplier(), request.getUseRows(),

@@ -1,0 +1,302 @@
+[
+  {
+    "sourceKey": "srd_regenerate",
+    "name": "Regenerate",
+    "level": 7,
+    "school": "Transmutation",
+    "castingTime": "1minute",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A prayer wheel and holy water."
+    },
+    "duration": "1 hour",
+    "concentration": false,
+    "ritual": false,
+    "description": "You touch a creature and stimulate its natural healing ability. The target regains 4d8 + 15 hit points. For the duration of the spell, the target regains 1 hit point at the start of each of its turns (10 hit points each minute). The target's severed body members (fingers, legs, tails, and so on), if any, are restored after 2 minutes. If you have the severed part and hold it to the stump, the spell instantaneously causes the limb to knit to the stump.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_reincarnate",
+    "name": "Reincarnate",
+    "level": 5,
+    "school": "Transmutation",
+    "castingTime": "1hour",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "Rare oils and unguents worth at least 1,000 gp, which the spell consumes."
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You touch a dead humanoid or a piece of a dead humanoid. Provided that the creature has been dead no longer than 10 days, the spell forms a new adult body for it and then calls the soul to enter that body. If the target's soul isn't free or willing to do so, the spell fails. The magic fashions a new body for the creature to inhabit, which likely causes the creature's race to change. The DM rolls a d 100 and consults the following table to determine what form the creature takes when restored to life, or the DM chooses a form.\n\n**01-04** Dragonborn **05-13** Dwarf, hill **14-21** Dwarf, mountain **22-25** Elf, dark **26-34** Elf, high **35-42** Elf, wood **43-46** Gnome, forest **47-52** Gnome, rock **53-56** Half-elf **57-60** Half-orc **61-68** Halfling, lightfoot **69-76** Halfling, stout **77-96** Human **97-00** Tiefling \nThe reincarnated creature recalls its former life and experiences. It retains the capabilities it had in its original form, except it exchanges its original race for the new one and changes its racial traits accordingly.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_remove-curse",
+    "name": "Remove Curse",
+    "level": 3,
+    "school": "Abjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner's attunement to the object so it can be removed or discarded.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_resilient-sphere",
+    "name": "Resilient Sphere",
+    "level": 4,
+    "school": "Evocation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "30 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A hemispherical piece of clear crystal and a matching hemispherical piece of gum arabic."
+    },
+    "duration": "1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "A sphere of shimmering force encloses a creature or object of Large size or smaller within range. An unwilling creature must make a dexterity saving throw. On a failed save, the creature is enclosed for the duration. Nothing-not physical objects, energy, or other spell effects-can pass through the barrier, in or out, though a creature in the sphere can breathe there. The sphere is immune to all damage, and a creature or object inside can't be damaged by attacks or effects originating from outside, nor can a creature inside the sphere damage anything outside it. The sphere is weightless and just large enough to contain the creature or object inside. An enclosed creature can use its action to push against the sphere's walls and thus roll the sphere at up to half the creature's speed. Similarly, the globe can be picked up and moved by other creatures. A disintegrate spell targeting the globe destroys it without harming anything inside it.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_resistance",
+    "name": "Resistance",
+    "level": 0,
+    "school": "Abjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A miniature cloak."
+    },
+    "duration": "1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "You touch one willing creature. Once before the spell ends, the target can roll a d4 and add the number rolled to one saving throw of its choice. It can roll the die before or after making the saving throw. The spell then ends.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_resurrection",
+    "name": "Resurrection",
+    "level": 7,
+    "school": "Necromancy",
+    "castingTime": "1hour",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A diamond worth at least 1,000gp, which the spell consumes."
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You touch a dead creature that has been dead for no more than a century, that didn't die of old age, and that isn't undead. If its soul is free and willing, the target returns to life with all its hit points. This spell neutralizes any poisons and cures normal diseases afflicting the creature when it died. It doesn't, however, remove magical diseases, curses, and the like; if such effects aren't removed prior to casting the spell, they afflict the target on its return to life. This spell closes all mortal wounds and restores any missing body parts. Coming back from the dead is an ordeal. The target takes a -4 penalty to all attack rolls, saving throws, and ability checks. Every time the target finishes a long rest, the penalty is reduced by 1 until it disappears. Casting this spell to restore life to a creature that has been dead for one year or longer taxes you greatly. Until you finish a long rest, you can't cast spells again, and you have disadvantage on all attack rolls, ability checks, and saving throws.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_reverse-gravity",
+    "name": "Reverse Gravity",
+    "level": 7,
+    "school": "Transmutation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "100 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A lodestone and iron filings."
+    },
+    "duration": "1 minute",
+    "concentration": true,
+    "ritual": false,
+    "description": "This spell reverses gravity in a 50-foot-radius, 100-foot high cylinder centered on a point within range. All creatures and objects that aren't somehow anchored to the ground in the area fall upward and reach the top of the area when you cast this spell. A creature can make a dexterity saving throw to grab onto a fixed object it can reach, thus avoiding the fall. If some solid object (such as a ceiling) is encountered in this fall, falling objects and creatures strike it just as they would during a normal downward fall. If an object or creature reaches the top of the area without striking anything, it remains there, oscillating slightly, for the duration. At the end of the duration, affected objects and creatures fall back down.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_revivify",
+    "name": "Revivify",
+    "level": 3,
+    "school": "Conjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "Diamonds worth 300gp, which the spell consumes."
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You touch a creature that has died within the last minute. That creature returns to life with 1 hit point. This spell can't return to life a creature that has died of old age, nor can it restore any missing body parts.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_rope-trick",
+    "name": "Rope Trick",
+    "level": 2,
+    "school": "Transmutation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "Powdered corn extract and a twisted loop of parchment."
+    },
+    "duration": "1 hour",
+    "concentration": false,
+    "ritual": false,
+    "description": "You touch a length of rope that is up to 60 feet long. One end of the rope then rises into the air until the whole rope hangs perpendicular to the ground. At the upper end of the rope, an invisible entrance opens to an extradimensional space that lasts until the spell ends. The extradimensional space can be reached by climbing to the top of the rope. The space can hold as many as eight Medium or smaller creatures. The rope can be pulled into the space, making the rope disappear from view outside the space. Attacks and spells can't cross through the entrance into or out of the extradimensional space, but those inside can see out of it as if through a 3-foot-by-5-foot window centered on the rope. Anything inside the extradimensional space drops out when the spell ends.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_sacred-flame",
+    "name": "Sacred Flame",
+    "level": 0,
+    "school": "Evocation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "60 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a dexterity saving throw or take 1d8 radiant damage. The target gains no benefit from cover for this saving throw.",
+    "higherLevels": "The spell's damage increases by 1d8 when you reach 5th level (2d8), 11th level (3d8), and 17th level (4d8)."
+  },
+  {
+    "sourceKey": "srd_sanctuary",
+    "name": "Sanctuary",
+    "level": 1,
+    "school": "Abjuration",
+    "castingTime": "bonus-action",
+    "reactionCondition": null,
+    "range": "30 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A small silver mirror."
+    },
+    "duration": "1 minute",
+    "concentration": false,
+    "ritual": false,
+    "description": "You ward a creature within range against attack. Until the spell ends, any creature who targets the warded creature with an attack or a harmful spell must first make a wisdom saving throw. On a failed save, the creature must choose a new target or lose the attack or spell. This spell doesn't protect the warded creature from area effects, such as the explosion of a fireball. If the warded creature makes an attack or casts a spell that affects an enemy creature, this spell ends.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_scorching-ray",
+    "name": "Scorching Ray",
+    "level": 2,
+    "school": "Evocation",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "120 feet",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": false,
+      "materialText": ""
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You create three rays of fire and hurl them at targets within range. You can hurl them at one target or several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 fire damage.",
+    "higherLevels": "When you cast this spell using a spell slot of 3rd level or higher, you create one additional ray for each slot level above 2nd."
+  },
+  {
+    "sourceKey": "srd_scrying",
+    "name": "Scrying",
+    "level": 5,
+    "school": "Divination",
+    "castingTime": "10minutes",
+    "reactionCondition": null,
+    "range": "Self",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A focus worth at least 1,000 gp, such as a crystal ball, a silver mirror, or a font filled with holy water."
+    },
+    "duration": "10 minutes",
+    "concentration": true,
+    "ritual": false,
+    "description": "You can see and hear a particular creature you choose that is on the same plane of existence as you. The target must make a wisdom saving throw, which is modified by how well you know the target and the sort of physical connection you have to it. If a target knows you're casting this spell, it can fail the saving throw voluntarily if it wants to be observed.\n\n**Knowledge & Save Modifier** Secondhand (you have heard of the target) +5 Firsthand (you have met the target) +0 Familiar (you know the target well) -5 **Connection & Save Modifier** Likeness or picture -2 Possession or garment -4 Body part, lock of hair, bit of nail, or the like -10 \nOn a successful save, the target isn't affected, and you can't use this spell against it again for 24 hours. On a failed save, the spell creates an invisible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. A creature that can see invisible objects sees the sensor as a luminous orb about the size of your fist. Instead of targeting a creature, you can choose a location you have seen before as the target of this spell. When you do, the sensor appears at that location and doesn't move.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_secret-chest",
+    "name": "Secret Chest",
+    "level": 4,
+    "school": "Conjuration",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Touch",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "An exquisite chest, 3 feet by 2 feet by 2 feet, constructed from rare materials worth at least 5,000 gp, and a Tiny replica made from the same materials worth at least 50 gp."
+    },
+    "duration": "instantaneous",
+    "concentration": false,
+    "ritual": false,
+    "description": "You hide a chest, and all its contents, on the Ethereal Plane. You must touch the chest and the miniature replica that serves as a material component for the spell. The chest can contain up to 12 cubic feet of nonliving material (3 feet by 2 feet by 2 feet). While the chest remains on the Ethereal Plane, you can use an action and touch the replica to recall the chest. It appears in an unoccupied space on the ground within 5 feet of you. You can send the chest back to the Ethereal Plane by using an action and touching both the chest and the replica. After 60 days, there is a cumulative 5 percent chance per day that the spell's effect ends. This effect ends if you cast this spell again, if the smaller replica chest is destroyed, or if you choose to end the spell as an action. If the spell ends and the larger chest is on the Ethereal Plane, it is irretrievably lost.",
+    "higherLevels": null
+  },
+  {
+    "sourceKey": "srd_see-invisibility",
+    "name": "See Invisibility",
+    "level": 2,
+    "school": "Divination",
+    "castingTime": "action",
+    "reactionCondition": null,
+    "range": "Self",
+    "components": {
+      "verbal": true,
+      "somatic": true,
+      "material": true,
+      "materialText": "A dash of talc and a small amount of silver powder."
+    },
+    "duration": "1 hour",
+    "concentration": false,
+    "ritual": false,
+    "description": "For the duration of the spell, you see invisible creatures and objects as if they were visible, and you can see through Ethereal. The ethereal objects and creatures appear ghostly translucent.",
+    "higherLevels": null
+  }
+]

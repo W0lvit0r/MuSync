@@ -1,0 +1,289 @@
+{
+  "rules": [
+    {
+      "id": "R1",
+      "decided": "2026-09-27",
+      "rule": "A spell with several saves stores the save that governs its main damage or effect in saveAbility; the others go in curationNote. A spell with no single main save (Symbol) stores null plus a note."
+    },
+    {
+      "id": "R2",
+      "decided": "2026-09-27",
+      "rule": "A spell with several damage instances keeps every row, main row first, with a curationNote explaining alternatives or sequences. The sheet shows only the first flat row and never sums rows."
+    },
+    {
+      "id": "R3",
+      "decided": "2026-09-27",
+      "rule": "targetCount is 1 for any spell that affects exactly one creature or object; null only for area spells and pure self-buffs; an explicit count (\"up to eight\") sets that number."
+    },
+    {
+      "id": "R4",
+      "decided": "2026-09-27",
+      "rule": "An area given as a maximum (\"no larger than a 15-foot cube\") is stored as that shape at its maximum size, with a curationNote saying it is an upper bound."
+    },
+    {
+      "id": "R5",
+      "decided": "2026-09-27",
+      "rule": "Dice-less flat damage or healing uses the supported flat-only row: die NONE, amount 0, baseDamage = the number; upcast rows scale it via flatDamage."
+    },
+    {
+      "id": "R6",
+      "decided": "2026-09-27",
+      "rule": "Where a spell creates or animates a fixed number of creatures that scales with slot level (Animate Dead, Create Undead), the count goes in targetCount, base and upcast, with a curationNote saying they are created creatures."
+    }
+  ],
+  "decisions": [
+    {
+      "spell": "srd_meteor-swarm",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "castQuantity 4 on both rows (20d6 fire x4, 20d6 bludgeoning x4): the total the spell releases. curationNote must say a creature in several blasts is affected only once."
+    },
+    {
+      "spell": "srd_earthquake",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "DEX (R1): the fissure/prone save is the main effect; the CON concentration save goes in curationNote."
+    },
+    {
+      "spell": "srd_prismatic-wall",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "DEX (R1): each layer's damage save; other layers' saves go in curationNote."
+    },
+    {
+      "spell": "srd_symbol",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "null (R1): the save depends on the chosen glyph; list them in curationNote."
+    },
+    {
+      "spell": "*",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "R2 applies to Arcane Hand, Flame Strike, Ice Storm, Prismatic Wall, Storm of Vengeance: accept the passes' multi-row damages."
+    },
+    {
+      "spell": "srd_animal-friendship",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_beacon-of-hope",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_detect-thoughts",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_gaseous-form",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_glyph-of-warding",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_haste",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_heroes-feast",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_irresistible-dance",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_ray-of-enfeeblement",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_shapechange",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "accept passes (Open5e wrong: incidental mention of a save)"
+    },
+    {
+      "spell": "srd_arcane-hand",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_branding-smite",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_faithful-hound",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_magic-mouth",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_magic-weapon",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_mending",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_rope-trick",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_shillelagh",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_tongues",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_true-resurrection",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_true-seeing",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "1 (R3)"
+    },
+    {
+      "spell": "srd_silent-image",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "CUBE 15 (R4)"
+    },
+    {
+      "spell": "srd_flame-strike",
+      "field": "upcastRows",
+      "decided": "2026-09-27",
+      "ruling": "scale the base fire row: 6->5d6, 7->6d6, 8->7d6, 9->8d6; curationNote says the caster may scale radiant instead"
+    },
+    {
+      "spell": "srd_call-lightning",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "SPHERE 5 (the bolt blast); the 60-ft-radius, 10-ft-tall cloud goes in curationNote"
+    },
+    {
+      "spell": "srd_forcecage",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "CUBE 20 (cage form); the 10-ft solid box goes in curationNote"
+    },
+    {
+      "spell": "srd_plant-growth",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "SPHERE 100"
+    },
+    {
+      "spell": "srd_plane-shift",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "8, with a note that the caster comes too"
+    },
+    {
+      "spell": "srd_magic-circle",
+      "field": "upcastRows",
+      "decided": "2026-09-27",
+      "ruling": "either pass (equivalent: explicit HOUR vs unchanged HOUR); use pass 2"
+    },
+    {
+      "spell": "srd_heal",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "R5: [{die NONE, amount 0, baseDamage 70, HEALING}]; upcastRows 7->flatDamage 80, 8->90, 9->100"
+    },
+    {
+      "spell": "srd_mass-heal",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "R5: [{die NONE, amount 0, baseDamage 700, HEALING}]; note: a pool divided among any number of creatures"
+    },
+    {
+      "spell": "srd_contact-other-plane",
+      "field": "damages",
+      "decided": "2026-09-27",
+      "ruling": "[] (the 6d6 psychic hits the caster); note it"
+    },
+    {
+      "spell": "srd_contact-other-plane",
+      "field": "saveAbility",
+      "decided": "2026-09-27",
+      "ruling": "null (the caster makes the save); note it"
+    },
+    {
+      "spell": "srd_animate-dead",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R6: base 1; upcast as extracted (3,5,7,9,11,13)"
+    },
+    {
+      "spell": "srd_create-undead",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R6: base 3; upcast as extracted (4,5,6)"
+    },
+    {
+      "spell": "*",
+      "field": "*",
+      "decided": "2026-09-27",
+      "ruling": "Accept both passes as extracted for: damages of Geas, Weird, Control Water, Earthquake, Prismatic Spray, Hunter's Mark, Alter Self; empty damages of Dimension Door, Shillelagh, Heroes' Feast; upcastRows of Bestow Curse, Geas, Mass Suggestion (366 DAY), Planar Binding (366 DAY), Create or Destroy Water; Astral Projection duration UNTIL_DISPELLED; Creation 1 DAY; Dream UNLIMITED; Plant Growth 1 ACTION; Sanctuary WIS."
+    },
+    {
+      "spell": "*",
+      "field": "targetCount",
+      "decided": "2026-09-27",
+      "ruling": "R3 applied (rules/r3-applied.json): additionally Dimension Door, Clone, Illusory Script, Transport via Plants -> 1; Astral Projection -> 8. Magic Missile and Scorching Ray stay null: projectiles are counted by castQuantity/quantityOfCasts, which the upcast rows scale."
+    },
+    {
+      "spell": "*",
+      "field": "area",
+      "decided": "2026-09-27",
+      "ruling": "R4 applied (rules/r4-applied.json): Alarm CUBE 20, Antipathy/Sympathy CUBE 200, Major Image CUBE 20, Minor Illusion CUBE 5, Programmed Illusion CUBE 30. Object-size limits (Fabricate, Creation, Light, Nondetection, Prestidigitation, True Polymorph) stay NONE."
+    }
+  ],
+  "overridesFile": "overrides.json"
+}

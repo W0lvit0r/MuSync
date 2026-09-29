@@ -1,0 +1,678 @@
+{
+  "feats": [
+    {
+      "sourceKey": "polearm-master",
+      "repeatable": false,
+      "description": "You fight well with long hafted weapons: the haft gives you an extra bonus-action strike, and foes stepping into your reach draw an opportunity attack.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "polearm-master.butt-end-attack",
+          "name": "Butt-End Attack",
+          "kind": "GRANTED",
+          "description": "When you take the Attack action and attack only with a glaive, halberd or quarterstaff, you can use a bonus action to strike with the weapon's opposite end. It uses the same ability modifier as the main attacks and deals 1d4 bludgeoning damage on a hit.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Butt-End Attack",
+              "description": "Bonus action after taking the Attack action with only a glaive, halberd or quarterstaff: a melee attack with the weapon's other end for 1d4 bludgeoning plus the same ability modifier as your main attacks.",
+              "actionType": "BONUS_ACTION",
+              "attack": true,
+              "mainAbility": "STR",
+              "range": 5,
+              "durationAmount": 1,
+              "durationUnit": "ROUNDS",
+              "useCost": 1,
+              "damages": [
+                {
+                  "die": "D4",
+                  "amount": 1,
+                  "baseDamage": 0,
+                  "damageType": "BLUDGEONING",
+                  "valueSource": "FLAT",
+                  "abilityRef": null,
+                  "castQuantity": 1,
+                  "scalingRows": []
+                }
+              ]
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as a bonus-action attack (1d4 bludgeoning). The trigger (must take the Attack action using only these weapons) is description only. mainAbility STR is the usual case; the book says it uses the same ability modifier as the primary attack, which the model can't reference. Range 5 is a placeholder: a glaive or halberd has 10 ft reach. The 2014 printing lists glaive, halberd and quarterstaff; later errata also added the spear."
+        },
+        {
+          "sourceKey": "polearm-master.reach-opportunity-attack",
+          "name": "Reach Opportunity Attack",
+          "kind": "GRANTED",
+          "description": "While you wield a glaive, halberd, pike or quarterstaff, a creature that enters your reach provokes an opportunity attack from you, which you make with your reaction.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger (opportunity attack on entering reach) can't be expressed; text only. Later errata also added the spear to this list."
+        }
+      ],
+      "curationNote": "Bonus attack modelled as an attack action with placeholders (ability, reach); reaction trigger left as text. Weapon list follows the 2014 printing (spear added by later errata).",
+      "unsure": true
+    },
+    {
+      "sourceKey": "resilient",
+      "repeatable": false,
+      "description": "Pick one ability score. It increases by 1 (to a maximum of 20), and you become proficient in saving throws that use that ability.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "resilient.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase one ability score of your choice by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS",
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared, never applied (D19)."
+        },
+        {
+          "sourceKey": "resilient.saving-throw-proficiency",
+          "name": "Saving Throw Proficiency",
+          "kind": "GRANTED",
+          "description": "You gain proficiency in saving throws using the ability you chose for this feat's increase.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Saving-throw proficiency can't be expressed, and it depends on the ability picked above; text only (S0/D16)."
+        }
+      ],
+      "curationNote": "Save proficiency in the chosen ability is text only. Not marked repeatable: the 2014 PHB doesn't say it can be taken more than once.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "ritual-caster",
+      "repeatable": false,
+      "description": "You learn to cast certain spells as rituals from a ritual book. Pick a class; you start with two of its 1st-level ritual spells and can copy in more rituals you find.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "INT",
+            "WIS"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "ritual-caster.ritual-class",
+          "name": "Ritual Class",
+          "kind": "CHOICE",
+          "description": "Choose bard, cleric, druid, sorcerer, warlock or wizard. Your ritual book holds two 1st-level spells with the ritual tag from that class's spell list, and that class's spellcasting ability is used for these spells.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "ritual-caster.ritual-class.bard",
+              "name": "Bard",
+              "description": "Two 1st-level ritual spells from the bard spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.bard.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the bard spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "bard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.cleric",
+              "name": "Cleric",
+              "description": "Two 1st-level ritual spells from the cleric spell list; Wisdom is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.cleric.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the cleric spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "cleric",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.druid",
+              "name": "Druid",
+              "description": "Two 1st-level ritual spells from the druid spell list; Wisdom is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.druid.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the druid spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "druid",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.sorcerer",
+              "name": "Sorcerer",
+              "description": "Two 1st-level ritual spells from the sorcerer spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.sorcerer.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the sorcerer spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "sorcerer",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.warlock",
+              "name": "Warlock",
+              "description": "Two 1st-level ritual spells from the warlock spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.warlock.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the warlock spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "warlock",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.wizard",
+              "name": "Wizard",
+              "description": "Two 1st-level ritual spells from the wizard spell list; Intelligence is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.wizard.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the wizard spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "wizard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "ritual-caster.ritual-book",
+          "name": "Ritual Book",
+          "kind": "GRANTED",
+          "description": "You own a ritual book holding your chosen spells. You can cast a spell from it only as a ritual, and only while holding the book, unless you have learned that spell by some other means.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ritual-only casting and the book requirement can't be expressed; text only."
+        },
+        {
+          "sourceKey": "ritual-caster.copying-rituals",
+          "name": "Copying Rituals",
+          "kind": "GRANTED",
+          "description": "When you find a ritual spell on your chosen class's list, written down, of a level no higher than half your level (rounded up), you may copy it into the book. Each spell level costs 2 hours and 50 gp in rare inks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Adding spells over time can't be expressed; text only."
+        }
+      ],
+      "curationNote": "Class pick modelled per the Magic Initiate pattern. The ritual-tag filter, ritual-only casting and later copied rituals are text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "savage-attacker",
+      "repeatable": false,
+      "description": "Once per turn, when you roll damage for a melee weapon attack, you can reroll the weapon's damage dice and keep either result.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "savage-attacker.savage-reroll",
+          "name": "Savage Reroll",
+          "kind": "GRANTED",
+          "description": "Once on each of your turns, after rolling damage for a melee weapon attack, you may roll the weapon's damage dice again and use either total.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A per-turn damage reroll is a conditional attack rider; uses can't regain per turn. Text only."
+        }
+      ],
+      "curationNote": "Damage reroll rider isn't expressible; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "sentinel",
+      "repeatable": false,
+      "description": "You punish foes who try to get past you or strike your allies: your opportunity attacks stop movement, Disengage doesn't help against you, and you can strike attackers of nearby allies.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "sentinel.halting-strike",
+          "name": "Halting Strike",
+          "kind": "GRANTED",
+          "description": "When you hit a creature with an opportunity attack, its speed drops to 0 for the rest of that turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; text only."
+        },
+        {
+          "sourceKey": "sentinel.no-escape",
+          "name": "No Escape",
+          "kind": "GRANTED",
+          "description": "Creatures within your reach still provoke opportunity attacks from you when they leave it, even if they took the Disengage action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Change to reaction triggers; text only."
+        },
+        {
+          "sourceKey": "sentinel.guardian-strike",
+          "name": "Guardian Strike",
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you attacks a target other than you, and that target doesn't have this feat, you can use your reaction to make a melee weapon attack against the attacker.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger; text only."
+        }
+      ],
+      "curationNote": "All three benefits are reaction triggers or attack riders the model can't express; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "sharpshooter",
+      "repeatable": false,
+      "description": "You excel with ranged weapons: long range doesn't hinder you, you ignore partial cover, and you can trade accuracy for heavy damage.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "sharpshooter.long-shots",
+          "name": "Long Shots",
+          "kind": "GRANTED",
+          "description": "Firing at long range doesn't give you disadvantage on ranged weapon attack rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; text only."
+        },
+        {
+          "sourceKey": "sharpshooter.ignore-cover",
+          "name": "Ignore Cover",
+          "kind": "GRANTED",
+          "description": "Your ranged weapon attacks ignore half cover and three-quarters cover.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; text only."
+        },
+        {
+          "sourceKey": "sharpshooter.power-shot",
+          "name": "Power Shot",
+          "kind": "GRANTED",
+          "description": "Before you make a ranged weapon attack with a weapon you're proficient with, you may take a -5 penalty to the attack roll. If the attack hits, it deals 10 extra damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Optional -5 to hit / +10 damage is a conditional attack rider; text only."
+        }
+      ],
+      "curationNote": "All benefits are attack riders; text only.",
+      "unsure": false
+    },
+    {
+      "sourceKey": "shield-master",
+      "repeatable": false,
+      "description": "You use your shield for offense and defense: shove with it after attacking, add its AC bonus to some Dexterity saves, and avoid all damage from area effects you save against.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "shield-master.shield-shove",
+          "name": "Shield Shove",
+          "kind": "GRANTED",
+          "description": "If you take the Attack action on your turn, you can use a bonus action to try to shove a creature within 5 feet of you with your shield.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Shield Shove",
+              "description": "Bonus action, only after taking the Attack action this turn: attempt to shove a creature within 5 feet with your shield (knock it prone or push it 5 feet away).",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Declared as a bonus action; the requirement to take the Attack action first is description only."
+        },
+        {
+          "sourceKey": "shield-master.shield-defense",
+          "name": "Shield Defense",
+          "kind": "GRANTED",
+          "description": "While not incapacitated, you add your shield's AC bonus to Dexterity saving throws against a spell or harmful effect that targets only you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional save bonus (shield's AC bonus, single-target effects only) can't be expressed; text only."
+        },
+        {
+          "sourceKey": "shield-master.shield-cover",
+          "name": "Shield Cover",
+          "kind": "GRANTED",
+          "description": "When an effect lets you make a Dexterity saving throw to take only half damage, you can use your reaction to take no damage on a successful save, by putting your shield between you and the effect.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger; text only."
+        }
+      ],
+      "curationNote": "Shove declared as a bonus action with its trigger in the description; the conditional save bonus and reaction are text only. All benefits require wielding a shield.",
+      "unsure": false
+    }
+  ]
+}

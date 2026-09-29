@@ -1,0 +1,261 @@
+[
+  {
+    "sourceKey": "actor",
+    "name": "Actor",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "alert",
+    "name": "Alert",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "athlete",
+    "name": "Athlete",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "charger",
+    "name": "Charger",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "crossbow-expert",
+    "name": "Crossbow Expert",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "defensive-duelist",
+    "name": "Defensive Duelist",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "dual-wielder",
+    "name": "Dual Wielder",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "dungeon-delver",
+    "name": "Dungeon Delver",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "durable",
+    "name": "Durable",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "elemental-adept",
+    "name": "Elemental Adept",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "grappler",
+    "name": "Grappler",
+    "srd": true,
+    "text": {
+      "description": "You've developed the skills necessary to hold your own in close-quarters grappling. You gain the following benefits:",
+      "prerequisite": "Strength 13 or higher",
+      "benefits": [
+        "You have advantage on attack rolls against a creature you are grappling.",
+        "You can use your action to try to pin a creature grappled by you. The creature makes a Strength or Dexterity saving throw against your maneuver DC. On a failure, you and the creature are both restrained until the grapple ends."
+      ]
+    }
+  },
+  {
+    "sourceKey": "great-weapon-master",
+    "name": "Great Weapon Master",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "healer",
+    "name": "Healer",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "heavily-armored",
+    "name": "Heavily Armored",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "heavy-armor-master",
+    "name": "Heavy Armor Master",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "inspiring-leader",
+    "name": "Inspiring Leader",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "keen-mind",
+    "name": "Keen Mind",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "lightly-armored",
+    "name": "Lightly Armored",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "linguist",
+    "name": "Linguist",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "lucky",
+    "name": "Lucky",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "mage-slayer",
+    "name": "Mage Slayer",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "magic-initiate",
+    "name": "Magic Initiate",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "martial-adept",
+    "name": "Martial Adept",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "medium-armor-master",
+    "name": "Medium Armor Master",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "mobile",
+    "name": "Mobile",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "moderately-armored",
+    "name": "Moderately Armored",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "mounted-combatant",
+    "name": "Mounted Combatant",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "observant",
+    "name": "Observant",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "polearm-master",
+    "name": "Polearm Master",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "resilient",
+    "name": "Resilient",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "ritual-caster",
+    "name": "Ritual Caster",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "savage-attacker",
+    "name": "Savage Attacker",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "sentinel",
+    "name": "Sentinel",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "sharpshooter",
+    "name": "Sharpshooter",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "shield-master",
+    "name": "Shield Master",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "skilled",
+    "name": "Skilled",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "skulker",
+    "name": "Skulker",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "spell-sniper",
+    "name": "Spell Sniper",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "tavern-brawler",
+    "name": "Tavern Brawler",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "tough",
+    "name": "Tough",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "war-caster",
+    "name": "War Caster",
+    "srd": false,
+    "text": null
+  },
+  {
+    "sourceKey": "weapon-master",
+    "name": "Weapon Master",
+    "srd": false,
+    "text": null
+  }
+]

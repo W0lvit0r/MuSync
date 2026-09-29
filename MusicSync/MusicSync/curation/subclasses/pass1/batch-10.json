@@ -1,0 +1,492 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "school-of-enchantment",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-enchantment.enchantment-savant",
+          "name": "Enchantment Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying enchantment spells into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": "halves gold and time to copy enchantment spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-enchantment.hypnotic-gaze",
+          "name": "Hypnotic Gaze",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "As an action, pick a creature you can see within 5 feet that can see or hear you. It makes a Wisdom save against your wizard spell save DC or is charmed until the end of your next turn, with speed 0, incapacitated and dazed. Each later turn you can use your action to extend this; it ends if you move over 5 feet away, it can't see or hear you, or it takes damage. If it succeeds, or the effect ends, you can't use this on it again until you finish a long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Hypnotic Gaze",
+              "description": "Target a creature within 5 feet that can see or hear you; Wisdom save against your spell save DC or it is charmed and incapacitated with speed 0 until the end of your next turn. Use your action on later turns to maintain it.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Conditions land on the target, not the wizard, so no condition is modelled. The once-per-creature-per-long-rest limit, the maintenance by action and the break conditions stay in the text.",
+          "evidence": "action; creature within 5 feet; Wisdom saving throw; charmed, speed 0, incapacitated",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-enchantment.instinctive-charm",
+          "name": "Instinctive Charm",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When a creature you can see within 30 feet attacks you, you can use your reaction to force it to make a Wisdom save against your spell save DC before the roll. On a failure it must target the closest other creature in range, or lose the attack if none. Creatures that can't be charmed are unaffected. If the attacker succeeds, you can't use this on it again until you finish a long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional reaction; text only per the brief. The per-attacker long-rest lockout after a successful save is text.",
+          "evidence": "reaction when attacked; Wisdom save; divert attack to nearest creature",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-enchantment.split-enchantment",
+          "name": "Split Enchantment",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "When you cast an enchantment spell of 1st level or higher that targets only one creature, it can target a second creature as well.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spell-targeting rule; text only.",
+          "evidence": "enchantment spell of 1st level or higher targeting one creature can target a second",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-enchantment.alter-memories",
+          "name": "Alter Memories",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "When you charm one or more creatures with an enchantment spell, you can make one of them unaware that it was charmed. Once before the spell ends, you can also use your action to have it forget up to 1 + your Charisma modifier hours (minimum 1) of the time it was charmed, unless it passes an Intelligence save against your spell save DC.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional effect on an enchanted creature; text only. The forgotten-hours count depends on Charisma and has no model column.",
+          "evidence": "target unaware it was charmed; action to make it forget time spent charmed; Intelligence save",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-illusion",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-illusion.illusion-savant",
+          "name": "Illusion Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying illusion spells into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": "halves gold and time to copy illusion spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-illusion.improved-minor-illusion",
+          "name": "Improved Minor Illusion",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "You learn the Minor Illusion cantrip; if you already know it, you learn another wizard cantrip of your choice, which doesn't count against your cantrips known. When you cast Minor Illusion, you can create both a sound and an image with one casting.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Improved Minor Illusion",
+              "description": "You know the Minor Illusion cantrip and can make both a sound and an image with a single casting.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Minor Illusion",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "If the wizard already knows Minor Illusion, a different wizard cantrip is learned instead; that fallback choice is not modelled. The sound-and-image upgrade is text.",
+          "evidence": "learn Minor Illusion cantrip; create both a sound and an image",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-illusion.malleable-illusions",
+          "name": "Malleable Illusions",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "When you cast an illusion spell with a duration of 1 minute or longer, you can use your action to change the illusion's nature within the spell's normal limits, as long as you can see it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Change Illusion",
+              "description": "Alter an active illusion spell of 1 minute or longer that you can see, within the spell's own limits.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Only usable while one of your qualifying illusion spells is active.",
+          "evidence": "use action to change the nature of the illusion",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-illusion.illusory-self",
+          "name": "Illusory Self",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "When a creature makes an attack roll against you, you can use your reaction to put an illusory copy of yourself in the way: the attack automatically misses and the illusion vanishes. Once used, you can't use it again until you finish a short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Triggered reaction; the auto-miss effect is text only. Uses modelled as 1 per short rest.",
+          "evidence": "reaction when attacked; attack automatically misses; once per short or long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-illusion.illusory-reality",
+          "name": "Illusory Reality",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "When you cast an illusion spell of 1st level or higher, you can pick one inanimate, nonmagical object that is part of the illusion and use a bonus action to make it real for 1 minute. The object can't deal damage or directly harm anyone.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Illusory Reality",
+              "description": "Make one inanimate, nonmagical object from your illusion real for 1 minute; it can't deal damage or directly harm anyone.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Only usable on the turn you cast an illusion spell of 1st level or higher; the object lasts 1 minute.",
+          "evidence": "bonus action; object becomes real for 1 minute; can't deal damage",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-necromancy",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-necromancy.necromancy-savant",
+          "name": "Necromancy Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying necromancy spells into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": "halves gold and time to copy necromancy spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-necromancy.grim-harvest",
+          "name": "Grim Harvest",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "Once per turn, when a spell of 1st level or higher you cast kills one or more creatures, you regain hit points equal to twice the spell's level, or three times if it is a necromancy spell. Constructs and undead don't trigger this.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional healing trigger scaled by spell level; text only.",
+          "evidence": "once per turn; kill with spell of 1st level or higher; regain twice (three times for necromancy) the spell's level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-necromancy.undead-thralls",
+          "name": "Undead Thralls",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": "You add Animate Dead to your spellbook if it isn't there. When you cast it, you can target one extra corpse or pile of bones. Undead you create with necromancy spells add your wizard level to their hit point maximum and your proficiency bonus to their weapon damage rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Animate Dead is added to the spellbook (still needs preparing), so no spell grant is made: no access type fits. Buffs to created undead are creature stats; text only.",
+          "evidence": "add Animate Dead to spellbook; additional target; undead gain HP equal to wizard level and add proficiency bonus to damage",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-necromancy.inured-to-undeath",
+          "name": "Inured to Undeath",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "You have resistance to necrotic damage, and your hit point maximum can't be reduced.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Damage resistance and immunity to hit point maximum reduction are not expressible (S0); text only.",
+          "evidence": "resistance to necrotic damage; hit point maximum can't be reduced",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-necromancy.command-undead",
+          "name": "Command Undead",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "As an action, choose an undead you can see within 60 feet. It makes a Charisma save against your wizard spell save DC; on a failure it becomes friendly and obeys you until you use this again. Undead with Intelligence 8 or higher have advantage on the save, and those with 12 or higher repeat it every hour. A creature that succeeds is immune to this feature permanently.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Command Undead",
+              "description": "Target an undead within 60 feet; Charisma save against your spell save DC or it becomes friendly and obeys your commands.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Control of a creature and its Intelligence-based save rules stay as text; no condition applies to the wizard.",
+          "evidence": "action; undead within 60 feet; Charisma saving throw; friendly and obeys",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "school-of-transmutation",
+      "curationNote": null,
+      "features": [
+        {
+          "sourceKey": "school-of-transmutation.transmutation-savant",
+          "name": "Transmutation Savant",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "The gold and time you spend copying transmutation spells into your spellbook are halved.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spellbook copying cost/time is not modelled; text only.",
+          "evidence": "halves gold and time to copy transmutation spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-transmutation.minor-alchemy",
+          "name": "Minor Alchemy",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": "You can temporarily turn a nonmagical object made of wood, stone (not gemstone), iron, copper or silver into another of those materials. Each 10 minutes of work transforms up to 1 cubic foot. After 1 hour, or if your concentration breaks, the object reverts.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Utility crafting effect with concentration; text only.",
+          "evidence": "transform wood, stone, iron, copper or silver; 1 cubic foot per 10 minutes; reverts after 1 hour",
+          "unsure": false
+        },
+        {
+          "sourceKey": "school-of-transmutation.transmuters-stone",
+          "name": "Transmuter's Stone",
+          "level": 6,
+          "kind": "CHOICE",
+          "description": "Over 8 hours you craft a stone holding transmutation magic. Whoever carries it gains one benefit you choose at creation: darkvision 60 feet, +10 feet walking speed while unencumbered, proficiency in Constitution saves, or resistance to acid, cold, fire, lightning or thunder damage. Casting a transmutation spell of 1st level or higher lets you change the benefit. Making a new stone ends the old one.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 6,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "school-of-transmutation.transmuters-stone.darkvision",
+              "name": "Darkvision",
+              "description": "The bearer has darkvision out to 60 feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Transmuter's Stone: Darkvision",
+                  "description": "The stone's bearer has darkvision out to 60 feet.",
+                  "modifications": [
+                    {
+                      "targetType": "SENSE",
+                      "senseType": "DARKVISION",
+                      "type": "SET_BASE",
+                      "valueSource": "FLAT",
+                      "flatValue": 60,
+                      "sourceAbility": null,
+                      "label": "Transmuter's Stone"
+                    }
+                  ],
+                  "conditions": [],
+                  "spells": []
+                }
+              ]
+            },
+            {
+              "sourceKey": "school-of-transmutation.transmuters-stone.speed",
+              "name": "Speed",
+              "description": "The bearer's speed increases by 10 feet while unencumbered.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Transmuter's Stone: Speed",
+                  "description": "The stone's bearer gains +10 feet of walking speed while unencumbered.",
+                  "modifications": [
+                    {
+                      "targetType": "SPEED",
+                      "speedType": "WALKING",
+                      "type": "BONUS",
+                      "valueSource": "FLAT",
+                      "flatValue": 10,
+                      "sourceAbility": null,
+                      "label": "Transmuter's Stone"
+                    }
+                  ],
+                  "conditions": [],
+                  "spells": []
+                }
+              ]
+            },
+            {
+              "sourceKey": "school-of-transmutation.transmuters-stone.constitution",
+              "name": "Constitution Saves",
+              "description": "The bearer gains proficiency in Constitution saving throws.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "school-of-transmutation.transmuters-stone.resistance",
+              "name": "Resistance",
+              "description": "The bearer has resistance to one damage type you pick: acid, cold, fire, lightning or thunder.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The benefit belongs to whoever carries the stone, which may not be the wizard; the option passives assume the wizard carries it. The unencumbered condition on the speed bonus is not modelled. Constitution save proficiency (non-skill proficiency) and damage resistance are text only (S0). The benefit can be swapped by casting a transmutation spell of 1st level or higher; the model stores a single pick.",
+          "evidence": "8 hours to create; darkvision 60 ft, +10 ft speed while unencumbered, Constitution save proficiency, or resistance to acid/cold/fire/lightning/thunder",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-transmutation.shapechanger",
+          "name": "Shapechanger",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": "You add Polymorph to your spellbook if it isn't there. You can cast it without a spell slot, targeting only yourself and becoming a beast of challenge rating 1 or lower. Once you do, you must finish a short or long rest to do so again, though you can still cast it normally with slots.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Shapechanger",
+              "description": "Cast Polymorph on yourself only, into a beast of CR 1 or lower, without expending a spell slot, once per short or long rest.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Polymorph",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "SHORT_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": "The free casting is self-only and limited to beasts of CR 1 or lower; the model can't restrict targets. Polymorph is also added to the spellbook for normal slot casting (not modelled).",
+          "evidence": "add Polymorph to spellbook; cast without spell slot on yourself only, beast CR 1 or lower; once per short or long rest",
+          "unsure": true
+        },
+        {
+          "sourceKey": "school-of-transmutation.master-transmuter",
+          "name": "Master Transmuter",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": "As an action, you can destroy your transmuter's stone to produce one effect: transform a nonmagical object up to a 5-foot cube into another object of similar size and mass and equal or lower value; cure all curses, diseases and poisons on a touched creature and restore all its hit points; cast Raise Dead without a slot or components; or reduce a touched creature's apparent age by up to 3d10 years. You can't make a new stone until you finish a long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Master Transmuter",
+              "description": "Destroy your transmuter's stone to trigger one effect: Major Transformation, Panacea, Restore Life (Raise Dead) or Restore Youth.",
+              "actionType": "ACTION",
+              "attack": false,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Consumes the transmuter's stone; the four effects stay as text. Raise Dead is cast through this feature only, so no spell grant is made. Restore Youth's 3d10-year reduction and the new-stone wait until the next long rest are text only.",
+          "evidence": "action; destroy the stone; Major Transformation, Panacea, Restore Life (raise dead without slot), Restore Youth",
+          "unsure": true
+        }
+      ]
+    }
+  ]
+}

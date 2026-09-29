@@ -1,0 +1,680 @@
+{
+  "classes": [
+    {
+      "classKey": "barbarian",
+      "features": [
+        {
+          "sourceKey": "barbarian.rage",
+          "name": "Rage",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 2,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 3,
+                "maxUses": 3
+              },
+              {
+                "level": 6,
+                "maxUses": 4
+              },
+              {
+                "level": 12,
+                "maxUses": 5
+              },
+              {
+                "level": 17,
+                "maxUses": 6
+              }
+            ],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Rage",
+              "description": "Enter a rage as a bonus action for up to 1 minute (not in heavy armor): advantage on Strength checks and saves, bonus damage on Strength melee weapon attacks, resistance to bludgeoning, piercing and slashing damage; no spellcasting or concentration. Ends early if knocked unconscious or if a turn passes without attacking a hostile creature or taking damage; can be ended as a bonus action.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses follow the Rages column (2 at 1st, 3 at 3rd, 4 at 6th, 5 at 12th, 6 at 17th); the column's 'Unlimited' at 20th can't be expressed, so the row stays at 6. The Rage Damage column (+2, +3 at 9th, +4 at 16th) is an attack rider with nowhere to go: text only. Advantage on Strength checks and saves, and resistance to bludgeoning/piercing/slashing damage, stay text (S0/D16). The heavy-armor gate stays text.",
+          "evidence": "you can enter a rage as a bonus action | Once you have raged the number of times shown for your barbarian level in the Rages column | you must finish a long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.unarmored-defense",
+          "name": "Unarmored Defense",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Unarmored Defense",
+              "description": "While you wear no armor, your AC is 10 + your Dexterity modifier + your Constitution modifier. A shield still applies.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "flatValue": 10,
+                  "sourceAbility": null,
+                  "label": "Unarmored Defense base"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "DEX",
+                  "label": "Unarmored Defense (Dexterity)"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "ARMOR_CLASS",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "ABILITY_MODIFIER",
+                  "flatValue": null,
+                  "sourceAbility": "CON",
+                  "label": "Unarmored Defense (Constitution)"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Modelled as AC SET_BASE 10 plus Dexterity and Constitution modifiers. The 'not wearing any armor' gate (shield allowed) can't be expressed by the model and must be respected by the sheet/player.",
+          "evidence": "your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.danger-sense",
+          "name": "Danger Sense",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on Dexterity saving throws against effects you can see (not while blinded, deafened or incapacitated) is advantage on saves by ability: text only (S0/D16).",
+          "evidence": "You have advantage on Dexterity saving throws against effects that you can see",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.reckless-attack",
+          "name": "Reckless Attack",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on Strength melee attacks for the turn, and advantage for attackers against you until your next turn, is an attack-roll rider: text only (D16).",
+          "evidence": "gives you advantage on melee weapon attack rolls using Strength during this turn, but attack rolls against you have advantage",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.extra-attack",
+          "name": "Extra Attack",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra attacks can't be expressed: text only (D16).",
+          "evidence": "you can attack twice, instead of once, whenever you take the Attack action",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.fast-movement",
+          "name": "Fast Movement",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "+10 ft speed only while not wearing heavy armor. A speed change gated on armor (the gate is not the feature's whole point) is left as text, not approximated as an unconditional SPEED bonus (D16).",
+          "evidence": "your speed increases by 10 feet while you aren't wearing heavy armor",
+          "unsure": true
+        },
+        {
+          "sourceKey": "barbarian.feral-instinct",
+          "name": "Feral Instinct",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on initiative rolls can't be expressed (no advantage mode for INITIATIVE); the surprise rule is a conditional trigger. Text only (D16).",
+          "evidence": "you have advantage on initiative rolls",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.brutal-critical",
+          "name": "Brutal Critical",
+          "level": 9,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra weapon damage dice on melee critical hits (1 die, 2 at 13th, 3 at 17th) is an attack rider: text only (D16).",
+          "evidence": "roll one additional weapon damage die when determining the extra damage for a critical hit | two additional dice at 13th level and three additional dice at 17th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.relentless-rage",
+          "name": "Relentless Rage",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional trigger (drop to 0 HP while raging, DC 10 Con save rising by 5 per use, reset on a short or long rest): text only (D16).",
+          "evidence": "If you drop to 0 hit points while you're raging and don't die outright, you can make a DC 10 Constitution saving throw",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.persistent-rage",
+          "name": "Persistent Rage",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Changes Rage's ending conditions; nothing to model.",
+          "evidence": "your rage ... ends early only if you fall unconscious or if you choose to end it",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.indomitable-might",
+          "name": "Indomitable Might",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Replacing a Strength check total with the Strength score can't be expressed: text only.",
+          "evidence": "if your total for a Strength check is less than your Strength score, you can use that score in place of the total",
+          "unsure": false
+        },
+        {
+          "sourceKey": "barbarian.primal-champion",
+          "name": "Primal Champion",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed +4 Strength and +4 Constitution with the maximum raised to 24. Ability score increases are declared, never applied (feats D19 / species D20), and the ABILITY selection can't carry a fixed +4 to two scores or a new maximum, so this stays text.",
+          "evidence": "Your Strength and Constitution scores increase by 4. Your maximum for those scores is now 24.",
+          "unsure": true
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "bard",
+      "features": [
+        {
+          "sourceKey": "bard.bardic-inspiration",
+          "name": "Bardic Inspiration",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "ABILITY_MODIFIER",
+            "flat": null,
+            "ability": "CHA",
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Bardic Inspiration",
+              "description": "Bonus action: give one creature other than you within 60 feet that can hear you a Bardic Inspiration die (d6; d8 at 5th, d10 at 10th, d12 at 15th). Within 10 minutes it may add the roll to one ability check, attack roll or saving throw. A creature holds only one die at a time.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Uses = Charisma modifier; the 'minimum of once' floor can't be expressed. Regain becomes short or long rest at 5th (Font of Inspiration), which the model can't express on this pool. The die size (d6/d8/d10/d12 at 1/5/10/15) is given to another creature and has nowhere to go: text only.",
+          "evidence": "use a bonus action on your turn to choose one creature other than yourself within 60 feet | a number of times equal to your Charisma modifier (a minimum of once) | regain any expended uses when you finish a long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting (Charisma, spells known, slots, cantrips) is modelled elsewhere.",
+          "evidence": "Charisma is your spellcasting ability for your bard spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.jack-of-all-trades",
+          "name": "Jack of All Trades",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Adding half the proficiency bonus to ability checks that don't already include it can't be expressed: text only.",
+          "evidence": "add half your proficiency bonus, rounded down, to any ability check you make that doesn't already include your proficiency bonus",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.song-of-rest",
+          "name": "Song of Rest",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Extra healing (1d6; 1d8 at 9th, 1d10 at 13th, 1d12 at 17th) for creatures spending Hit Dice during a short rest is a rest-time trigger, not an action: text only. Not approximated as a healing attack action.",
+          "evidence": "each of those creatures regains an extra 1d6 hit points | to 1d8 at 9th level, to 1d10 at 13th level, and to 1d12 at 17th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.expertise",
+          "name": "Expertise",
+          "level": 3,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Expertise (doubling proficiency bonus on two chosen skill proficiencies, two more at 10th) can't be expressed: text only, not a PROFICIENCY selection.",
+          "evidence": "choose two of your skill proficiencies. Your proficiency bonus is doubled | At 10th level, you can choose another two",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.font-of-inspiration",
+          "name": "Font of Inspiration",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Changes Bardic Inspiration's regain from long rest to short or long rest from 5th level; a regain that improves at a later level can't be expressed on the pool, so this stays text.",
+          "evidence": "you regain all of your expended uses of Bardic Inspiration when you finish a short or long rest",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.countercharm",
+          "name": "Countercharm",
+          "level": 6,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Countercharm",
+              "description": "Action: start a performance lasting until the end of your next turn. You and friendly creatures within 30 feet that can hear you have advantage on saving throws against being frightened or charmed. Ends early if you are incapacitated or silenced, or you end it.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as an action only. The advantage against frightened/charmed applies only during the performance and to allies too, so it is not an always-on FRIGHTENED/CHARMED ADVANTAGE_AGAINST passive (D16). The action has no uses; useCost 1 is the model's minimum and spends nothing.",
+          "evidence": "As an action, you can start a performance that lasts until the end of your next turn | advantage on saving throws against being frightened or charmed",
+          "unsure": true
+        },
+        {
+          "sourceKey": "bard.magical-secrets",
+          "name": "Magical Secrets",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Two spells from any class at 10th, 14th and 18th; each must be a cantrip or a level you can cast. The spell level can't be fixed in a SPELLS selection, so this stays text.",
+          "evidence": "Choose two spells from any class, including this one. A spell you choose must be of a level you can cast | two additional spells from any class at 14th level and again at 18th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "bard.superior-inspiration",
+          "name": "Superior Inspiration",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Regaining one Bardic Inspiration use on initiative when you have none is a conditional trigger: text only.",
+          "evidence": "when you roll initiative and have no uses of Bardic Inspiration left, you regain one use",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "cleric",
+      "features": [
+        {
+          "sourceKey": "cleric.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting (Wisdom, prepared spells, slots, cantrips) is modelled elsewhere.",
+          "evidence": "Wisdom is your spellcasting ability for your cleric spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "cleric.channel-divinity",
+          "name": "Channel Divinity",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 6,
+                "maxUses": 2
+              },
+              {
+                "level": 18,
+                "maxUses": 3
+              }
+            ],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Turn Undead",
+              "description": "Action: present your holy symbol. Each undead within 30 feet that can see or hear you makes a Wisdom saving throw (your spell save DC); on a failure it is turned for 1 minute or until it takes damage, fleeing from you, unable to take reactions, and limited to Dash or escaping restraints (Dodge if it can't move).",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Pool: 1 use per short or long rest, 2 from 6th, 3 from 18th, holding Turn Undead (useCost 1). The domain's Channel Divinity options belong to the subclasses. Save DC, area and the turned effect stay text.",
+          "evidence": "You must then finish a short or long rest to use your Channel Divinity again | Beginning at 6th level, you can use your Channel Divinity twice between rests, and beginning at 18th level, you can use it three times",
+          "unsure": false
+        },
+        {
+          "sourceKey": "cleric.destroy-undead",
+          "name": "Destroy Undead",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rider on Turn Undead; the CR threshold rows (1/2 at 5th, 1 at 8th, 2 at 11th, 3 at 14th, 4 at 17th) stay text.",
+          "evidence": "the creature is instantly destroyed if its challenge rating is at or below a certain threshold",
+          "unsure": false
+        },
+        {
+          "sourceKey": "cleric.divine-intervention",
+          "name": "Divine Intervention",
+          "level": 10,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Divine Intervention",
+              "description": "Action: describe the aid you seek and roll percentile dice; if the roll is at or below your cleric level, your deity intervenes (GM's choice of effect). From 20th level it succeeds automatically.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as 1 use regained on a long rest, which is the failure case. After a successful intervention the feature can't be used again for 7 days, and the automatic success at 20th level, can't be expressed: text.",
+          "evidence": "Imploring your deity's aid requires you to use your action | If your deity intervenes, you can't use this feature again for 7 days. Otherwise, you can use it again after you finish a long rest.",
+          "unsure": true
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "druid",
+      "features": [
+        {
+          "sourceKey": "druid.druidic",
+          "name": "Druidic",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A fixed language (Druidic) can't be expressed: text only (S0/D16).",
+          "evidence": "You know Druidic, the secret language of druids",
+          "unsure": false
+        },
+        {
+          "sourceKey": "druid.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting (Wisdom, prepared spells, slots, cantrips) is modelled elsewhere.",
+          "evidence": "Wisdom is your spellcasting ability for your druid spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "druid.wild-shape",
+          "name": "Wild Shape",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 2,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Wild Shape",
+              "description": "Action: magically assume the shape of a beast you have seen, within the CR and movement limits for your druid level (CR 1/4 with no flying or swimming speed at 2nd, CR 1/2 with no flying speed at 4th, CR 1 at 8th). Lasts up to half your druid level in hours; revert early as a bonus action.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "2 uses, regained on a short or long rest. Beast forms, the CR/limitation table (2nd/4th/8th) and the transformation rules stay text (D16). Reverting as a bonus action isn't modelled as an action because it spends no use. Unlimited uses at 20th (Archdruid) can't be expressed.",
+          "evidence": "you can use your action to magically assume the shape of a beast | You can use this feature twice. You regain expended uses when you finish a short or long rest.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "druid.beast-spells",
+          "name": "Beast Spells",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Casting in beast shape is a rule change: text only.",
+          "evidence": "You can perform the somatic and verbal components of a druid spell while in a beast shape",
+          "unsure": false
+        },
+        {
+          "sourceKey": "druid.timeless-body",
+          "name": "Timeless Body",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Flavour/aging rule: text only.",
+          "evidence": "For every 10 years that pass, your body ages only 1 year.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "druid.archdruid",
+          "name": "Archdruid",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Unlimited Wild Shape uses can't be expressed (Wild Shape's pool stays at 2); ignoring spell components is a casting rule. Text only.",
+          "evidence": "you can use your Wild Shape an unlimited number of times | you can ignore the verbal and somatic components of your druid spells",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    }
+  ]
+}

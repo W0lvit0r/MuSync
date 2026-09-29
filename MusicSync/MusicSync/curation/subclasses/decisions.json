@@ -1,0 +1,80 @@
+{
+  "rules": [
+    {
+      "id": "F1",
+      "decided": "2026-09-27",
+      "rule": "The homebrew-rename ruling (species S5) applies to subclasses: a new global subclass renames a same-named homebrew subclass attached to the same global class to \"<name> (Homebrew)\" once, logged."
+    },
+    {
+      "id": "C1",
+      "decided": "2026-09-27",
+      "rule": "Channel Divinity options on a subclass carry no uses of their own: the pool belongs to the class feature (E6)."
+    }
+  ],
+  "approved": [
+    "path-of-the-berserker",
+    "path-of-the-totem-warrior",
+    "college-of-lore",
+    "college-of-valor",
+    "life-domain",
+    "knowledge-domain",
+    "light-domain",
+    "nature-domain",
+    "tempest-domain",
+    "trickery-domain",
+    "war-domain",
+    "circle-of-the-land",
+    "circle-of-the-moon",
+    "champion",
+    "battle-master",
+    "eldritch-knight",
+    "way-of-the-open-hand",
+    "way-of-shadow",
+    "way-of-the-four-elements",
+    "oath-of-devotion",
+    "oath-of-the-ancients",
+    "oath-of-vengeance",
+    "hunter",
+    "beast-master",
+    "thief",
+    "assassin",
+    "arcane-trickster",
+    "draconic-bloodline",
+    "wild-magic",
+    "the-fiend",
+    "the-archfey",
+    "the-great-old-one",
+    "school-of-evocation",
+    "school-of-abjuration",
+    "school-of-conjuration",
+    "school-of-divination",
+    "school-of-enchantment",
+    "school-of-illusion",
+    "school-of-necromancy",
+    "school-of-transmutation",
+    "alchemist",
+    "armorer",
+    "artillerist",
+    "battle-smith"
+  ],
+  "use": {
+    "life-domain": "pass2",
+    "light-domain": "pass2",
+    "oath-of-the-ancients": "pass2",
+    "oath-of-vengeance": "pass2",
+    "wild-magic": "pass2",
+    "the-fiend": "pass2",
+    "school-of-abjuration": "pass2",
+    "school-of-enchantment": "pass2",
+    "school-of-illusion": "pass2",
+    "school-of-transmutation": "pass2",
+    "alchemist": "pass2",
+    "armorer": "pass2"
+  },
+  "decisions": [
+    {
+      "decided": "2026-09-27",
+      "ruling": "All 44 subclasses approved by the owner. Disagreements: pass 2 for the 12 subclasses listed in use; pass 1 for Knowledge Domain and Nature Domain (keep the language and cantrip choices), Oath of Devotion (C1), Thief and Battle Smith. Spells outside the SRD are not granted; each is named in its tier's curationNote."
+    }
+  ]
+}

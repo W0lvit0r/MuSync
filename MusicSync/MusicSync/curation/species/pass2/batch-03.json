@@ -1,0 +1,936 @@
+{
+  "species": [
+    {
+      "sourceKey": "wood-elf",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "wood-elf.ability-score-increase",
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2, and your Wisdom score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "D20: Ability Score Increase is text only; no modifications.",
+          "evidence": "Elf: Dexterity +2; Wood Elf subrace: Wisdom +1 (non-SRD, paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "Darkvision out to 60 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "targetType": "SENSE",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Darkvision"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common and Elvish) can't be expressed by the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Elvish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.keen-senses",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Keen Senses",
+              "description": "Proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": "Perception",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "targetType": "SKILL",
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "label": "Keen Senses"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "S2: modelled as a Perception BONUS equal to the proficiency bonus, not a proficiency flag.",
+          "evidence": "You have proficiency in the Perception skill.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.fey-ancestry",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "Advantage on saving throws against being charmed; magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Charm advantage is CHARMED / ADVANTAGE_AGAINST. Immunity to magical sleep has no model target (sleep isn't a condition); it stays as text.",
+          "evidence": "advantage on saving throws against being charmed, and magic can't put you to sleep",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.trance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rest-length rule (4-hour trance instead of sleep) has no model target; text only.",
+          "evidence": "meditate deeply ... for 4 hours a day",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.elf-weapon-training",
+          "kind": "GRANTED",
+          "description": "You are proficient with the longsword, shortsword, shortbow, and longbow.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies can't be expressed by the model (S0/D16); text only.",
+          "evidence": "Non-SRD; PHB 2014 elf subrace trait: proficiency with longsword, shortsword, shortbow, longbow (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.fleet-of-foot",
+          "kind": "GRANTED",
+          "description": "Your base walking speed is 35 feet instead of 30.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fleet of Foot",
+              "description": "Base walking speed 35 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "flatValue": 35,
+                  "sourceAbility": null,
+                  "targetType": "SPEED",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Fleet of Foot"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "Wood elf has no separate Speed feature in the input; this sets the base walking speed to 35 ft.",
+          "evidence": "Non-SRD; PHB 2014: wood elf base walking speed 35 ft (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wood-elf.mask-of-the-wild",
+          "kind": "GRANTED",
+          "description": "You can try to hide even when you are only lightly obscured by natural phenomena such as foliage, heavy rain, falling snow, or mist.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Hiding permission has no model target; text only.",
+          "evidence": "Non-SRD; PHB 2014: may attempt to hide when only lightly obscured by natural phenomena (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "drow",
+      "spellcastingAbilities": [
+        "CHA"
+      ],
+      "features": [
+        {
+          "sourceKey": "drow.ability-score-increase",
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2, and your Charisma score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "D20: Ability Score Increase is text only; no modifications.",
+          "evidence": "Elf: Dexterity +2; Drow subrace: Charisma +1 (non-SRD, paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "targetType": "SPEED",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Speed"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common and Elvish) can't be expressed by the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Elvish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.keen-senses",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Keen Senses",
+              "description": "Proficiency in the Perception skill.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": "Perception",
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "targetType": "SKILL",
+                  "type": "BONUS",
+                  "valueSource": "PROFICIENCY_BONUS",
+                  "label": "Keen Senses"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": "S2: modelled as a Perception BONUS equal to the proficiency bonus, not a proficiency flag.",
+          "evidence": "You have proficiency in the Perception skill.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.fey-ancestry",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Fey Ancestry",
+              "description": "Advantage on saving throws against being charmed; magic can't put you to sleep.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "CHARMED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": "Charm advantage is CHARMED / ADVANTAGE_AGAINST. Immunity to magical sleep has no model target (sleep isn't a condition); it stays as text.",
+          "evidence": "advantage on saving throws against being charmed, and magic can't put you to sleep",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.trance",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rest-length rule (4-hour trance instead of sleep) has no model target; text only.",
+          "evidence": "meditate deeply ... for 4 hours a day",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.superior-darkvision",
+          "kind": "GRANTED",
+          "description": "Your darkvision reaches 120 feet instead of 60.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Superior Darkvision",
+              "description": "Darkvision out to 120 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "flatValue": 120,
+                  "sourceAbility": null,
+                  "targetType": "SENSE",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Superior Darkvision"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD; PHB 2014: drow darkvision radius 120 ft (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.sunlight-sensitivity",
+          "kind": "GRANTED",
+          "description": "While you, your target, or whatever you are trying to perceive is in direct sunlight, you have disadvantage on attack rolls and on Wisdom (Perception) checks that rely on sight.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Situational disadvantage has no model target; text only.",
+          "evidence": "Non-SRD; PHB 2014: disadvantage on attacks and sight-based Perception in direct sunlight (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.drow-magic",
+          "kind": "GRANTED",
+          "description": "You know the dancing lights cantrip. Charisma is your spellcasting ability for your Drow Magic spells.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic",
+              "description": "You know the dancing lights cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Dancing Lights",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Input covers: the dancing lights cantrip (level 1); CHA is the drow magic spellcasting ability (PHB 2014)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.drow-magic-faerie-fire",
+          "kind": "GRANTED",
+          "description": "From 3rd level, you can cast faerie fire once with this trait and regain the ability to do so after a long rest. Charisma is your spellcasting ability.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic: Faerie Fire",
+              "description": "Cast faerie fire once per long rest.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Faerie Fire",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Input covers: faerie fire once per long rest (from level 3)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.drow-magic-darkness",
+          "kind": "GRANTED",
+          "description": "From 5th level, you can cast darkness once with this trait and regain the ability to do so after a long rest. Charisma is your spellcasting ability.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Drow Magic: Darkness",
+              "description": "Cast darkness once per long rest.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Darkness",
+                  "accessType": "LIMITED",
+                  "maxUses": 1,
+                  "regainAt": "LONG_REST"
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Input covers: darkness once per long rest (from level 5)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "drow.drow-weapon-training",
+          "kind": "GRANTED",
+          "description": "You are proficient with rapiers, shortswords, and hand crossbows.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon proficiencies can't be expressed by the model (S0/D16); text only.",
+          "evidence": "Non-SRD; PHB 2014: proficiency with rapier, shortsword, hand crossbow (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "stout-halfling",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "stout-halfling.ability-score-increase",
+          "kind": "GRANTED",
+          "description": "Your Dexterity score increases by 2, and your Constitution score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "D20: Ability Score Increase is text only; no modifications.",
+          "evidence": "Halfling: Dexterity +2; Stout subrace: Constitution +1 (non-SRD, paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "targetType": "SPEED",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Speed"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 25 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common and Halfling) can't be expressed by the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Halfling.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.lucky",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reroll-on-natural-1 has no model target; text only.",
+          "evidence": "When you roll a 1 on the d20 ... you can reroll the die and must use the new roll.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.brave",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Brave",
+              "description": "Advantage on saving throws against being frightened.",
+              "modifications": [],
+              "conditions": [
+                {
+                  "condition": "FRIGHTENED",
+                  "mode": "ADVANTAGE_AGAINST"
+                }
+              ],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You have advantage on saving throws against being frightened.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.halfling-nimbleness",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Movement through larger creatures' spaces has no model target; text only.",
+          "evidence": "move through the space of any creature that is of a size larger than yours",
+          "unsure": false
+        },
+        {
+          "sourceKey": "stout-halfling.stout-resilience",
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against poison, and you have resistance to poison damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "S0/D16: advantage on saves against poison in general and poison damage resistance can't be expressed; text only, not approximated with POISONED / ADVANTAGE_AGAINST.",
+          "evidence": "Non-SRD; PHB 2014: advantage on saves vs poison and poison resistance (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "forest-gnome",
+      "spellcastingAbilities": [
+        "INT"
+      ],
+      "features": [
+        {
+          "sourceKey": "forest-gnome.ability-score-increase",
+          "kind": "GRANTED",
+          "description": "Your Intelligence score increases by 2, and your Dexterity score increases by 1.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "D20: Ability Score Increase is text only; no modifications.",
+          "evidence": "Gnome: Intelligence +2; Forest Gnome subrace: Dexterity +1 (non-SRD, paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 25 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "flatValue": 25,
+                  "sourceAbility": null,
+                  "targetType": "SPEED",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Speed"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 25 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.darkvision",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Darkvision",
+              "description": "Darkvision out to 60 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": "DARKVISION",
+                  "flatValue": 60,
+                  "sourceAbility": null,
+                  "targetType": "SENSE",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Darkvision"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "You can see in dim light within 60 feet of you as if it were bright light",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.languages",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed languages (Common and Gnomish) can't be expressed by the model (S0/D16); kept as text.",
+          "evidence": "You can speak, read, and write Common and Gnomish.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.gnome-cunning",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "S0/D16: advantage on Intelligence, Wisdom and Charisma saves against magic (saves by ability, conditional on magic) can't be expressed; text only.",
+          "evidence": "advantage on all Intelligence, Wisdom, and Charisma saving throws against magic",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.natural-illusionist",
+          "kind": "GRANTED",
+          "description": "You know the minor illusion cantrip. Intelligence is your spellcasting ability for it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Natural Illusionist",
+              "description": "You know the minor illusion cantrip.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Minor Illusion",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Non-SRD; PHB 2014: minor illusion cantrip, Intelligence as spellcasting ability (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "forest-gnome.speak-with-small-beasts",
+          "kind": "GRANTED",
+          "description": "Using sounds and gestures, you can communicate simple ideas with Small or smaller beasts.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Communication with small beasts has no model target; text only.",
+          "evidence": "Non-SRD; PHB 2014: simple communication with Small or smaller beasts (paraphrased)",
+          "unsure": false
+        }
+      ]
+    },
+    {
+      "sourceKey": "variant-human",
+      "spellcastingAbilities": [],
+      "features": [
+        {
+          "sourceKey": "variant-human.speed",
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed",
+              "description": "Base walking speed 30 feet.",
+              "modifications": [
+                {
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "flatValue": 30,
+                  "sourceAbility": null,
+                  "targetType": "SPEED",
+                  "type": "SET_BASE",
+                  "valueSource": "FLAT",
+                  "label": "Speed"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null,
+          "evidence": "Your base walking speed is 30 feet.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "variant-human.languages",
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The one extra language is a LANGUAGE proficiency choice (1 pick). Common is a fixed language and stays as text (S0/D16).",
+          "evidence": "Common and one extra language of your choice",
+          "unsure": false
+        },
+        {
+          "sourceKey": "variant-human.ability-score-increase",
+          "kind": "CHOICE",
+          "description": "Two different ability scores of your choice each increase by 1.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS",
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as an ABILITY choice (SCORE_INCREASE, 2 different picks, no repeat) with no modifications, in line with D20. Unsure whether D20 (text only) also forbids declaring the choice; owner to confirm.",
+          "evidence": "Non-SRD; PHB 2014 variant human: +1 to two different abilities of your choice (paraphrased)",
+          "unsure": true
+        },
+        {
+          "sourceKey": "variant-human.skills",
+          "kind": "CHOICE",
+          "description": "You gain proficiency in one skill of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Any skill; a SKILL proficiency choice with 1 pick.",
+          "evidence": "Non-SRD; PHB 2014 variant human: proficiency in one skill of your choice (paraphrased)",
+          "unsure": false
+        },
+        {
+          "sourceKey": "variant-human.feat",
+          "kind": "CHOICE",
+          "description": "You gain one feat of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "FEAT",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null,
+          "evidence": "Non-SRD; PHB 2014 variant human: one feat of your choice (paraphrased)",
+          "unsure": false
+        }
+      ]
+    }
+  ]
+}

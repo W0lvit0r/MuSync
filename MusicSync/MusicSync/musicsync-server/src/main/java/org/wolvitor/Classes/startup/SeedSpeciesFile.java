@@ -1,0 +1,55 @@
+package org.wolvitor.Classes.startup;
+
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedAction;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
+import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.CreatureType;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SizeEnum;
+
+import java.util.List;
+
+// The whole content of musicsync-server/src/main/resources/seed/srd-species.json,
+// written by curation/species/build-seed.mjs and applied by SrdSpeciesSeedApplier
+// (umbrella seeding spec, E3). `version` goes up by one on every content
+// change; SeedState ("srd-species") records the last version applied.
+//
+// The nested records mirror the feature-tree entities one for one (Species,
+// Feature, FeatureUseRow, FeaturePickCount, Action, Damage, DamageScalingRow,
+// Passive, ModificationEffect, ConditionEffect, SpellEffect), minus DB-only
+// columns. Entries come parents first, so a leaf's parentSourceKey always
+// refers to an entry above it.
+// Shared tree-part records (uses, actions, passives) live in SeedFeatureParts.
+public record SeedSpeciesFile(int version, String generatedAt, String source, List<Entry> entries) {
+
+    // A parent (has subspecies, owns no features) or a leaf. `srd` is false
+    // for the authored non-SRD leaves (seeding spec D8).
+    public record Entry(String sourceKey, String name, String parentSourceKey, boolean srd, String description,
+                        CreatureType creatureType, List<SizeEnum> sizes, List<Ability> spellcastingAbilities,
+                        List<SeedFeature> features) {
+    }
+
+    // `level` is total character level (species spec D8).
+    public record SeedFeature(String sourceKey, String name, int level, FeatureKind kind, String description,
+                              Uses uses, Selection selection, List<SeedOption> options, List<SeedAction> actions,
+                              List<SeedPassive> passives, String curationNote) {
+    }
+
+    public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
+                            AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
+                            List<PickCount> pickCounts) {
+    }
+
+    public record PickCount(int level, int picks) {
+    }
+
+    // An OPTION of an OPTIONS choice; it takes its choice's level.
+    public record SeedOption(String sourceKey, String name, String description, Uses uses,
+                             List<SeedAction> actions, List<SeedPassive> passives) {
+    }
+
+}

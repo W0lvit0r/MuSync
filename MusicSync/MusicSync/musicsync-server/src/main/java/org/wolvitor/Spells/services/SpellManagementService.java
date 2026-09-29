@@ -7,6 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
@@ -126,6 +127,10 @@ public class SpellManagementService {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved));
     }
 
+    // @Transactional because applyRequest may flush mid-request (see
+    // replaceChildRows): the child-row DELETEs it forces out early must
+    // commit or roll back together with the re-INSERTs that follow.
+    @Transactional
     public ResponseEntity<?> updateSpell(Long campaignId, Long userId, Long spellId, SpellRequestDTO request) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
         if (campaignOptional.isEmpty()) {
@@ -243,8 +248,36 @@ public class SpellManagementService {
         // doesn't send this field either, and there's no distinct "clear"
         // state for it, so sentOr (not sentOrCleared) is the right helper.
         spell.setTargetCount(sentOr(request.getTargetCount(), spell.getTargetCount()));
-        applyDamages(spell, request.getDamages());
-        applyUpcastRows(spell, request.getUpcastRows());
+        replaceChildRows(spell, request.getDamages(), request.getUpcastRows());
+    }
+
+    // Clear THEN FLUSH, then add -- same rule, same reason as
+    // SrdSpellSeedApplier.upsert(). Hibernate schedules a managed
+    // collection's new-row INSERTs before the orphanRemoval DELETEs owed for
+    // the rows clear() removed, all in one flush; a DM edit that re-sends an
+    // upcast row at a level the spell already has would therefore INSERT
+    // into a (spell_id, level) the old row still occupies and trip
+    // spell_upcast_rows_spell_id_level_key. Proven against real Postgres by
+    // SpellUpcastEditFlushTest. damages has no unique key but goes through
+    // the same clear/flush/add shape for symmetry.
+    //
+    // A brand-new spell (createSpell, id still null) has nothing to delete,
+    // so it skips the flush: flushing there would do nothing useful.
+    private void replaceChildRows(Spell spell, List<SpellDamageDTO> damages, List<SpellUpcastRowDTO> upcastRows) {
+        if (damages == null && upcastRows == null) {
+            return;
+        }
+        if (damages != null) {
+            spell.getDamages().clear();
+        }
+        if (upcastRows != null) {
+            spell.getUpcastRows().clear();
+        }
+        if (spell.getId() != null) {
+            spellRepository.flush();
+        }
+        addDamages(spell, damages);
+        addUpcastRows(spell, upcastRows);
     }
 
     // sent == null: the field was absent, keep what's already there.
@@ -267,13 +300,13 @@ public class SpellManagementService {
     // empty list still means "the DM removed every damage row," and must
     // clear. Only once a request actually carries a list do we touch the
     // collection -- and because damages is orphanRemoval = true, that
-    // collection is cleared in place rather than replaced, since assigning
-    // a fresh List to a Hibernate-managed collection throws at runtime.
-    private void applyDamages(Spell spell, List<SpellDamageDTO> requested) {
+    // collection is cleared in place (by replaceChildRows) rather than
+    // replaced, since assigning a fresh List to a Hibernate-managed
+    // collection throws at runtime.
+    private void addDamages(Spell spell, List<SpellDamageDTO> requested) {
         if (requested == null) {
             return;
         }
-        spell.getDamages().clear();
         for (SpellDamageDTO row : requested) {
             Damage damage = new Damage();
             damage.setSpell(spell);
@@ -322,7 +355,7 @@ public class SpellManagementService {
     // Only rows actually present in the request are validated -- requested
     // == null (the key was absent) short-circuits above, before spellLevel
     // is even consulted, preserving the absent-means-unchanged contract
-    // applyUpcastRows relies on.
+    // addUpcastRows relies on.
     //
     // Out of scope, by design: a DM who changes a spell's level WITHOUT
     // sending upcastRows can strand previously-legal rows outside the new
@@ -370,25 +403,25 @@ public class SpellManagementService {
         };
     }
 
-    // Same null-vs-empty shape as applyDamages, for the same reason:
+    // Same null-vs-empty shape as addDamages, for the same reason:
     // buildSpellRequest never sends an "upcastRows" key, so
     // SpellRequestDTO.upcastRows (no field initializer, see there) must
     // stay null on that path and leave the spell's rows untouched. The
-    // null check runs BEFORE the clear() -- reversing that order would
-    // wipe every stored row on every edit through that caller, which is
-    // exactly the bug this shape exists to avoid. An explicit empty list
-    // still means "the DM removed every upcast row," and does clear.
+    // null check in replaceChildRows runs BEFORE the clear() -- reversing
+    // that order would wipe every stored row on every edit through that
+    // caller, which is exactly the bug this shape exists to avoid. An
+    // explicit empty list still means "the DM removed every upcast row,"
+    // and does clear.
     //
-    // Trusts its input completely, same as applyDamages: createSpell and
+    // Trusts its input completely, same as addDamages: createSpell and
     // updateSpell both call upcastRowsError(...) and bail out with a 400
     // before either of them reaches this method, so by the time we're here
     // every row already has a non-null, unique level that's in range for
     // the level this same request is about to save the spell at.
-    private void applyUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
+    private void addUpcastRows(Spell spell, List<SpellUpcastRowDTO> requested) {
         if (requested == null) {
             return;
         }
-        spell.getUpcastRows().clear();
         for (SpellUpcastRowDTO row : requested) {
             SpellUpcastRow entity = new SpellUpcastRow();
             entity.setSpell(spell);
@@ -463,7 +496,7 @@ public class SpellManagementService {
     // boxed Integers, four of them positionally consecutive, so a
     // transposed pair in a positional call would compile silently and no
     // test would catch it. Named setters are immune to that by
-    // construction, matching applyUpcastRows' shape on the write side.
+    // construction, matching addUpcastRows' shape on the write side.
     private static SpellUpcastRowDTO toUpcastRowDto(SpellUpcastRow row) {
         SpellUpcastRowDTO dto = new SpellUpcastRowDTO();
         dto.setId(row.getId());

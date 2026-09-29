@@ -1,0 +1,3522 @@
+{
+  "version": 1,
+  "generatedAt": "2026-09-27T18:01:02.590Z",
+  "source": "open5e srd-2014 (Grappler, pinned 4b314ad) + 41 authored PHB 2014 feats, curated (two passes + owner review)",
+  "entries": [
+    {
+      "sourceKey": "actor",
+      "name": "Actor",
+      "srd": false,
+      "repeatable": false,
+      "description": "You are a practiced performer and impersonator: your Charisma rises by 1, you are better at passing yourself off as someone else, and you can imitate voices and sounds.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "actor.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Charisma score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied (feats D19)."
+        },
+        {
+          "sourceKey": "actor.impersonation",
+          "name": "Impersonation",
+          "kind": "GRANTED",
+          "description": "While you are trying to pass yourself off as a different person, you have advantage on Charisma (Deception) and Charisma (Performance) checks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional advantage on two skill checks (only while impersonating) can't be expressed; left as text (S0/D16)."
+        },
+        {
+          "sourceKey": "actor.mimicry",
+          "name": "Mimicry",
+          "kind": "GRANTED",
+          "description": "You can imitate another person's speech or the sounds made by other creatures, provided you have heard the person speak or the creature make the sound for at least 1 minute. A listener who succeeds on a Wisdom (Insight) check contested by your Charisma (Deception) check realizes the sound is faked.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Contested-check mechanic is text only."
+        }
+      ],
+      "curationNote": "Situational advantage and the mimicry contest are not modelled; the +1 Charisma is a declared ABILITY selection."
+    },
+    {
+      "sourceKey": "alert",
+      "name": "Alert",
+      "srd": false,
+      "repeatable": false,
+      "description": "Always watchful, you gain +5 to initiative, can't be surprised while conscious, and unseen creatures gain no advantage on attacks against you for being hidden.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "alert.initiative-bonus",
+          "name": "Initiative Bonus",
+          "kind": "GRANTED",
+          "description": "You gain a +5 bonus to initiative.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Alert",
+              "description": "+5 bonus to initiative.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INITIATIVE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 5,
+                  "sourceAbility": null,
+                  "label": "Alert"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "alert.ever-ready",
+          "name": "Ever Ready",
+          "kind": "GRANTED",
+          "description": "You can't be surprised while you are conscious.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Immunity to surprise isn't a condition in the model; text only."
+        },
+        {
+          "sourceKey": "alert.unseen-attackers",
+          "name": "No Blind Spots",
+          "kind": "GRANTED",
+          "description": "Other creatures don't gain advantage on attack rolls against you as a result of being unseen by you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Denying advantage to unseen attackers can't be expressed; text only."
+        }
+      ],
+      "curationNote": "Only the +5 initiative is modelled; surprise immunity and the unseen-attacker rule stay as text."
+    },
+    {
+      "sourceKey": "athlete",
+      "name": "Athlete",
+      "srd": false,
+      "repeatable": false,
+      "description": "Physical training raises your Strength or Dexterity by 1 and makes you better at standing up, climbing and jumping.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "athlete.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied (feats D19)."
+        },
+        {
+          "sourceKey": "athlete.quick-recovery",
+          "name": "Quick to Rise",
+          "kind": "GRANTED",
+          "description": "When you are prone, standing up costs only 5 feet of your movement.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "athlete.climber",
+          "name": "Climber",
+          "kind": "GRANTED",
+          "description": "Climbing doesn't cost you extra movement.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Not modelled as a climbing speed: the feat removes the extra movement cost but grants no climb speed. Text only."
+        },
+        {
+          "sourceKey": "athlete.running-jump",
+          "name": "Running Jump",
+          "kind": "GRANTED",
+          "description": "You can make a running long jump or a running high jump after moving only 5 feet on foot, rather than 10 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Movement-cost changes can't be expressed; left as text. The +1 is a declared ABILITY selection (STR or DEX)."
+    },
+    {
+      "sourceKey": "charger",
+      "name": "Charger",
+      "srd": false,
+      "repeatable": false,
+      "description": "When you take the Dash action, you can follow up with a melee weapon attack or a shove as a bonus action, hitting harder or shoving farther after a straight-line run.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "charger.charge",
+          "name": "Charge",
+          "kind": "GRANTED",
+          "description": "When you use your action to Dash, you can use a bonus action to make one melee weapon attack or to shove a creature. If you moved at least 10 feet in a straight line right before this bonus action, you either gain +5 to the attack's damage roll (if you attacked and hit) or push the target up to 10 feet away from you (if you shoved and succeeded).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Charge",
+              "description": "After taking the Dash action, make one melee weapon attack or shove as a bonus action. With a 10-foot straight-line approach first: +5 damage on a hit, or push the target up to 10 feet on a successful shove.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The bonus action is listed as a non-attack action; its trigger (Dash) and the +5 damage / 10-foot push rider are conditional and can't be expressed, so they are text only. The attack itself uses the character's weapon."
+        }
+      ],
+      "curationNote": "Unsure whether a descriptive non-attack bonus action should be listed at all, or the whole feat left as text."
+    },
+    {
+      "sourceKey": "crossbow-expert",
+      "name": "Crossbow Expert",
+      "srd": false,
+      "repeatable": false,
+      "description": "Extensive crossbow practice lets you ignore the loading property, shoot at close range without disadvantage, and fire a hand crossbow as a bonus action after attacking with a one-handed weapon.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "crossbow-expert.quick-loading",
+          "name": "Quick Loading",
+          "kind": "GRANTED",
+          "description": "You ignore the loading property of crossbows you are proficient with.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon-property change can't be expressed; text only."
+        },
+        {
+          "sourceKey": "crossbow-expert.point-blank",
+          "name": "Point-Blank Shooting",
+          "kind": "GRANTED",
+          "description": "Being within 5 feet of a hostile creature doesn't impose disadvantage on your ranged attack rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Removal of the close-range disadvantage can't be expressed; text only."
+        },
+        {
+          "sourceKey": "crossbow-expert.offhand-crossbow",
+          "name": "Off-Hand Crossbow",
+          "kind": "GRANTED",
+          "description": "When you take the Attack action and attack with a one-handed weapon, you can use a bonus action to attack with a loaded hand crossbow you are holding.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Hand Crossbow Shot",
+              "description": "After attacking with a one-handed weapon as part of the Attack action, attack with a loaded hand crossbow you are holding.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Listed as a non-attack bonus action; the attack itself comes from the character's hand crossbow, and its Attack-action trigger is text only."
+        }
+      ],
+      "curationNote": "All three benefits are weapon-property changes or conditional rules the model can't hold. Unsure whether the bonus action should be listed as an action or left as text."
+    },
+    {
+      "sourceKey": "defensive-duelist",
+      "name": "Defensive Duelist",
+      "srd": false,
+      "repeatable": false,
+      "description": "While holding a finesse weapon you are proficient with, you can use your reaction to add your proficiency bonus to your AC against a melee attack that would hit you.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "DEX"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "defensive-duelist.parry",
+          "name": "Parry",
+          "kind": "GRANTED",
+          "description": "When a creature hits you with a melee attack while you are wielding a finesse weapon you are proficient with, you can use your reaction to add your proficiency bonus to your AC for that attack, possibly turning the hit into a miss.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Parry",
+              "description": "Reaction when hit by a melee attack while wielding a proficient finesse weapon: add your proficiency bonus to AC against that attack.",
+              "actionType": "REACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The reaction trigger and the one-attack AC bonus can't be expressed (no reaction triggers, and an AC modification would be permanent); listed as a non-attack reaction with text only."
+        }
+      ],
+      "curationNote": "Unsure whether the reaction should be listed as an action or left purely as text."
+    },
+    {
+      "sourceKey": "dual-wielder",
+      "name": "Dual Wielder",
+      "srd": false,
+      "repeatable": false,
+      "description": "You master fighting with a weapon in each hand: +1 AC while dual-wielding melee weapons, two-weapon fighting with non-light weapons, and drawing or stowing two weapons at once.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "dual-wielder.dual-defense",
+          "name": "Dual Defense",
+          "kind": "GRANTED",
+          "description": "While you are wielding a separate melee weapon in each hand, you gain a +1 bonus to AC.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional AC bonus (only while wielding two melee weapons); not modelled as a permanent ARMOR_CLASS bonus to avoid approximating (D16)."
+        },
+        {
+          "sourceKey": "dual-wielder.heavier-off-hand",
+          "name": "Heavier Off-Hand",
+          "kind": "GRANTED",
+          "description": "You can use two-weapon fighting even when the one-handed melee weapons you are wielding aren't light.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon-property rule change; text only (D16)."
+        },
+        {
+          "sourceKey": "dual-wielder.quick-draw",
+          "name": "Quick Draw",
+          "kind": "GRANTED",
+          "description": "You can draw or stow two one-handed weapons when you would normally be able to draw or stow only one.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The +1 AC is conditional and kept as text; nothing else is expressible."
+    },
+    {
+      "sourceKey": "dungeon-delver",
+      "name": "Dungeon Delver",
+      "srd": false,
+      "repeatable": false,
+      "description": "You are practiced at spotting and surviving the hidden dangers of dungeons: secret doors, traps, and ambushes while moving quickly.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "dungeon-delver.secret-doors",
+          "name": "Detect Secret Doors",
+          "kind": "GRANTED",
+          "description": "You have advantage on Wisdom (Perception) and Intelligence (Investigation) checks made to find secret doors.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dungeon-delver.trap-saves",
+          "name": "Trap Evasion",
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws made to avoid or resist traps.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dungeon-delver.trap-resistance",
+          "name": "Trap Resistance",
+          "kind": "GRANTED",
+          "description": "You have resistance to the damage dealt by traps.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "dungeon-delver.fast-searching",
+          "name": "Alert at a Fast Pace",
+          "kind": "GRANTED",
+          "description": "While traveling at a fast pace, you can still search for traps normally, without the usual -5 penalty to your passive Wisdom (Perception) score.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Text only. The model can't hold situational advantage on specific checks (secret doors) or on saves against traps, resistance to trap damage, or the waived fast-pace passive Perception penalty (S0 / D16)."
+    },
+    {
+      "sourceKey": "durable",
+      "name": "Durable",
+      "srd": false,
+      "repeatable": false,
+      "description": "Tough and hardy, you raise your Constitution by 1 and recover more reliably when you spend Hit Dice.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "durable.constitution-increase",
+          "name": "Constitution Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Constitution score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "CON"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "durable.hardy-recovery",
+          "name": "Hardy Recovery",
+          "kind": "GRANTED",
+          "description": "Whenever you roll a Hit Die to regain hit points, you regain at least twice your Constitution modifier (minimum 2).",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The ability increase is declared only (D19). The minimum-healing floor on Hit Dice rolls can't be expressed; it stays text."
+    },
+    {
+      "sourceKey": "elemental-adept",
+      "name": "Elemental Adept",
+      "srd": false,
+      "repeatable": true,
+      "description": "Choose acid, cold, fire, lightning or thunder. Your spells of that damage type push through resistance and never roll lower than 2 per damage die. Can be taken again for a different type.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "elemental-adept.damage-type",
+          "name": "Damage Type",
+          "kind": "CHOICE",
+          "description": "Choose one damage type. Spells you cast ignore resistance to that type, and when you roll damage of that type for a spell, any 1 on a damage die counts as a 2.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "elemental-adept.damage-type.acid",
+              "name": "Acid",
+              "description": "Your spells ignore resistance to acid damage, and each 1 rolled on a acid damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.cold",
+              "name": "Cold",
+              "description": "Your spells ignore resistance to cold damage, and each 1 rolled on a cold damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.fire",
+              "name": "Fire",
+              "description": "Your spells ignore resistance to fire damage, and each 1 rolled on a fire damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.lightning",
+              "name": "Lightning",
+              "description": "Your spells ignore resistance to lightning damage, and each 1 rolled on a lightning damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "elemental-adept.damage-type.thunder",
+              "name": "Thunder",
+              "description": "Your spells ignore resistance to thunder damage, and each 1 rolled on a thunder damage die for a spell is treated as a 2.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "When the feat is taken again, a different damage type must be chosen; the model can't enforce that across instances."
+        }
+      ],
+      "curationNote": "Repeatable per the PHB, each time with a different damage type. Ignoring resistance and the reroll-floor on damage dice are not expressible; option text only."
+    },
+    {
+      "sourceKey": "grappler",
+      "name": "Grappler",
+      "srd": true,
+      "repeatable": false,
+      "description": "You've developed the skills necessary to hold your own in close-quarters grappling. You gain the following benefits:",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "STR"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "grappler.grapple-advantage",
+          "name": "Grapple Advantage",
+          "kind": "GRANTED",
+          "description": "You have advantage on attack rolls against a creature you are grappling.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional advantage on attack rolls isn't expressible; text only."
+        },
+        {
+          "sourceKey": "grappler.pin",
+          "name": "Pin",
+          "kind": "GRANTED",
+          "description": "You can use your action to try to pin a creature grappled by you. The creature makes a Strength or Dexterity saving throw against your maneuver DC. On a failure, you and the creature are both restrained until the grapple ends.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Pin",
+              "description": "Try to pin a creature you are grappling. It makes a Strength or Dexterity saving throw against your maneuver DC; on a failure, you and it are both restrained until the grapple ends.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The restrained outcome applies to both creatures only on a failed save, so no RESTRAINED condition passive is attached."
+        }
+      ],
+      "curationNote": "SRD text used verbatim as given. Note: the given pin wording (save against a maneuver DC) differs from the 2014 PHB, where you make another grapple check to pin; the owner should confirm which wording to keep."
+    },
+    {
+      "sourceKey": "great-weapon-master",
+      "name": "Great Weapon Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "You have trained to swing heavy weapons with brutal force, earning follow-up strikes and the option to trade accuracy for damage.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "great-weapon-master.cleaving-strike",
+          "name": "Cleaving Strike",
+          "kind": "GRANTED",
+          "description": "On your turn, when you score a critical hit with a melee weapon or drop a creature to 0 hit points with one, you can make one melee weapon attack as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cleaving Strike",
+              "description": "After a melee weapon critical hit or reducing a creature to 0 hit points with a melee weapon on your turn, make one melee weapon attack.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "great-weapon-master.power-attack",
+          "name": "Power Attack",
+          "kind": "GRANTED",
+          "description": "Before you make a melee attack with a heavy weapon you are proficient with, you may take a -5 penalty to the attack roll. If the attack hits, it deals an extra 10 damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The bonus-action attack's trigger is text only, and it is modelled as a non-attack action since weapon damage isn't fixed. The -5/+10 option is a conditional attack rider the model can't express; text only."
+    },
+    {
+      "sourceKey": "healer",
+      "name": "Healer",
+      "srd": false,
+      "repeatable": false,
+      "description": "You are a capable medic, able to use a healer's kit to stabilize and restore wounded creatures quickly.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "healer.stabilizing-care",
+          "name": "Stabilizing Care",
+          "kind": "GRANTED",
+          "description": "When you stabilize a dying creature with a healer's kit, that creature also regains 1 hit point.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "healer.battlefield-medic",
+          "name": "Battlefield Medic",
+          "kind": "GRANTED",
+          "description": "As an action, spend one use of a healer's kit to tend a creature, restoring 1d6 + 4 hit points plus a number equal to the creature's maximum Hit Dice. A creature can't benefit from this again until it finishes a short or long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Tend Wounds",
+              "description": "Spend one use of a healer's kit: the creature regains 1d6 + 4 hit points plus its maximum number of Hit Dice. Once per creature until it finishes a short or long rest.",
+              "actionType": "ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Healing is text only: the model's HEALING damage workaround would need an attack action and can't add the target's Hit Dice, so it isn't approximated. The once-per-rest limit is per target creature, not a use pool, so no uses are set. Healer's kit uses are not tracked."
+    },
+    {
+      "sourceKey": "heavily-armored",
+      "name": "Heavily Armored",
+      "srd": false,
+      "repeatable": false,
+      "description": "You have trained to wear the heaviest armor. Your Strength increases by 1 and you gain proficiency with heavy armor.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "MEDIUM_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "heavily-armored.strength-increase",
+          "name": "Strength Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "heavily-armored.heavy-armor-training",
+          "name": "Heavy Armor Training",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with heavy armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "The ability increase is declared only (D19). Fixed heavy armor proficiency can't be expressed (S0/D16); text only."
+    },
+    {
+      "sourceKey": "heavy-armor-master",
+      "name": "Heavy Armor Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "Training that lets you shrug off ordinary weapon blows while in heavy armor. Raises Strength by 1 and reduces nonmagical bludgeoning, piercing and slashing damage by 3 while you wear heavy armor.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "HEAVY_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "heavy-armor-master.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied to the sheet (feats D19)."
+        },
+        {
+          "sourceKey": "heavy-armor-master.damage-reduction",
+          "name": "Heavy Armor Damage Reduction",
+          "kind": "GRANTED",
+          "description": "While you are wearing heavy armor, any bludgeoning, piercing or slashing damage you take from nonmagical weapons is reduced by 3.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional flat damage reduction (heavy armor worn, nonmagical weapon damage) is not expressible in the model; left as text (S0/D16)."
+        }
+      ],
+      "curationNote": "Damage reduction is text only; the model has no damage-reduction modification."
+    },
+    {
+      "sourceKey": "inspiring-leader",
+      "name": "Inspiring Leader",
+      "srd": false,
+      "repeatable": false,
+      "description": "A rousing speech of ten minutes grants up to six friendly creatures, yourself included, temporary hit points equal to your level plus your Charisma modifier.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "CHA"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "inspiring-leader.inspiring-speech",
+          "name": "Inspiring Speech",
+          "kind": "GRANTED",
+          "description": "Spend 10 minutes giving an inspiring speech. Choose up to six friendly creatures, which may include you, within 30 feet that can see or hear you and understand you. Each gains temporary hit points equal to your level + your Charisma modifier. A creature can't benefit again until it finishes a short or long rest.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Temporary hit points, the 10-minute casting time and the per-creature rest limit are not expressible (no temp-HP effect, no minute-long action type, and the limit is per target rather than a use pool); left as text."
+        }
+      ],
+      "curationNote": "Speech kept as text; no uses modelled because the limit applies per recipient, not to you."
+    },
+    {
+      "sourceKey": "keen-mind",
+      "name": "Keen Mind",
+      "srd": false,
+      "repeatable": false,
+      "description": "A sharp, orderly mind. Raises Intelligence by 1 and gives you an unfailing sense of north, of the hours until the next sunrise or sunset, and perfect recall of the past month.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "keen-mind.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied to the sheet (feats D19)."
+        },
+        {
+          "sourceKey": "keen-mind.keen-memory",
+          "name": "Keen Mind",
+          "kind": "GRANTED",
+          "description": "You always know which direction is north, and you always know how many hours remain until the next sunrise or sunset. You can accurately recall anything you have seen or heard within the past month.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "sourceKey": "lightly-armored",
+      "name": "Lightly Armored",
+      "srd": false,
+      "repeatable": false,
+      "description": "Training in wearing light armor. Raises Strength or Dexterity by 1 and grants proficiency with light armor.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "lightly-armored.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied to the sheet (feats D19)."
+        },
+        {
+          "sourceKey": "lightly-armored.light-armor-proficiency",
+          "name": "Light Armor Proficiency",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with light armor.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed armor proficiency is not expressible in the model; left as text (S0/D16)."
+        }
+      ],
+      "curationNote": "Light armor proficiency is text only (fixed armor proficiencies can't be modelled)."
+    },
+    {
+      "sourceKey": "linguist",
+      "name": "Linguist",
+      "srd": false,
+      "repeatable": false,
+      "description": "A student of languages and codes. Raises Intelligence by 1, teaches three languages of your choice, and lets you write ciphers that others struggle to break.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "linguist.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared only; the increase is not applied to the sheet (feats D19)."
+        },
+        {
+          "sourceKey": "linguist.languages",
+          "name": "Languages",
+          "kind": "CHOICE",
+          "description": "You learn three languages of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "LANGUAGE",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 3
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "linguist.ciphers",
+          "name": "Ciphers",
+          "kind": "GRANTED",
+          "description": "You can devise written ciphers. Others can't decipher one unless you teach them, they succeed on an Intelligence check with a DC equal to your Intelligence score + your proficiency bonus, or they use magic to decipher it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The cipher DC (Intelligence score + proficiency bonus) is not expressible; left as text."
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "sourceKey": "lucky",
+      "name": "Lucky",
+      "srd": false,
+      "repeatable": false,
+      "description": "Fortune favors you. You have 3 luck points, regained on a long rest, each letting you roll an extra d20 for your own d20 test or against an attack roll made at you.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "lucky.luck-points",
+          "name": "Luck Points",
+          "kind": "GRANTED",
+          "description": "You have 3 luck points. When you make an attack roll, ability check or saving throw, spend one to roll an additional d20 after rolling but before the outcome, then choose which d20 to use. When attacked, spend one to roll a d20 and choose whether the attacker uses it. You regain spent points on a long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 3,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Spend Luck Point",
+              "description": "After rolling an attack roll, ability check or saving throw but before the outcome is known, roll an additional d20 and choose which of the d20s is used.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            },
+            {
+              "name": "Luck Against an Attack",
+              "description": "When an attack roll is made against you, roll a d20 and choose whether the attacker uses its roll or yours.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The extra-d20 mechanic itself is text; the actions only track spending the 3 points. The PHB costs no action or reaction, so FREE_ACTION is used. Rule that two creatures spending luck on the same roll cancel each other is text only."
+        }
+      ],
+      "curationNote": "Luck points modelled as a 3-use pool regained on a long rest; the reroll effect is not expressible."
+    },
+    {
+      "sourceKey": "mage-slayer",
+      "name": "Mage Slayer",
+      "srd": false,
+      "repeatable": false,
+      "description": "Practiced at fighting spellcasters: punish nearby casting with a reaction attack, disrupt concentration, and resist spells cast by creatures next to you.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mage-slayer.punish-casting",
+          "name": "Punish Casting",
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you casts a spell, you can use your reaction to make a melee weapon attack against that creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger with a weapon attack is not expressible; left as text (S0/D16)."
+        },
+        {
+          "sourceKey": "mage-slayer.disrupt-concentration",
+          "name": "Disrupt Concentration",
+          "kind": "GRANTED",
+          "description": "When you damage a creature that is concentrating on a spell, it has disadvantage on the saving throw it makes to maintain its concentration.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional rider on your damage is not expressible; left as text."
+        },
+        {
+          "sourceKey": "mage-slayer.spell-resistance-nearby",
+          "name": "Close-Range Spell Defense",
+          "kind": "GRANTED",
+          "description": "You have advantage on saving throws against spells cast by creatures within 5 feet of you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on saves against nearby spells is not expressible (only condition-based advantage exists); left as text."
+        }
+      ],
+      "curationNote": "All three benefits are text only: a reaction trigger, a concentration-save rider and situational save advantage."
+    },
+    {
+      "sourceKey": "magic-initiate",
+      "name": "Magic Initiate",
+      "srd": false,
+      "repeatable": false,
+      "description": "Choose a class: bard, cleric, druid, sorcerer, warlock or wizard. You learn two cantrips and one 1st-level spell from its list, casting that spell once per long rest, using the class's spellcasting ability.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "magic-initiate.spell-list",
+          "name": "Spell List",
+          "kind": "CHOICE",
+          "description": "Choose the class whose spell list you learn from: bard, cleric, druid, sorcerer, warlock or wizard.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "magic-initiate.spell-list.bard",
+              "name": "Bard",
+              "description": "Learn two bard cantrips and one 1st-level bard spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the bard spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "bard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the bard spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "bard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.cleric",
+              "name": "Cleric",
+              "description": "Learn two cleric cantrips and one 1st-level cleric spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Wisdom is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the cleric spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "cleric",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the cleric spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "cleric",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.druid",
+              "name": "Druid",
+              "description": "Learn two druid cantrips and one 1st-level druid spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Wisdom is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the druid spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "druid",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the druid spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "druid",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.sorcerer",
+              "name": "Sorcerer",
+              "description": "Learn two sorcerer cantrips and one 1st-level sorcerer spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the sorcerer spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "sorcerer",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the sorcerer spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "sorcerer",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.warlock",
+              "name": "Warlock",
+              "description": "Learn two warlock cantrips and one 1st-level warlock spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the warlock spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "warlock",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the warlock spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "warlock",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "magic-initiate.spell-list.wizard",
+              "name": "Wizard",
+              "description": "Learn two wizard cantrips and one 1st-level wizard spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Intelligence is your spellcasting ability for these spells.",
+              "uses": {
+                "source": "FLAT",
+                "flat": 1,
+                "ability": null,
+                "perLevelMultiplier": null,
+                "rows": [],
+                "regainAt": "LONG_REST"
+              },
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.cantrips",
+                  "name": "Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Choose two cantrips from the wizard spell list.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "wizard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.level-1-spell",
+                  "name": "Level 1 Spell",
+                  "kind": "CHOICE",
+                  "description": "Choose one 1st-level spell from the wizard spell list. You can cast it once per long rest at its lowest level without a slot.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "wizard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                },
+                {
+                  "sourceKey": "magic-initiate.spell-list.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for the spells from this feat.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Each option carries uses (FLAT 1, LONG_REST) for the free casting of the chosen 1st-level spell; the model can't tie that limit to the picked spell itself."
+        }
+      ],
+      "curationNote": "Once-per-long-rest casting of the chosen 1st-level spell is modelled as a FLAT 1 / LONG_REST use on each class option; the link between that use and the picked spell, and 'cast at its lowest level', remain text."
+    },
+    {
+      "sourceKey": "martial-adept",
+      "name": "Martial Adept",
+      "srd": false,
+      "repeatable": false,
+      "description": "You learn two Battle Master maneuvers and gain one d6 superiority die, regained on a short or long rest. Maneuver save DC is 8 + your proficiency bonus + your Strength or Dexterity modifier.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "martial-adept.maneuvers",
+          "name": "Maneuvers",
+          "kind": "CHOICE",
+          "description": "Learn two maneuvers of your choice from the Battle Master fighter archetype. A maneuver that calls for a save uses DC 8 + your proficiency bonus + your Strength or Dexterity modifier (your choice).",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 2
+          },
+          "options": [
+            {
+              "sourceKey": "martial-adept.maneuvers.commanders-strike",
+              "name": "Commander's Strike",
+              "description": "When you take the Attack action, give up one of your attacks and spend a bonus action and a superiority die to let an ally who can see or hear you use its reaction to make one weapon attack, adding the die to its damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.disarming-attack",
+              "name": "Disarming Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; the target makes a Strength save or drops one held item of your choice at its feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.distracting-strike",
+              "name": "Distracting Strike",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; the next attack roll against the target by someone other than you has advantage if made before the start of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.evasive-footwork",
+              "name": "Evasive Footwork",
+              "description": "When you move, spend a superiority die and add the roll to your AC until you stop moving.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.feinting-attack",
+              "name": "Feinting Attack",
+              "description": "As a bonus action, spend a superiority die to feint at a creature within 5 feet: your next attack against it this turn has advantage, and on a hit you add the die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.goading-attack",
+              "name": "Goading Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; the target makes a Wisdom save or has disadvantage on attacks against anyone but you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.lunging-attack",
+              "name": "Lunging Attack",
+              "description": "When you make a melee weapon attack on your turn, spend a superiority die to extend your reach by 5 feet for that attack, adding the die to the damage on a hit.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.maneuvering-attack",
+              "name": "Maneuvering Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage and let an ally who can see or hear you use its reaction to move up to half its speed without provoking opportunity attacks from the target.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.menacing-attack",
+              "name": "Menacing Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; the target makes a Wisdom save or is frightened of you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.parry",
+              "name": "Parry",
+              "description": "When a creature damages you with a melee attack, use your reaction and a superiority die to reduce the damage by the roll plus your Dexterity modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.precision-attack",
+              "name": "Precision Attack",
+              "description": "When you make a weapon attack roll, spend a superiority die to add it to the roll, before or after rolling but before the result is known.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.pushing-attack",
+              "name": "Pushing Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; a Large or smaller target makes a Strength save or is pushed up to 15 feet away from you.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.rally",
+              "name": "Rally",
+              "description": "As a bonus action, spend a superiority die to bolster an ally who can see or hear you: it gains temporary hit points equal to the roll plus your Charisma modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.riposte",
+              "name": "Riposte",
+              "description": "When a creature misses you with a melee attack, use your reaction and a superiority die to make a melee weapon attack against it, adding the die to the damage on a hit.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.sweeping-attack",
+              "name": "Sweeping Attack",
+              "description": "When you hit with a melee weapon attack, spend a superiority die to try to damage another creature within 5 feet of the target and within your reach; if the original roll would hit it, it takes damage equal to the die roll, of the original attack's type.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "martial-adept.maneuvers.trip-attack",
+              "name": "Trip Attack",
+              "description": "When you hit with a weapon attack, spend a superiority die to add it to the damage; a Large or smaller target makes a Strength save or is knocked prone.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Options list the 16 PHB Battle Master maneuvers. Superiority-die damage riders, reactions and save effects stay text (conditional riders and reaction triggers aren't expressible)."
+        },
+        {
+          "sourceKey": "martial-adept.superiority-die",
+          "name": "Superiority Die",
+          "kind": "GRANTED",
+          "description": "You gain one superiority die, a d6, added to any superiority dice you already have. It powers your maneuvers and is regained when you finish a short or long rest.",
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Die size (d6) and the fact that it stacks with dice from other sources are text only."
+        }
+      ],
+      "curationNote": "Maneuver effects are text; save DC formula (8 + proficiency + STR or DEX) can't be expressed. The maneuver list duplicates the Battle Master options; the owner may prefer a shared source."
+    },
+    {
+      "sourceKey": "medium-armor-master",
+      "name": "Medium Armor Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "You're practised in medium armor: it no longer gives disadvantage on Dexterity (Stealth) checks, and with Dexterity 16 or higher you add up to 3 from Dexterity to your AC instead of 2.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "MEDIUM_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "medium-armor-master.quiet-armor",
+          "name": "Quiet Armor",
+          "kind": "GRANTED",
+          "description": "Wearing medium armor doesn't impose disadvantage on your Dexterity (Stealth) checks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Removing the armor's Stealth disadvantage isn't expressible; text only."
+        },
+        {
+          "sourceKey": "medium-armor-master.improved-dexterity-cap",
+          "name": "Improved Dexterity Cap",
+          "kind": "GRANTED",
+          "description": "While wearing medium armor, you can add 3, rather than 2, to your AC if your Dexterity is 16 or higher.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The medium-armor Dexterity cap change is conditional on armor and Dexterity score; not expressible, text only."
+        }
+      ],
+      "curationNote": "Both benefits are armor-rule changes the model can't express; left as text."
+    },
+    {
+      "sourceKey": "mobile",
+      "name": "Mobile",
+      "srd": false,
+      "repeatable": false,
+      "description": "You move quickly: your speed rises by 10 feet, Dashing ignores difficult terrain that turn, and creatures you make a melee attack against can't make opportunity attacks against you for the rest of your turn.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mobile.speed-increase",
+          "name": "Speed Increase",
+          "kind": "GRANTED",
+          "description": "Your speed increases by 10 feet.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Speed Increase",
+              "description": "Your walking speed increases by 10 feet.",
+              "modifications": [
+                {
+                  "targetType": "SPEED",
+                  "adjustableValue": null,
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": "WALKING",
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 10,
+                  "sourceAbility": null,
+                  "label": "Mobile"
+                }
+              ],
+              "conditions": [],
+              "spells": []
+            }
+          ],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "mobile.dash-through-terrain",
+          "name": "Dash Through Terrain",
+          "kind": "GRANTED",
+          "description": "When you take the Dash action, difficult terrain costs you no extra movement for the rest of that turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Difficult-terrain rule change is not expressible; text only."
+        },
+        {
+          "sourceKey": "mobile.hit-and-run",
+          "name": "Hit and Run",
+          "kind": "GRANTED",
+          "description": "When you make a melee attack against a creature, it can't make opportunity attacks against you for the rest of your turn, whether your attack hits or not.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Opportunity-attack immunity is a conditional attack rider; not expressible, text only."
+        }
+      ],
+      "curationNote": "Speed bonus modelled as SPEED/WALKING BONUS FLAT 10 (the PHB says 'speed'; walking is the base speed). Dash and opportunity-attack benefits are text."
+    },
+    {
+      "sourceKey": "moderately-armored",
+      "name": "Moderately Armored",
+      "srd": false,
+      "repeatable": false,
+      "description": "You've trained with heavier protection: increase Strength or Dexterity by 1, and gain proficiency with medium armor and shields.",
+      "prerequisites": [
+        {
+          "type": "PROFICIENCY",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": "ARMOR",
+          "proficiencyValue": "LIGHT_ARMOR",
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "moderately-armored.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "moderately-armored.armor-training",
+          "name": "Armor Training",
+          "kind": "GRANTED",
+          "description": "You gain proficiency with medium armor and shields.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed armor proficiencies (medium armor, shields) aren't expressible; text only."
+        }
+      ],
+      "curationNote": "Medium armor and shield proficiency left as text (S0). The ASI is declared, not applied (D19); the 20 cap is text."
+    },
+    {
+      "sourceKey": "mounted-combatant",
+      "name": "Mounted Combatant",
+      "srd": false,
+      "repeatable": false,
+      "description": "You fight well from the saddle: advantage on melee attacks against unmounted creatures smaller than your mount, you can take attacks aimed at your mount, and your mount avoids area damage better.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "mounted-combatant.saddle-advantage",
+          "name": "Saddle Advantage",
+          "kind": "GRANTED",
+          "description": "While mounted, you have advantage on melee attack rolls against any unmounted creature smaller than your mount.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack advantage isn't expressible; text only."
+        },
+        {
+          "sourceKey": "mounted-combatant.shield-the-mount",
+          "name": "Shield the Mount",
+          "kind": "GRANTED",
+          "description": "While mounted, you can force an attack targeted at your mount to target you instead.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Attack redirection isn't expressible; text only. The PHB gives it no action type, so no action is modelled."
+        },
+        {
+          "sourceKey": "mounted-combatant.mount-evasion",
+          "name": "Mount Evasion",
+          "kind": "GRANTED",
+          "description": "While mounted, if your mount must make a Dexterity save for half damage, it takes no damage on a success and half damage on a failure.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "An evasion-style effect on the mount isn't expressible; text only."
+        }
+      ],
+      "curationNote": "All three benefits are conditional riders the model can't express; left as text."
+    },
+    {
+      "sourceKey": "observant",
+      "name": "Observant",
+      "srd": false,
+      "repeatable": false,
+      "description": "You notice details: increase Intelligence or Wisdom by 1, read lips of creatures speaking a language you know, and gain +5 to passive Wisdom (Perception) and passive Intelligence (Investigation).",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "observant.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Intelligence or Wisdom score by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "INT",
+              "WIS"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "observant.lip-reading",
+          "name": "Lip Reading",
+          "kind": "GRANTED",
+          "description": "If you can see a creature's mouth while it speaks a language you understand, you can tell what it's saying by reading its lips.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Narrative ability; text only."
+        },
+        {
+          "sourceKey": "observant.keen-senses",
+          "name": "Keen Senses",
+          "kind": "GRANTED",
+          "description": "You gain a +5 bonus to your passive Wisdom (Perception) and passive Intelligence (Investigation) scores.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Passive score bonuses aren't expressible (S0/D16); a SKILL modification would wrongly raise active checks too. Text only."
+        }
+      ],
+      "curationNote": "Passive Perception/Investigation +5 left as text (no passive-score target). The ASI is declared, not applied (D19); the 20 cap is text."
+    },
+    {
+      "sourceKey": "polearm-master",
+      "name": "Polearm Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "You fight well with long hafted weapons: a glaive, halberd or quarterstaff lets you follow up with a quick jab of the butt end, and foes that step into your reach draw an opportunity attack.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "polearm-master.butt-end-attack",
+          "name": "Butt-End Attack",
+          "kind": "GRANTED",
+          "description": "When you take the Attack action and attack only with a glaive, halberd or quarterstaff, you can use a bonus action to make a melee attack with the weapon's opposite end. It deals 1d4 bludgeoning damage, and uses the same ability modifier as the weapon's normal attacks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Butt-End Attack",
+              "description": "Bonus action after taking the Attack action with only a glaive, halberd or quarterstaff: one melee attack with the haft's other end for 1d4 bludgeoning damage plus the weapon's ability modifier.",
+              "actionType": "BONUS_ACTION",
+              "attack": true,
+              "mainAbility": "STR",
+              "range": 10,
+              "durationAmount": 1,
+              "durationUnit": "ROUNDS",
+              "useCost": 1,
+              "damages": [
+                {
+                  "die": "D4",
+                  "amount": 1,
+                  "baseDamage": 0,
+                  "damageType": "BLUDGEONING",
+                  "valueSource": "FLAT",
+                  "abilityRef": null,
+                  "castQuantity": 1,
+                  "scalingRows": []
+                }
+              ]
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as a bonus-action attack. The trigger (only after the Attack action, only with a glaive, halberd or quarterstaff) can't be held by the model. The ability modifier added to damage is not in the damage row (FLAT 0 base). Range 10 ft fits the glaive and halberd (reach); a quarterstaff reaches only 5 ft. Later printings also list the spear; the 2014 PHB lists the three weapons above."
+        },
+        {
+          "sourceKey": "polearm-master.reach-opportunity-attack",
+          "name": "Guarded Reach",
+          "kind": "GRANTED",
+          "description": "While you wield a glaive, halberd, pike or quarterstaff, a creature that enters your reach provokes an opportunity attack from you with that weapon, which you make with your reaction.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger (a creature entering your reach) can't be expressed by the model; text only."
+        }
+      ],
+      "curationNote": "Both benefits hinge on weapon-specific triggers the model can't hold. The butt-end strike is declared as a bonus-action attack for the sheet; the reach opportunity attack is text only."
+    },
+    {
+      "sourceKey": "resilient",
+      "name": "Resilient",
+      "srd": false,
+      "repeatable": false,
+      "description": "Pick one ability score. It increases by 1 (to a maximum of 20), and you become proficient in saving throws that use that ability.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "resilient.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase one ability score of your choice by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS",
+              "CHA"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared, never applied (D19)."
+        },
+        {
+          "sourceKey": "resilient.saving-throw-proficiency",
+          "name": "Saving Throw Proficiency",
+          "kind": "GRANTED",
+          "description": "You gain proficiency in saving throws using the ability you chose for this feat's increase.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Saving-throw proficiency can't be expressed, and it depends on the ability picked above; text only (S0/D16)."
+        }
+      ],
+      "curationNote": "Save proficiency in the chosen ability is text only. Not marked repeatable: the 2014 PHB doesn't say it can be taken more than once."
+    },
+    {
+      "sourceKey": "ritual-caster",
+      "name": "Ritual Caster",
+      "srd": false,
+      "repeatable": false,
+      "description": "You learn to cast certain spells as rituals from a ritual book. Pick a class; you start with two of its 1st-level ritual spells and can copy in more rituals you find.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "INT",
+            "WIS"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "ritual-caster.ritual-class",
+          "name": "Ritual Class",
+          "kind": "CHOICE",
+          "description": "Choose bard, cleric, druid, sorcerer, warlock or wizard. Your ritual book holds two 1st-level spells with the ritual tag from that class's spell list, and that class's spellcasting ability is used for these spells.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "ritual-caster.ritual-class.bard",
+              "name": "Bard",
+              "description": "Two 1st-level ritual spells from the bard spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.bard.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the bard spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "bard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.cleric",
+              "name": "Cleric",
+              "description": "Two 1st-level ritual spells from the cleric spell list; Wisdom is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.cleric.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the cleric spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "cleric",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.druid",
+              "name": "Druid",
+              "description": "Two 1st-level ritual spells from the druid spell list; Wisdom is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.druid.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the druid spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "druid",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.sorcerer",
+              "name": "Sorcerer",
+              "description": "Two 1st-level ritual spells from the sorcerer spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.sorcerer.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the sorcerer spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "sorcerer",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.warlock",
+              "name": "Warlock",
+              "description": "Two 1st-level ritual spells from the warlock spell list; Charisma is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.warlock.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the warlock spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "warlock",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "ritual-caster.ritual-class.wizard",
+              "name": "Wizard",
+              "description": "Two 1st-level ritual spells from the wizard spell list; Intelligence is your spellcasting ability for them.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "ritual-caster.ritual-class.wizard.ritual-spells",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Choose two 1st-level spells with the ritual tag from the wizard spell list for your ritual book.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": "wizard",
+                    "picks": 2
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                },
+                {
+                  "sourceKey": "ritual-caster.ritual-class.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for these spells.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "ritual-caster.ritual-book",
+          "name": "Ritual Book",
+          "kind": "GRANTED",
+          "description": "You own a ritual book holding your chosen spells. You can cast a spell from it only as a ritual, and only while holding the book, unless you have learned that spell by some other means.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Ritual-only casting and the book requirement can't be expressed; text only."
+        },
+        {
+          "sourceKey": "ritual-caster.copying-rituals",
+          "name": "Copying Rituals",
+          "kind": "GRANTED",
+          "description": "When you find a ritual spell on your chosen class's list, written down, of a level no higher than half your level (rounded up), you may copy it into the book. Each spell level costs 2 hours and 50 gp in rare inks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Adding spells over time can't be expressed; text only."
+        }
+      ],
+      "curationNote": "Class pick modelled per the Magic Initiate pattern. The ritual-tag filter, ritual-only casting and later copied rituals are text only."
+    },
+    {
+      "sourceKey": "savage-attacker",
+      "name": "Savage Attacker",
+      "srd": false,
+      "repeatable": false,
+      "description": "Once per turn, when you roll damage for a melee weapon attack, you can reroll the weapon's damage dice and keep either result.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "savage-attacker.savage-reroll",
+          "name": "Savage Reroll",
+          "kind": "GRANTED",
+          "description": "Once on each of your turns, after rolling damage dice for a melee weapon attack, you may roll the weapon's damage dice again and choose which of the two totals to use.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A conditional damage reroll (once per turn) can't be expressed by the model; text only. It has no rest-based uses."
+        }
+      ],
+      "curationNote": "Conditional attack rider; text only."
+    },
+    {
+      "sourceKey": "sentinel",
+      "name": "Sentinel",
+      "srd": false,
+      "repeatable": false,
+      "description": "You punish enemies near you: your opportunity attacks stop them in their tracks, Disengage doesn't protect them from you, and you can strike back when they attack someone else.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "sentinel.halting-strike",
+          "name": "Halting Strike",
+          "kind": "GRANTED",
+          "description": "When your opportunity attack hits a creature, its speed drops to 0 for the rest of the current turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional rider on opportunity attacks; text only."
+        },
+        {
+          "sourceKey": "sentinel.no-escape",
+          "name": "No Escape",
+          "kind": "GRANTED",
+          "description": "Creatures still provoke opportunity attacks from you when they leave your reach, even if they took the Disengage action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Change to opportunity-attack rules; text only."
+        },
+        {
+          "sourceKey": "sentinel.guardian-strike",
+          "name": "Guardian Strike",
+          "kind": "GRANTED",
+          "description": "When a creature within 5 feet of you makes an attack against a target other than you (and that target doesn't also have this feat), you can use your reaction to make a melee weapon attack against the attacking creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger can't be expressed by the model; text only."
+        }
+      ],
+      "curationNote": "All three benefits are reaction triggers or opportunity-attack riders the model can't express; text only."
+    },
+    {
+      "sourceKey": "sharpshooter",
+      "name": "Sharpshooter",
+      "srd": false,
+      "repeatable": false,
+      "description": "You are a deadly ranged marksman: long range doesn't hinder you, you shoot past most cover, and you can trade accuracy for heavy damage.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "sharpshooter.long-shots",
+          "name": "Long Shots",
+          "kind": "GRANTED",
+          "description": "Attacking at long range doesn't give you disadvantage on ranged weapon attack rolls.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Weapon-range rule change; text only."
+        },
+        {
+          "sourceKey": "sharpshooter.ignore-cover",
+          "name": "Ignore Cover",
+          "kind": "GRANTED",
+          "description": "Your ranged weapon attacks ignore half cover and three-quarters cover.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rule; text only."
+        },
+        {
+          "sourceKey": "sharpshooter.power-shot",
+          "name": "Power Shot",
+          "kind": "GRANTED",
+          "description": "Before making a ranged attack with a weapon you're proficient with, you can take a -5 penalty to the attack roll. If the attack hits, it deals 10 extra damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Optional -5 to hit / +10 damage is a conditional attack rider; text only."
+        }
+      ],
+      "curationNote": "All benefits are weapon or attack riders the model can't express; text only."
+    },
+    {
+      "sourceKey": "shield-master",
+      "name": "Shield Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "You use your shield for offense and defense: shove with it after attacking, add its AC bonus to some Dexterity saves, and avoid all damage from area effects you save against.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "shield-master.shield-shove",
+          "name": "Shield Shove",
+          "kind": "GRANTED",
+          "description": "If you take the Attack action on your turn, you can use a bonus action to try to shove a creature within 5 feet of you with your shield.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Shield Shove",
+              "description": "Bonus action, only after taking the Attack action this turn: attempt to shove a creature within 5 feet with your shield (knock it prone or push it 5 feet away).",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Declared as a bonus action; the requirement to take the Attack action first is description only."
+        },
+        {
+          "sourceKey": "shield-master.shield-defense",
+          "name": "Shield Defense",
+          "kind": "GRANTED",
+          "description": "While not incapacitated, you add your shield's AC bonus to Dexterity saving throws against a spell or harmful effect that targets only you.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional save bonus (shield's AC bonus, single-target effects only) can't be expressed; text only."
+        },
+        {
+          "sourceKey": "shield-master.shield-cover",
+          "name": "Shield Cover",
+          "kind": "GRANTED",
+          "description": "When an effect lets you make a Dexterity saving throw to take only half damage, you can use your reaction to take no damage on a successful save, by putting your shield between you and the effect.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger; text only."
+        }
+      ],
+      "curationNote": "Shove declared as a bonus action with its trigger in the description; the conditional save bonus and reaction are text only. All benefits require wielding a shield."
+    },
+    {
+      "sourceKey": "skilled",
+      "name": "Skilled",
+      "srd": false,
+      "repeatable": false,
+      "description": "You become proficient in three skills or tools of your choice, in any mix.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "skilled.proficiencies",
+          "name": "Proficiencies",
+          "kind": "CHOICE",
+          "description": "Choose three proficiencies, each either a skill or a tool, in any combination.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 3
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Declared as a SKILL proficiency Selection with 3 picks, but the feat also lets any of the three be a tool; the model can't express a mixed skill-or-tool pool."
+        }
+      ],
+      "curationNote": "A Selection has one proficiency category, so the skill-or-tool mix of the three picks isn't expressible; declared as SKILL, 3 picks."
+    },
+    {
+      "sourceKey": "skulker",
+      "name": "Skulker",
+      "srd": false,
+      "repeatable": false,
+      "description": "You excel at staying hidden: you can hide in light cover, a missed ranged shot doesn't give you away, and dim light doesn't hinder your sight-based Perception.",
+      "prerequisites": [
+        {
+          "type": "MIN_ABILITY",
+          "value": 13,
+          "abilities": [
+            "DEX"
+          ],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "skulker.hide-in-light-obscurement",
+          "name": "Hide in Light Obscurement",
+          "kind": "GRANTED",
+          "description": "You can attempt to hide even when you are only lightly obscured from the creature you are hiding from.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "skulker.silent-miss",
+          "name": "Silent Miss",
+          "kind": "GRANTED",
+          "description": "While hidden, missing a creature with a ranged weapon attack doesn't reveal where you are.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "skulker.dim-light-vision",
+          "name": "Dim Light Vision",
+          "kind": "GRANTED",
+          "description": "Dim light doesn't give you disadvantage on Wisdom (Perception) checks that rely on sight.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "All three benefits are situational rules with no model target; kept as text."
+    },
+    {
+      "sourceKey": "spell-sniper",
+      "name": "Spell Sniper",
+      "srd": false,
+      "repeatable": false,
+      "description": "Your attack-roll spells reach twice as far and ignore partial cover, and you learn one attack-roll cantrip from a spellcasting class list of your choice.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "spell-sniper.double-range",
+          "name": "Extended Range",
+          "kind": "GRANTED",
+          "description": "Any spell you cast that requires an attack roll has its range doubled.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Spell range modification; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "spell-sniper.ignore-cover",
+          "name": "Ignore Cover",
+          "kind": "GRANTED",
+          "description": "Your ranged spell attacks ignore half cover and three-quarters cover.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider; not expressible, kept as text."
+        },
+        {
+          "sourceKey": "spell-sniper.bonus-cantrip",
+          "name": "Spell List",
+          "kind": "CHOICE",
+          "description": "Learn one cantrip that requires an attack roll from the bard, cleric, druid, sorcerer, warlock or wizard list. The chosen list sets its spellcasting ability.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.bard",
+              "name": "Bard",
+              "description": "Take the cantrip from the bard spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.bard.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One bard cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "bard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.bard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.cleric",
+              "name": "Cleric",
+              "description": "Take the cantrip from the cleric spell list; Wisdom is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.cleric.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One cleric cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "cleric",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.cleric.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.druid",
+              "name": "Druid",
+              "description": "Take the cantrip from the druid spell list; Wisdom is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.druid.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One druid cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "druid",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.druid.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Wisdom is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "WIS"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.sorcerer",
+              "name": "Sorcerer",
+              "description": "Take the cantrip from the sorcerer spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.sorcerer.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One sorcerer cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "sorcerer",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.sorcerer.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.warlock",
+              "name": "Warlock",
+              "description": "Take the cantrip from the warlock spell list; Charisma is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.warlock.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One warlock cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "warlock",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.warlock.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Charisma is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "CHA"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            },
+            {
+              "sourceKey": "spell-sniper.bonus-cantrip.wizard",
+              "name": "Wizard",
+              "description": "Take the cantrip from the wizard spell list; Intelligence is your spellcasting ability for it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.wizard.cantrip",
+                  "name": "Cantrip",
+                  "kind": "CHOICE",
+                  "description": "One wizard cantrip that requires an attack roll.",
+                  "uses": null,
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": "wizard",
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                },
+                {
+                  "sourceKey": "spell-sniper.bonus-cantrip.wizard.spellcasting-ability",
+                  "name": "Spellcasting Ability",
+                  "kind": "CHOICE",
+                  "description": "Intelligence is your spellcasting ability for this cantrip.",
+                  "uses": null,
+                  "selection": {
+                    "type": "ABILITY",
+                    "proficiencyCategory": null,
+                    "abilities": [
+                      "INT"
+                    ],
+                    "abilityPurpose": "SPELLCASTING",
+                    "allowRepeat": false,
+                    "spellLevel": null,
+                    "spellClass": null,
+                    "picks": 1
+                  },
+                  "options": [],
+                  "actions": [],
+                  "passives": [],
+                  "curationNote": null
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": "Cantrip picks can't be filtered to spells needing an attack roll; noted on each nested cantrip Selection. Range doubling and cover-ignoring are text."
+    },
+    {
+      "sourceKey": "tavern-brawler",
+      "name": "Tavern Brawler",
+      "srd": false,
+      "repeatable": false,
+      "description": "Built for bar fights: +1 Strength or Constitution, proficiency with improvised weapons, d4 unarmed strikes, and a bonus-action grapple after a hit.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "tavern-brawler.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Constitution by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "CON"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "tavern-brawler.improvised-weapons",
+          "name": "Improvised Weapon Proficiency",
+          "kind": "GRANTED",
+          "description": "You are proficient with improvised weapons.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Fixed weapon proficiency; not expressible (S0), kept as text."
+        },
+        {
+          "sourceKey": "tavern-brawler.unarmed-strike",
+          "name": "Brawler's Fists",
+          "kind": "GRANTED",
+          "description": "Your unarmed strikes deal 1d4 damage instead of the usual amount.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Changes the unarmed strike's damage die; weapon-property change not expressible, kept as text."
+        },
+        {
+          "sourceKey": "tavern-brawler.grapple",
+          "name": "Follow-Up Grapple",
+          "kind": "GRANTED",
+          "description": "On your turn, after you hit a creature with an unarmed strike or an improvised weapon, you can use a bonus action to try to grapple it.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Bonus action triggered by a hit (conditional attack rider); not modelled as an action, kept as text."
+        }
+      ],
+      "curationNote": "Only the ability score increase is structured; the improvised-weapon proficiency, d4 unarmed strike and hit-triggered grapple are text."
+    },
+    {
+      "sourceKey": "tough",
+      "name": "Tough",
+      "srd": false,
+      "repeatable": false,
+      "description": "Your hit point maximum grows by 2 for every character level you have, now and as you level up.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "tough.extra-hit-points",
+          "name": "Extra Hit Points",
+          "kind": "GRANTED",
+          "description": "When you take this feat, your hit point maximum increases by twice your character level. Each later level you gain adds another 2 to your hit point maximum.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Hit-point maximum increase; not expressible (S0), kept as text."
+        }
+      ],
+      "curationNote": "Hit-point maximum increase isn't expressible; text only."
+    },
+    {
+      "sourceKey": "war-caster",
+      "name": "War Caster",
+      "srd": false,
+      "repeatable": false,
+      "description": "You cast well in melee: advantage to hold concentration when damaged, somatic components with full hands, and a spell in place of an opportunity attack.",
+      "prerequisites": [
+        {
+          "type": "SPELLCASTING",
+          "value": null,
+          "abilities": [],
+          "proficiencyCategory": null,
+          "proficiencyValue": null,
+          "requiredFeat": null,
+          "text": null
+        }
+      ],
+      "parts": [
+        {
+          "sourceKey": "war-caster.steady-concentration",
+          "name": "Steady Concentration",
+          "kind": "GRANTED",
+          "description": "You have advantage on Constitution saving throws you make to keep concentration on a spell after taking damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Advantage on a Constitution save; not expressible (S0), kept as text."
+        },
+        {
+          "sourceKey": "war-caster.full-hands",
+          "name": "Full-Handed Casting",
+          "kind": "GRANTED",
+          "description": "You can perform somatic components of spells even while holding weapons or a shield in one or both hands.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "war-caster.reactive-spell",
+          "name": "Reactive Spell",
+          "kind": "GRANTED",
+          "description": "When a hostile creature's movement provokes an opportunity attack from you, you can use your reaction to cast a spell at it instead. The spell must have a casting time of 1 action and target only that creature.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction trigger; not expressible, kept as text."
+        }
+      ],
+      "curationNote": "Concentration-save advantage and the opportunity-attack reaction aren't expressible; all benefits are text."
+    },
+    {
+      "sourceKey": "weapon-master",
+      "name": "Weapon Master",
+      "srd": false,
+      "repeatable": false,
+      "description": "Weapons training grants +1 Strength or Dexterity and proficiency with four weapons of your choice.",
+      "prerequisites": [],
+      "parts": [
+        {
+          "sourceKey": "weapon-master.ability-score-increase",
+          "name": "Ability Score Increase",
+          "kind": "CHOICE",
+          "description": "Increase your Strength or Dexterity by 1, to a maximum of 20.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 1
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "weapon-master.weapon-proficiencies",
+          "name": "Weapon Proficiencies",
+          "kind": "CHOICE",
+          "description": "Gain proficiency with four weapons of your choice, each a simple or martial weapon.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "WEAPON",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "picks": 4
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        }
+      ],
+      "curationNote": null
+    }
+  ]
+}

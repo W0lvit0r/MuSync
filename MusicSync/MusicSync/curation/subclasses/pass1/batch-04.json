@@ -1,0 +1,644 @@
+{
+  "subclasses": [
+    {
+      "sourceKey": "circle-of-the-moon",
+      "curationNote": "Non-SRD (PHB). Wild Shape forms and beast statistics are companion/creature content and stay as text.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "You can use Wild Shape as a bonus action rather than an action. While transformed, you can use a bonus action to spend a spell slot and regain 1d8 hit points per level of the slot spent.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Combat Wild Shape Healing",
+              "description": "While in Wild Shape, spend a spell slot to regain 1d8 hit points per level of that slot.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Casting Wild Shape as a bonus action modifies the class feature and stays text. The healing scales with the slot level spent, which the model can't hold, so the action carries no dice.",
+          "evidence": "Wild Shape as a bonus action; spend a spell slot to regain 1d8 HP per slot level",
+          "unsure": false,
+          "sourceKey": "circle-of-the-moon.combat-wild-shape",
+          "name": "Combat Wild Shape",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Your Wild Shape can turn you into beasts of challenge rating 1 or lower, ignoring the Max CR column of the Wild Shape table (the movement limits still apply). From 6th level, the maximum CR becomes your druid level divided by 3, rounded down.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Wild Shape form limits are creature content; text only.",
+          "evidence": "beast with CR as high as 1; from 6th level, druid level divided by 3 rounded down",
+          "unsure": false,
+          "sourceKey": "circle-of-the-moon.circle-forms",
+          "name": "Circle Forms",
+          "level": 2
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Attacks you make while in beast form count as magical when overcoming resistance and immunity to nonmagical attacks and damage.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Magical-attack status for overcoming resistance isn't modelled; text only.",
+          "evidence": "beast form attacks count as magical",
+          "unsure": false,
+          "sourceKey": "circle-of-the-moon.primal-strike",
+          "name": "Primal Strike",
+          "level": 6
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You can spend two uses of Wild Shape at once to turn into an air, earth, fire, or water elemental.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Elemental forms are creature content, and the double Wild Shape cost belongs to the class feature's pool; text only.",
+          "evidence": "expend two uses of Wild Shape to become an air, earth, fire or water elemental",
+          "unsure": false,
+          "sourceKey": "circle-of-the-moon.elemental-wild-shape",
+          "name": "Elemental Wild Shape",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": "You can cast Alter Self at will.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [
+            {
+              "name": "Thousand Forms",
+              "description": "You can cast Alter Self at will.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [
+                {
+                  "spellName": "Alter Self",
+                  "accessType": "PERMANENT",
+                  "maxUses": null,
+                  "regainAt": null
+                }
+              ]
+            }
+          ],
+          "curationNote": "At-will casting modelled as a PERMANENT spell grant.",
+          "evidence": "cast alter self at will",
+          "unsure": false,
+          "sourceKey": "circle-of-the-moon.thousand-forms",
+          "name": "Thousand Forms",
+          "level": 14
+        }
+      ]
+    },
+    {
+      "sourceKey": "champion",
+      "curationNote": null,
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The model has no critical-range value; text only.",
+          "evidence": "score a critical hit on a roll of 19 or 20",
+          "unsure": false,
+          "sourceKey": "champion.improved-critical",
+          "name": "Improved Critical",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Half proficiency bonus (rounded up) on Strength, Dexterity and Constitution checks that don't already use proficiency has no value source or check target in the model; the running long jump bonus is also text.",
+          "evidence": "add half your proficiency bonus (round up) to any Strength, Dexterity, or Constitution check",
+          "unsure": false,
+          "sourceKey": "champion.remarkable-athlete",
+          "name": "Remarkable Athlete",
+          "level": 7
+        },
+        {
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 10,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "champion.additional-fighting-style.archery",
+              "name": "Archery",
+              "description": "You gain a +2 bonus to attack rolls made with ranged weapons.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "champion.additional-fighting-style.defense",
+              "name": "Defense",
+              "description": "While you wear armor, you gain a +1 bonus to AC.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "champion.additional-fighting-style.dueling",
+              "name": "Dueling",
+              "description": "When you wield a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "champion.additional-fighting-style.great-weapon-fighting",
+              "name": "Great Weapon Fighting",
+              "description": "When you roll a 1 or 2 on a damage die for an attack with a two-handed or versatile melee weapon wielded in two hands, you can reroll the die and must use the new roll.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "champion.additional-fighting-style.protection",
+              "name": "Protection",
+              "description": "While wielding a shield, you can use your reaction to impose disadvantage on an attack roll a creature you can see makes against a target other than you within 5 feet of you.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "champion.additional-fighting-style.two-weapon-fighting",
+              "name": "Two-Weapon Fighting",
+              "description": "When you fight with two weapons, you can add your ability modifier to the damage of the second attack.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The options repeat the fighter's Fighting Style list; you can't pick a style you already have (not enforced). Every style is conditional (armor worn, weapon type, reaction), so no modifications are declared; Defense's +1 AC applies only while wearing armor.",
+          "evidence": "choose a second option from the Fighting Style class feature",
+          "unsure": true,
+          "sourceKey": "champion.additional-fighting-style",
+          "name": "Additional Fighting Style",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The model has no critical-range value; text only.",
+          "evidence": "critical hit on a roll of 18-20",
+          "unsure": false,
+          "sourceKey": "champion.superior-critical",
+          "name": "Superior Critical",
+          "level": 15
+        },
+        {
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Start-of-turn regeneration while at or below half hit points (and above 0) is a conditional trigger; text only.",
+          "evidence": "regain hit points equal to 5 + your Constitution modifier if you have no more than half of your hit points left",
+          "unsure": false,
+          "sourceKey": "champion.survivor",
+          "name": "Survivor",
+          "level": 18
+        }
+      ]
+    },
+    {
+      "sourceKey": "battle-master",
+      "curationNote": "Non-SRD (PHB). Superiority die size (d8, d10 at 10th, d12 at 18th) has no model column and stays text.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "You gain four superiority dice (d8s), fuelling the maneuvers you know. Using a maneuver spends one die. You regain all spent dice on a short or long rest. You get a fifth die at 7th level and a sixth at 15th. Maneuver saving throw DC is 8 + your proficiency bonus + your Strength or Dexterity modifier (your choice).",
+          "uses": {
+            "source": "FLAT",
+            "flat": 4,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [
+              {
+                "level": 7,
+                "maxUses": 5
+              },
+              {
+                "level": 15,
+                "maxUses": 6
+              }
+            ],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Superiority dice are the uses; the die size (d8, growing at 10th and 18th) and the maneuver save DC stay text. Maneuvers are chosen in the separate Maneuvers feature.",
+          "evidence": "four superiority dice, d8s; regain on short or long rest; another at 7th and 15th level",
+          "unsure": false,
+          "sourceKey": "battle-master.combat-superiority",
+          "name": "Combat Superiority",
+          "level": 3
+        },
+        {
+          "kind": "CHOICE",
+          "description": "You learn three maneuvers of your choice, two more at 7th, 10th and 15th level. Only one maneuver can be used per attack. Whenever you learn new maneuvers, you may also swap one you know for a different one.",
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 3
+              },
+              {
+                "level": 7,
+                "picks": 5
+              },
+              {
+                "level": 10,
+                "picks": 7
+              },
+              {
+                "level": 15,
+                "picks": 9
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "battle-master.maneuvers.commanders-strike",
+              "name": "Commander's Strike",
+              "description": "When you take the Attack action, give up one of your attacks and use a bonus action to let a friendly creature that can see or hear you use its reaction to make one weapon attack, adding a superiority die to its damage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.disarming-attack",
+              "name": "Disarming Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. The target makes a Strength save or drops one item of your choice that it's holding, which lands at its feet.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.distracting-strike",
+              "name": "Distracting Strike",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. The next attack against the target by someone other than you, before the start of your next turn, has advantage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.evasive-footwork",
+              "name": "Evasive Footwork",
+              "description": "When you move, spend a superiority die and add the roll to your AC until you stop moving.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.feinting-attack",
+              "name": "Feinting Attack",
+              "description": "As a bonus action, spend a superiority die to feint at a creature within 5 feet. You have advantage on your next attack against it this turn, and if it hits, add the die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.goading-attack",
+              "name": "Goading Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. The target makes a Wisdom save or has disadvantage on attacks against anyone but you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.lunging-attack",
+              "name": "Lunging Attack",
+              "description": "When making a melee weapon attack on your turn, spend a superiority die to extend your reach by 5 feet for that attack; on a hit, add the die to the damage.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.maneuvering-attack",
+              "name": "Maneuvering Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. A friendly creature that can see or hear you may use its reaction to move up to half its speed without provoking opportunity attacks from the target.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.menacing-attack",
+              "name": "Menacing Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. The target makes a Wisdom save or is frightened of you until the end of your next turn.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.parry",
+              "name": "Parry",
+              "description": "When a creature damages you with a melee attack, use your reaction and spend a superiority die to reduce the damage by the roll plus your Dexterity modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.precision-attack",
+              "name": "Precision Attack",
+              "description": "When you make a weapon attack roll, spend a superiority die to add it to the roll, before or after rolling but before the result is known.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.pushing-attack",
+              "name": "Pushing Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. A Large or smaller target makes a Strength save or is pushed up to 15 feet away from you.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.rally",
+              "name": "Rally",
+              "description": "As a bonus action, spend a superiority die to bolster an ally who can see or hear you; it gains temporary hit points equal to the roll plus your Charisma modifier.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.riposte",
+              "name": "Riposte",
+              "description": "When a creature misses you with a melee attack, use your reaction and spend a superiority die to make a melee weapon attack against it, adding the die to the damage on a hit.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.sweeping-attack",
+              "name": "Sweeping Attack",
+              "description": "When you hit with a melee weapon attack, spend a superiority die to try to hit another creature within 5 feet of you and within your reach. If the original roll would hit it, it takes damage equal to the die roll, of the original attack's type.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            },
+            {
+              "sourceKey": "battle-master.maneuvers.trip-attack",
+              "name": "Trip Attack",
+              "description": "On a weapon hit, spend a superiority die and add it to the damage. A Large or smaller target makes a Strength save or is knocked prone.",
+              "uses": null,
+              "actions": [],
+              "passives": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Maneuvers draw on the Combat Superiority dice; options carry no actions or conditions because every effect is a conditional trigger costing a superiority die whose size grows with level (and conditions like frightened or prone only apply on a failed save). Swapping a maneuver on level-up isn't modelled.",
+          "evidence": "learn three maneuvers; two additional at 7th, 10th and 15th level",
+          "unsure": false,
+          "sourceKey": "battle-master.maneuvers",
+          "name": "Maneuvers",
+          "level": 3
+        },
+        {
+          "kind": "CHOICE",
+          "description": "You gain proficiency with one type of artisan's tools of your choice.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The pick is limited to artisan's tools, which the model can't narrow.",
+          "evidence": "proficiency with one type of artisan's tools of your choice",
+          "unsure": false,
+          "sourceKey": "battle-master.student-of-war",
+          "name": "Student of War",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "By spending at least 1 minute observing or interacting with a creature outside combat, you learn whether it is your equal, superior, or inferior in two characteristics of your choice: Strength, Dexterity, Constitution, Armor Class, current hit points, total class levels, or fighter levels.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Information-gathering feature; text only.",
+          "evidence": "observe or interact for 1 minute; learn equal, superior or inferior in two characteristics",
+          "unsure": false,
+          "sourceKey": "battle-master.know-your-enemy",
+          "name": "Know Your Enemy",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Your superiority dice become d10s. At 18th level they become d12s.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Die size growth has no model column; text only. The 18th-level d12 step is part of this feature.",
+          "evidence": "superiority dice turn into d10s; at 18th level, d12s",
+          "unsure": false,
+          "sourceKey": "battle-master.improved-combat-superiority",
+          "name": "Improved Combat Superiority",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you roll initiative and have no superiority dice left, you regain one.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional regain on initiative; text only.",
+          "evidence": "roll initiative with no superiority dice remaining, regain 1",
+          "unsure": false,
+          "sourceKey": "battle-master.relentless",
+          "name": "Relentless",
+          "level": 15
+        }
+      ]
+    },
+    {
+      "sourceKey": "eldritch-knight",
+      "curationNote": "Non-SRD (PHB). Spell budgets (third-caster slots, cantrips and spells known) come from the subclass spellcasting data; the abjuration/evocation school restriction can't be modelled.",
+      "features": [
+        {
+          "kind": "GRANTED",
+          "description": "You cast wizard spells using Intelligence (save DC 8 + proficiency + Int modifier; attack bonus proficiency + Int modifier). You know two wizard cantrips (three at 10th) and a growing number of wizard spells of 1st level or higher, mostly abjuration or evocation; spells learned at 3rd, 8th, 14th and 20th level may be from any school. On gaining a level you can replace one known spell.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Cantrips known, spells known and third-caster slots come from the spellcasting budgets. The wizard-list and abjuration/evocation restrictions, the any-school picks at 3, 8, 14 and 20, and spell swapping can't be modelled. Spellcasting ability is Intelligence.",
+          "evidence": "wizard spell list; Intelligence is your spellcasting ability; two cantrips, third at 10th; abjuration or evocation",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.spellcasting",
+          "name": "Spellcasting",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "Through a 1-hour ritual (can be done during a short rest) you bond with a weapon; you can have up to two bonded weapons. You can't be disarmed of a bonded weapon unless incapacitated, and if it's on the same plane you can summon it to your hand as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Summon Bonded Weapon",
+              "description": "Teleport one of your bonded weapons on the same plane of existence instantly into your hand.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "The bonding ritual and disarm protection stay text; the summon is a plain bonus action.",
+          "evidence": "bond with up to two weapons; can't be disarmed; summon as a bonus action",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.weapon-bond",
+          "name": "Weapon Bond",
+          "level": 3
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you use your action to cast a cantrip, you can make one weapon attack as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus-action attack; text only.",
+          "evidence": "use your action to cast a cantrip, make one weapon attack as a bonus action",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.war-magic",
+          "name": "War Magic",
+          "level": 7
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you hit a creature with a weapon attack, it has disadvantage on the next saving throw it makes against a spell you cast before the end of your next turn.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional trigger; text only.",
+          "evidence": "hit with a weapon attack; disadvantage on next save against your spell before end of your next turn",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.eldritch-strike",
+          "name": "Eldritch Strike",
+          "level": 10
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you use Action Surge, you can teleport up to 30 feet to an unoccupied space you can see, either before or after the extra action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Rider on Action Surge; text only.",
+          "evidence": "when you use Action Surge, teleport up to 30 feet",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.arcane-charge",
+          "name": "Arcane Charge",
+          "level": 15
+        },
+        {
+          "kind": "GRANTED",
+          "description": "When you use your action to cast a spell, you can make one weapon attack as a bonus action.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional bonus-action attack; text only.",
+          "evidence": "use your action to cast a spell, make one weapon attack as a bonus action",
+          "unsure": false,
+          "sourceKey": "eldritch-knight.improved-war-magic",
+          "name": "Improved War Magic",
+          "level": 18
+        }
+      ]
+    }
+  ]
+}

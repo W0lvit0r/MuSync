@@ -180,7 +180,12 @@ export default function FeatureFormModal({
         description: description.trim(),
       };
       const usesFields: Partial<FeatureRequestDTO> = {};
-      if (withUses) {
+      const hadUses = initial?.usesSource != null || initial?.maxUses != null;
+      if (initial && hadUses && !withUses) {
+        // Unticking Limited use on an edit: sending no uses fields alone
+        // is rejected for a formula-based feature, so say it explicitly.
+        usesFields.clearUses = true;
+      } else if (withUses) {
         usesFields.usesSource = usesSource;
         usesFields.regainAt = regainAt;
         usesFields.useRows = useRows;

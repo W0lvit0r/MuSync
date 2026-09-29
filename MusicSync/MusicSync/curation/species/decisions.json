@@ -1,0 +1,46 @@
+{
+  "rules": [
+    {
+      "id": "S1",
+      "decided": "2026-09-27",
+      "rule": "Feature, action and passive descriptions (and passive names) are widened to TEXT by a migration, and seeded with the full SRD wording (paraphrased for non-SRD entries, per seeding spec D8)."
+    },
+    {
+      "id": "S2",
+      "decided": "2026-09-27",
+      "rule": "A fixed skill proficiency is modelled as a SKILL modification: BONUS, valueSource PROFICIENCY_BONUS, with a curationNote that it is a bonus, not a proficiency flag."
+    },
+    {
+      "id": "S3",
+      "decided": "2026-09-27",
+      "rule": "A breath-weapon style effect is an attack action (a model workaround) carrying its damage dice and level scaling rows; the save ability, DC and area shape stay in the description and curationNote."
+    },
+    {
+      "id": "S4",
+      "decided": "2026-09-27",
+      "rule": "Dragonborn Draconic Ancestry is a CHOICE (OPTIONS) with 10 OPTIONs, each carrying its own Breath Weapon action with the right damage type. Options aren't applied on the sheet until the Character Creation epic stores picks."
+    },
+    {
+      "id": "S0",
+      "decided": "2025-09-25",
+      "rule": "From the seeding spec: parents own nothing, so each leaf carries its parent's traits plus its own (D2/D3 of the species spec); content the model can't express (damage resistances, fixed languages, weapon/armor/tool proficiencies, +HP per level, advantage on saves against poison) stays as description text plus a curationNote, never approximated (D16)."
+    },
+    {
+      "id": "S5",
+      "decided": "2026-09-27",
+      "rule": "When the seed adds a global species whose name a campaign homebrew species already uses, the seeder renames that homebrew species to \"<name> (Homebrew)\" once and logs it (as GlobalClassSeeder does). Its features, links and characters are untouched."
+    }
+  ],
+  "decisions": [
+    {
+      "feature": "*non-SRD*",
+      "decided": "2026-09-27",
+      "ruling": "Approve all 21 non-SRD features as extracted (pass 1 descriptions), with the two rewordings in overrides.json."
+    },
+    {
+      "feature": "variant-human.ability-score-increase",
+      "decided": "2026-09-27",
+      "ruling": "Keep the declared ABILITY selection (2 different picks, SCORE_INCREASE); nothing is calculated (D20)."
+    }
+  ]
+}

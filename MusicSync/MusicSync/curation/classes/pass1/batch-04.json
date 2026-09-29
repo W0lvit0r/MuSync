@@ -1,0 +1,1492 @@
+{
+  "classes": [
+    {
+      "classKey": "rogue",
+      "features": [
+        {
+          "sourceKey": "rogue.expertise",
+          "name": "Expertise",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Expertise (doubling the proficiency bonus for chosen skills or thieves' tools) can't be expressed in the model; text only. Two picks at 1st level, two more at 6th. Not modelled as a PROFICIENCY selection per the brief.",
+          "evidence": "Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.sneak-attack",
+          "name": "Sneak Attack",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Conditional attack rider (once per turn, finesse or ranged weapon, advantage or an ally adjacent to the target): text only per S0/D16. Extra damage follows the Sneak Attack column: 1d6 at 1, 2d6 at 3, 3d6 at 5, 4d6 at 7, 5d6 at 9, 6d6 at 11, 7d6 at 13, 8d6 at 15, 9d6 at 17, 10d6 at 19.",
+          "evidence": "Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack if you have advantage on the attack roll.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.thieves-cant",
+          "name": "Thieves' Cant",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "A fixed secret language plus signs; the model has no fixed-language grant (S0). Text only.",
+          "evidence": "you learned thieves' cant, a secret mix of dialect, jargon, and code",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.cunning-action",
+          "name": "Cunning Action",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Cunning Action",
+              "description": "On each of your turns in combat, take the Dash, Disengage, or Hide action as a bonus action.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Modelled as a single bonus action that stands for Dash, Disengage or Hide; no pool is spent.",
+          "evidence": "You can take a bonus action on each of your turns in combat. This action can be used only to take the Dash, Disengage, or Hide action.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.uncanny-dodge",
+          "name": "Uncanny Dodge",
+          "level": 5,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Reaction triggered by being hit by a seen attacker (halve the damage); conditional reactions are not modelled (S0/D16). Text only.",
+          "evidence": "you can use your reaction to halve the attack's damage against you",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.evasion",
+          "name": "Evasion",
+          "level": 7,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Modifies the outcome of Dexterity saves against half-damage effects; not expressible. Text only.",
+          "evidence": "you instead take no damage if you succeed on the saving throw, and only half damage if you fail",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.reliable-talent",
+          "name": "Reliable Talent",
+          "level": 11,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Minimum d20 roll of 10 on proficient ability checks; the model has no roll floor. Text only.",
+          "evidence": "you can treat a d20 roll of 9 or lower as a 10",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.blindsense",
+          "name": "Blindsense",
+          "level": 14,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Awareness of hidden or invisible creatures within 10 feet while able to hear. This is not Blindsight, so it is not modelled as a BLINDSIGHT sense (never approximate). Text only.",
+          "evidence": "you are aware of the location of any hidden or invisible creature within 10 feet of you",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.slippery-mind",
+          "name": "Slippery Mind",
+          "level": 15,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Saving-throw proficiency (Wisdom) can't be expressed as a proficiency flag (feats brief lists it among S0 items), so text only. If the owner prefers an S2-style workaround, it would be SAVING_THROW WIS / BONUS / PROFICIENCY_BONUS.",
+          "evidence": "You gain proficiency in Wisdom saving throws.",
+          "unsure": true
+        },
+        {
+          "sourceKey": "rogue.elusive",
+          "name": "Elusive",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "No attack roll has advantage against you while not incapacitated; the model has no way to deny advantage. Text only.",
+          "evidence": "No attack roll has advantage against you while you aren't incapacitated.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "rogue.stroke-of-luck",
+          "name": "Stroke of Luck",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "SHORT_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Stroke of Luck",
+              "description": "When an attack misses a target in range, turn the miss into a hit; or when you fail an ability check, treat the d20 roll as a 20.",
+              "actionType": "FREE_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 1,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "One use per short or long rest (SHORT_REST). The action only spends the use; its triggers (a missed attack or a failed ability check) are text.",
+          "evidence": "Once you use this feature, you can't use it again until you finish a short or long rest.",
+          "unsure": false
+        }
+      ],
+      "curationNote": "Most rogue features are riders, reactions or roll modifiers the model can't hold (S0/D16) and stay text."
+    },
+    {
+      "classKey": "sorcerer",
+      "features": [
+        {
+          "sourceKey": "sorcerer.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting is modelled elsewhere.",
+          "evidence": "Charisma is your spellcasting ability for your sorcerer spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "sorcerer.font-of-magic",
+          "name": "Font of Magic",
+          "level": 2,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "PER_LEVEL",
+            "flat": null,
+            "ability": null,
+            "perLevelMultiplier": 1,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [
+            {
+              "name": "Create 1st-Level Spell Slot",
+              "description": "Spend 2 sorcery points to create one 1st-level spell slot. It vanishes when you finish a long rest.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 2,
+              "damages": []
+            },
+            {
+              "name": "Create 2nd-Level Spell Slot",
+              "description": "Spend 3 sorcery points to create one 2nd-level spell slot. It vanishes when you finish a long rest.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 3,
+              "damages": []
+            },
+            {
+              "name": "Create 3rd-Level Spell Slot",
+              "description": "Spend 5 sorcery points to create one 3rd-level spell slot. It vanishes when you finish a long rest.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 5,
+              "damages": []
+            },
+            {
+              "name": "Create 4th-Level Spell Slot",
+              "description": "Spend 6 sorcery points to create one 4th-level spell slot. It vanishes when you finish a long rest.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 6,
+              "damages": []
+            },
+            {
+              "name": "Create 5th-Level Spell Slot",
+              "description": "Spend 7 sorcery points to create one 5th-level spell slot. It vanishes when you finish a long rest.",
+              "actionType": "BONUS_ACTION",
+              "attack": false,
+              "mainAbility": null,
+              "range": null,
+              "durationAmount": null,
+              "durationUnit": null,
+              "useCost": 7,
+              "damages": []
+            }
+          ],
+          "passives": [],
+          "curationNote": "Sorcery points = sorcerer level (PER_LEVEL x1, matches the Sorcery Points column from 2nd level), regained on a long rest. Creating Spell Slots is modelled as one bonus action per slot level with useCost equal to the table cost; the created slot itself isn't tracked. Converting a spell slot into sorcery points (bonus action, gain points equal to the slot level) adds to the pool rather than spending it, so it stays text.",
+          "evidence": "You have 2 sorcery points, and you gain more as you reach higher levels, as shown in the Sorcery Points column",
+          "unsure": false
+        },
+        {
+          "sourceKey": "sorcerer.metamagic",
+          "name": "Metamagic",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 2
+              },
+              {
+                "level": 10,
+                "picks": 3
+              },
+              {
+                "level": 17,
+                "picks": 4
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "sorcerer.metamagic.careful-spell",
+              "name": "Careful Spell",
+              "description": "Cost: 1 sorcery point. When you cast a spell that forces other creatures to make a saving throw, choose up to your Charisma modifier of those creatures (minimum one); they automatically succeed on the save.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.distant-spell",
+              "name": "Distant Spell",
+              "description": "Cost: 1 sorcery point. Double the range of a spell with a range of 5 feet or more, or make a touch spell's range 30 feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.empowered-spell",
+              "name": "Empowered Spell",
+              "description": "Cost: 1 sorcery point. When you roll damage for a spell, reroll up to your Charisma modifier (minimum one) of the damage dice and use the new rolls. Can be combined with another Metamagic option on the same spell.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.extended-spell",
+              "name": "Extended Spell",
+              "description": "Cost: 1 sorcery point. Double the duration of a spell lasting 1 minute or longer, to a maximum of 24 hours.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.heightened-spell",
+              "name": "Heightened Spell",
+              "description": "Cost: 3 sorcery points. When you cast a spell that forces a saving throw, one target has disadvantage on its first save against it.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.quickened-spell",
+              "name": "Quickened Spell",
+              "description": "Cost: 2 sorcery points. Change a spell's casting time from 1 action to 1 bonus action for this casting.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.subtle-spell",
+              "name": "Subtle Spell",
+              "description": "Cost: 1 sorcery point. Cast a spell without any somatic or verbal components.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "sorcerer.metamagic.twinned-spell",
+              "name": "Twinned Spell",
+              "description": "Cost: sorcery points equal to the spell's level (1 for a cantrip). A spell that targets only one creature and doesn't have a range of self targets a second creature in range. The spell must be incapable of targeting more than one creature at its current level.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Metamagic options spend sorcery points from Font of Magic, which an option can't point at; costs stay in the option text. Only one option per spell unless an option says otherwise.",
+          "evidence": "You gain two of the following Metamagic options of your choice. You gain another one at 10th and 17th level.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "sorcerer.sorcerous-restoration",
+          "name": "Sorcerous Restoration",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Regaining 4 sorcery points on a short rest is a partial short-rest regain of the Font of Magic pool; the model can't express it. Text only.",
+          "evidence": "you regain 4 expended sorcery points whenever you finish a short rest",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "warlock",
+      "features": [
+        {
+          "sourceKey": "warlock.pact-magic",
+          "name": "Pact Magic",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting is modelled elsewhere.",
+          "evidence": "Charisma is your spellcasting ability for your warlock spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "warlock.eldritch-invocations",
+          "name": "Eldritch Invocations",
+          "level": 2,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 2,
+                "picks": 2
+              },
+              {
+                "level": 5,
+                "picks": 3
+              },
+              {
+                "level": 7,
+                "picks": 4
+              },
+              {
+                "level": 9,
+                "picks": 5
+              },
+              {
+                "level": 12,
+                "picks": 6
+              },
+              {
+                "level": 15,
+                "picks": 7
+              },
+              {
+                "level": 18,
+                "picks": 8
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "warlock.eldritch-invocations.agonizing-blast",
+              "name": "Agonizing Blast",
+              "description": "Prerequisite: eldritch blast cantrip. When you cast eldritch blast, add your Charisma modifier to the damage it deals on a hit.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.armor-of-shadows",
+              "name": "Armor of Shadows",
+              "description": "Cast mage armor on yourself at will, without expending a spell slot or material components.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Armor of Shadows",
+                  "description": "Cast Mage Armor at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Mage Armor",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.ascendant-step",
+              "name": "Ascendant Step",
+              "description": "Prerequisite: 9th level. Cast levitate on yourself at will, without expending a spell slot or material components.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Ascendant Step",
+                  "description": "Cast Levitate at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Levitate",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.beast-speech",
+              "name": "Beast Speech",
+              "description": "Cast speak with animals at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Beast Speech",
+                  "description": "Cast Speak with Animals at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Speak with Animals",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.beguiling-influence",
+              "name": "Beguiling Influence",
+              "description": "Gain proficiency in the Deception and Persuasion skills.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Beguiling Influence",
+                  "description": "Proficiency in Deception and Persuasion.",
+                  "modifications": [
+                    {
+                      "targetType": "SKILL",
+                      "adjustableValue": null,
+                      "skill": "Deception",
+                      "savingThrowAbility": null,
+                      "speedType": null,
+                      "senseType": null,
+                      "type": "BONUS",
+                      "valueSource": "PROFICIENCY_BONUS",
+                      "flatValue": null,
+                      "sourceAbility": null,
+                      "label": "Beguiling Influence"
+                    },
+                    {
+                      "targetType": "SKILL",
+                      "adjustableValue": null,
+                      "skill": "Persuasion",
+                      "savingThrowAbility": null,
+                      "speedType": null,
+                      "senseType": null,
+                      "type": "BONUS",
+                      "valueSource": "PROFICIENCY_BONUS",
+                      "flatValue": null,
+                      "sourceAbility": null,
+                      "label": "Beguiling Influence"
+                    }
+                  ],
+                  "conditions": [],
+                  "spells": []
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.bewitching-whispers",
+              "name": "Bewitching Whispers",
+              "description": "Prerequisite: 7th level. Cast compulsion once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Bewitching Whispers",
+                  "description": "Cast Compulsion once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Compulsion",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.book-of-ancient-secrets",
+              "name": "Book of Ancient Secrets",
+              "description": "Prerequisite: Pact of the Tome. Inscribe two 1st-level ritual spells from any class's list in your Book of Shadows and cast them as rituals while holding it. You can add other ritual spells of up to half your warlock level (rounded up), spending 2 hours and 50 gp per spell level.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "warlock.eldritch-invocations.book-of-ancient-secrets.rituals",
+                  "name": "Ritual Spells",
+                  "kind": "CHOICE",
+                  "description": "Two 1st-level spells with the ritual tag from any class's spell list.",
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 1,
+                    "spellClass": null,
+                    "picks": 2
+                  },
+                  "options": []
+                }
+              ]
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.chains-of-carceri",
+              "name": "Chains of Carceri",
+              "description": "Prerequisite: 15th level, Pact of the Chain. Cast hold monster at will, targeting only a celestial, fiend or elemental, without a spell slot or material components. You can't use this on the same creature again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Chains of Carceri",
+                  "description": "Cast Hold Monster at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Hold Monster",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.devils-sight",
+              "name": "Devil's Sight",
+              "description": "See normally in darkness, both magical and nonmagical, to a distance of 120 feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.dreadful-word",
+              "name": "Dreadful Word",
+              "description": "Prerequisite: 7th level. Cast confusion once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Dreadful Word",
+                  "description": "Cast Confusion once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Confusion",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.eldritch-sight",
+              "name": "Eldritch Sight",
+              "description": "Cast detect magic at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Eldritch Sight",
+                  "description": "Cast Detect Magic at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Detect Magic",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.eldritch-spear",
+              "name": "Eldritch Spear",
+              "description": "Prerequisite: eldritch blast cantrip. When you cast eldritch blast, its range is 300 feet.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.eyes-of-the-rune-keeper",
+              "name": "Eyes of the Rune Keeper",
+              "description": "You can read all writing.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.fiendish-vigor",
+              "name": "Fiendish Vigor",
+              "description": "Cast false life on yourself at will as a 1st-level spell, without expending a spell slot or material components.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Fiendish Vigor",
+                  "description": "Cast False Life at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "False Life",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.gaze-of-two-minds",
+              "name": "Gaze of Two Minds",
+              "description": "As an action, touch a willing humanoid and perceive through its senses until the end of your next turn, gaining its special senses while blinded and deafened to your own surroundings. While on the same plane, you can use your action on later turns to extend the connection.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Gaze of Two Minds",
+                  "description": "Touch a willing humanoid and perceive through its senses until the end of your next turn; use your action on later turns to maintain it.",
+                  "actionType": "ACTION",
+                  "attack": false,
+                  "mainAbility": null,
+                  "range": null,
+                  "durationAmount": null,
+                  "durationUnit": null,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.lifedrinker",
+              "name": "Lifedrinker",
+              "description": "Prerequisite: 12th level, Pact of the Blade. When you hit a creature with your pact weapon, it takes extra necrotic damage equal to your Charisma modifier (minimum 1).",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.mask-of-many-faces",
+              "name": "Mask of Many Faces",
+              "description": "Cast disguise self at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mask of Many Faces",
+                  "description": "Cast Disguise Self at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Disguise Self",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.master-of-myriad-forms",
+              "name": "Master of Myriad Forms",
+              "description": "Prerequisite: 15th level. Cast alter self at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Master of Myriad Forms",
+                  "description": "Cast Alter Self at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Alter Self",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.minions-of-chaos",
+              "name": "Minions of Chaos",
+              "description": "Prerequisite: 9th level. Cast conjure elemental once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Minions of Chaos",
+                  "description": "Cast Conjure Elemental once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Conjure Elemental",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.mire-the-mind",
+              "name": "Mire the Mind",
+              "description": "Prerequisite: 5th level. Cast slow once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Mire the Mind",
+                  "description": "Cast Slow once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Slow",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.misty-visions",
+              "name": "Misty Visions",
+              "description": "Cast silent image at will, without expending a spell slot or material components.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Misty Visions",
+                  "description": "Cast Silent Image at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Silent Image",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.one-with-shadows",
+              "name": "One with Shadows",
+              "description": "Prerequisite: 5th level. While in dim light or darkness, use your action to become invisible until you move or take an action or a reaction.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "One with Shadows",
+                  "description": "While in dim light or darkness, become invisible until you move or take an action or a reaction.",
+                  "actionType": "ACTION",
+                  "attack": false,
+                  "mainAbility": null,
+                  "range": null,
+                  "durationAmount": null,
+                  "durationUnit": null,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.otherworldly-leap",
+              "name": "Otherworldly Leap",
+              "description": "Prerequisite: 9th level. Cast jump on yourself at will, without expending a spell slot or material components.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Otherworldly Leap",
+                  "description": "Cast Jump at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Jump",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.repelling-blast",
+              "name": "Repelling Blast",
+              "description": "Prerequisite: eldritch blast cantrip. When you hit a creature with eldritch blast, you can push it up to 10 feet away from you in a straight line.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.sculptor-of-flesh",
+              "name": "Sculptor of Flesh",
+              "description": "Prerequisite: 7th level. Cast polymorph once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Sculptor of Flesh",
+                  "description": "Cast Polymorph once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Polymorph",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.sign-of-ill-omen",
+              "name": "Sign of Ill Omen",
+              "description": "Prerequisite: 5th level. Cast bestow curse once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Sign of Ill Omen",
+                  "description": "Cast Bestow Curse once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Bestow Curse",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.thief-of-five-fates",
+              "name": "Thief of Five Fates",
+              "description": "Cast bane once using a warlock spell slot; you can't do so again until you finish a long rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Thief of Five Fates",
+                  "description": "Cast Bane once using a warlock spell slot; regain the ability on a long rest.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Bane",
+                      "accessType": "LIMITED",
+                      "maxUses": 1,
+                      "regainAt": "LONG_REST"
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.thirsting-blade",
+              "name": "Thirsting Blade",
+              "description": "Prerequisite: 5th level, Pact of the Blade. You can attack with your pact weapon twice, instead of once, whenever you take the Attack action on your turn.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.visions-of-distant-realms",
+              "name": "Visions of Distant Realms",
+              "description": "Prerequisite: 15th level. Cast arcane eye at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Visions of Distant Realms",
+                  "description": "Cast Arcane Eye at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Arcane Eye",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.voice-of-the-chain-master",
+              "name": "Voice of the Chain Master",
+              "description": "Prerequisite: Pact of the Chain. Communicate telepathically with your familiar and perceive through its senses while on the same plane; while doing so, you can speak through it in your own voice.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.whispers-of-the-grave",
+              "name": "Whispers of the Grave",
+              "description": "Prerequisite: 9th level. Cast speak with dead at will, without expending a spell slot.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Whispers of the Grave",
+                  "description": "Cast Speak with Dead at will without expending a spell slot.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Speak with Dead",
+                      "accessType": "PERMANENT",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.eldritch-invocations.witch-sight",
+              "name": "Witch Sight",
+              "description": "Prerequisite: 15th level. See the true form of any shapechanger or creature concealed by illusion or transmutation magic within 30 feet and in line of sight.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": []
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "The model has no option prerequisites; each invocation's prerequisite (warlock level, eldritch blast cantrip, or a Pact Boon) is stated in its description. Pick counts follow the Invocations Known column. Not modelled (text only): Agonizing Blast, Eldritch Spear, Repelling Blast and Lifedrinker (attack/spell riders), Thirsting Blade (extra attack), Devil's Sight (seeing normally in magical darkness to 120 ft is not the same as darkvision, so no SENSE is set), Eyes of the Rune Keeper, Witch Sight (not truesight), Voice of the Chain Master (companion). At-will spells are PERMANENT grants; the 'on yourself only', 'no material components' and Chains of Carceri target and per-creature limits are text. Once-per-long-rest spells are LIMITED 1/LONG_REST, but they still expend a warlock spell slot, which the grant can't show. Beguiling Influence uses S2 (SKILL BONUS PROFICIENCY_BONUS; a bonus, not a proficiency flag). Book of Ancient Secrets: nested SPELLS level 1, pick 2, any class; the ritual-tag filter and later ritual additions are text. Swapping an invocation on level-up isn't modelled.",
+          "evidence": "At 2nd level, you gain two eldritch invocations of your choice. ... as shown in the Invocations Known column of the Warlock table.",
+          "unsure": true
+        },
+        {
+          "sourceKey": "warlock.pact-boon",
+          "name": "Pact Boon",
+          "level": 3,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "OPTIONS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [
+            {
+              "sourceKey": "warlock.pact-boon.pact-of-the-chain",
+              "name": "Pact of the Chain",
+              "description": "You learn find familiar and can cast it as a ritual; it doesn't count against your spells known. Your familiar may take the special form of an imp, pseudodragon, quasit or sprite. When you take the Attack action, you can forgo one of your attacks to let your familiar make one attack with its reaction.",
+              "uses": null,
+              "actions": [],
+              "passives": [
+                {
+                  "name": "Pact of the Chain",
+                  "description": "You know find familiar and can cast it as a ritual; it doesn't count against your spells known.",
+                  "modifications": [],
+                  "conditions": [],
+                  "spells": [
+                    {
+                      "spellName": "Find Familiar",
+                      "accessType": "ALWAYS_PREPARED",
+                      "maxUses": null,
+                      "regainAt": null
+                    }
+                  ]
+                }
+              ],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.pact-boon.pact-of-the-blade",
+              "name": "Pact of the Blade",
+              "description": "As an action, create a pact weapon in your empty hand, choosing its melee form each time. You are proficient with it while you wield it, and it counts as magical for overcoming resistance and immunity. It disappears if more than 5 feet away for 1 minute, if you use this feature again, dismiss it, or die. With a 1-hour ritual you can bind a magic weapon (not an artifact or sentient weapon) as your pact weapon.",
+              "uses": null,
+              "actions": [
+                {
+                  "name": "Create Pact Weapon",
+                  "description": "Create a melee pact weapon of your chosen form in your empty hand. You are proficient with it while you wield it, and it counts as magical.",
+                  "actionType": "ACTION",
+                  "attack": false,
+                  "mainAbility": null,
+                  "range": null,
+                  "durationAmount": null,
+                  "durationUnit": null,
+                  "useCost": 1,
+                  "damages": []
+                }
+              ],
+              "passives": [],
+              "selections": []
+            },
+            {
+              "sourceKey": "warlock.pact-boon.pact-of-the-tome",
+              "name": "Pact of the Tome",
+              "description": "Your patron gives you a Book of Shadows. Choose three cantrips from any class's spell list; while the book is on your person you can cast them at will, they don't count against your cantrips known, and they count as warlock spells for you. A lost book can be replaced with a 1-hour ceremony during a rest.",
+              "uses": null,
+              "actions": [],
+              "passives": [],
+              "selections": [
+                {
+                  "sourceKey": "warlock.pact-boon.pact-of-the-tome.cantrips",
+                  "name": "Book of Shadows Cantrips",
+                  "kind": "CHOICE",
+                  "description": "Three cantrips from any class's spell list.",
+                  "selection": {
+                    "type": "SPELLS",
+                    "proficiencyCategory": null,
+                    "abilities": [],
+                    "abilityPurpose": null,
+                    "allowRepeat": false,
+                    "spellLevel": 0,
+                    "spellClass": null,
+                    "picks": 3
+                  },
+                  "options": []
+                }
+              ]
+            }
+          ],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Pact of the Chain: find familiar granted as ALWAYS_PREPARED (known, doesn't count against spells known, castable as a ritual); access type is a judgement call, and the special familiar forms and attack-forgoing are text (companion). Pact of the Blade: the action creates the weapon; the proficiency with it and its magical property are text. Pact of the Tome: nested SPELLS level 0, pick 3, any class (default filter); the 'book on your person' condition is text.",
+          "evidence": "You gain one of the following features of your choice.",
+          "unsure": true
+        },
+        {
+          "sourceKey": "warlock.mystic-arcanum-6th",
+          "name": "Mystic Arcanum (6th level)",
+          "level": 11,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 6,
+            "spellClass": "warlock",
+            "pickCounts": [
+              {
+                "level": 11,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One 6th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only.",
+          "evidence": "Choose one 6th- level spell from the warlock spell list as this arcanum.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "warlock.mystic-arcanum-7th",
+          "name": "Mystic Arcanum (7th level)",
+          "level": 13,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 7,
+            "spellClass": "warlock",
+            "pickCounts": [
+              {
+                "level": 13,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One 7th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only.",
+          "evidence": "one 7th- level spell at 13th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "warlock.mystic-arcanum-8th",
+          "name": "Mystic Arcanum (8th level)",
+          "level": 15,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 8,
+            "spellClass": "warlock",
+            "pickCounts": [
+              {
+                "level": 15,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One 8th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only.",
+          "evidence": "one 8th-level spell at 15th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "warlock.mystic-arcanum-9th",
+          "name": "Mystic Arcanum (9th level)",
+          "level": 17,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 9,
+            "spellClass": "warlock",
+            "pickCounts": [
+              {
+                "level": 17,
+                "picks": 1
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "One 9th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only.",
+          "evidence": "one 9th-level spell at 17th level",
+          "unsure": false
+        },
+        {
+          "sourceKey": "warlock.eldritch-master",
+          "name": "Eldritch Master",
+          "level": 20,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once per long rest, spend 1 minute entreating your patron to regain all expended Pact Magic slots. Tracked as uses only; the 1-minute casting doesn't fit an action type, and slot recovery is text.",
+          "evidence": "Once you regain spell slots with this feature, you must finish a long rest before you can do so again.",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    },
+    {
+      "classKey": "wizard",
+      "features": [
+        {
+          "sourceKey": "wizard.arcane-recovery",
+          "name": "Arcane Recovery",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": {
+            "source": "FLAT",
+            "flat": 1,
+            "ability": null,
+            "perLevelMultiplier": null,
+            "rows": [],
+            "regainAt": "LONG_REST"
+          },
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Once per day, on finishing a short rest, recover spell slots with a combined level up to half your wizard level (rounded up), none 6th level or higher. Tracked as one use regained on a long rest ('once per day'); the slot budget and recovery are text.",
+          "evidence": "Once per day when you finish a short rest, you can choose expended spell slots to recover.",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wizard.spellcasting",
+          "name": "Spellcasting",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Text only; casting is modelled elsewhere.",
+          "evidence": "Intelligence is your spellcasting ability for your wizard spells",
+          "unsure": false
+        },
+        {
+          "sourceKey": "wizard.spell-mastery",
+          "name": "Spell Mastery",
+          "level": 18,
+          "kind": "GRANTED",
+          "description": null,
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Choose one 1st-level and one 2nd-level wizard spell from your spellbook to cast at their lowest level without a spell slot while prepared; can be exchanged after 8 hours of study. One feature holds only one top-level Selection, and a SPELLS selection has a single spell level, so the two picks (and the at-will casting) stay text. Could be split into two SPELLS selections (wizard, level 1 and level 2, 1 pick each) if the owner allows two features.",
+          "evidence": "Choose a 1st-level wizard spell and a 2nd-level wizard spell that are in your spellbook.",
+          "unsure": true
+        },
+        {
+          "sourceKey": "wizard.signature-spells",
+          "name": "Signature Spells",
+          "level": 20,
+          "kind": "CHOICE",
+          "description": null,
+          "uses": null,
+          "selection": {
+            "type": "SPELLS",
+            "proficiencyCategory": null,
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": 3,
+            "spellClass": "wizard",
+            "pickCounts": [
+              {
+                "level": 20,
+                "picks": 2
+              }
+            ]
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": "Two 3rd-level wizard spells (must be in your spellbook; that filter is text). They are always prepared and don't count against prepared spells; each can be cast once at 3rd level without a slot per short or long rest. That per-spell use and always-prepared status can't be attached to a chosen spell (a CHOICE has no uses or passives).",
+          "evidence": "Choose two 3rd-level wizard spells in your spellbook as your signature spells.",
+          "unsure": false
+        }
+      ],
+      "curationNote": null
+    }
+  ]
+}

@@ -1,0 +1,345 @@
+package org.wolvitor.Classes.startup;
+
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.wolvitor.Classes.startup.SeedClassFeatureFile.Entry;
+import org.wolvitor.Classes.startup.SeedClassFeatureFile.PickCount;
+import org.wolvitor.Classes.startup.SeedClassFeatureFile.SeedFeature;
+import org.wolvitor.Classes.startup.SeedClassFeatureFile.SeedOption;
+import org.wolvitor.Classes.startup.SeedClassFeatureFile.Selection;
+import org.wolvitor.Classes.startup.SeedFeatureParts.ScalingRow;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedAction;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedActionDamage;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
+import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellAccessType;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// Validates musicsync-server/src/main/resources/seed/srd-class-features.json
+// (E6), built by curation/classes/build-seed.mjs. Plain JUnit + strict
+// Jackson, like the other seed-file tests. Re-checks what the class API
+// would enforce but a direct-write seeder bypasses: every class is a global
+// class, levels, pick counts, uses, actions, passives, the feats D6 nesting
+// depth; plus the generated Ability Score Improvements, that no Subclass
+// Selection is seeded here (D14), that source keys don't collide with the
+// other feature seed files (features.source_key is globally unique), and that
+// every granted spell is seeded.
+class SrdClassFeatureSeedFileTest {
+
+    private static final Set<String> CLASS_KEYS = Set.of("artificer", "barbarian", "bard", "cleric", "druid",
+            "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard");
+    private static final Map<String, List<Integer>> ASI_LEVELS = Map.of(
+            "fighter", List.of(4, 6, 8, 12, 14, 16, 19), "rogue", List.of(4, 8, 10, 12, 16, 19));
+
+    private static SeedClassFeatureFile file;
+
+    @BeforeAll
+    static void load() throws IOException {
+        ObjectMapper mapper = new ObjectMapper()
+                .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
+        try (InputStream in = SrdClassFeatureSeedFileTest.class.getResourceAsStream("/seed/srd-class-features.json")) {
+            assertThat(in).as("seed/srd-class-features.json must exist on the classpath").isNotNull();
+            file = mapper.readValue(in, SeedClassFeatureFile.class);
+        }
+    }
+
+    // Every feature, option-held nested Selection included.
+    private static Stream<SeedFeature> allFeatures() {
+        List<SeedFeature> all = new ArrayList<>();
+        file.entries().forEach(e -> e.features().forEach(f -> collect(f, all)));
+        return all.stream();
+    }
+
+    private static void collect(SeedFeature f, List<SeedFeature> into) {
+        into.add(f);
+        f.options().forEach(o -> o.selections().forEach(n -> collect(n, into)));
+    }
+
+    private static List<SeedOption> allOptions() {
+        return allFeatures().flatMap(f -> f.options().stream()).toList();
+    }
+
+    @Test
+    void versionIsAtLeastOne() {
+        assertThat(file.version()).isGreaterThanOrEqualTo(1);
+    }
+
+    // Seeding spec inventory: the 13 global classes, 12 of them SRD.
+    @Test
+    void hasTheThirteenGlobalClasses() {
+        assertThat(file.entries()).extracting(Entry::classKey).containsExactlyInAnyOrderElementsOf(CLASS_KEYS);
+        assertThat(file.entries().stream().filter(Entry::srd)).extracting(Entry::classKey)
+                .containsExactlyInAnyOrderElementsOf(CLASS_KEYS.stream().filter(k -> !k.equals("artificer")).toList());
+        file.entries().forEach(e -> assertThat(e.features()).as(e.classKey()).isNotEmpty());
+    }
+
+    @Test
+    void sourceKeysAreUniqueFitTheColumnAndStartWithTheClassKey() {
+        Set<String> seen = new HashSet<>();
+        for (Entry e : file.entries()) {
+            List<String> keys = new ArrayList<>();
+            e.features().forEach(f -> collectKeys(f, keys));
+            for (String key : keys) {
+                assertThat(key).isNotBlank().hasSizeLessThanOrEqualTo(64).startsWith(e.classKey() + ".");
+                assertThat(seen.add(key.toLowerCase(Locale.ROOT))).as("duplicate source key %s", key).isTrue();
+            }
+        }
+    }
+
+    private static void collectKeys(SeedFeature f, List<String> into) {
+        into.add(f.sourceKey());
+        for (SeedOption o : f.options()) {
+            into.add(o.sourceKey());
+            o.selections().forEach(n -> collectKeys(n, into));
+        }
+    }
+
+    // features.source_key is one global unique index: the species, feat and
+    // subclass seeds must not already use any of these keys.
+    @Test
+    void sourceKeysDoNotCollideWithTheOtherFeatureSeeds() throws IOException {
+        Set<String> ours = new HashSet<>();
+        file.entries().forEach(e -> e.features().forEach(f -> {
+            List<String> keys = new ArrayList<>();
+            collectKeys(f, keys);
+            keys.forEach(k -> ours.add(k.toLowerCase(Locale.ROOT)));
+        }));
+        ObjectMapper mapper = new ObjectMapper();
+        for (String other : List.of("/seed/srd-species.json", "/seed/srd-feats.json", "/seed/srd-subclasses.json")) {
+            try (InputStream in = SrdClassFeatureSeedFileTest.class.getResourceAsStream(other)) {
+                JsonNode root = mapper.readTree(in);
+                for (String key : root.findValuesAsText("sourceKey")) {
+                    assertThat(ours).as("%s reuses %s", other, key).doesNotContain(key.toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+    }
+
+    // D14: the Subclass Selection is SubclassSelectionSeeder's; levels are class levels.
+    @Test
+    void levelsAreClassLevelsAndNoSubclassSelectionIsSeeded() {
+        for (Entry e : file.entries()) {
+            int previous = 1;
+            for (SeedFeature f : e.features()) {
+                assertThat(f.level()).as(f.sourceKey()).isBetween(1, 20).isGreaterThanOrEqualTo(previous);
+                assertThat(f.kind()).as(f.sourceKey()).isNotEqualTo(FeatureKind.SUBCLASS_SELECTION);
+                previous = f.level();
+            }
+        }
+    }
+
+    // Generated by the build, the same shape for every class.
+    @Test
+    void everyClassHasItsAbilityScoreImprovements() {
+        for (Entry e : file.entries()) {
+            List<SeedFeature> asis = e.features().stream().filter(f -> f.sourceKey().startsWith(e.classKey() + ".asi-")).toList();
+            assertThat(asis).as(e.classKey()).extracting(SeedFeature::level)
+                    .containsExactlyElementsOf(ASI_LEVELS.getOrDefault(e.classKey(), List.of(4, 8, 12, 16, 19)));
+            for (SeedFeature asi : asis) {
+                assertThat(asi.selection().type()).isEqualTo(SelectionType.OPTIONS);
+                assertThat(asi.options()).extracting(SeedOption::name).containsExactly("Ability Score Increase", "Feat");
+                Selection scores = asi.options().get(0).selections().get(0).selection();
+                assertThat(scores.type()).isEqualTo(SelectionType.ABILITY);
+                assertThat(scores.allowRepeat()).isTrue();
+                assertThat(scores.abilities()).hasSize(6);
+                assertThat(scores.pickCounts()).containsExactly(new PickCount(asi.level(), 2));
+                assertThat(asi.options().get(1).selections().get(0).selection().type()).isEqualTo(SelectionType.FEAT);
+            }
+        }
+    }
+
+    // Feats D6: feature -> OPTIONS -> option -> Selection, and no deeper; a
+    // nested Selection has one pick-count row at its parent's level.
+    @Test
+    void nestingStopsAtOneLevel() {
+        file.entries().forEach(e -> e.features().forEach(f -> f.options().forEach(o -> o.selections().forEach(n -> {
+            assertThat(n.kind()).as(n.sourceKey()).isEqualTo(FeatureKind.CHOICE);
+            assertThat(n.level()).as(n.sourceKey()).isEqualTo(f.level());
+            assertThat(n.selection().pickCounts()).as(n.sourceKey()).hasSize(1);
+            n.options().forEach(no -> assertThat(no.selections()).as(no.sourceKey()).isEmpty());
+        }))));
+    }
+
+    @Test
+    void featuresFollowTheFeatureTreeRules() {
+        file.entries().forEach(e -> e.features().forEach(f -> assertThat(f.description()).as(f.sourceKey()).isNotBlank()));
+        allFeatures().forEach(f -> {
+            String w = f.sourceKey();
+            assertThat(f.name()).as(w).isNotBlank().hasSizeLessThanOrEqualTo(120);
+            assertThat(f.kind()).as(w).isIn(FeatureKind.GRANTED, FeatureKind.CHOICE);
+            if (f.kind() == FeatureKind.CHOICE) {
+                assertThat(f.uses()).as(w).isNull();
+                assertThat(f.actions()).as(w).isEmpty();
+                assertThat(f.passives()).as(w).isEmpty();
+                Selection s = f.selection();
+                assertThat(s).as(w).isNotNull();
+                List<PickCount> rows = s.pickCounts();
+                assertThat(rows).as(w).isNotEmpty();
+                assertThat(rows.get(0).level()).as("%s: first pick-count row at the feature's level", w).isEqualTo(f.level());
+                assertThat(rows.get(0).picks()).as(w).isGreaterThanOrEqualTo(1);
+                for (int i = 1; i < rows.size(); i++) {
+                    assertThat(rows.get(i).level()).as(w).isGreaterThan(rows.get(i - 1).level()).isLessThanOrEqualTo(20);
+                    assertThat(rows.get(i).picks()).as(w).isGreaterThanOrEqualTo(rows.get(i - 1).picks());
+                }
+                assertThat(s.proficiencyCategory() != null).as(w).isEqualTo(s.type() == SelectionType.PROFICIENCY);
+                assertThat(!s.abilities().isEmpty()).as(w).isEqualTo(s.type() == SelectionType.ABILITY);
+                if (s.type() == SelectionType.SPELLS) assertThat(s.spellLevel()).as(w).isNotNull().isBetween(0, 9);
+                if (s.spellClass() != null) {
+                    assertThat(s.type()).as(w).isEqualTo(SelectionType.SPELLS);
+                    assertThat(CLASS_KEYS).as(w).contains(s.spellClass());
+                }
+                if (s.type() == SelectionType.OPTIONS) {
+                    assertThat(f.options()).as(w).isNotEmpty();
+                    f.options().forEach(o -> assertThat(o.sourceKey()).as(w).startsWith(w + "."));
+                } else {
+                    assertThat(f.options()).as(w).isEmpty();
+                }
+            } else {
+                assertThat(f.selection()).as(w).isNull();
+                assertThat(f.options()).as(w).isEmpty();
+                checkUses(w, f.uses());
+                checkActions(w, f.actions(), f.uses() != null);
+                checkPassives(w, f.passives());
+            }
+        });
+        for (SeedOption o : allOptions()) {
+            assertThat(o.name()).as(o.sourceKey()).isNotBlank().hasSizeLessThanOrEqualTo(120);
+            assertThat(o.description()).as(o.sourceKey()).isNotBlank();
+            checkUses(o.sourceKey(), o.uses());
+            checkActions(o.sourceKey(), o.actions(), o.uses() != null);
+            checkPassives(o.sourceKey(), o.passives());
+            o.selections().forEach(n -> assertThat(n.sourceKey()).as(o.sourceKey()).startsWith(o.sourceKey() + "."));
+        }
+    }
+
+    // Spec D15: spells resolve by name against the global spells at seed time.
+    @Test
+    void everyGrantedSpellIsInTheSpellSeed() throws IOException {
+        Set<String> spellNames;
+        try (InputStream in = SrdClassFeatureSeedFileTest.class.getResourceAsStream("/seed/srd-spells.json")) {
+            spellNames = new ObjectMapper().readTree(in).get("spells").findValuesAsText("name").stream()
+                    .map(n -> n.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+        }
+        Stream.concat(allFeatures().flatMap(f -> f.passives().stream()), allOptions().stream().flatMap(o -> o.passives().stream()))
+                .flatMap(p -> p.spells().stream())
+                .forEach(s -> assertThat(spellNames).as("spell '%s'", s.spellName())
+                        .contains(s.spellName().toLowerCase(Locale.ROOT)));
+    }
+
+    private static void checkUses(String w, Uses u) {
+        if (u == null) return;
+        assertThat(u.regainAt()).as(w).isNotNull();
+        switch (u.source()) {
+            case FLAT -> assertThat(u.flat()).as(w).isNotNull().isGreaterThanOrEqualTo(1);
+            case ABILITY_MODIFIER -> assertThat(u.ability()).as(w).isNotNull();
+            case PER_LEVEL -> assertThat(u.perLevelMultiplier()).as(w).isNotNull().isGreaterThanOrEqualTo(1);
+        }
+        int previous = 0;
+        for (SeedFeatureParts.UseRow r : u.rows()) {
+            assertThat(r.level()).as(w).isBetween(1, 20).isGreaterThan(previous);
+            if (r.maxUses() != null) assertThat(r.maxUses()).as(w).isGreaterThanOrEqualTo(1);
+            previous = r.level();
+        }
+    }
+
+    private static void checkActions(String w, List<SeedAction> actions, boolean hasUses) {
+        for (SeedAction a : actions) {
+            String aw = w + " / " + a.name();
+            assertThat(a.name()).as(aw).isNotBlank().hasSizeLessThanOrEqualTo(120);
+            assertThat(a.description()).as(aw).isNotBlank();
+            assertThat(a.actionType()).as(aw).isNotNull();
+            assertThat(a.useCost()).as(aw).isGreaterThanOrEqualTo(1);
+            if (a.useCost() > 1) assertThat(hasUses).as("%s: useCost > 1 needs uses", aw).isTrue();
+            if (a.attack()) {
+                assertThat(a.mainAbility()).as(aw).isNotNull();
+                assertThat(a.range()).as(aw).isNotNull().isGreaterThanOrEqualTo(0);
+                assertThat(a.durationAmount()).as(aw).isNotNull().isGreaterThanOrEqualTo(1);
+                assertThat(a.durationUnit()).as(aw).isNotNull();
+                assertThat(a.damages()).as(aw).hasSizeLessThanOrEqualTo(2);
+                for (SeedActionDamage d : a.damages()) {
+                    assertThat(d.die()).as(aw).isNotNull();
+                    assertThat(d.damageType()).as(aw).isNotNull();
+                    assertThat(d.amount()).as(aw).isGreaterThanOrEqualTo(0);
+                    int previous = 1;
+                    for (ScalingRow r : d.scalingRows()) {
+                        assertThat(r.level()).as(aw).isBetween(2, 20).isGreaterThan(previous);
+                        assertThat(r.amount() != null || r.die() != null || r.flatDamage() != null)
+                                .as("%s: a scaling row sets something", aw).isTrue();
+                        previous = r.level();
+                    }
+                }
+            } else {
+                assertThat(a.damages()).as(aw).isEmpty();
+                assertThat(a.mainAbility()).as(aw).isNull();
+                assertThat(a.range()).as(aw).isNull();
+                assertThat(a.durationAmount()).as(aw).isNull();
+            }
+        }
+    }
+
+    private static void checkPassives(String w, List<SeedPassive> passives) {
+        for (SeedPassive p : passives) {
+            String pw = w + " / " + p.name();
+            assertThat(p.name()).as(pw).isNotBlank();
+            assertThat(p.description()).as(pw).isNotBlank();
+            for (SeedModification m : p.modifications()) {
+                long targets = Stream.of(m.adjustableValue(), m.skill(), m.savingThrowAbility(), m.speedType(), m.senseType())
+                        .filter(Objects::nonNull).count();
+                assertThat(targets).as("%s: exactly one modification target", pw).isEqualTo(1);
+                Object target = switch (m.targetType()) {
+                    case ADJUSTABLE_VALUE -> m.adjustableValue();
+                    case SKILL -> m.skill();
+                    case SAVING_THROW -> m.savingThrowAbility();
+                    case SPEED -> m.speedType();
+                    case SENSE -> m.senseType();
+                };
+                assertThat(target).as("%s: target matches targetType", pw).isNotNull();
+                assertThat(m.type()).as(pw).isNotNull();
+                assertThat(m.label()).as(pw).isNotBlank();
+                switch (m.valueSource()) {
+                    case FLAT -> assertThat(m.flatValue()).as(pw).isNotNull();
+                    case ABILITY_MODIFIER -> assertThat(m.sourceAbility()).as(pw).isNotNull();
+                    default -> {
+                        assertThat(m.flatValue()).as(pw).isNull();
+                        assertThat(m.sourceAbility()).as(pw).isNull();
+                    }
+                }
+            }
+            p.conditions().forEach(c -> {
+                assertThat(c.condition()).as(pw).isNotNull();
+                assertThat(c.mode()).as(pw).isNotNull();
+            });
+            for (SeedSpellGrant s : p.spells()) {
+                assertThat(s.spellName()).as(pw).isNotBlank();
+                if (s.accessType() == SpellAccessType.LIMITED) {
+                    assertThat(s.maxUses()).as(pw).isNotNull().isGreaterThanOrEqualTo(1);
+                    assertThat(s.regainAt()).as(pw).isNotNull();
+                } else {
+                    assertThat(s.maxUses()).as(pw).isNull();
+                    assertThat(s.regainAt()).as(pw).isNull();
+                }
+            }
+        }
+    }
+}

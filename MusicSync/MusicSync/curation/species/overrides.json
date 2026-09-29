@@ -1,0 +1,8 @@
+{
+  "wood-elf.mask-of-the-wild": {
+    "description": "Natural cover such as leaves, rain, snow or mist is enough for you to try to hide, even when it only lightly obscures you."
+  },
+  "drow.sunlight-sensitivity": {
+    "description": "Direct sunlight hampers you: you have disadvantage on attacks and on sight-based Wisdom (Perception) checks whenever you, your target, or what you are looking at is in it."
+  }
+}

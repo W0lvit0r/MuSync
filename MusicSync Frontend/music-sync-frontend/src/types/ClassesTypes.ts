@@ -407,6 +407,10 @@ export interface FeatureRequestDTO {
   usesPerLevelMultiplier?: number | null;
   useRows?: UseRowDTO[];
   proficiencyCategory?: ProficiencyCategory | null;
+  // Edit only: explicitly removes the feature's uses. Needed because the
+  // backend rejects an edit of a formula-based feature that sends no uses
+  // fields (I3); must never be sent together with any uses field.
+  clearUses?: boolean;
 }
 
 // POST .../features/{choiceId}/options.

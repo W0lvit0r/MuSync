@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
@@ -27,6 +28,10 @@ public class SkillDefinitionSeeder {
 
     private final SkillDefinitionRepository skillDefinitionRepository;
 
+    // Ahead of every content seeder (GlobalClassSeeder is @Order(0)): the
+    // species seed resolves skills by name (SrdSpeciesSeedApplier), and an
+    // unordered listener would run after all the ordered ones on a fresh DB.
+    @Order(-1)
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
         if (skillDefinitionRepository.count() > 0) {
