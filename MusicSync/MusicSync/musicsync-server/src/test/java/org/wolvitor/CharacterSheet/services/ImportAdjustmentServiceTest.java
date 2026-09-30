@@ -1,0 +1,307 @@
+package org.wolvitor.CharacterSheet.services;
+
+import org.junit.jupiter.api.Test;
+import org.wolvitor.CharacterSheet.derived.DerivedEntry;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.Die;
+import org.wolvitor.enums.ModificationOrigin;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SpeedType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSkill;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.senseEntry;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skill;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillDefinition;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.species;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.speedEntry;
+
+// D4: the difference between the pre-epic display (stored columns) and the
+// derived value becomes one MANUAL BONUS "Imported adjustment" row.
+class ImportAdjustmentServiceTest {
+
+    private final SheetCalculator calculator = new SheetCalculator();
+    private final ImportAdjustmentService service = new ImportAdjustmentService(calculator);
+
+    private final SkillDefinition perceptionDef = skillDefinition("Perception", Ability.WIS);
+    private final SkillDefinition insightDef = skillDefinition("Insight", Ability.WIS);
+    private final SkillDefinition investigationDef = skillDefinition("Investigation", Ability.INT);
+    private final SkillDefinition athleticsDef = skillDefinition("Athletics", Ability.STR);
+
+    // A level-1 d8 character whose stored columns equal what SheetCalculator derives:
+    // mods STR 0, DEX +2, CON +1, INT 0, WIS +1, CHA -1; PB 2; STR save proficient.
+    private Character consistentCharacter() {
+        Character c = new Character();
+        c.setStrength(10);
+        c.setDexterity(14);
+        c.setConstitution(12);
+        c.setIntelligence(10);
+        c.setWisdom(13);
+        c.setCharisma(8);
+        c.setSavingThrowStrength(0);
+        c.setSavingThrowDexterity(2);
+        c.setSavingThrowConstitution(1);
+        c.setSavingThrowIntelligence(0);
+        c.setSavingThrowWisdom(1);
+        c.setSavingThrowCharisma(-1);
+        c.setSavingThrowStrengthProficient(true);
+        c.setProficiencyBonus(2);
+
+        CharacterClass cls = characterClass("Rogue");
+        cls.setHitDie(Die.D8);
+        entry(c, cls, 1, true);
+
+        skill(c, perceptionDef, ProficencyLevel.FULL);   // 1 + 2 = 3
+        skill(c, insightDef, ProficencyLevel.NONE);      // 1
+        skill(c, investigationDef, ProficencyLevel.NONE); // 0
+        skill(c, athleticsDef, ProficencyLevel.NONE);    // 0
+
+        c.setArmorClass(12);
+        c.setInitiative(2);
+        c.setMaxHp(9);
+        c.setPassivePerception(13);
+        c.setPassiveInsight(11);
+        c.setPassiveInvestigation(10);
+        speedEntry(c, SpeedType.WALKING, 30);
+        return c;
+    }
+
+    @Test
+    void noAdjustmentWhenDerivedMatches() {
+        Character c = consistentCharacter();
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(labelRows(c)).isEmpty();
+    }
+
+    @Test
+    void proficiencyBonusIsAdjustedFirst() {
+        Character c = consistentCharacter();
+        c.getClasses().get(0).setLevel(null); // unparsed: derived PB 2, HP no longer derivable from levels
+        c.setMaxHp(null);
+        c.setProficiencyBonus(3);
+        // The pre-epic display reads the stored PB 3: STR save 0 + 3, Perception 1 + 3.
+        c.setPassivePerception(14);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getType, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.PROFICIENCY_BONUS, ModificationType.BONUS, 1));
+        assertThat(c.getSavingThrowModifications()).isEmpty();
+        assertThat(skillNamed(c, "Perception").getModifications()).isEmpty();
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(sheet.proficiencyBonus().value()).isEqualTo(3);
+        assertThat(sheet.savingThrows().get(Ability.STR).value()).isEqualTo(3);
+        assertThat(sheet.passivePerception().value()).isEqualTo(14);
+    }
+
+    @Test
+    void armorClassDifferenceBecomesOneRow() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(labelRows(c)).hasSize(1);
+        CharacterValueModification row = c.getValueModifications().get(0);
+        assertThat(row.getSlot()).isEqualTo(AdjustableValue.ARMOR_CLASS);
+        assertThat(row.getType()).isEqualTo(ModificationType.BONUS);
+        assertThat(row.getOrigin()).isEqualTo(ModificationOrigin.MANUAL);
+        assertThat(row.getLabel()).isEqualTo(ImportAdjustmentService.LABEL);
+        assertThat(row.getValue()).isEqualTo(6);
+        assertThat(row.getCharacter()).isSameAs(c);
+        assertThat(calculator.derive(c).armorClass().value()).isEqualTo(18);
+    }
+
+    @Test
+    void saveSkillInitiativeHpAndPassivesAreAdjusted() {
+        Character c = consistentCharacter();
+        c.setInitiative(5);          // derived 2 -> +3
+        c.setMaxHp(12);              // derived 9 -> +3
+        c.setSavingThrowWisdom(3);   // pre-epic display 3, derived 1 -> +2
+        c.setPassiveInsight(15);     // derived 11 -> +4
+        // A species passive the PDF didn't count: derived Perception 3 + 2 = 5 -> -2.
+        // Passive Perception (13) then matches again, because passives are compared last.
+        species(c, "Elf", feature("Keen Senses", 1,
+                passive("Keen Senses", onSkill(perceptionDef, flat(ModificationType.BONUS, 2)))));
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactlyInAnyOrder(
+                        tuple(AdjustableValue.INITIATIVE, 3),
+                        tuple(AdjustableValue.MAX_HP, 3),
+                        tuple(AdjustableValue.PASSIVE_INSIGHT, 4));
+        assertThat(c.getSavingThrowModifications()).singleElement().satisfies(m -> {
+            assertThat(m.getAbility()).isEqualTo(Ability.WIS);
+            assertThat(m.getValue()).isEqualTo(2);
+            assertThat(m.getCharacter()).isSameAs(c);
+            assertThat(m.getLabel()).isEqualTo(ImportAdjustmentService.LABEL);
+        });
+        CharacterSkill perception = skillNamed(c, "Perception");
+        assertThat(perception.getModifications()).singleElement().satisfies(m -> {
+            assertThat(m.getValue()).isEqualTo(-2);
+            assertThat(m.getCharacterSkill()).isSameAs(perception);
+            assertThat(m.getLabel()).isEqualTo(ImportAdjustmentService.LABEL);
+        });
+        assertThat(labelRows(c)).hasSize(5);
+
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(sheet.initiative().value()).isEqualTo(5);
+        assertThat(sheet.maxHp().value()).isEqualTo(12);
+        assertThat(sheet.savingThrows().get(Ability.WIS).value()).isEqualTo(3);
+        assertThat(sheet.skills().get(perception).value()).isEqualTo(3);
+        assertThat(sheet.passivePerception().value()).isEqualTo(13);
+        assertThat(sheet.passiveInsight().value()).isEqualTo(15);
+    }
+
+    @Test
+    void speedDifferenceGoesOnTheEntry() {
+        Character c = consistentCharacter();
+        SpeedEntry walking = c.getSpeeds().get(0);
+        walking.setBaseValue(35);
+        SenseEntry darkvision = senseEntry(c, SenseType.DARKVISION, 120);
+        species(c, "Elf", feature("Traits", 1, passive("Traits",
+                onSpeed(SpeedType.WALKING, flat(ModificationType.SET_BASE, 30)),
+                onSense(SenseType.DARKVISION, flat(ModificationType.SET_BASE, 60)))));
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(walking.getModifications()).singleElement().satisfies(m -> {
+            assertThat(m.getType()).isEqualTo(ModificationType.BONUS);
+            assertThat(m.getOrigin()).isEqualTo(ModificationOrigin.MANUAL);
+            assertThat(m.getLabel()).isEqualTo(ImportAdjustmentService.LABEL);
+            assertThat(m.getValue()).isEqualTo(5);
+            assertThat(m.getSpeedEntry()).isSameAs(walking);
+        });
+        assertThat(darkvision.getModifications()).singleElement().satisfies(m -> {
+            assertThat(m.getValue()).isEqualTo(60);
+            assertThat(m.getSenseEntry()).isSameAs(darkvision);
+        });
+        assertThat(labelRows(c)).hasSize(2);
+
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(sheet.speeds()).extracting(DerivedEntry::type, e -> e.derived().value())
+                .containsExactly(tuple(SpeedType.WALKING, 35));
+        assertThat(sheet.senses()).extracting(DerivedEntry::type, e -> e.derived().value())
+                .containsExactly(tuple(SenseType.DARKVISION, 120));
+    }
+
+    @Test
+    void applyingTwiceDoesNotDuplicate() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18);
+        c.setSavingThrowWisdom(3);
+        c.getSpeeds().get(0).setBaseValue(35);
+        species(c, "Elf", feature("Traits", 1, passive("Traits",
+                onSpeed(SpeedType.WALKING, flat(ModificationType.SET_BASE, 30)),
+                onSkill(perceptionDef, flat(ModificationType.BONUS, 2)))));
+        // A player's own MANUAL row: never touched by the adjustment.
+        CharacterValueModification own = manualValueMod(c, AdjustableValue.ARMOR_CLASS, ModificationType.BONUS, 1);
+        ImportedValues imported = ImportedValues.fromStoredColumns(c);
+
+        service.apply(c, imported);
+        List<Modification> first = labelRows(c);
+        service.apply(c, imported);
+
+        assertThat(first).hasSize(4);
+        assertThat(labelRows(c)).hasSize(4)
+                .extracting(Modification::getValue)
+                .containsExactlyInAnyOrderElementsOf(first.stream().map(Modification::getValue).toList());
+        assertThat(c.getValueModifications()).contains(own);
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(sheet.armorClass().value()).isEqualTo(18);
+        assertThat(sheet.savingThrows().get(Ability.WIS).value()).isEqualTo(3);
+        assertThat(sheet.skills().get(skillNamed(c, "Perception")).value()).isEqualTo(3);
+        assertThat(sheet.speeds().get(0).derived().value()).isEqualTo(35);
+    }
+
+    @Test
+    void nullImportedValuesAreSkipped() {
+        // Imported null, derived present: nothing to preserve.
+        Character c = consistentCharacter();
+        service.apply(c, new ImportedValues(null, Map.of(), Map.of(), null, null, null, null, null, null,
+                Map.of(), Map.of()));
+        assertThat(labelRows(c)).isEmpty();
+
+        // Imported present, derived null (no DEX / CON / WIS / INT): nothing to adjust against.
+        Character blank = new Character();
+        blank.setArmorClass(18);
+        blank.setInitiative(3);
+        blank.setMaxHp(40);
+        blank.setPassivePerception(15);
+        blank.setSavingThrowDexterity(2);
+        service.apply(blank, ImportedValues.fromStoredColumns(blank));
+        assertThat(labelRows(blank)).isEmpty();
+    }
+
+    @Test
+    void fromStoredColumnsRecomputesThePreEpicDisplay() {
+        Character c = consistentCharacter();
+        skillNamed(c, "Athletics").setProficiency(ProficencyLevel.EXPERTISE);
+        c.setSavingThrowIntelligence(null);
+
+        ImportedValues v = ImportedValues.fromStoredColumns(c);
+
+        assertThat(v.proficiencyBonus()).isEqualTo(2);
+        assertThat(v.savingThrows()).containsEntry(Ability.STR, 2).containsEntry(Ability.DEX, 2)
+                .doesNotContainKey(Ability.INT);
+        assertThat(v.skills().get(skillNamed(c, "Perception"))).isEqualTo(3);
+        assertThat(v.skills().get(skillNamed(c, "Athletics"))).isEqualTo(4);
+        assertThat(v.armorClass()).isEqualTo(12);
+        assertThat(v.speeds()).containsExactly(Map.entry(SpeedType.WALKING, 30));
+        assertThat(v.senses()).isEmpty();
+    }
+
+    // ---- helpers ---------------------------------------------------------
+
+    private static CharacterSkill skillNamed(Character c, String name) {
+        return c.getSkills().stream()
+                .filter(s -> name.equals(s.getSkillDefinition().getName()))
+                .findFirst().orElseThrow();
+    }
+
+    // Every "Imported adjustment" row on every owner.
+    private static List<Modification> labelRows(Character c) {
+        List<Modification> all = new ArrayList<>();
+        all.addAll(c.getValueModifications());
+        all.addAll(c.getSavingThrowModifications());
+        c.getSkills().forEach(s -> all.addAll(s.getModifications()));
+        c.getSpeeds().forEach(s -> all.addAll(s.getModifications()));
+        c.getSenses().forEach(s -> all.addAll(s.getModifications()));
+        return all.stream()
+                .filter(m -> m.getOrigin() == ModificationOrigin.MANUAL
+                        && ImportAdjustmentService.LABEL.equals(m.getLabel()))
+                .toList();
+    }
+}

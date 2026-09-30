@@ -2,9 +2,13 @@ package org.wolvitor.CharacterSheet.services;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -14,11 +18,14 @@ import org.wolvitor.CharacterSheet.pdfimport.ClassSpellcastingImporter;
 import org.wolvitor.CharacterSheet.pdfimport.FeatImporter;
 import org.wolvitor.CharacterSheet.pdfimport.IdentityAbilitiesImporter;
 import org.wolvitor.CharacterSheet.pdfimport.InventoryProficienciesImporter;
+import org.wolvitor.CharacterSheet.pdfimport.PdfFormFields;
+import org.wolvitor.CharacterSheet.pdfimport.PdfValueParsing;
 import org.wolvitor.CharacterSheet.pdfimport.SkillsImporter;
 import org.wolvitor.CharacterSheet.pdfimport.SpeciesImportLinker;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
+import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
 import org.wolvitor.Classes.entities.Feature;
@@ -38,6 +45,9 @@ import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
+import org.wolvitor.dtos.CharacterSheet.CalculatedValueDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ArmorProficiency;
@@ -55,7 +65,9 @@ import org.wolvitor.enums.WeaponProficiency;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -106,7 +118,8 @@ class CharacterImportServiceTest {
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),
                 new InventoryImportService(catalogItemRepository, inventoryItemRepository),
-                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)));
+                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)),
+                new ImportAdjustmentService(new SheetCalculator()));
     }
 
     private MockMultipartFile sampleFile(String filename) throws IOException {
@@ -290,5 +303,94 @@ class CharacterImportServiceTest {
         assertThat(second.getFeats()).isEmpty();
         assertThat(ivy.getManualReviewReason()).doesNotContain("Feat '");
         assertThat(second.getManualReviewReason()).doesNotContain("Feat '");
+    }
+
+    // D4 end to end on the three real D&D Beyond exports: after import, the
+    // derived sheet (the DTO the client reads) shows the PDF's own numbers.
+    // Ground truth is read straight from the PDF's form fields.
+    @ParameterizedTest
+    @ValueSource(strings = {"GordonTumbleweed.pdf", "Ivy.pdf", "SecondSheet.pdf"})
+    void importedSheetShowsThePdfNumbers(String filename) throws IOException {
+        MockMultipartFile file = sampleFile(filename);
+        Map<String, String> pdf;
+        try (PDDocument document = PDDocument.load(file.getBytes())) {
+            pdf = PdfFormFields.read(document);
+        }
+
+        Character character = importService.importFromPdf(file, 1L, 5L);
+        CharacterDTO dto = new CharacterDtoAssembler(new SheetCalculator()).toDto(character);
+
+        Map<String, Integer> expected = new LinkedHashMap<>();
+        Map<String, Integer> actual = new LinkedHashMap<>();
+        compare(expected, actual, pdf, "AC", dto.getArmorClass());
+        compare(expected, actual, pdf, "Init", dto.getInitiative());
+        compare(expected, actual, pdf, "MaxHP", dto.getMaxHp());
+        compare(expected, actual, pdf, "Passive1", dto.getPassivePerception());
+        compare(expected, actual, pdf, "Passive2", dto.getPassiveInsight());
+        compare(expected, actual, pdf, "Passive3", dto.getPassiveInvestigation());
+        compare(expected, actual, pdf, "ProfBonus", dto.getProficiencyBonus());
+        compare(expected, actual, pdf, "ST Strength", dto.getSavingThrowStrength());
+        compare(expected, actual, pdf, "ST Dexterity", dto.getSavingThrowDexterity());
+        compare(expected, actual, pdf, "ST Constitution", dto.getSavingThrowConstitution());
+        compare(expected, actual, pdf, "ST Intelligence", dto.getSavingThrowIntelligence());
+        compare(expected, actual, pdf, "ST Wisdom", dto.getSavingThrowWisdom());
+        compare(expected, actual, pdf, "ST Charisma", dto.getSavingThrowCharisma());
+        SKILL_FIELDS.forEach((skillName, field) ->
+                compare(expected, actual, pdf, field, skill(dto, skillName).getModifier()));
+
+        assertThat(expected).isNotEmpty();
+        // D4 preserves what the sheet showed before derivation (ImportedValues.fromStoredColumns).
+        // Where that already differed from the PDF, the pre-epic number is kept, not the PDF's.
+        expected.putAll(PRE_EPIC_DISPLAY_DIFFERS_FROM_PDF.getOrDefault(filename, Map.of()));
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    // Values the pre-epic sheet already showed differently from the PDF, and D4 therefore keeps:
+    // - Ivy: the PDF's Religion/Sleight of Hand/Stealth include bonuses the stored ability +
+    //   proficiency can't explain (the importer flags all three for manual review).
+    // - SecondSheet: every PDF save is one higher than ability modifier + PB (an item bonus);
+    //   the stored savingThrow<A> columns hold only the ability modifier.
+    private static final Map<String, Map<String, Integer>> PRE_EPIC_DISPLAY_DIFFERS_FROM_PDF = Map.of(
+            "Ivy.pdf", Map.of("Religion", 3, "SleightofHand", 4, "Stealth", 7),
+            "SecondSheet.pdf", Map.of("ST Strength", 1, "ST Dexterity", 0, "ST Constitution", 3,
+                    "ST Intelligence", 1, "ST Wisdom", 2, "ST Charisma", 4));
+
+    // SkillsImporter's standard-skill modifier fields (verified against real D&D Beyond exports).
+    private static final Map<String, String> SKILL_FIELDS = new LinkedHashMap<>();
+
+    static {
+        SKILL_FIELDS.put("Acrobatics", "Acrobatics");
+        SKILL_FIELDS.put("Animal Handling", "Animal");
+        SKILL_FIELDS.put("Arcana", "Arcana");
+        SKILL_FIELDS.put("Athletics", "Athletics");
+        SKILL_FIELDS.put("Deception", "Deception");
+        SKILL_FIELDS.put("History", "History");
+        SKILL_FIELDS.put("Insight", "Insight");
+        SKILL_FIELDS.put("Intimidation", "Intimidation");
+        SKILL_FIELDS.put("Investigation", "Investigation");
+        SKILL_FIELDS.put("Medicine", "Medicine");
+        SKILL_FIELDS.put("Nature", "Nature");
+        SKILL_FIELDS.put("Perception", "Perception");
+        SKILL_FIELDS.put("Performance", "Performance");
+        SKILL_FIELDS.put("Persuasion", "Persuasion");
+        SKILL_FIELDS.put("Religion", "Religion");
+        SKILL_FIELDS.put("Sleight of Hand", "SleightofHand");
+        SKILL_FIELDS.put("Stealth", "Stealth");
+        SKILL_FIELDS.put("Survival", "Survival");
+    }
+
+    // Records the PDF's number and the DTO's number for one field; a blank PDF field is skipped.
+    private static void compare(Map<String, Integer> expected, Map<String, Integer> actual,
+                                Map<String, String> pdf, String field, CalculatedValueDTO value) {
+        Integer number = PdfValueParsing.parseSignedInt(pdf.getOrDefault(field, ""));
+        if (number == null) {
+            return;
+        }
+        expected.put(field, number);
+        actual.put(field, value == null ? null : value.getValue());
+    }
+
+    private static CharacterSkillDTO skill(CharacterDTO dto, String name) {
+        return dto.getSkills().stream().filter(s -> name.equals(s.getSkillName())).findFirst().orElseThrow();
     }
 }

@@ -84,6 +84,10 @@ public class ClassSpellcastingImporter {
         }
 
         applySpellcasting(fields, classesByParsedName, character);
+        // D8: the PDF lists the character's first class first.
+        if (!classes.isEmpty()) {
+            classes.get(0).setFirstClass(true);
+        }
         return classes;
     }
 

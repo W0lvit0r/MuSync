@@ -1,0 +1,162 @@
+package org.wolvitor.CharacterSheet.services;
+
+import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.derived.Derived;
+import org.wolvitor.CharacterSheet.derived.DerivedEntry;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SenseModification;
+import org.wolvitor.Modifications.entities.SkillModification;
+import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationOrigin;
+import org.wolvitor.enums.ModificationType;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+// Spec D4: an imported character keeps showing the numbers it showed before
+// derivation. For every value whose derived number differs from the imported
+// one, the difference is stored as one MANUAL BONUS "Imported adjustment"
+// row, so the breakdown explains it and later level-ups still move the value.
+// Used at import (CharacterImportService) and by the one-time backfill.
+@Service
+public class ImportAdjustmentService {
+
+    public static final String LABEL = "Imported adjustment";
+
+    private final SheetCalculator sheetCalculator;
+
+    public ImportAdjustmentService(SheetCalculator sheetCalculator) {
+        this.sheetCalculator = sheetCalculator;
+    }
+
+    // Idempotent: removes earlier LABEL rows, then adds one MANUAL BONUS per
+    // value whose derived number differs from the imported one. Re-derives
+    // after each group, because later values read earlier ones (PB feeds
+    // saves and skills; skills feed the passive scores).
+    public void apply(Character character, ImportedValues imported) {
+        removeEarlierAdjustments(character);
+
+        DerivedSheet sheet = sheetCalculator.derive(character);
+        adjustValue(character, AdjustableValue.PROFICIENCY_BONUS, imported.proficiencyBonus(), sheet.proficiencyBonus());
+
+        sheet = sheetCalculator.derive(character);
+        adjustValue(character, AdjustableValue.ARMOR_CLASS, imported.armorClass(), sheet.armorClass());
+        adjustValue(character, AdjustableValue.INITIATIVE, imported.initiative(), sheet.initiative());
+        adjustValue(character, AdjustableValue.MAX_HP, imported.maxHp(), sheet.maxHp());
+        adjustSaves(character, imported, sheet);
+        adjustSkills(character, imported, sheet);
+        adjustSpeeds(character, imported, sheet);
+        adjustSenses(character, imported, sheet);
+
+        sheet = sheetCalculator.derive(character);
+        adjustValue(character, AdjustableValue.PASSIVE_PERCEPTION, imported.passivePerception(), sheet.passivePerception());
+        adjustValue(character, AdjustableValue.PASSIVE_INSIGHT, imported.passiveInsight(), sheet.passiveInsight());
+        adjustValue(character, AdjustableValue.PASSIVE_INVESTIGATION, imported.passiveInvestigation(),
+                sheet.passiveInvestigation());
+    }
+
+    // Only this service's own rows: any other MANUAL row is the player's.
+    private static void removeEarlierAdjustments(Character character) {
+        character.getValueModifications().removeIf(ImportAdjustmentService::isAdjustment);
+        character.getSavingThrowModifications().removeIf(ImportAdjustmentService::isAdjustment);
+        if (character.getSkills() != null) {
+            character.getSkills().forEach(s -> s.getModifications().removeIf(ImportAdjustmentService::isAdjustment));
+        }
+        if (character.getSpeeds() != null) {
+            character.getSpeeds().forEach(s -> s.getModifications().removeIf(ImportAdjustmentService::isAdjustment));
+        }
+        if (character.getSenses() != null) {
+            character.getSenses().forEach(s -> s.getModifications().removeIf(ImportAdjustmentService::isAdjustment));
+        }
+    }
+
+    private static boolean isAdjustment(Modification m) {
+        return m.getOrigin() == ModificationOrigin.MANUAL && LABEL.equals(m.getLabel());
+    }
+
+    private static void adjustValue(Character character, AdjustableValue slot, Integer imported, Derived derived) {
+        addIfDifferent(imported, derived, CharacterValueModification::new, row -> {
+            row.setCharacter(character);
+            row.setSlot(slot);
+            character.getValueModifications().add(row);
+        });
+    }
+
+    private static void adjustSaves(Character character, ImportedValues imported, DerivedSheet sheet) {
+        for (Ability ability : Ability.values()) {
+            addIfDifferent(imported.savingThrows().get(ability), sheet.savingThrows().get(ability),
+                    SavingThrowModification::new, row -> {
+                        row.setCharacter(character);
+                        row.setAbility(ability);
+                        character.getSavingThrowModifications().add(row);
+                    });
+        }
+    }
+
+    private static void adjustSkills(Character character, ImportedValues imported, DerivedSheet sheet) {
+        if (character.getSkills() == null) return;
+        for (CharacterSkill skill : character.getSkills()) {
+            addIfDifferent(imported.skills().get(skill), sheet.skills().get(skill), SkillModification::new, row -> {
+                row.setCharacterSkill(skill);
+                skill.getModifications().add(row);
+            });
+        }
+    }
+
+    // The row goes on the first stored entry of the type: that entry's base
+    // is the one SheetCalculator uses, and every entry's rows count.
+    private static void adjustSpeeds(Character character, ImportedValues imported, DerivedSheet sheet) {
+        if (character.getSpeeds() == null) return;
+        for (Map.Entry<?, Integer> target : imported.speeds().entrySet()) {
+            SpeedEntry entry = character.getSpeeds().stream()
+                    .filter(e -> e.getType() == target.getKey()).findFirst().orElse(null);
+            if (entry == null) continue;
+            addIfDifferent(target.getValue(), derivedOf(sheet.speeds(), target.getKey()), SpeedModification::new, row -> {
+                row.setSpeedEntry(entry);
+                entry.getModifications().add(row);
+            });
+        }
+    }
+
+    private static void adjustSenses(Character character, ImportedValues imported, DerivedSheet sheet) {
+        if (character.getSenses() == null) return;
+        for (Map.Entry<?, Integer> target : imported.senses().entrySet()) {
+            SenseEntry entry = character.getSenses().stream()
+                    .filter(e -> e.getType() == target.getKey()).findFirst().orElse(null);
+            if (entry == null) continue;
+            addIfDifferent(target.getValue(), derivedOf(sheet.senses(), target.getKey()), SenseModification::new, row -> {
+                row.setSenseEntry(entry);
+                entry.getModifications().add(row);
+            });
+        }
+    }
+
+    private static Derived derivedOf(List<? extends DerivedEntry<?>> entries, Object type) {
+        return entries.stream().filter(e -> e.type() == type).map(DerivedEntry::derived).findFirst().orElse(null);
+    }
+
+    // A row only when both numbers exist and differ.
+    private static <M extends Modification> void addIfDifferent(Integer imported, Derived derived,
+                                                               Supplier<M> factory, Consumer<M> attach) {
+        if (imported == null || derived == null || imported == derived.value()) return;
+        M row = factory.get();
+        row.setType(ModificationType.BONUS);
+        row.setOrigin(ModificationOrigin.MANUAL);
+        row.setValue(imported - derived.value());
+        row.setLabel(LABEL);
+        attach.accept(row);
+    }
+}

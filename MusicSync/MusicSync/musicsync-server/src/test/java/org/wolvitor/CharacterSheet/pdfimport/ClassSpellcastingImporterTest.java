@@ -69,6 +69,20 @@ class ClassSpellcastingImporterTest {
         assertThat(character.isManualReview()).isFalse();
     }
 
+    // D8: the first class on the PDF's "CLASS  LEVEL" line is the character's first class.
+    @Test
+    void theFirstParsedClassIsTheFirstClass() {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("CLASS  LEVEL", "Cleric 5 / Warlock 3");
+        Character character = new Character();
+
+        List<Class> classes = importer.importClasses(fields, character);
+
+        assertThat(classes).extracting(Class::getName).containsExactly("Cleric", "Warlock");
+        assertThat(classes.get(0).isFirstClass()).isTrue();
+        assertThat(classes.get(1).isFirstClass()).isFalse();
+    }
+
     @Test
     void aSingleClassNonMulticlassNonCasterCharacterImportsCorrectlyWithNoSpellClasses() {
         Map<String, String> fields = new HashMap<>();

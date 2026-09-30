@@ -4,6 +4,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -40,6 +41,7 @@ public class CharacterImportService {
     private final InventoryProficienciesImporter inventoryProficienciesImporter;
     private final InventoryImportService inventoryImportService;
     private final FeatImporter featImporter;
+    private final ImportAdjustmentService importAdjustmentService;
 
     public CharacterImportService(
             CharacterRepository characterRepository,
@@ -50,7 +52,8 @@ public class CharacterImportService {
             BattleDefensesImporter battleDefensesImporter,
             InventoryProficienciesImporter inventoryProficienciesImporter,
             InventoryImportService inventoryImportService,
-            FeatImporter featImporter) {
+            FeatImporter featImporter,
+            ImportAdjustmentService importAdjustmentService) {
         this.characterRepository = characterRepository;
         this.identityAbilitiesImporter = identityAbilitiesImporter;
         this.speciesImportLinker = speciesImportLinker;
@@ -60,6 +63,7 @@ public class CharacterImportService {
         this.inventoryProficienciesImporter = inventoryProficienciesImporter;
         this.inventoryImportService = inventoryImportService;
         this.featImporter = featImporter;
+        this.importAdjustmentService = importAdjustmentService;
     }
 
     // @Transactional: this method performs multiple independent writes (the
@@ -98,6 +102,9 @@ public class CharacterImportService {
         // Inventory entries reference the character, so they need its id
         // (MUSYNC-195). Same transaction: a failure rolls the character back too.
         inventoryImportService.importInventory(fields, saved);
+        // D4: keep showing the PDF's numbers; the difference to the derived
+        // value is stored as a MANUAL "Imported adjustment" modification.
+        importAdjustmentService.apply(saved, ImportedValues.fromStoredColumns(saved));
         return characterRepository.save(saved);
     }
 }

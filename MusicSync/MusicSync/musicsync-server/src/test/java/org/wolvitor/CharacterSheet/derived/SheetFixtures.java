@@ -34,18 +34,18 @@ import java.util.List;
 
 // In-memory entity graphs for the derived-sheet calculator tests (Tasks 6-11).
 // Nothing is persisted: ids stay null, so identity is what links things.
-final class SheetFixtures {
+public final class SheetFixtures {
 
     private SheetFixtures() {
     }
 
     // ---- character -------------------------------------------------------
 
-    static Character character() {
+    public static Character character() {
         return new Character();
     }
 
-    static Character character(Integer str, Integer dex, Integer con, Integer intel, Integer wis, Integer cha) {
+    public static Character character(Integer str, Integer dex, Integer con, Integer intel, Integer wis, Integer cha) {
         Character c = new Character();
         c.setStrength(str);
         c.setDexterity(dex);
@@ -58,7 +58,7 @@ final class SheetFixtures {
 
     // ---- classes ---------------------------------------------------------
 
-    static CharacterClass characterClass(String name, Ability... saves) {
+    public static CharacterClass characterClass(String name, Ability... saves) {
         CharacterClass cls = new CharacterClass();
         cls.setName(name);
         cls.setFeatures(new ArrayList<>());
@@ -67,7 +67,7 @@ final class SheetFixtures {
     }
 
     // Adds a class entry to the character.
-    static Class entry(Character c, CharacterClass cls, Integer level, boolean first) {
+    public static Class entry(Character c, CharacterClass cls, Integer level, boolean first) {
         Class entry = new Class();
         entry.setCharacter(c);
         entry.setName(cls == null ? "Unlinked" : cls.getName());
@@ -79,14 +79,14 @@ final class SheetFixtures {
     }
 
     // A GRANTED feature at `level` on the class, carrying the given passives.
-    static Feature classFeature(CharacterClass cls, String name, int level, Passive... passives) {
+    public static Feature classFeature(CharacterClass cls, String name, int level, Passive... passives) {
         Feature feature = feature(name, level, passives);
         feature.setCharacterClass(cls);
         cls.getFeatures().add(feature);
         return feature;
     }
 
-    static Feature feature(String name, int level, Passive... passives) {
+    public static Feature feature(String name, int level, Passive... passives) {
         Feature feature = new Feature();
         feature.setName(name);
         feature.setLevel(level);
@@ -101,7 +101,7 @@ final class SheetFixtures {
 
     // ---- species / feats -------------------------------------------------
 
-    static Species species(Character c, String name, Feature... features) {
+    public static Species species(Character c, String name, Feature... features) {
         Species species = new Species();
         species.setName(name);
         species.setFeatures(new ArrayList<>(List.of(features)));
@@ -109,7 +109,7 @@ final class SheetFixtures {
         return species;
     }
 
-    static CharacterFeat feat(Character c, String name, Feature... features) {
+    public static CharacterFeat feat(Character c, String name, Feature... features) {
         Feat feat = new Feat();
         feat.setName(name);
         feat.setFeatures(new ArrayList<>(List.of(features)));
@@ -123,7 +123,7 @@ final class SheetFixtures {
 
     // ---- passives --------------------------------------------------------
 
-    static Passive passive(String name, ModificationEffect... effects) {
+    public static Passive passive(String name, ModificationEffect... effects) {
         Passive passive = new Passive(null, null, name, null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (ModificationEffect effect : effects) {
             effect.setPassive(passive);
@@ -132,7 +132,7 @@ final class SheetFixtures {
         return passive;
     }
 
-    static Passive grants(String name, ProficiencyEffect... effects) {
+    public static Passive grants(String name, ProficiencyEffect... effects) {
         Passive passive = passive(name);
         for (ProficiencyEffect effect : effects) {
             effect.setPassive(passive);
@@ -143,7 +143,7 @@ final class SheetFixtures {
 
     // ---- modification effects --------------------------------------------
 
-    static ModificationEffect flat(ModificationType type, int value) {
+    public static ModificationEffect flat(ModificationType type, int value) {
         ModificationEffect e = new ModificationEffect();
         e.setType(type);
         e.setValueSource(ValueSource.FLAT);
@@ -152,7 +152,7 @@ final class SheetFixtures {
         return e;
     }
 
-    static ModificationEffect abilityModifier(ModificationType type, Ability source) {
+    public static ModificationEffect abilityModifier(ModificationType type, Ability source) {
         ModificationEffect e = new ModificationEffect();
         e.setType(type);
         e.setValueSource(ValueSource.ABILITY_MODIFIER);
@@ -161,7 +161,7 @@ final class SheetFixtures {
         return e;
     }
 
-    static ModificationEffect sourced(ModificationType type, ValueSource source) {
+    public static ModificationEffect sourced(ModificationType type, ValueSource source) {
         ModificationEffect e = new ModificationEffect();
         e.setType(type);
         e.setValueSource(source);
@@ -169,44 +169,44 @@ final class SheetFixtures {
         return e;
     }
 
-    static ModificationEffect onValue(AdjustableValue slot, ModificationEffect e) {
+    public static ModificationEffect onValue(AdjustableValue slot, ModificationEffect e) {
         e.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
         e.setAdjustableValue(slot);
         return e;
     }
 
-    static ModificationEffect onSave(Ability ability, ModificationEffect e) {
+    public static ModificationEffect onSave(Ability ability, ModificationEffect e) {
         e.setTargetType(ModificationTargetType.SAVING_THROW);
         e.setSavingThrowAbility(ability);
         return e;
     }
 
-    static ModificationEffect onSkill(SkillDefinition skill, ModificationEffect e) {
+    public static ModificationEffect onSkill(SkillDefinition skill, ModificationEffect e) {
         e.setTargetType(ModificationTargetType.SKILL);
         e.setSkillDefinition(skill);
         return e;
     }
 
-    static ModificationEffect onSpeed(SpeedType type, ModificationEffect e) {
+    public static ModificationEffect onSpeed(SpeedType type, ModificationEffect e) {
         e.setTargetType(ModificationTargetType.SPEED);
         e.setSpeedType(type);
         return e;
     }
 
-    static ModificationEffect onSense(SenseType type, ModificationEffect e) {
+    public static ModificationEffect onSense(SenseType type, ModificationEffect e) {
         e.setTargetType(ModificationTargetType.SENSE);
         e.setSenseType(type);
         return e;
     }
 
-    static ModificationEffect labelled(String label, ModificationEffect e) {
+    public static ModificationEffect labelled(String label, ModificationEffect e) {
         e.setLabel(label);
         return e;
     }
 
     // ---- proficiency effects ---------------------------------------------
 
-    static ProficiencyEffect skillGrant(SkillDefinition skill, ProficencyLevel level) {
+    public static ProficiencyEffect skillGrant(SkillDefinition skill, ProficencyLevel level) {
         ProficiencyEffect e = new ProficiencyEffect();
         e.setCategory(ProficiencyCategory.SKILL);
         e.setSkillDefinition(skill);
@@ -214,7 +214,7 @@ final class SheetFixtures {
         return e;
     }
 
-    static ProficiencyEffect grant(ProficiencyCategory category, String value, boolean firstClassOnly) {
+    public static ProficiencyEffect grant(ProficiencyCategory category, String value, boolean firstClassOnly) {
         ProficiencyEffect e = new ProficiencyEffect();
         e.setCategory(category);
         e.setValue(value);
@@ -224,7 +224,7 @@ final class SheetFixtures {
 
     // ---- stored speeds / senses -------------------------------------------
 
-    static SpeedEntry speedEntry(Character c, SpeedType type, int base) {
+    public static SpeedEntry speedEntry(Character c, SpeedType type, int base) {
         SpeedEntry e = new SpeedEntry();
         e.setCharacter(c);
         e.setType(type);
@@ -233,7 +233,7 @@ final class SheetFixtures {
         return e;
     }
 
-    static SenseEntry senseEntry(Character c, SenseType type, int base) {
+    public static SenseEntry senseEntry(Character c, SenseType type, int base) {
         SenseEntry e = new SenseEntry();
         e.setCharacter(c);
         e.setType(type);
@@ -244,14 +244,14 @@ final class SheetFixtures {
 
     // ---- skills ----------------------------------------------------------
 
-    static SkillDefinition skillDefinition(String name, Ability mainAbility) {
+    public static SkillDefinition skillDefinition(String name, Ability mainAbility) {
         SkillDefinition def = new SkillDefinition();
         def.setName(name);
         def.setMainAbility(mainAbility);
         return def;
     }
 
-    static CharacterSkill skill(Character c, SkillDefinition def, ProficencyLevel proficiency) {
+    public static CharacterSkill skill(Character c, SkillDefinition def, ProficencyLevel proficiency) {
         CharacterSkill skill = new CharacterSkill();
         skill.setCharacter(c);
         skill.setSkillDefinition(def);
@@ -263,7 +263,7 @@ final class SheetFixtures {
 
     // ---- stored (MANUAL) modification rows -------------------------------
 
-    static CharacterValueModification manualValueMod(Character c, AdjustableValue slot, ModificationType type, int value) {
+    public static CharacterValueModification manualValueMod(Character c, AdjustableValue slot, ModificationType type, int value) {
         CharacterValueModification m = new CharacterValueModification();
         m.setCharacter(c);
         m.setSlot(slot);
@@ -275,7 +275,7 @@ final class SheetFixtures {
         return m;
     }
 
-    static SavingThrowModification manualSaveMod(Character c, Ability ability, ModificationType type, int value) {
+    public static SavingThrowModification manualSaveMod(Character c, Ability ability, ModificationType type, int value) {
         SavingThrowModification m = new SavingThrowModification();
         m.setCharacter(c);
         m.setAbility(ability);
@@ -287,7 +287,7 @@ final class SheetFixtures {
         return m;
     }
 
-    static SkillModification manualSkillMod(CharacterSkill skill, ModificationType type, int value) {
+    public static SkillModification manualSkillMod(CharacterSkill skill, ModificationType type, int value) {
         SkillModification m = new SkillModification();
         m.setCharacterSkill(skill);
         m.setType(type);

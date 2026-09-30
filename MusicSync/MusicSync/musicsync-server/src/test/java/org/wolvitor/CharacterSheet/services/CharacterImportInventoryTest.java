@@ -88,7 +88,8 @@ class CharacterImportInventoryTest {
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),
                 new InventoryImportService(catalogItemRepository, inventoryItemRepository),
-                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)));
+                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)),
+                new ImportAdjustmentService(new org.wolvitor.CharacterSheet.derived.SheetCalculator()));
 
         for (String name : List.of("Dagger", "Backpack", "Chain Mail", "Bedroll", "Torch", "Crossbow Bolts", "Rations (1 day)")) {
             catalogItemRepository.save(new CatalogItem(null, name, null, ItemType.GEAR, Rarity.COMMON, 1.0));
