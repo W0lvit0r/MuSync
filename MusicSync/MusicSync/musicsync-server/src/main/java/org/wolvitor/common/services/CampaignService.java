@@ -33,8 +33,6 @@ public class CampaignService {
     @Autowired
     private final MusicSyncService musicSyncService;
 
-    @Autowired
-
     public List<CampaignDTO> getAllCampaigns() {
         List<Campaign> campaigns = campaignRepository.findAll();
         List<CampaignDTO> dtos = new ArrayList<>();
