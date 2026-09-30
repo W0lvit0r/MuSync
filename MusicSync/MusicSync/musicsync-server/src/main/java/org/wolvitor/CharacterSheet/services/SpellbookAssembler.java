@@ -2,13 +2,15 @@ package org.wolvitor.CharacterSheet.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
-import org.wolvitor.CharacterSheet.entities.SpellClass;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
@@ -88,6 +90,7 @@ public class SpellbookAssembler {
     private final CharacterUseStateRepository characterUseStateRepository;
     private final CharacterFeatRepository characterFeatRepository;
     private final InventoryItemRepository inventoryItemRepository;
+    private final SheetCalculator sheetCalculator;
 
     // Class entry first, then the spell's own order -- the same ordering
     // the spell routes use (level, then name, then id). Applied to both
@@ -154,7 +157,9 @@ public class SpellbookAssembler {
         // any spell list matched: a caster whose DM has not built a list
         // yet is still a caster, with an empty `available`.
         book.setCaster(!casterEntries.isEmpty());
-        book.setClasses(classDtos(character, casterEntries, preparedRows));
+        // Derived once per request: every class reads the same sheet.
+        DerivedSheet sheet = sheetCalculator.derive(character);
+        book.setClasses(classDtos(sheet, casterEntries, preparedRows));
         book.setPrepared(preparedEntries(preparedRows, characterLevel, trail));
         book.setAvailable(availableEntries(character, casterEntries, preparedRows, allRows, characterLevel, trail));
         // classEntries, not casterEntries: a GRANTED feature's SpellEffect
@@ -166,19 +171,18 @@ public class SpellbookAssembler {
 
     // --- classes ---------------------------------------------------------
 
-    private List<SpellbookClassDTO> classDtos(Character character, List<Class> casterEntries,
+    private List<SpellbookClassDTO> classDtos(DerivedSheet sheet, List<Class> casterEntries,
                                               List<CharacterSpell> preparedRows) {
         Map<BudgetKey, ClassSpellBudget> classBudgets = budgetRows(casterEntries);
         Map<SubclassBudgetKey, ClassSpellBudget> subclassBudgets = subclassBudgetRows(casterEntries);
         List<SpellbookClassDTO> dtos = new ArrayList<>();
         for (Class entry : casterEntries) {
-            SpellClass spellClass = spellClassOf(entry);
             SpellbookClassDTO dto = new SpellbookClassDTO();
             dto.setClassId(entry.getId());
             dto.setClassName(nameOf(entry));
-            dto.setSpellcastingAbility(spellClass == null ? null : spellClass.getSpellcastingAbility());
-            dto.setSpellcasting(spellcastingCalculator.calculate(character, spellClass));
-            dto.setBudget(spellBudgetCalculator.calculate(character, entry,
+            dto.setSpellcastingAbility(SpellcastingAbilities.of(entry));
+            dto.setSpellcasting(spellcastingCalculator.calculate(sheet, entry));
+            dto.setBudget(spellBudgetCalculator.calculate(sheet, entry,
                     resolveBudget(subclassBudgets, classBudgets, entry)));
             dto.setPreparedCantrips(countPrepared(preparedRows, entry, true));
             dto.setPreparedSpells(countPrepared(preparedRows, entry, false));
@@ -508,7 +512,7 @@ public class SpellbookAssembler {
         return usedByKey;
     }
 
-    // D17 mirrored exactly (CharacterActionService.grantedFeatures): the
+    // D17 mirrored exactly (ActiveFeatureResolver.grantedClassFeatures): the
     // class's and the linked subclass's GRANTED features up to the entry's
     // level. Kept as two separate loops, not one concatenated stream, so
     // each side can carry its OWN sourceName -- a subclass-owned feature's
@@ -782,10 +786,6 @@ public class SpellbookAssembler {
                 .filter(level -> level > 0)
                 .mapToInt(Integer::intValue)
                 .sum();
-    }
-
-    private static SpellClass spellClassOf(Class entry) {
-        return entry.getSpellcasting().isEmpty() ? null : entry.getSpellcasting().get(0);
     }
 
     // D4: the linked class's name, the imported name only for an unlinked

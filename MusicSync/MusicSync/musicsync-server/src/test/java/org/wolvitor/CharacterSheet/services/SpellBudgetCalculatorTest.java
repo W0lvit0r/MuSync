@@ -1,6 +1,7 @@
 package org.wolvitor.CharacterSheet.services;
 
 import org.junit.jupiter.api.Test;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
@@ -17,6 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpellBudgetCalculatorTest {
 
     private final SpellBudgetCalculator calculator = new SpellBudgetCalculator();
+    private final SheetCalculator sheetCalculator = new SheetCalculator();
+
+    private SpellBudgetDTO calculate(Character character, Class entry, ClassSpellBudget row) {
+        return calculator.calculate(sheetCalculator.derive(character), entry, row);
+    }
 
     // A global class: its source key is its lower-cased name, as seeded.
     private static Class classEntry(String name, CasterProgression progression, int level, Ability ability) {
@@ -50,7 +56,7 @@ class SpellBudgetCalculatorTest {
         Character wizard = new Character();
         wizard.setIntelligence(18);   // +4
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 wizard, classEntry("Wizard", CasterProgression.FULL, 5, Ability.INT), budget(4, null));
 
         assertThat(result.getMaxSpells()).isEqualTo(9);
@@ -67,7 +73,7 @@ class SpellBudgetCalculatorTest {
         Character paladin = new Character();
         paladin.setCharisma(16);      // +3
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 paladin, classEntry("Paladin", CasterProgression.HALF, 5, Ability.CHA), budget(0, null));
 
         assertThat(result.getMaxSpells()).isEqualTo(5);   // 3 + floor(5/2)
@@ -79,7 +85,7 @@ class SpellBudgetCalculatorTest {
         Character artificer = new Character();
         artificer.setIntelligence(16); // +3
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 artificer, classEntry("Artificer", CasterProgression.HALF_UP, 5, Ability.INT), budget(2, null));
 
         assertThat(result.getMaxSpells()).isEqualTo(6);   // 3 + ceil(5/2)
@@ -90,7 +96,7 @@ class SpellBudgetCalculatorTest {
         Character cleric = new Character();
         cleric.setWisdom(6);          // -2
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 cleric, classEntry("Cleric", CasterProgression.FULL, 1, Ability.WIS), budget(3, null));
 
         assertThat(result.getMaxSpells()).isEqualTo(1);
@@ -102,7 +108,7 @@ class SpellBudgetCalculatorTest {
         Character sorcerer = new Character();
         sorcerer.setCharisma(18);
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 sorcerer, classEntry("Sorcerer", CasterProgression.FULL, 5, Ability.CHA), budget(5, 6));
 
         assertThat(result.getMaxSpells()).isEqualTo(6);
@@ -121,7 +127,7 @@ class SpellBudgetCalculatorTest {
         Character cleric = new Character();
         cleric.setWisdom(16);         // +3
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 cleric, entryLinkedTo(replacement, 4, Ability.WIS), budget(4, null));
 
         assertThat(result.isPrepared()).isTrue();
@@ -137,7 +143,7 @@ class SpellBudgetCalculatorTest {
         Character wizard = new Character();
         wizard.setIntelligence(18);
 
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 wizard, entryLinkedTo(custom, 5, Ability.INT), budget(4, 6));
 
         assertThat(result.isPrepared()).isFalse();
@@ -150,7 +156,7 @@ class SpellBudgetCalculatorTest {
     void aHomebrewClassWithNoBudgetRowReportsUnknown() {
         CharacterClass homebrew = new CharacterClass(4L, 7L, "Bloodbinder", new ArrayList<>());
         homebrew.setCasterProgression(CasterProgression.HALF);
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 new Character(), entryLinkedTo(homebrew, 5, Ability.CHA), null);
 
         assertThat(result.getMaxCantrips()).isNull();
@@ -159,10 +165,30 @@ class SpellBudgetCalculatorTest {
 
     @Test
     void aMissingAbilityScoreReportsAnUnknownSpellBudget() {
-        SpellBudgetDTO result = calculator.calculate(
+        SpellBudgetDTO result = calculate(
                 new Character(), classEntry("Wizard", CasterProgression.FULL, 5, Ability.INT), budget(4, null));
 
         assertThat(result.getMaxSpells()).isNull();
         assertThat(result.getMaxCantrips()).isEqualTo(4);
+    }
+
+    // A native Wizard has no SpellClass row: the ability comes from the class.
+    @Test
+    void preparedBudgetUsesTheClassAbility() {
+        CharacterClass wizardClass = new CharacterClass();
+        wizardClass.setName("Wizard");
+        wizardClass.setSourceKey("wizard");
+        wizardClass.setCasterProgression(CasterProgression.FULL);
+        wizardClass.setSpellcastingAbility(Ability.INT);
+        Class entry = new Class();
+        entry.setLinkedClass(wizardClass);
+        entry.setLevel(3);
+        Character wizard = new Character();
+        wizard.setIntelligence(16);   // +3
+
+        SpellBudgetDTO result = calculate(wizard, entry, budget(3, null));
+
+        assertThat(result.getMaxSpells()).isEqualTo(6);   // max(1, 3 + 3)
+        assertThat(result.isPrepared()).isTrue();
     }
 }

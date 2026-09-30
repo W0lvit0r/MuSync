@@ -63,13 +63,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 //
 // Mirrors InventoryListQueryCountTest, which is the in-house precedent.
 @Import({SpellbookService.class, CharacterInventoryService.class, SpellbookAssembler.class,
-        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class})
+        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 
     // A little above today's count; one query per spell would blow through
-    // this at 30 spells regardless.
-    private static final long MAX_STATEMENTS = 20;
+    // this at 30 spells regardless. Derived-sheet-values task 9: the
+    // assembler now derives the sheet once per request (SheetCalculator walks
+    // the character's classes, subclasses, species and feat features,
+    // passives and the effect lists -- lazy collections, constant in number).
+    // Measured in an isolated run: 32 statements for EVERY fixture
+    // (5 and 30 spells, one and two classes), up from 19; equality across
+    // the variants still holds, which is the property this test guards.
+    // 32 + 4 headroom.
+    private static final long MAX_STATEMENTS = 36;
 
     // Editor ids that match no user: far above anything the container's
     // identity sequence will hand out in this test class.

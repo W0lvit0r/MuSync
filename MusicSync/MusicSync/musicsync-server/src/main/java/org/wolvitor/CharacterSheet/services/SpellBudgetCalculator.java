@@ -1,10 +1,10 @@
 package org.wolvitor.CharacterSheet.services;
 
 import org.springframework.stereotype.Service;
-import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
-import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.dtos.CharacterSheet.SpellBudgetDTO;
 import org.wolvitor.enums.Ability;
 
@@ -24,7 +24,7 @@ public class SpellBudgetCalculator {
     private static final Set<String> PREPARED_CASTERS =
             Set.of("cleric", "druid", "wizard", "paladin", "artificer");
 
-    public SpellBudgetDTO calculate(Character character, Class classEntry, ClassSpellBudget budgetRow) {
+    public SpellBudgetDTO calculate(DerivedSheet sheet, Class classEntry, ClassSpellBudget budgetRow) {
         Integer cantrips = budgetRow == null ? null : budgetRow.getCantripsKnown();
         // Keyed on the SRD class the linked class follows (its own source
         // key, or the one it replaces), not on its display name: "Cleric
@@ -39,7 +39,7 @@ public class SpellBudgetCalculator {
         // A fully custom homebrew class never reaches the formula branch (it
         // has no rules key), so an unknown budget stays unknown rather than
         // becoming a guess.
-        Integer modifier = abilityModifier(character, castingAbility(classEntry));
+        Integer modifier = abilityModifier(sheet, SpellcastingAbilities.of(classEntry));
         Integer level = classEntry.getLevel();
         if (modifier == null || level == null) {
             return new SpellBudgetDTO(cantrips, null, true);
@@ -57,24 +57,7 @@ public class SpellBudgetCalculator {
         return new SpellBudgetDTO(cantrips, Math.max(1, modifier + effectiveLevel), true);
     }
 
-    private Ability castingAbility(Class classEntry) {
-        return classEntry.getSpellcasting().isEmpty()
-                ? null
-                : classEntry.getSpellcasting().get(0).getSpellcastingAbility();
-    }
-
-    private Integer abilityModifier(Character character, Ability ability) {
-        if (ability == null) {
-            return null;
-        }
-        Integer score = switch (ability) {
-            case STR -> character.getStrength();
-            case DEX -> character.getDexterity();
-            case CON -> character.getConstitution();
-            case INT -> character.getIntelligence();
-            case WIS -> character.getWisdom();
-            case CHA -> character.getCharisma();
-        };
-        return score == null ? null : CharacterMath.abilityModifier(score);
+    private Integer abilityModifier(DerivedSheet sheet, Ability ability) {
+        return ability == null ? null : sheet.abilityModifier(ability);
     }
 }

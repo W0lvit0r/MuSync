@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -92,7 +93,8 @@ class SpellbookAssemblerTest {
                 new SpellUpcastResolver(),
                 characterUseStateRepository,
                 characterFeatRepository,
-                inventoryItemRepository);
+                inventoryItemRepository,
+                new SheetCalculator());
     }
 
     // --- slots -----------------------------------------------------------
@@ -478,6 +480,23 @@ class SpellbookAssemblerTest {
         assertThat(clericEntry.getSpellcasting().isCalculated()).isTrue();
         assertThat(clericEntry.getSpellcastingAbility()).isEqualTo(Ability.WIS);
         assertThat(wizardEntry.getSpellcastingAbility()).isEqualTo(Ability.INT);
+    }
+
+    // A natively created class has no SpellClass row: the ability, the DC and
+    // the prepared budget all come from the class and the derived sheet.
+    @Test
+    void aNativeClassWithoutSpellClassRowsReportsItsAbilityDcAndBudget() {
+        Character character = character();
+        Class cleric = classEntry(10L, "Cleric", CasterProgression.FULL, 3, null);
+        cleric.getLinkedClass().setSpellcastingAbility(Ability.WIS);
+        givenClasses(cleric);
+
+        SpellbookClassDTO dto = assembler().assemble(character, null).getClasses().get(0);
+
+        assertThat(dto.getSpellcastingAbility()).isEqualTo(Ability.WIS);
+        assertThat(dto.getSpellcasting().getSaveDC()).isEqualTo(13);   // 8 + 2 + 3
+        assertThat(dto.getSpellcasting().isCalculated()).isTrue();
+        assertThat(dto.getBudget().getMaxSpells()).isEqualTo(6);       // WIS +3 + level 3
     }
 
     // The counter under each class is that class's own, never the
