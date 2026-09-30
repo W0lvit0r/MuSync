@@ -13,8 +13,16 @@ import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Die;
+import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.ValueSource;
 
+import java.util.EnumSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +41,11 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grants;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.labelled;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grant;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.senseEntry;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.speedEntry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSave;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSkill;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
@@ -103,7 +116,8 @@ class SheetCalculatorTest {
 
     @Test
     void abilityScoreResolvesManualAndPassiveMods() {
-        Character c = character(14, 10, 10, 10, 10, 10);
+        Character c = character(12, 10, 10, 10, 10, 10);
+        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, 2);
         CharacterClass cls = characterClass("Fighter");
         Feature asi = classFeature(cls, "Ability Score Improvement", 1, passive("ASI",
                 labelled("ASI +2", onValue(AdjustableValue.STRENGTH, flat(ModificationType.BONUS, 2)))));
@@ -114,8 +128,9 @@ class SheetCalculatorTest {
 
         assertEquals(16, str.value());
         assertEquals(3, sheet.abilityModifier(Ability.STR));
-        assertEquals(1, str.modifications().size());
-        Modification mod = str.modifications().get(0);
+        assertEquals(2, str.modifications().size());
+        assertEquals(ModificationOrigin.MANUAL, str.modifications().get(0).getOrigin());
+        Modification mod = str.modifications().get(1);
         assertEquals(ModificationOrigin.PASSIVE, mod.getOrigin());
         assertEquals("ASI +2", mod.getLabel());
         assertEquals(2, mod.getValue());
@@ -177,11 +192,12 @@ class SheetCalculatorTest {
         CharacterClass monk = characterClass("Monk", Ability.STR, Ability.DEX);
         classFeature(monk, "Diamond Soul", 1, passive("Diamond Soul",
                 onSave(Ability.CON, sourced(ModificationType.BONUS, ValueSource.PROFICIENCY_BONUS))));
-        entry(c, monk, 1, true);
+        entry(c, monk, 5, true);
 
         Derived con = calculator.derive(c).savingThrows().get(Ability.CON);
 
-        assertEquals(2 + 2, con.value());
+        // level 5: PB 3, distinct from the CON modifier (2)
+        assertEquals(2 + 3, con.value());
         assertEquals(1, con.modifications().size());
     }
 
@@ -357,5 +373,188 @@ class SheetCalculatorTest {
         List<Modification> mods = ac.modifications();
         assertSame(manual, mods.get(0));
         assertEquals(ModificationOrigin.PASSIVE, mods.get(1).getOrigin());
+    }
+
+    // ---- max HP (D7: fixed average) ----------------------------------------
+
+    private static CharacterClass withHitDie(String name, Die die) {
+        CharacterClass cls = characterClass(name);
+        cls.setHitDie(die);
+        return cls;
+    }
+
+    @Test
+    void maxHpUsesFixedAverage() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        entry(c, withHitDie("Fighter", Die.D10), 3, true);
+        assertEquals(10 + 2 * 6 + 2 * 3, calculator.derive(c).maxHp().value());
+    }
+
+    @Test
+    void multiclassHpUsesAverageForLaterClasses() {
+        Character c = tens();
+        entry(c, withHitDie("Wizard", Die.D6), 1, true);
+        entry(c, withHitDie("Fighter", Die.D10), 2, false);
+        assertEquals(6 + 2 * 6, calculator.derive(c).maxHp().value());
+    }
+
+    @Test
+    void unlinkedEntriesContributeOnlyCon() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        entry(c, null, 4, true);
+        assertEquals(8, calculator.derive(c).maxHp().value());
+    }
+
+    @Test
+    void toughAddsTwicePerLevel() {
+        Character c = tens();
+        entry(c, withHitDie("Fighter", Die.D10), 5, true);
+        feat(c, "Tough", feature("Tough", 1, passive("Tough",
+                onValue(AdjustableValue.MAX_HP, sourced(ModificationType.BONUS, ValueSource.LEVEL)),
+                onValue(AdjustableValue.MAX_HP, sourced(ModificationType.BONUS, ValueSource.LEVEL)))));
+        assertEquals(10 + 4 * 6 + 10, calculator.derive(c).maxHp().value());
+    }
+
+    @Test
+    void nullConstitutionMeansNullHp() {
+        Character c = character(10, 10, null, 10, 10, 10);
+        entry(c, withHitDie("Fighter", Die.D10), 3, true);
+        assertNull(calculator.derive(c).maxHp());
+    }
+
+    // ---- passive scores ----------------------------------------------------
+
+    @Test
+    void passivePerceptionIs10PlusSkill() {
+        Character c = character(10, 10, 10, 10, 16, 10);
+        skill(c, skillDefinition("Perception", Ability.WIS), ProficencyLevel.FULL);
+        assertEquals(15, calculator.derive(c).passivePerception().value());
+    }
+
+    @Test
+    void passiveWithoutTheSkillRowUsesTheAbility() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        assertEquals(12, calculator.derive(c).passiveInsight().value());
+    }
+
+    @Test
+    void passiveIsNullWithoutSkillRowAndAbility() {
+        Character c = character(10, 10, 10, null, 10, 10);
+        assertNull(calculator.derive(c).passiveInvestigation());
+    }
+
+    @Test
+    void observantAddsFive() {
+        Character c = tens();
+        feat(c, "Observant", feature("Observant", 1, passive("Observant",
+                onValue(AdjustableValue.PASSIVE_PERCEPTION, flat(ModificationType.BONUS, 5)))));
+        assertEquals(15, calculator.derive(c).passivePerception().value());
+    }
+
+    // ---- speeds / senses / size --------------------------------------------
+
+    @Test
+    void speciesSpeedApplies() {
+        Character c = tens();
+        species(c, "Human", feature("Speed", 1, passive("Speed",
+                onSpeed(SpeedType.WALKING, flat(ModificationType.SET_BASE, 30)))));
+        List<DerivedEntry<SpeedType>> speeds = calculator.derive(c).speeds();
+        assertEquals(1, speeds.size());
+        assertEquals(SpeedType.WALKING, speeds.get(0).type());
+        assertEquals(30, speeds.get(0).derived().value());
+    }
+
+    @Test
+    void storedSpeedEntryKeepsItsBaseWithoutPassives() {
+        Character c = tens();
+        speedEntry(c, SpeedType.WALKING, 25);
+        assertEquals(25, calculator.derive(c).speeds().get(0).derived().value());
+    }
+
+    @Test
+    void setBaseBeatsTheStoredBase() {
+        Character c = tens();
+        speedEntry(c, SpeedType.WALKING, 25);
+        species(c, "Human", feature("Speed", 1, passive("Speed",
+                onSpeed(SpeedType.WALKING, flat(ModificationType.SET_BASE, 30)))));
+        assertEquals(30, calculator.derive(c).speeds().get(0).derived().value());
+    }
+
+    @Test
+    void sensesMergeStoredAndPassive() {
+        Character c = tens();
+        senseEntry(c, SenseType.DARKVISION, 60);
+        species(c, "Odd", feature("Blind", 1, passive("Blind",
+                onSense(SenseType.BLINDSIGHT, flat(ModificationType.SET_BASE, 10)))));
+        List<DerivedEntry<SenseType>> senses = calculator.derive(c).senses();
+        assertEquals(2, senses.size());
+        assertEquals(SenseType.DARKVISION, senses.get(0).type());
+        assertEquals(60, senses.get(0).derived().value());
+        assertEquals(SenseType.BLINDSIGHT, senses.get(1).type());
+        assertEquals(10, senses.get(1).derived().value());
+    }
+
+    @Test
+    void sizeFallsBackToTheSpeciesOnlySize() {
+        Character c = tens();
+        species(c, "Gnome").setSizes(EnumSet.of(SizeEnum.SMALL));
+        assertEquals(SizeEnum.SMALL, calculator.derive(c).size());
+        c.getLinkedSpecies().setSizes(EnumSet.of(SizeEnum.SMALL, SizeEnum.MEDIUM));
+        assertNull(calculator.derive(c).size());
+        c.setSize(SizeEnum.LARGE);
+        assertEquals(SizeEnum.LARGE, calculator.derive(c).size());
+    }
+
+    // ---- carrying ----------------------------------------------------------
+
+    @Test
+    void carryingCapacityScalesWithSize() {
+        int[][] expected = {{150, 300}, {300, 600}, {75, 150}};
+        SizeEnum[] sizes = {SizeEnum.MEDIUM, SizeEnum.LARGE, SizeEnum.TINY};
+        for (int i = 0; i < sizes.length; i++) {
+            Character c = tens();
+            c.setSize(sizes[i]);
+            DerivedSheet sheet = calculator.derive(c);
+            assertEquals(expected[i][0], sheet.carryingCapacity(), sizes[i].name());
+            assertEquals(expected[i][1], sheet.pushDragLift(), sizes[i].name());
+        }
+    }
+
+    @Test
+    void nullStrengthMeansNullCarrying() {
+        Character c = character(null, 10, 10, 10, 10, 10);
+        assertNull(calculator.derive(c).carryingCapacity());
+        assertNull(calculator.derive(c).pushDragLift());
+    }
+
+    // ---- proficiency sets --------------------------------------------------
+
+    @Test
+    void proficienciesAreStoredUnionGranted() {
+        Character c = tens();
+        c.getArmorProficiencies().add(ArmorProficiency.LIGHT_ARMOR);
+        entry(c, characterClass("Fighter"), 1, true);
+        species(c, "Dwarf", feature("Armor", 1, grants("Armor",
+                grant(ProficiencyCategory.ARMOR, "HEAVY_ARMOR", false))));
+        assertEquals(EnumSet.of(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.HEAVY_ARMOR),
+                calculator.derive(c).armorProficiencies());
+    }
+
+    @Test
+    void firstClassOnlyGrantsNeedTheFirstClass() {
+        Character c = tens();
+        entry(c, characterClass("Wizard"), 1, true);
+        CharacterClass fighter = characterClass("Fighter");
+        classFeature(fighter, "Armor", 1, grants("Armor", grant(ProficiencyCategory.ARMOR, "HEAVY_ARMOR", true)));
+        entry(c, fighter, 1, false);
+        assertFalse(calculator.derive(c).armorProficiencies().contains(ArmorProficiency.HEAVY_ARMOR));
+    }
+
+    @Test
+    void languageGrantsLandInLanguages() {
+        Character c = tens();
+        species(c, "Elf", feature("Language", 1, grants("Language",
+                grant(ProficiencyCategory.LANGUAGE, "ELVISH", false))));
+        assertTrue(calculator.derive(c).languages().contains(Language.ELVISH));
     }
 }

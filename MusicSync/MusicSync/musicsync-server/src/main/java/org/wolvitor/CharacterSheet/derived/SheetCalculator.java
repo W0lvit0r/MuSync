@@ -3,14 +3,26 @@ package org.wolvitor.CharacterSheet.derived;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.engine.ModificationCalculator;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Language;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpeedType;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ProficencyLevel;
@@ -19,10 +31,13 @@ import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 
 // Derived-sheet-values: computes the sheet's derived values at read time from
 // the character's stored inputs plus the passives of its active features.
@@ -49,7 +64,7 @@ public class SheetCalculator {
 
         DerivedSheet derive() {
             Derived proficiencyBonus = value(AdjustableValue.PROFICIENCY_BONUS,
-                    2 + Math.floorDiv(ctx.totalLevel() - 1, 4));
+                    2 + Math.floorDiv(Math.max(1, ctx.totalLevel()) - 1, 4));
             pb = proficiencyBonus.value();
 
             scores = new EnumMap<>(Ability.class);
@@ -85,8 +100,143 @@ public class SheetCalculator {
             // A2: unarmored base; Unarmored Defense's SET_BASE replaces it.
             Derived armorClass = dex == null ? null : value(AdjustableValue.ARMOR_CLASS, 10 + dex);
 
+            Derived maxHp = mod(Ability.CON) == null ? null : value(AdjustableValue.MAX_HP, hpBase());
+
+            Derived passivePerception = passive(AdjustableValue.PASSIVE_PERCEPTION, "Perception", Ability.WIS, skills);
+            Derived passiveInsight = passive(AdjustableValue.PASSIVE_INSIGHT, "Insight", Ability.WIS, skills);
+            Derived passiveInvestigation = passive(AdjustableValue.PASSIVE_INVESTIGATION, "Investigation",
+                    Ability.INT, skills);
+
+            SizeEnum size = size();
+            Integer capacity = null;
+            Integer pushDragLift = null;
+            Derived str = scores.get(Ability.STR);
+            if (str != null) {
+                capacity = sizeScaled(str.value() * 15, size);
+                pushDragLift = sizeScaled(str.value() * 30, size);
+            }
+
+            Set<ArmorProficiency> armor = EnumSet.noneOf(ArmorProficiency.class);
+            Set<WeaponProficiency> weapons = EnumSet.noneOf(WeaponProficiency.class);
+            Set<ToolProficiency> tools = EnumSet.noneOf(ToolProficiency.class);
+            Set<Language> languages = EnumSet.noneOf(Language.class);
+            if (c.getArmorProficiencies() != null) armor.addAll(c.getArmorProficiencies());
+            if (c.getWeaponProficiencies() != null) weapons.addAll(c.getWeaponProficiencies());
+            if (c.getToolProficiencies() != null) tools.addAll(c.getToolProficiencies());
+            if (c.getLanguages() != null) languages.addAll(c.getLanguages());
+            for (PassiveEffects.Grant grant : ctx.passives().grants()) {
+                ProficiencyEffect e = grant.effect();
+                // SKILL grants were consumed above; the rest carry an enum constant name.
+                if (e.getCategory() == null || e.getCategory() == ProficiencyCategory.SKILL || e.getValue() == null) {
+                    continue;
+                }
+                switch (e.getCategory()) {
+                    case ARMOR -> armor.add(ArmorProficiency.valueOf(e.getValue()));
+                    case WEAPON -> weapons.add(WeaponProficiency.valueOf(e.getValue()));
+                    case TOOL -> tools.add(ToolProficiency.valueOf(e.getValue()));
+                    case LANGUAGE -> languages.add(Language.valueOf(e.getValue()));
+                    case SKILL -> { }
+                }
+            }
+
             return new DerivedSheet(scores, proficiencyBonus, saves, saveProficient,
-                    skills, skillProficiency, initiative, armorClass);
+                    skills, skillProficiency, initiative, armorClass, maxHp,
+                    passivePerception, passiveInsight, passiveInvestigation,
+                    movement(SpeedType.class, ModificationTargetType.SPEED,
+                            c.getSpeeds(), SpeedEntry::getType, SpeedEntry::getBaseValue, SpeedEntry::getModifications,
+                            ModificationEffect::getSpeedType),
+                    movement(SenseType.class, ModificationTargetType.SENSE,
+                            c.getSenses(), SenseEntry::getType, SenseEntry::getBaseValue, SenseEntry::getModifications,
+                            ModificationEffect::getSenseType),
+                    size, capacity, pushDragLift,
+                    armor, weapons, tools, languages);
+        }
+
+        // D7: fixed average per level (the first class's level 1 is a full die) plus CON per level.
+        private int hpBase() {
+            int base = 0;
+            for (Class entry : ctx.entries()) {
+                CharacterClass linked = entry.getLinkedClass();
+                if (entry.getLevel() == null || entry.getLevel() <= 0 || linked == null
+                        || linked.getHitDie() == null) {
+                    continue;
+                }
+                int sides = linked.getHitDie().getSides();
+                int avg = sides / 2 + 1;
+                base += entry.isFirstClass() ? sides + (entry.getLevel() - 1) * avg : entry.getLevel() * avg;
+            }
+            return base + mod(Ability.CON) * ctx.totalLevel();
+        }
+
+        // 10 + the named skill's derived value, else the ability modifier; null when neither exists.
+        private Derived passive(AdjustableValue slot, String skillName, Ability fallback,
+                                Map<CharacterSkill, Derived> skills) {
+            Integer skillValue = null;
+            if (c.getSkills() != null) {
+                for (CharacterSkill skill : c.getSkills()) {
+                    if (skill.getSkillDefinition() != null
+                            && skillName.equalsIgnoreCase(skill.getSkillDefinition().getName())
+                            && skills.containsKey(skill)) {
+                        skillValue = skills.get(skill).value();
+                        break;
+                    }
+                }
+            }
+            if (skillValue == null) skillValue = mod(fallback);
+            return skillValue == null ? null : value(slot, 10 + skillValue);
+        }
+
+        // Speeds and senses share one shape: stored entry types + passive types, in enum order.
+        private <T extends Enum<T>, E> List<DerivedEntry<T>> movement(
+                java.lang.Class<T> typeClass, ModificationTargetType target, List<E> stored,
+                Function<E, T> typeOf, Function<E, Integer> baseOf,
+                Function<E, ? extends List<? extends Modification>> modsOf,
+                Function<ModificationEffect, T> effectType) {
+            List<E> entries = stored == null ? List.of() : stored;
+            Set<T> types = EnumSet.noneOf(typeClass);
+            entries.stream().map(typeOf).filter(Objects::nonNull).forEach(types::add);
+            ctx.passives().modifications().stream()
+                    .filter(m -> m.effect().getTargetType() == target && effectType.apply(m.effect()) != null)
+                    .forEach(m -> types.add(effectType.apply(m.effect())));
+            List<DerivedEntry<T>> out = new ArrayList<>();
+            for (T type : types) {
+                Integer base = null;
+                List<Modification> mods = new ArrayList<>();
+                for (E entry : entries) {
+                    if (typeOf.apply(entry) != type) continue;
+                    if (base == null) base = baseOf.apply(entry);
+                    List<? extends Modification> own = modsOf.apply(entry);
+                    if (own != null) mods.addAll(own);
+                }
+                ctx.passives().modifications().stream()
+                        .filter(m -> m.effect().getTargetType() == target && effectType.apply(m.effect()) == type)
+                        .map(this::toModification)
+                        .forEach(mods::add);
+                out.add(new DerivedEntry<>(type, resolved(base == null ? 0 : base, mods)));
+            }
+            return out;
+        }
+
+        // Stored size, else the species' only size, else unknown.
+        private SizeEnum size() {
+            if (c.getSize() != null) return c.getSize();
+            Species species = c.getLinkedSpecies();
+            if (species != null && species.getSizes() != null && species.getSizes().size() == 1) {
+                return species.getSizes().iterator().next();
+            }
+            return null;
+        }
+
+        // A4: Tiny halves, Large doubles, Huge x4, Gargantuan x8; an unknown size counts as Medium.
+        private static int sizeScaled(int amount, SizeEnum size) {
+            if (size == null) return amount;
+            return switch (size) {
+                case TINY -> Math.floorDiv(amount, 2);
+                case SMALL, MEDIUM -> amount;
+                case LARGE -> amount * 2;
+                case HUGE -> amount * 4;
+                case GARGANTUAN -> amount * 8;
+            };
         }
 
         // A stored-slot value: stored MANUAL rows + active passives on that slot.

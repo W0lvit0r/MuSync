@@ -4,7 +4,9 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
@@ -23,6 +25,8 @@ import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SenseType;
+import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
@@ -183,6 +187,18 @@ final class SheetFixtures {
         return e;
     }
 
+    static ModificationEffect onSpeed(SpeedType type, ModificationEffect e) {
+        e.setTargetType(ModificationTargetType.SPEED);
+        e.setSpeedType(type);
+        return e;
+    }
+
+    static ModificationEffect onSense(SenseType type, ModificationEffect e) {
+        e.setTargetType(ModificationTargetType.SENSE);
+        e.setSenseType(type);
+        return e;
+    }
+
     static ModificationEffect labelled(String label, ModificationEffect e) {
         e.setLabel(label);
         return e;
@@ -203,6 +219,26 @@ final class SheetFixtures {
         e.setCategory(category);
         e.setValue(value);
         e.setFirstClassOnly(firstClassOnly);
+        return e;
+    }
+
+    // ---- stored speeds / senses -------------------------------------------
+
+    static SpeedEntry speedEntry(Character c, SpeedType type, int base) {
+        SpeedEntry e = new SpeedEntry();
+        e.setCharacter(c);
+        e.setType(type);
+        e.setBaseValue(base);
+        c.getSpeeds().add(e);
+        return e;
+    }
+
+    static SenseEntry senseEntry(Character c, SenseType type, int base) {
+        SenseEntry e = new SenseEntry();
+        e.setCharacter(c);
+        e.setType(type);
+        e.setBaseValue(base);
+        c.getSenses().add(e);
         return e;
     }
 
