@@ -61,6 +61,11 @@ public class Class {
 
     private Integer level;
 
+    // D8: the character's starting class -- saving throws and firstClassOnly
+    // proficiency grants come only from it.
+    @Column(name = "first_class", nullable = false)
+    private boolean firstClass;
+
     @OneToMany(mappedBy = "characterClass", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SpellClass> spellcasting = new ArrayList<>();
 

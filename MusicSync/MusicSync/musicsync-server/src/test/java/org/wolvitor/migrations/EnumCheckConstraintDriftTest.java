@@ -43,7 +43,11 @@ class EnumCheckConstraintDriftTest extends PostgresMigrationTestBase {
             // PROFICIENCY Selections instead, a different feature. The
             // service layer is the authority for that narrower rule; V32
             // deliberately left this CHECK at V31's original list.
-            "feat_prerequisites.feat_prerequisites_proficiency_category_check", Set.of("ARMOR", "WEAPON", "TOOL")
+            "feat_prerequisites.feat_prerequisites_proficiency_category_check", Set.of("ARMOR", "WEAPON", "TOOL"),
+            // Derived-sheet-values D10: a proficiency grant is FULL or
+            // EXPERTISE; HALF belongs to features like Jack of All Trades and
+            // NONE is not a grant. ActionPassiveRules enforces the same rule.
+            "proficiency_effects.proficiency_effects_level_check", Set.of("FULL", "EXPERTISE")
     );
 
     private static final Path HIBERNATE_CREATE_SCRIPT = createTempFile();

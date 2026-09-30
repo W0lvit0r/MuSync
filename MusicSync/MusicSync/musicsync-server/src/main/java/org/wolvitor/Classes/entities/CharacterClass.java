@@ -55,6 +55,20 @@ public class CharacterClass implements Serializable, FeatureRoot {
     @Fetch(FetchMode.SUBSELECT)
     private List<Ability> mainAbilities = new ArrayList<>();
 
+    // D8: saving-throw proficiencies this class grants as a first class.
+    @ElementCollection
+    @CollectionTable(name = "class_saving_throws", joinColumns = @JoinColumn(name = "class_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "ability")
+    @OrderColumn(name = "ability_order")
+    @Fetch(FetchMode.SUBSELECT)
+    private List<Ability> savingThrowProficiencies = new ArrayList<>();
+
+    // Null for a class that doesn't cast; a subclass may override it.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "spellcasting_ability", length = 16)
+    private Ability spellcastingAbility;
+
     // Stable seed identity of a global class ("cleric"); null on homebrew.
     // GlobalClassSeeder upserts by it, so renaming a seed never duplicates.
     @Column(name = "source_key", length = 64)

@@ -6,12 +6,9 @@ import java.util.Optional;
 // displayName is the exact PHB-style string D&D Beyond writes into the
 // ProficienciesLang PDF blob's === TOOLS === section (confirmed against
 // real exports). HERBALISM_KIT was added after a real sample (Gordon
-// Tumbleweed's PDF) turned up a "Herbalism Kit" entry MUSYNC-118's
-// original 31-value list didn't cover -- three other standard PHB
-// "other" tools (Disguise Kit, Forgery Kit, Poisoner's Kit) are still
-// missing the same way; not added speculatively without a confirmed
-// real-world hit, see InventoryProficienciesImporter's unmatched-token
-// handling for what happens when one of those shows up.
+// Tumbleweed's PDF) turned up a "Herbalism Kit" entry MUSYNC-118's original
+// 31-value list didn't cover; Disguise Kit, Forgery Kit and Poisoner's Kit
+// (the other standard PHB "other" tools) are now present too (derived-sheet-values A9).
 public enum ToolProficiency {
     ALCHEMISTS_SUPPLIES("Alchemist's Supplies"),
     BREWERS_SUPPLIES("Brewer's Supplies"),
@@ -44,7 +41,10 @@ public enum ToolProficiency {
     VIOL("Viol"),
     NAVIGATORS_TOOLS("Navigator's Tools"),
     THIEVES_TOOLS("Thieves' Tools"),
-    HERBALISM_KIT("Herbalism Kit");
+    HERBALISM_KIT("Herbalism Kit"),
+    DISGUISE_KIT("Disguise Kit"),
+    FORGERY_KIT("Forgery Kit"),
+    POISONERS_KIT("Poisoner's Kit");
 
     private final String displayName;
 

@@ -148,17 +148,17 @@ class InventoryProficienciesImporterTest {
         assertThat(character.isManualReview()).isFalse();
     }
 
-    // A real D&D Beyond export can contain a tool this epic's enum still
-    // doesn't cover (some PHB "other" tools -- Disguise Kit, Forgery Kit,
-    // Poisoner's Kit -- never made the fixed 31-value list). That's a
-    // permanent gap, not a truncation -- there's more content after it in
+    // A real D&D Beyond export can contain a tool the enum still doesn't
+    // cover (e.g. a non-PHB tool; Disguise/Forgery/Poisoner's were added by
+    // derived-sheet-values A9). That's a permanent gap, not a truncation --
+    // there's more content after it in
     // the blob, so it's skipped silently rather than flagged, matching
     // BattleDefensesImporter's precedent for an unmatched Defendable.
     @Test
     void anUnmatchedTokenInTheMiddleOfASectionIsSkippedSilentlyNotFlagged() {
         Map<String, String> fields = new HashMap<>();
         fields.put("ProficienciesLang",
-                "=== TOOLS ===\nAlchemist's Supplies, Disguise Kit, Tinker's Tools\n\n=== LANGUAGES ===\nCommon");
+                "=== TOOLS ===\nAlchemist's Supplies, Gaming Console, Tinker's Tools\n\n=== LANGUAGES ===\nCommon");
         Character character = new Character();
 
         importer.apply(fields, character);

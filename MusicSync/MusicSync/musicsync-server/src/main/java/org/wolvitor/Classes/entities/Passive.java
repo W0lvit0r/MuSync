@@ -18,6 +18,7 @@ import org.hibernate.annotations.FetchMode;
 import org.wolvitor.common.entitites.CatalogItem;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -66,6 +67,11 @@ public class Passive implements Serializable {
     @OneToMany(mappedBy = "passive", cascade = CascadeType.ALL, orphanRemoval = true)
     @Fetch(FetchMode.SUBSELECT)
     private List<SpellEffect> spellEffects;
+
+    // D10. Initialised here rather than widening the 7-arg constructor.
+    @OneToMany(mappedBy = "passive", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    private List<ProficiencyEffect> proficiencyEffects = new ArrayList<>();
 
     // Hand-written instead of @AllArgsConstructor: keeps the 7-arg shape the
     // class code and its tests use. Item-owned Passives set catalogItem and

@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 
 import java.io.Serializable;
@@ -47,6 +48,12 @@ public class Subclass implements Serializable, FeatureRoot {
     @Enumerated(EnumType.STRING)
     @Column(name = "caster_progression", length = 16)
     private CasterProgression casterProgression;
+
+    // A12: EK/AT cast with INT although Fighter/Rogue don't cast. Null = the
+    // parent class's ability applies.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "spellcasting_ability", length = 16)
+    private Ability spellcastingAbility;
 
     public Subclass(Long id, CharacterClass parentClass, Long campaignId, String name) {
         this.id = id;
