@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-09-27T18:01:02.590Z",
+  "version": 2,
+  "generatedAt": "2026-09-30T22:04:48.033Z",
   "source": "open5e srd-2014 (Grappler, pinned 4b314ad) + 41 authored PHB 2014 feats, curated (two passes + owner review)",
   "entries": [
     {
@@ -98,7 +98,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -791,7 +792,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Armor Proficiency",
+              "description": "Heavy armor.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": null
         }
       ],
@@ -975,7 +993,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Armor Proficiency",
+              "description": "Light armor.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed armor proficiency is not expressible in the model; left as text (S0/D16)."
         }
       ],
@@ -1953,7 +1988,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2036,7 +2072,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Armor Proficiency",
+              "description": "Medium armor and shields.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed armor proficiencies (medium armor, shields) aren't expressible; text only."
         }
       ],
@@ -2142,8 +2202,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Passive score bonuses aren't expressible (S0/D16); a SKILL modification would wrongly raise active checks too. Text only."
+          "passives": [
+            {
+              "name": "Observant",
+              "description": "+5 to your passive Wisdom (Perception) and passive Intelligence (Investigation) scores.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "PASSIVE_PERCEPTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 5,
+                  "sourceAbility": null,
+                  "label": "Observant"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "PASSIVE_INVESTIGATION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 5,
+                  "sourceAbility": null,
+                  "label": "Observant"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "+5 passive Perception/Investigation (derived-sheet-values A8)."
         }
       ],
       "curationNote": "Passive Perception/Investigation +5 left as text (no passive-score target). The ASI is declared, not applied (D19); the 20 cap is text."
@@ -3399,8 +3495,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Hit-point maximum increase; not expressible (S0), kept as text."
+          "passives": [
+            {
+              "name": "Tough HP",
+              "description": "Your hit point maximum increases by 2 for every character level.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "MAX_HP",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "LEVEL",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Tough (1 of 2)"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "MAX_HP",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "LEVEL",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Tough (2 of 2)"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8)."
         }
       ],
       "curationNote": "Hit-point maximum increase isn't expressible; text only."

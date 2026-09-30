@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-09-27T16:02:04.333Z",
+  "version": 2,
+  "generatedAt": "2026-09-30T22:04:47.966Z",
   "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
   "entries": [
     {
@@ -110,7 +110,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -125,7 +126,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Draconic.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "DRACONIC",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Draconic) cannot be expressed by the model (S0/D16); kept as text."
         },
         {
@@ -818,7 +843,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -853,7 +879,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -905,7 +932,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Charm advantage modelled as CHARMED / ADVANTAGE_AGAINST. 'Magic can't put you to sleep' has no model equivalent (not the same as UNCONSCIOUS immunity); kept as text only."
@@ -993,7 +1021,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1028,7 +1057,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1043,7 +1073,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Orc.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "ORC",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Orc) cannot be expressed by the model (S0/D16); kept as text."
         },
         {
@@ -1060,23 +1114,18 @@
             {
               "name": "Intimidation Proficiency",
               "description": "You have proficiency in the Intimidation skill.",
-              "modifications": [
-                {
-                  "targetType": "SKILL",
-                  "adjustableValue": null,
-                  "skill": "Intimidation",
-                  "savingThrowAbility": null,
-                  "speedType": null,
-                  "senseType": null,
-                  "type": "BONUS",
-                  "valueSource": "PROFICIENCY_BONUS",
-                  "flatValue": null,
-                  "sourceAbility": null,
-                  "label": "Intimidation proficiency"
-                }
-              ],
+              "modifications": [],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "SKILL",
+                  "value": null,
+                  "skill": "Intimidation",
+                  "level": "FULL",
+                  "firstClassOnly": false
+                }
+              ]
             }
           ],
           "curationNote": "Per S2: modelled as a Intimidation SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
@@ -1186,7 +1235,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1221,7 +1271,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1236,7 +1287,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Elvish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "ELVISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Elvish) cannot be expressed by the model (S0/D16); kept as text."
         },
         {
@@ -1253,23 +1328,18 @@
             {
               "name": "Perception Proficiency",
               "description": "You have proficiency in the Perception skill.",
-              "modifications": [
-                {
-                  "targetType": "SKILL",
-                  "adjustableValue": null,
-                  "skill": "Perception",
-                  "savingThrowAbility": null,
-                  "speedType": null,
-                  "senseType": null,
-                  "type": "BONUS",
-                  "valueSource": "PROFICIENCY_BONUS",
-                  "flatValue": null,
-                  "sourceAbility": null,
-                  "label": "Perception proficiency"
-                }
-              ],
+              "modifications": [],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "SKILL",
+                  "value": null,
+                  "skill": "Perception",
+                  "level": "FULL",
+                  "firstClassOnly": false
+                }
+              ]
             }
           ],
           "curationNote": "Per S2: modelled as a Perception SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
@@ -1295,7 +1365,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Charm advantage modelled as CHARMED / ADVANTAGE_AGAINST. 'Magic can't put you to sleep' has no model equivalent (not the same as UNCONSCIOUS immunity); kept as text only."
@@ -1323,7 +1394,45 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Weapon Proficiencies",
+              "description": "Longsword, shortsword, shortbow and longbow.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTBOW",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGBOW",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) cannot be expressed by the model (S0/D16); text only."
         },
         {
@@ -1435,7 +1544,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Base walking speed 25 ft modelled as SET_BASE. 'Not reduced by wearing heavy armor' has no model equivalent; text only."
@@ -1470,7 +1580,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1485,7 +1596,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Dwarvish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "DWARVISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Dwarvish) cannot be expressed by the model (S0/D16); kept as text."
         },
         {
@@ -1511,7 +1646,45 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Weapon Proficiencies",
+              "description": "Battleaxe, handaxe, light hammer and warhammer.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "BATTLEAXE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "HANDAXE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LIGHT_HAMMER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "WARHAMMER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon proficiencies (battleaxe, handaxe, light hammer, warhammer) cannot be expressed by the model (S0/D16); text only."
         },
         {
@@ -1563,8 +1736,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "+1 hit point maximum per level cannot be expressed by the model (S0/D16); text only."
+          "passives": [
+            {
+              "name": "Dwarven Toughness HP",
+              "description": "Your hit point maximum increases by 1 for every level.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "MAX_HP",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "LEVEL",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Dwarven Toughness"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "+1 HP per level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8)."
         }
       ]
     },
@@ -1623,7 +1819,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1711,7 +1908,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1726,7 +1924,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Halfling.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "HALFLING",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); kept as text."
         },
         {
@@ -1763,7 +1985,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1851,7 +2074,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1886,7 +2110,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1901,7 +2126,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Gnomish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "GNOMISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); kept as text."
         },
         {
@@ -1940,7 +2189,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Tool Proficiency",
+              "description": "Tinker's tools.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "TOOL",
+                  "value": "TINKERS_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed tool proficiency (tinker's tools) can't be expressed (S0/D16). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only."
         }
       ]
@@ -2002,7 +2268,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2037,7 +2304,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2052,7 +2320,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Infernal.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "INFERNAL",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Infernal) can't be expressed in the model (S0/D16); kept as text."
         },
         {
@@ -2091,7 +2383,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2119,7 +2412,8 @@
                   "maxUses": 1,
                   "regainAt": "LONG_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Cast at 2nd level; the spell grant has no cast-level field, so the upcast level is kept in text."
@@ -2147,7 +2441,8 @@
                   "maxUses": 1,
                   "regainAt": "LONG_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2209,7 +2504,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "The heavy-armor exemption from speed reduction has no model representation; kept in text."
@@ -2244,7 +2540,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2259,7 +2556,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Dwarvish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "DWARVISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Dwarvish) can't be expressed in the model (S0/D16); kept as text."
         },
         {
@@ -2285,7 +2606,45 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Weapon Proficiencies",
+              "description": "Battleaxe, handaxe, light hammer and warhammer.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "BATTLEAXE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "HANDAXE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LIGHT_HAMMER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "WARHAMMER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed weapon proficiencies can't be expressed (S0/D16); text only."
         },
         {
@@ -2337,7 +2696,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Armor Proficiencies",
+              "description": "Light and medium armor.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Armor proficiencies can't be expressed (S0/D16); text only. Non-SRD paraphrase."
         }
       ]
@@ -2397,7 +2780,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2412,7 +2796,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Elvish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "ELVISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
         },
         {
@@ -2429,23 +2837,18 @@
             {
               "name": "Keen Senses",
               "description": "You have proficiency in the Perception skill.",
-              "modifications": [
-                {
-                  "targetType": "SKILL",
-                  "adjustableValue": null,
-                  "skill": "Perception",
-                  "savingThrowAbility": null,
-                  "speedType": null,
-                  "senseType": null,
-                  "type": "BONUS",
-                  "valueSource": "PROFICIENCY_BONUS",
-                  "flatValue": null,
-                  "sourceAbility": null,
-                  "label": "Keen Senses: Perception proficiency"
-                }
-              ],
+              "modifications": [],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "SKILL",
+                  "value": null,
+                  "skill": "Perception",
+                  "level": "FULL",
+                  "firstClassOnly": false
+                }
+              ]
             }
           ],
           "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
@@ -2471,7 +2874,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Immunity to magical sleep has no model equivalent (sleep is not a condition); stays as text."
@@ -2499,7 +2903,45 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Weapon Proficiencies",
+              "description": "Longsword, shortsword, shortbow and longbow.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTBOW",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGBOW",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) can't be expressed in the model (S0/D16); text only."
         },
         {
@@ -2532,7 +2974,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2609,7 +3052,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2624,7 +3068,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Elvish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "ELVISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
         },
         {
@@ -2641,23 +3109,18 @@
             {
               "name": "Keen Senses",
               "description": "You have proficiency in the Perception skill.",
-              "modifications": [
-                {
-                  "targetType": "SKILL",
-                  "adjustableValue": null,
-                  "skill": "Perception",
-                  "savingThrowAbility": null,
-                  "speedType": null,
-                  "senseType": null,
-                  "type": "BONUS",
-                  "valueSource": "PROFICIENCY_BONUS",
-                  "flatValue": null,
-                  "sourceAbility": null,
-                  "label": "Keen Senses: Perception proficiency"
-                }
-              ],
+              "modifications": [],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "SKILL",
+                  "value": null,
+                  "skill": "Perception",
+                  "level": "FULL",
+                  "firstClassOnly": false
+                }
+              ]
             }
           ],
           "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
@@ -2683,7 +3146,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Immunity to magical sleep has no model equivalent (sleep is not a condition); stays as text."
@@ -2731,7 +3195,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Replaces the elf's 60 ft darkvision; this leaf has no separate darkvision feature."
@@ -2772,7 +3237,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Charisma is the spellcasting ability (species spellcastingAbilities CHA)."
@@ -2800,7 +3266,8 @@
                   "maxUses": 1,
                   "regainAt": "LONG_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2828,7 +3295,8 @@
                   "maxUses": 1,
                   "regainAt": "LONG_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2843,7 +3311,38 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Weapon Proficiencies",
+              "description": "Rapiers, shortswords and hand crossbows.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "RAPIER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_HAND",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon proficiencies (rapier, shortsword, hand crossbow) can't be expressed in the model (S0/D16); text only."
         }
       ]
@@ -2903,7 +3402,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2918,7 +3418,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Halfling.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "HALFLING",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); text only."
         },
         {
@@ -2955,7 +3479,8 @@
                   "mode": "ADVANTAGE_AGAINST"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -3045,7 +3570,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -3080,7 +3606,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -3095,7 +3622,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Languages",
+              "description": "You can speak, read, and write Common and Gnomish.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "COMMON",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "LANGUAGE",
+                  "value": "GNOMISH",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); text only."
         },
         {
@@ -3134,7 +3685,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Intelligence is the spellcasting ability (species spellcastingAbilities INT)."
@@ -3196,7 +3748,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": null

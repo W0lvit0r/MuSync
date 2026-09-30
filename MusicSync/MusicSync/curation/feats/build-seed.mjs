@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applySheetPatches } from "../sheet-values/apply-patches.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dryRun = process.argv.includes("--dry-run");
@@ -80,6 +81,8 @@ const entries = input.map((fin) => {
     parts: arr(f.parts).map(part), curationNote: f.curationNote ?? null,
   };
 }).filter(Boolean);
+
+problems.push(...applySheetPatches("srd-feats.json", entries));
 
 const keys = [];
 const walk = (parts) => parts.forEach((p) => { keys.push(p.sourceKey); p.options.forEach((o) => { keys.push(o.sourceKey); walk(o.selections); }); });

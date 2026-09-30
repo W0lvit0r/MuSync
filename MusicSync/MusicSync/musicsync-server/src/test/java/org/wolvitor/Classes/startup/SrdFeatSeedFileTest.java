@@ -257,6 +257,7 @@ class SrdFeatSeedFileTest {
             String pw = w + " / " + p.name();
             assertThat(p.name()).as(pw).isNotBlank();
             assertThat(p.description()).as(pw).isNotBlank();
+            SeedProficiencyChecks.check(pw, p.proficiencies(), false);
             for (SeedModification m : p.modifications()) {
                 long targets = Stream.of(m.adjustableValue(), m.skill(), m.savingThrowAbility(), m.speedType(), m.senseType())
                         .filter(Objects::nonNull).count();

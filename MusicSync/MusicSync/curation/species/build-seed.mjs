@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { applySheetPatches } from "../sheet-values/apply-patches.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dryRun = process.argv.includes("--dry-run");
@@ -90,6 +91,8 @@ const entries = readJson(join(here, "input/species.json")).map((sp) => {
     }),
   };
 });
+
+problems.push(...applySheetPatches("srd-species.json", entries));
 
 // 3. File-level checks (the same ones SrdSpeciesSeedFileTest enforces).
 const keys = entries.flatMap((e) => [e.sourceKey, ...e.features.flatMap((f) => [f.sourceKey, ...f.options.map((o) => o.sourceKey)])]);

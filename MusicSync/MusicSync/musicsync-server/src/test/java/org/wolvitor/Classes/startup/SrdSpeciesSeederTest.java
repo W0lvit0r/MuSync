@@ -17,6 +17,8 @@ import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.SpeciesRepository;
@@ -28,10 +30,13 @@ import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.startup.SrdSpellSeedApplier;
 import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.CreatureType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpellAccessType;
@@ -103,7 +108,7 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
                 null, null, null, ModificationType.BONUS, ValueSource.PROFICIENCY_BONUS, null, null, "label");
         SeedFeature feature = new SeedFeature(ROLLBACK_KEY + ".keen", "Keen", 1, FeatureKind.GRANTED, "desc",
                 null, null, List.of(), List.of(),
-                List.of(new SeedPassive("Keen", "desc", List.of(unknownSkill), List.of(), List.of())), null);
+                List.of(new SeedPassive("Keen", "desc", List.of(unknownSkill), List.of(), List.of(), List.of())), null);
         return new SeedSpeciesFile(1, "test", "test", List.of(new Entry(ROLLBACK_KEY, "Zzz Rollback Species", null,
                 true, "desc", CreatureType.HUMANOID, List.of(SizeEnum.MEDIUM), List.of(), List.of(feature))));
     }
@@ -176,11 +181,27 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         assertThat(darkvision.getSenseType()).isEqualTo(SenseType.DARKVISION);
         assertThat(darkvision.getFlatValue()).isEqualTo(60);
 
-        // Keen Senses: S2, a Perception bonus resolved to the real SkillDefinition.
-        ModificationEffect keen = feature(species("high-elf"), "high-elf.keen-senses")
+        // Keen Senses: derived-sheet-values converted the old S2 Perception
+        // bonus into a real SKILL proficiency grant -- no SKILL modification
+        // left, one FULL grant resolved to the real SkillDefinition.
+        Passive keen = feature(species("high-elf"), "high-elf.keen-senses").getPassives().get(0);
+        assertThat(keen.getModificationEffects())
+                .noneMatch(m -> m.getTargetType() == ModificationTargetType.SKILL);
+        assertThat(keen.getProficiencyEffects()).singleElement().satisfies(grant -> {
+            assertThat(grant.getCategory()).isEqualTo(ProficiencyCategory.SKILL);
+            assertThat(grant.getSkillDefinition().getName()).isEqualTo("Perception");
+            assertThat(grant.getLevel()).isEqualTo(ProficencyLevel.FULL);
+            assertThat(grant.getValue()).isNull();
+            assertThat(grant.isFirstClassOnly()).isFalse();
+        });
+
+        // Languages and Dwarven Toughness (A7/A8).
+        assertThat(feature(species("hill-dwarf"), "hill-dwarf.languages").getPassives().get(0).getProficiencyEffects())
+                .extracting(ProficiencyEffect::getValue).containsExactlyInAnyOrder("COMMON", "DWARVISH");
+        ModificationEffect toughness = feature(species("hill-dwarf"), "hill-dwarf.dwarven-toughness")
                 .getPassives().get(0).getModificationEffects().get(0);
-        assertThat(keen.getSkillDefinition().getName()).isEqualTo("Perception");
-        assertThat(keen.getValueSource()).isEqualTo(ValueSource.PROFICIENCY_BONUS);
+        assertThat(toughness.getAdjustableValue()).isEqualTo(AdjustableValue.MAX_HP);
+        assertThat(toughness.getValueSource()).isEqualTo(ValueSource.LEVEL);
 
         // Infernal Legacy from level 3: Hellish Rebuke, once per long rest.
         Feature rebuke = feature(species("tiefling"), "tiefling.infernal-legacy-hellish-rebuke");

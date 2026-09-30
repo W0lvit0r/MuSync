@@ -19,6 +19,7 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { applySheetPatches } from "../sheet-values/apply-patches.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dryRun = process.argv.includes("--dry-run");
@@ -128,6 +129,8 @@ const entries = input.map((cin) => {
   features.sort((a, b) => a.level - b.level);
   return { classKey: cin.classKey, srd: cin.srd, features };
 }).filter(Boolean);
+
+problems.push(...applySheetPatches("srd-class-features.json", entries));
 
 const collectKeys = (node, into) => {
   if (Array.isArray(node)) node.forEach((x) => collectKeys(x, into));

@@ -11,11 +11,13 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedAction;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedActionDamage;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
+import org.wolvitor.Classes.startup.SeedFeatureParts.SeedProficiency;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
 import org.wolvitor.Spells.entities.Spell;
@@ -135,6 +137,16 @@ public class SeedFeatureWriter {
             effect.setRegainAt(g.accessType() == SpellAccessType.LIMITED ? g.regainAt() : null);
             effect.setUseCost(1);
             passive.getSpellEffects().add(effect);
+        }
+        for (SeedProficiency g : seed.proficiencies()) {
+            ProficiencyEffect effect = new ProficiencyEffect();
+            effect.setPassive(passive);
+            effect.setCategory(g.category());
+            effect.setValue(g.value());
+            effect.setSkillDefinition(g.skill() == null ? null : skill(g.skill()));
+            effect.setLevel(g.level());
+            effect.setFirstClassOnly(g.firstClassOnly());
+            passive.getProficiencyEffects().add(effect);
         }
         return passive;
     }

@@ -19,6 +19,7 @@ import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.startup.SrdSpellSeedApplier;
 import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
@@ -139,6 +140,15 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         // Third caster (seeding spec D5).
         Subclass ek = subclass("eldritch-knight");
         assertThat(ek.getCasterProgression()).isEqualTo(CasterProgression.THIRD);
+        // Derived-sheet-values A9: the third casters cast with INT; others have none.
+        assertThat(ek.getSpellcastingAbility()).isEqualTo(Ability.INT);
+        assertThat(subclass("arcane-trickster").getSpellcastingAbility()).isEqualTo(Ability.INT);
+        assertThat(life.getSpellcastingAbility()).isNull();
+        // A7: Bonus Proficiencies grant heavy armor.
+        assertThat(life.getFeatures().stream().filter(f -> "life-domain.bonus-proficiency".equals(f.getSourceKey()))
+                .findFirst().orElseThrow().getPassives())
+                .flatExtracting(p -> p.getProficiencyEffects()).extracting(g -> g.getValue())
+                .containsExactly("HEAVY_ARMOR");
         assertThat(budgetRepository.findBySubclass_Id(ek.getId())).hasSize(18)
                 .allSatisfy(b -> assertThat(b.getCharacterClass().getSourceKey()).isEqualTo("fighter"));
     }

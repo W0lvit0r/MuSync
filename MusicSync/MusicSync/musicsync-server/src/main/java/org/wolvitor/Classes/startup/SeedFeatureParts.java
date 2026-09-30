@@ -9,6 +9,8 @@ import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SpeedType;
@@ -51,7 +53,13 @@ public final class SeedFeatureParts {
     }
 
     public record SeedPassive(String name, String description, List<SeedModification> modifications,
-                              List<SeedCondition> conditions, List<SeedSpellGrant> spells) {
+                              List<SeedCondition> conditions, List<SeedSpellGrant> spells,
+                              List<SeedProficiency> proficiencies) {
+    }
+
+    // Derived-sheet-values D10. `skill` is a SkillDefinition name, resolved at seed time.
+    public record SeedProficiency(ProficiencyCategory category, String value, String skill,
+                                  ProficencyLevel level, boolean firstClassOnly) {
     }
 
     // `skill` is a SkillDefinition name ("Perception"), resolved at seed time.

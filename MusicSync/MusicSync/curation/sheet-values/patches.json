@@ -1,0 +1,1349 @@
+{
+  "srd-class-features.json": {
+    "addFeatures": [
+      {
+        "classKey": "artificer",
+        "feature": {
+          "sourceKey": "artificer.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple weapons; thieves' tools, tinker's tools.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "THIEVES_TOOLS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "TOOL",
+                  "value": "TINKERS_TOOLS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "barbarian",
+        "feature": {
+          "sourceKey": "barbarian.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "bard",
+        "feature": {
+          "sourceKey": "bard.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons, hand crossbows, longswords, rapiers, shortswords.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_HAND",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "RAPIER",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "cleric",
+        "feature": {
+          "sourceKey": "cleric.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "druid",
+        "feature": {
+          "sourceKey": "druid.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields (no metal); clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears; herbalism kit.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CLUB",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "JAVELIN",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MACE",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SCIMITAR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SICKLE",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SPEAR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "HERBALISM_KIT",
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "fighter",
+        "feature": {
+          "sourceKey": "fighter.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "All armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "monk",
+        "feature": {
+          "sourceKey": "monk.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Simple weapons, shortswords.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "paladin",
+        "feature": {
+          "sourceKey": "paladin.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "All armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "ranger",
+        "feature": {
+          "sourceKey": "ranger.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "rogue",
+        "feature": {
+          "sourceKey": "rogue.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons, hand crossbows, longswords, rapiers, shortswords; thieves' tools.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_HAND",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "RAPIER",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "THIEVES_TOOLS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "sorcerer",
+        "feature": {
+          "sourceKey": "sorcerer.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Daggers, darts, slings, quarterstaffs, light crossbows.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_LIGHT",
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "warlock",
+        "feature": {
+          "sourceKey": "warlock.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      },
+      {
+        "classKey": "wizard",
+        "feature": {
+          "sourceKey": "wizard.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Daggers, darts, slings, quarterstaffs, light crossbows.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_LIGHT",
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+        }
+      }
+    ],
+    "addPassives": {
+      "druid.druidic": [
+        {
+          "name": "Language",
+          "description": "You know Druidic, the secret language of druids.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "DRUIDIC",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "rogue.thieves-cant": [
+        {
+          "name": "Language",
+          "description": "You know thieves' cant.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "THIEVES_CANT",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "srd-subclasses.json": {
+    "addPassives": {
+      "college-of-valor.bonus-proficiencies": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Medium armor, shields and martial weapons.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "MEDIUM_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "ARMOR",
+              "value": "SHIELDS",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "MARTIAL_WEAPONS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "life-domain.bonus-proficiency": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Heavy armor.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "nature-domain.bonus-proficiency": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Heavy armor.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "tempest-domain.bonus-proficiencies": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Heavy armor and martial weapons.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "MARTIAL_WEAPONS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "war-domain.bonus-proficiencies": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Heavy armor and martial weapons.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "MARTIAL_WEAPONS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "assassin.bonus-proficiencies": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "The disguise kit and the poisoner's kit.",
+          "proficiencies": [
+            {
+              "category": "TOOL",
+              "value": "DISGUISE_KIT",
+              "firstClassOnly": false
+            },
+            {
+              "category": "TOOL",
+              "value": "POISONERS_KIT",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "alchemist.tool-proficiency": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Alchemist's supplies.",
+          "proficiencies": [
+            {
+              "category": "TOOL",
+              "value": "ALCHEMISTS_SUPPLIES",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "armorer.tools-of-the-trade": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Heavy armor and smith's tools.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "TOOL",
+              "value": "SMITHS_TOOLS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "artillerist.tool-proficiency": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Woodcarver's tools.",
+          "proficiencies": [
+            {
+              "category": "TOOL",
+              "value": "WOODCARVERS_TOOLS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "battle-smith.tool-proficiency": [
+        {
+          "name": "Bonus Proficiencies",
+          "description": "Martial weapons and smith's tools.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "MARTIAL_WEAPONS",
+              "firstClassOnly": false
+            },
+            {
+              "category": "TOOL",
+              "value": "SMITHS_TOOLS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "draconic-bloodline.draconic-resilience": [
+        {
+          "name": "Draconic Resilience HP",
+          "description": "Your hit point maximum increases by 1 for each sorcerer level.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "MAX_HP",
+              "type": "BONUS",
+              "valueSource": "LEVEL",
+              "label": "Draconic Resilience"
+            }
+          ]
+        }
+      ]
+    },
+    "subclassFields": {
+      "eldritch-knight": {
+        "spellcastingAbility": "INT"
+      },
+      "arcane-trickster": {
+        "spellcastingAbility": "INT"
+      }
+    },
+    "curationNotes": {
+      "draconic-bloodline.draconic-resilience": "+1 HP per sorcerer level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8). Unarmored AC 13 + DEX stays text: no armor condition yet."
+    }
+  },
+  "srd-species.json": {
+    "addPassives": {
+      "dragonborn.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Draconic.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "DRACONIC",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "half-orc.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Orc.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "ORC",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "high-elf.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Elvish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "ELVISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "wood-elf.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Elvish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "ELVISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "drow.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Elvish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "ELVISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "hill-dwarf.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Dwarvish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "DWARVISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "mountain-dwarf.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Dwarvish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "DWARVISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "lightfoot.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Halfling.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "HALFLING",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "stout-halfling.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Halfling.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "HALFLING",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "rock-gnome.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Gnomish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "GNOMISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "forest-gnome.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Gnomish.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "GNOMISH",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "tiefling.languages": [
+        {
+          "name": "Languages",
+          "description": "You can speak, read, and write Common and Infernal.",
+          "proficiencies": [
+            {
+              "category": "LANGUAGE",
+              "value": "COMMON",
+              "firstClassOnly": false
+            },
+            {
+              "category": "LANGUAGE",
+              "value": "INFERNAL",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "hill-dwarf.dwarven-combat-training": [
+        {
+          "name": "Weapon Proficiencies",
+          "description": "Battleaxe, handaxe, light hammer and warhammer.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "BATTLEAXE",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "HANDAXE",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "LIGHT_HAMMER",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "WARHAMMER",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "mountain-dwarf.dwarven-combat-training": [
+        {
+          "name": "Weapon Proficiencies",
+          "description": "Battleaxe, handaxe, light hammer and warhammer.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "BATTLEAXE",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "HANDAXE",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "LIGHT_HAMMER",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "WARHAMMER",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "mountain-dwarf.dwarven-armor-training": [
+        {
+          "name": "Armor Proficiencies",
+          "description": "Light and medium armor.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "LIGHT_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "ARMOR",
+              "value": "MEDIUM_ARMOR",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "high-elf.elf-weapon-training": [
+        {
+          "name": "Weapon Proficiencies",
+          "description": "Longsword, shortsword, shortbow and longbow.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "LONGSWORD",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "SHORTSWORD",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "SHORTBOW",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "LONGBOW",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "wood-elf.elf-weapon-training": [
+        {
+          "name": "Weapon Proficiencies",
+          "description": "Longsword, shortsword, shortbow and longbow.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "LONGSWORD",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "SHORTSWORD",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "SHORTBOW",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "LONGBOW",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "drow.drow-weapon-training": [
+        {
+          "name": "Weapon Proficiencies",
+          "description": "Rapiers, shortswords and hand crossbows.",
+          "proficiencies": [
+            {
+              "category": "WEAPON",
+              "value": "RAPIER",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "SHORTSWORD",
+              "firstClassOnly": false
+            },
+            {
+              "category": "WEAPON",
+              "value": "CROSSBOW_HAND",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "rock-gnome.tinker": [
+        {
+          "name": "Tool Proficiency",
+          "description": "Tinker's tools.",
+          "proficiencies": [
+            {
+              "category": "TOOL",
+              "value": "TINKERS_TOOLS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "hill-dwarf.dwarven-toughness": [
+        {
+          "name": "Dwarven Toughness HP",
+          "description": "Your hit point maximum increases by 1 for every level.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "MAX_HP",
+              "type": "BONUS",
+              "valueSource": "LEVEL",
+              "label": "Dwarven Toughness"
+            }
+          ]
+        }
+      ]
+    },
+    "skillBonusToGrant": [
+      "high-elf.keen-senses",
+      "wood-elf.keen-senses",
+      "drow.keen-senses",
+      "half-orc.menacing"
+    ],
+    "curationNotes": {
+      "hill-dwarf.dwarven-toughness": "+1 HP per level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8)."
+    }
+  },
+  "srd-feats.json": {
+    "addPassives": {
+      "heavily-armored.heavy-armor-training": [
+        {
+          "name": "Armor Proficiency",
+          "description": "Heavy armor.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "HEAVY_ARMOR",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "lightly-armored.light-armor-proficiency": [
+        {
+          "name": "Armor Proficiency",
+          "description": "Light armor.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "LIGHT_ARMOR",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "moderately-armored.armor-training": [
+        {
+          "name": "Armor Proficiency",
+          "description": "Medium armor and shields.",
+          "proficiencies": [
+            {
+              "category": "ARMOR",
+              "value": "MEDIUM_ARMOR",
+              "firstClassOnly": false
+            },
+            {
+              "category": "ARMOR",
+              "value": "SHIELDS",
+              "firstClassOnly": false
+            }
+          ]
+        }
+      ],
+      "tough.extra-hit-points": [
+        {
+          "name": "Tough HP",
+          "description": "Your hit point maximum increases by 2 for every character level.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "MAX_HP",
+              "type": "BONUS",
+              "valueSource": "LEVEL",
+              "label": "Tough (1 of 2)"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "MAX_HP",
+              "type": "BONUS",
+              "valueSource": "LEVEL",
+              "label": "Tough (2 of 2)"
+            }
+          ]
+        }
+      ],
+      "observant.keen-senses": [
+        {
+          "name": "Observant",
+          "description": "+5 to your passive Wisdom (Perception) and passive Intelligence (Investigation) scores.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "PASSIVE_PERCEPTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 5,
+              "label": "Observant"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "PASSIVE_INVESTIGATION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 5,
+              "label": "Observant"
+            }
+          ]
+        }
+      ]
+    },
+    "curationNotes": {
+      "tough.extra-hit-points": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8).",
+      "observant.keen-senses": "+5 passive Perception/Investigation (derived-sheet-values A8)."
+    }
+  }
+}

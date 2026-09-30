@@ -16,6 +16,7 @@ import org.wolvitor.Classes.startup.SeedSubclassFile.PickCount;
 import org.wolvitor.Classes.startup.SeedSubclassFile.SeedFeature;
 import org.wolvitor.Classes.startup.SeedSubclassFile.SeedOption;
 import org.wolvitor.Classes.startup.SeedSubclassFile.Selection;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.SelectionType;
@@ -83,6 +84,12 @@ class SrdSubclassSeedFileTest {
             assertThat(e.name()).as(e.sourceKey()).isNotBlank().hasSizeLessThanOrEqualTo(120);
             assertThat(e.features()).as(e.sourceKey()).isNotEmpty();
         }
+        // Derived-sheet-values A9: only the two third casters carry a
+        // spellcasting ability, and it is INT.
+        assertThat(file.entries().stream().filter(e -> e.spellcastingAbility() != null))
+                .extracting(Entry::sourceKey).containsExactlyInAnyOrder("eldritch-knight", "arcane-trickster");
+        assertThat(file.entries().stream().filter(e -> e.spellcastingAbility() != null))
+                .allSatisfy(e -> assertThat(e.spellcastingAbility()).isEqualTo(Ability.INT));
         // Subclasses D10: names unique within a class's set.
         Set<String> seen = new HashSet<>();
         for (Entry e : file.entries()) {
@@ -253,6 +260,7 @@ class SrdSubclassSeedFileTest {
             String pw = w + " / " + p.name();
             assertThat(p.name()).as(pw).isNotBlank();
             assertThat(p.description()).as(pw).isNotBlank();
+            SeedProficiencyChecks.check(pw, p.proficiencies(), false);
             for (SeedModification m : p.modifications()) {
                 long targets = Stream.of(m.adjustableValue(), m.skill(), m.savingThrowAbility(), m.speedType(), m.senseType())
                         .filter(Objects::nonNull).count();

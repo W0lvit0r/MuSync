@@ -26,6 +26,7 @@ import org.wolvitor.dtos.Classes.EffectDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
+import org.wolvitor.dtos.Classes.ProficiencyEffectDTO;
 import org.wolvitor.dtos.Classes.SpellEffectDTO;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
@@ -283,6 +284,12 @@ class SeededContentRoundTripTest extends PostgresMigrationTestBase {
                 effects.add("spell " + s.get("spellName").asText().toLowerCase() + " " + text(s, "accessType") + " "
                         + integer(s, "maxUses") + " " + text(s, "regainAt"));
             }
+            // Derived-sheet-values D10: every passive carries `proficiencies`.
+            for (JsonNode g : p.get("proficiencies")) {
+                String target = text(g, "value") != null ? text(g, "value") : text(g, "skill");
+                effects.add("PROF|" + text(g, "category") + "|" + target + "|" + text(g, "level") + "|"
+                        + g.get("firstClassOnly").asBoolean());
+            }
             expected.add(p.get("name").asText() + "|" + p.get("description").asText() + "|" + effects.stream().sorted().toList());
         }
         List<String> actual = new ArrayList<>();
@@ -300,6 +307,13 @@ class SeededContentRoundTripTest extends PostgresMigrationTestBase {
                 } else if (e instanceof SpellEffectDTO s) {
                     effects.add("spell " + spellNames.get(s.getSpellId()) + " " + name(s.getAccessType()) + " "
                             + s.getMaxUses() + " " + name(s.getRegainAt()));
+                } else if (e instanceof ProficiencyEffectDTO g) {
+                    String target = g.getValue() != null ? g.getValue()
+                            : g.getSkillDefinitionId() == null ? null : skillNames.get(g.getSkillDefinitionId());
+                    effects.add("PROF|" + name(g.getCategory()) + "|" + target + "|" + name(g.getLevel()) + "|"
+                            + g.isFirstClassOnly());
+                } else {
+                    effects.add("unexpected " + e.getClass().getSimpleName());
                 }
             }
             actual.add(p.getName() + "|" + p.getDescription() + "|" + effects.stream().sorted().toList());

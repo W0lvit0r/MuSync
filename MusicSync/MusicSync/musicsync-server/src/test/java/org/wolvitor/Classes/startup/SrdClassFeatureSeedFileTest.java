@@ -94,6 +94,20 @@ class SrdClassFeatureSeedFileTest {
         file.entries().forEach(e -> assertThat(e.features()).as(e.classKey()).isNotEmpty());
     }
 
+    // Derived-sheet-values A7: every class has a level-1 Proficiencies
+    // feature whose one passive carries its armor/weapon/tool grants.
+    @Test
+    void everyClassHasALevelOneProficienciesFeature() {
+        for (Entry e : file.entries()) {
+            SeedFeature f = e.features().stream().filter(x -> (e.classKey() + ".proficiencies").equals(x.sourceKey()))
+                    .findFirst().orElseThrow(() -> new AssertionError(e.classKey() + ": no Proficiencies feature"));
+            assertThat(f.level()).as(f.sourceKey()).isEqualTo(1);
+            assertThat(f.kind()).as(f.sourceKey()).isEqualTo(FeatureKind.GRANTED);
+            assertThat(f.passives()).as(f.sourceKey()).singleElement()
+                    .satisfies(p -> assertThat(p.proficiencies()).as(f.sourceKey()).isNotEmpty());
+        }
+    }
+
     @Test
     void sourceKeysAreUniqueFitTheColumnAndStartWithTheClassKey() {
         Set<String> seen = new HashSet<>();
@@ -303,6 +317,7 @@ class SrdClassFeatureSeedFileTest {
             String pw = w + " / " + p.name();
             assertThat(p.name()).as(pw).isNotBlank();
             assertThat(p.description()).as(pw).isNotBlank();
+            SeedProficiencyChecks.check(pw, p.proficiencies(), true);
             for (SeedModification m : p.modifications()) {
                 long targets = Stream.of(m.adjustableValue(), m.skill(), m.savingThrowAbility(), m.speedType(), m.senseType())
                         .filter(Objects::nonNull).count();

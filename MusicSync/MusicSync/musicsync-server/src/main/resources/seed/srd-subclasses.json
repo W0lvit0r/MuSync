@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-09-27T19:31:25.791Z",
+  "version": 2,
+  "generatedAt": "2026-09-30T22:04:47.845Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -76,7 +76,8 @@
           "passives": [],
           "curationNote": "Text only: a triggered reaction (after taking damage from a creature within 5 feet) that makes a melee weapon attack; reactions with triggers stay text per the subclass brief."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "path-of-the-totem-warrior",
@@ -265,7 +266,8 @@
           "passives": [],
           "curationNote": "Options are text only: every benefit applies only while raging. Eagle's flight is a temporary speed equal to walking speed, not a fixed value, so no SPEED/FLYING modification; Wolf's prone is a triggered bonus action on a hit."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "college-of-lore",
@@ -340,7 +342,8 @@
           "passives": [],
           "curationNote": "Text only: spends a Bardic Inspiration use (class resource) to add the Bardic Inspiration die to your own ability check; no uses of its own and no flat bonus to model."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "college-of-valor",
@@ -360,7 +363,38 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Medium armor, shields and martial weapons.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Text only: armor and weapon proficiencies aren't expressible (S0/D16)."
         },
         {
@@ -402,7 +436,8 @@
           "passives": [],
           "curationNote": "Text only: a conditional bonus-action weapon attack triggered by casting a bard spell with your action."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "life-domain",
@@ -422,7 +457,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Heavy armor.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Heavy armor proficiency is an armor proficiency the model can't hold (S0/D16); text only."
         },
         {
@@ -467,7 +519,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -527,7 +580,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -561,7 +615,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -608,7 +663,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -655,7 +711,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -673,7 +730,8 @@
           "passives": [],
           "curationNote": "Maximises healing dice from spells; no model field, text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "knowledge-domain",
@@ -764,7 +822,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -811,7 +870,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -845,7 +905,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -892,7 +953,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -939,7 +1001,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -964,7 +1027,8 @@
           "passives": [],
           "curationNote": "Uses: once per short or long rest (FLAT 1, SHORT_REST). The meditation (up to 1 minute, concentration) is not an action type, so no action is modelled; the vision details are text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "light-domain",
@@ -1003,7 +1067,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1031,7 +1096,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "If the cleric already knows Light, the book grants nothing extra (no replacement cantrip)."
@@ -1244,7 +1310,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1278,7 +1345,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1325,7 +1393,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1372,7 +1441,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1403,7 +1473,8 @@
           "passives": [],
           "curationNote": "Unlimited uses in the book. The 1-minute duration, the light radius and the save disadvantage for enemies stay as text (a non-attack action has no duration, and the passive conditions apply to the character, not enemies)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "nature-domain",
@@ -1475,7 +1546,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Heavy armor.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Heavy armor proficiency is not expressible in the model (S0/D16); text only."
         },
         {
@@ -1507,7 +1595,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1554,7 +1643,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1588,7 +1678,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1629,7 +1720,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Grasping Vine is not an SRD spell, so it is not granted here; the owner must add it by hand if wanted."
@@ -1676,7 +1768,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1707,7 +1800,8 @@
           "passives": [],
           "curationNote": "Only usable while creatures are charmed by Charm Animals and Plants; that precondition is text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "tempest-domain",
@@ -1746,7 +1840,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1761,7 +1856,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Heavy armor and martial weapons.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16)."
         },
         {
@@ -1826,7 +1945,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1860,7 +1980,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1907,7 +2028,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -1948,7 +2070,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Destructive Wave is not an SRD spell and is not granted; it belongs on this tier (Tempest domain, cleric level 9)."
@@ -1966,7 +2089,8 @@
           "passives": [],
           "curationNote": "Conditional flying speed equal to walking speed; the model has no 'equal to walking speed' value source and no location condition, so text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "trickery-domain",
@@ -2005,7 +2129,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2091,7 +2216,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2125,7 +2251,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2185,7 +2312,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2232,7 +2360,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2250,7 +2379,8 @@
           "passives": [],
           "curationNote": "Modifies Invoke Duplicity; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "war-domain",
@@ -2289,7 +2419,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2304,7 +2435,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Heavy armor and martial weapons.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16)."
         },
         {
@@ -2382,7 +2537,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2410,7 +2566,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Crusader's Mantle is not an SRD spell and is not granted; it belongs on this tier (War domain, cleric level 5)."
@@ -2457,7 +2614,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2504,7 +2662,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -2522,7 +2681,8 @@
           "passives": [],
           "curationNote": "Damage resistances are not expressible; text only (S0/D16)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "circle-of-the-land",
@@ -2625,7 +2785,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2654,7 +2815,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2683,7 +2845,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2712,7 +2875,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2741,7 +2905,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2770,7 +2935,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2799,7 +2965,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             }
@@ -2855,7 +3022,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2884,7 +3052,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2913,7 +3082,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2942,7 +3112,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -2971,7 +3142,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3000,7 +3172,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3029,7 +3202,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             }
@@ -3098,7 +3272,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3127,7 +3302,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3156,7 +3332,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3185,7 +3362,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3214,7 +3392,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3243,7 +3422,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3272,7 +3452,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             }
@@ -3328,7 +3509,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3357,7 +3539,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3386,7 +3569,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3415,7 +3599,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3444,7 +3629,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3473,7 +3659,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             },
@@ -3502,7 +3689,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ]
             }
@@ -3532,7 +3720,8 @@
                   "mode": "IMMUNE"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Modelled only the poisoned-condition immunity, reading 'immune to poison' as covering both poison damage and the poisoned condition. Poison damage immunity, disease immunity, and charm/fright immunity limited to elementals and fey are not expressible (no CHARMED/FRIGHTENED IMMUNE, it is source-limited); text only."
@@ -3550,7 +3739,8 @@
           "passives": [],
           "curationNote": "Triggered save forcing beasts and plants to retarget or miss; conditional, text only (D16)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "circle-of-the-moon",
@@ -3648,12 +3838,14 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "At-will casting modelled as a PERMANENT spell grant."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "champion",
@@ -3790,7 +3982,8 @@
           "passives": [],
           "curationNote": "Start-of-turn regeneration while at or below half hit points (and above 0) is a conditional trigger; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "battle-master",
@@ -4061,7 +4254,8 @@
           "passives": [],
           "curationNote": "Conditional regain on initiative; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "eldritch-knight",
@@ -4253,7 +4447,8 @@
           "passives": [],
           "curationNote": "Conditional bonus-action attack; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": "INT"
     },
     {
       "sourceKey": "way-of-the-open-hand",
@@ -4348,7 +4543,8 @@
           "passives": [],
           "curationNote": "Setting up the vibrations costs 3 ki on an unarmed-strike hit; ki is a monk class resource not held on this feature. The save-or-drop / 10d10 necrotic outcome is text (not an attack; S3 covers breath weapons only). Duration is days equal to monk level; one target at a time."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "way-of-shadow",
@@ -4381,7 +4577,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Darkness, Darkvision, Pass without Trace and Silence are cast by spending 2 ki each; ki is a class resource and no access type expresses a ki-cost cast, so they are text, not spell grants. Minor Illusion is granted as a cantrip; the book gives no spellcasting ability for it here (monk features use WIS for the ki save DC)."
@@ -4464,7 +4661,8 @@
           "passives": [],
           "curationNote": "Conditional reaction trigger; the resulting melee attack uses your normal weapon or unarmed strike, so no attack dice are attached."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "way-of-the-four-elements",
@@ -4680,7 +4878,8 @@
           "passives": [],
           "curationNote": "16 disciplines besides Elemental Attunement. Level prerequisites are in each option's description only. Spell-casting disciplines (Cone of Cold, Hold Person, Stoneskin, Thunderwave, Fireball, Shatter, Gaseous Form, Fly, Wall of Fire, Gust of Wind, Burning Hands, Wall of Stone) are not granted as spells because they cost ki. Save-based damage (Fist of Unbroken Air, Water Whip) is text: not attacks, and damage scales with ki spent, not level. Water Whip uses a bonus action per the PHB errata (the original printing said an action)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "oath-of-devotion",
@@ -4757,7 +4956,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -4804,7 +5004,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -4830,7 +5031,8 @@
                   "mode": "IMMUNE"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "CHARMED immunity is modelled for the paladin only; it holds only while conscious (text). Extending it to friendly creatures within 10 feet (30 feet at 18th level) is an aura the model can't express."
@@ -4864,7 +5066,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -4898,7 +5101,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -4945,7 +5149,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -4983,7 +5188,8 @@
           "passives": [],
           "curationNote": "The flat 10 radiant aura damage and the advantage on saves against fiend/undead spells are text: not an attack, and advantage by caster type has no model field."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "oath-of-the-ancients",
@@ -5029,7 +5235,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Ensnaring Strike is not in the SRD, so only Speak with Animals is granted; Ensnaring Strike stays in the description."
@@ -5115,7 +5322,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5162,7 +5370,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5196,7 +5405,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5250,7 +5460,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5288,7 +5499,8 @@
           "passives": [],
           "curationNote": "The transformation's effects (per-turn healing, bonus-action casting, enemy save disadvantage) are temporary and conditional, so they stay as text."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "oath-of-vengeance",
@@ -5340,7 +5552,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5426,7 +5639,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5473,7 +5687,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5507,7 +5722,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5554,7 +5770,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -5592,7 +5809,8 @@
           "passives": [],
           "curationNote": "The flying speed only exists while transformed, so it is not a permanent SPEED modification; the aura and its save are text."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "hunter",
@@ -5708,7 +5926,8 @@
                       "mode": "ADVANTAGE_AGAINST"
                     }
                   ],
-                  "spells": []
+                  "spells": [],
+                  "proficiencies": []
                 }
               ]
             }
@@ -5837,7 +6056,8 @@
           "passives": [],
           "curationNote": "One pick of three. Evasion is a conditional save rule and the other two are conditional reactions; all text per the no-approximation rule."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "beast-master",
@@ -5899,7 +6119,8 @@
           "passives": [],
           "curationNote": "Companion ability; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "thief",
@@ -5987,7 +6208,8 @@
           "passives": [],
           "curationNote": "Text only: an extra turn in the first round (at initiative minus 10, not when surprised) has no model equivalent."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "assassin",
@@ -6007,7 +6229,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "The disguise kit and the poisoner's kit.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "TOOL",
+                  "value": "DISGUISE_KIT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "TOOL",
+                  "value": "POISONERS_KIT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Text only (S0): tool proficiencies (disguise kit, poisoner's kit) can't be expressed."
         },
         {
@@ -6062,7 +6308,8 @@
           "passives": [],
           "curationNote": "Text only: a save-triggered damage doubling has no model equivalent."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "arcane-trickster",
@@ -6186,7 +6433,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Mage Hand granted as a permanent cantrip. Other cantrips/spells known, slots and INT casting ability come from the subclass spellcasting budget; the wizard list and the enchantment/illusion school restriction (with any-school picks at 3, 8, 14, 20) can't be enforced."
@@ -6289,7 +6537,8 @@
           "passives": [],
           "curationNote": "The stolen spell (known for 8 hours) and the caster's loss of it are text only."
         }
-      ]
+      ],
+      "spellcastingAbility": "INT"
     },
     {
       "sourceKey": "draconic-bloodline",
@@ -6309,8 +6558,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Text only: +1 hit point maximum per sorcerer level is S0 (no +HP per level). Unarmored AC 13 + DEX applies only without armor; the model has no armor condition, so no ARMOR_CLASS modification was added."
+          "passives": [
+            {
+              "name": "Draconic Resilience HP",
+              "description": "Your hit point maximum increases by 1 for each sorcerer level.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "MAX_HP",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "LEVEL",
+                  "flatValue": null,
+                  "sourceAbility": null,
+                  "label": "Draconic Resilience"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "+1 HP per sorcerer level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8). Unarmored AC 13 + DEX stays text: no armor condition yet."
         },
         {
           "sourceKey": "draconic-bloodline.dragon-ancestor",
@@ -6484,7 +6756,8 @@
           "passives": [],
           "curationNote": "The 5-sorcery-point cost isn't a feature use, so useCost stays 1; the aura's WIS save, 60-ft area, concentration and charmed/frightened effect are text (conditions APPLY would misstate who is affected)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "wild-magic",
@@ -6579,7 +6852,8 @@
           "passives": [],
           "curationNote": "Once-per-turn damage reroll-and-add; conditional, left as text."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "the-fiend",
@@ -6631,7 +6905,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6665,7 +6940,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6699,7 +6975,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6766,7 +7043,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6800,7 +7078,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6851,7 +7130,8 @@
           "passives": [],
           "curationNote": "Uses FLAT 1 / LONG_REST. On-hit trigger: the 10d10 psychic damage (non-fiends only) is not modelled as an attack action, since it rides on another attack; kept as text."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "the-archfey",
@@ -6890,7 +7170,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -6951,7 +7232,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Phantasmal Force is also on this tier but is not an SRD spell, so it is not granted."
@@ -6985,7 +7267,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7039,7 +7322,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7073,7 +7357,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7099,7 +7384,8 @@
                   "mode": "IMMUNE"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Charm immunity is modelled; the reaction that charms the attempting creature is text only."
@@ -7137,7 +7423,8 @@
           "passives": [],
           "curationNote": "Save, concentration and the illusion's effects are text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "the-great-old-one",
@@ -7170,7 +7457,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Dissonant Whispers is also on this tier but is not an SRD spell, so it is not granted."
@@ -7211,7 +7499,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Phantasmal Force is also on this tier but is not an SRD spell, so it is not granted."
@@ -7245,7 +7534,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7299,7 +7589,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7333,7 +7624,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -7377,7 +7669,8 @@
           "passives": [],
           "curationNote": "The charm on the target and the telepathic link are text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-evocation",
@@ -7452,7 +7745,8 @@
           "passives": [],
           "curationNote": "Not modelled as limited uses: the first use per long rest is free, later uses are still allowed but deal 2d12 necrotic per spell level (+1d12 per further use), ignoring resistance and immunity. Escalating self-damage has no model field. Text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-abjuration",
@@ -7547,7 +7841,8 @@
           "passives": [],
           "curationNote": "Advantage on saves against spells and resistance to spell damage are not expressible (S0/D16); text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-conjuration",
@@ -7655,7 +7950,8 @@
           "passives": [],
           "curationNote": "Applies to summoned creatures, which the model doesn't hold; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-divination",
@@ -7762,7 +8058,8 @@
           "passives": [],
           "curationNote": "Modelled as the 14:3 uses row on the Portent feature; text only here."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-enchantment",
@@ -7876,7 +8173,8 @@
           "passives": [],
           "curationNote": "Memory loss duration depends on the Charisma modifier and the spell's duration; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-illusion",
@@ -7922,7 +8220,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "The fallback (a different wizard cantrip if you already know Minor Illusion) and the sound-plus-image upgrade are text only."
@@ -8012,7 +8311,8 @@
           "passives": [],
           "curationNote": null
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-necromancy",
@@ -8100,7 +8400,8 @@
           "passives": [],
           "curationNote": "Control of a creature and its Intelligence-based save rules stay as text; no condition applies to the wizard."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "school-of-transmutation",
@@ -8184,7 +8485,8 @@
                     }
                   ],
                   "conditions": [],
-                  "spells": []
+                  "spells": [],
+                  "proficiencies": []
                 }
               ]
             },
@@ -8214,7 +8516,8 @@
                     }
                   ],
                   "conditions": [],
-                  "spells": []
+                  "spells": [],
+                  "proficiencies": []
                 }
               ]
             },
@@ -8262,7 +8565,8 @@
                   "maxUses": 1,
                   "regainAt": "SHORT_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "The free casting is self-only and limited to beasts of CR 1 or lower; the spellbook addition itself isn't modelled."
@@ -8329,7 +8633,8 @@
           "passives": [],
           "curationNote": "Each use destroys the transmuter's stone; the limit (rebuild only after a long rest, 8 hours of crafting) is text, not a use pool. Raise Dead through Restore Life is not granted as a spell, since it's only castable by consuming the stone."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "alchemist",
@@ -8349,7 +8654,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Alchemist's supplies.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "TOOL",
+                  "value": "ALCHEMISTS_SUPPLIES",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Tool proficiency (and the fallback artisan's-tools pick) is not expressible (S0/D16); text only."
         },
         {
@@ -8375,7 +8697,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Not in the SRD, so not granted: Ray of Sickness. Named here for the owner."
@@ -8409,7 +8732,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8443,7 +8767,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8477,7 +8802,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8511,7 +8837,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8638,12 +8965,14 @@
                   "maxUses": 1,
                   "regainAt": "LONG_REST"
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Acid and poison damage resistance is text only (S0). Casting without material components isn't expressible."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "armorer",
@@ -8663,7 +8992,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Heavy armor and smith's tools.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "TOOL",
+                  "value": "SMITHS_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Armor and tool proficiencies are not expressible (S0/D16); text only."
         },
         {
@@ -8695,7 +9048,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8729,7 +9083,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8763,7 +9118,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8797,7 +9153,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -8831,7 +9188,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9002,7 +9360,8 @@
                     }
                   ],
                   "conditions": [],
-                  "spells": []
+                  "spells": [],
+                  "proficiencies": []
                 }
               ]
             }
@@ -9050,7 +9409,8 @@
           "passives": [],
           "curationNote": "Effect depends on the Armor Model already chosen; there is no new pick, so this is a single GRANTED text feature. Reaction trigger, save pull and glimmer rider are conditional effects the model can't hold. The Guardian pull distance and use count are from memory; please check."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "artillerist",
@@ -9070,7 +9430,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Woodcarver's tools.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "TOOL",
+                  "value": "WOODCARVERS_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Tool proficiency (woodcarver's tools) can't be modelled (S0/D16); the fallback choice of another artisan's tool if already proficient is text only."
         },
         {
@@ -9102,7 +9479,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9136,7 +9514,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9170,7 +9549,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9204,7 +9584,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9238,7 +9619,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9315,7 +9697,8 @@
           "passives": [],
           "curationNote": "Positional half cover and the second cannon are conditional/companion effects; text only."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     },
     {
       "sourceKey": "battle-smith",
@@ -9335,7 +9718,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Bonus Proficiencies",
+              "description": "Martial weapons and smith's tools.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "TOOL",
+                  "value": "SMITHS_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Tool proficiency (smith's tools) can't be modelled (S0/D16); the fallback choice of another artisan's tool if already proficient is text only."
         },
         {
@@ -9367,7 +9774,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9401,7 +9809,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": null
@@ -9442,7 +9851,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Aura of Purity is not in the SRD spell list, so not granted; the owner must add it by hand if wanted."
@@ -9470,7 +9880,8 @@
                   "maxUses": null,
                   "regainAt": null
                 }
-              ]
+              ],
+              "proficiencies": []
             }
           ],
           "curationNote": "Banishing Smite is not in the SRD spell list, so not granted; the owner must add it by hand if wanted."
@@ -9560,7 +9971,8 @@
           "passives": [],
           "curationNote": "Improves Arcane Jolt dice and the companion; text only (no column for the dice change or the defender)."
         }
-      ]
+      ],
+      "spellcastingAbility": null
     }
   ]
 }

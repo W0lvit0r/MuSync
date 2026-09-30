@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "generatedAt": "2026-09-27T20:46:25.079Z",
+  "version": 2,
+  "generatedAt": "2026-09-30T22:04:47.770Z",
   "source": "open5e srd-2014 (12 SRD classes, pinned 4b314ad) + authored TCE Artificer, curated (two passes + owner review)",
   "entries": [
     {
@@ -45,6 +45,71 @@
           "actions": [],
           "passives": [],
           "curationNote": "Text only; slots, cantrips known and caster progression (half caster, rounded up) are seeded elsewhere."
+        },
+        {
+          "sourceKey": "artificer.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple weapons; thieves' tools, tinker's tools.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "THIEVES_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "TOOL",
+                  "value": "TINKERS_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "artificer.infuse-item",
@@ -1015,10 +1080,69 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "The 'not wearing any armor' gate can't be expressed; the modifications apply unconditionally. Shields are still allowed."
+        },
+        {
+          "sourceKey": "barbarian.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "barbarian.danger-sense",
@@ -1748,6 +1872,71 @@
           "curationNote": "Text only; casting is modelled elsewhere (Charisma, ritual casting, instrument focus)."
         },
         {
+          "sourceKey": "bard.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons, hand crossbows, longswords, rapiers, shortswords.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_HAND",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "RAPIER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
+        },
+        {
           "sourceKey": "bard.jack-of-all-trades",
           "name": "Jack of All Trades",
           "level": 2,
@@ -2416,6 +2605,57 @@
           "curationNote": "Text only; casting is modelled elsewhere (Wisdom, prepared caster, ritual casting, holy symbol focus)."
         },
         {
+          "sourceKey": "cleric.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
+        },
+        {
           "sourceKey": "cleric.channel-divinity",
           "name": "Channel Divinity",
           "level": 2,
@@ -3064,7 +3304,24 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Language",
+              "description": "You know Druidic, the secret language of druids.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "DRUIDIC",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "Fixed language (Druidic) can't be expressed (S0); text only."
         },
         {
@@ -3079,6 +3336,127 @@
           "actions": [],
           "passives": [],
           "curationNote": "Text only; casting is modelled elsewhere (Wisdom, prepared caster, ritual casting, druidic focus)."
+        },
+        {
+          "sourceKey": "druid.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields (no metal); clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears; herbalism kit.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CLUB",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "JAVELIN",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MACE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SCIMITAR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SICKLE",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SPEAR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "HERBALISM_KIT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "druid.wild-shape",
@@ -3817,6 +4195,71 @@
           ],
           "passives": [],
           "curationNote": "Uses FLAT 1, regained on a short or long rest (SHORT_REST covers both). The healing (1d10 + fighter level) stays in the action description: a HEALING damage row would need an attack-flagged action, which is not approximated here."
+        },
+        {
+          "sourceKey": "fighter.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "All armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "fighter.action-surge",
@@ -4749,10 +5192,48 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "The \"no armor and no shield\" gate is not expressible on the modifications; it applies only while unarmored and unshielded."
+        },
+        {
+          "sourceKey": "monk.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Simple weapons, shortswords.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "monk.ki",
@@ -5167,7 +5648,8 @@
                   "mode": "IMMUNE"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Only the poisoned-condition immunity is modelled. Immunity to poison damage (a damage immunity) and to disease are not expressible and stay text."
@@ -5363,7 +5845,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Modelled S2-style as a proficiency-bonus BONUS on the four saves a monk isn't already proficient in (Strength and Dexterity come from the class), not as a proficiency flag. Wrong for a character who took monk as a multiclass (no monk save proficiencies) or who already has one of these saves from another source. The 1-ki reroll of a failed save spends the Ki pool but isn't on the Ki feature, so it stays text."
@@ -5710,6 +6193,71 @@
           "curationNote": "Pool = paladin level x 5 hit points, refilled on a long rest. Healing spends a variable number of points; the first action's useCost of 1 is per hit point restored, which the model can't take as a chosen amount."
         },
         {
+          "sourceKey": "paladin.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "All armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "HEAVY_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
+        },
+        {
           "sourceKey": "paladin.divine-smite",
           "name": "Divine Smite",
           "level": 2,
@@ -6029,7 +6577,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Only the paladin's own saving-throw bonus is modelled. Not expressible: the minimum +1 (a Charisma modifier of 0 or less gives the wrong value), the bonus for friendly creatures within 10 feet (30 feet at 18th level), and the requirement to be conscious."
@@ -6164,7 +6713,8 @@
                   "mode": "IMMUNE"
                 }
               ],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Only the paladin's own immunity to being frightened is modelled. The aura for friendly creatures within 10 feet (30 feet at 18th level) and the requirement to be conscious are not expressible."
@@ -6808,6 +7358,64 @@
           "actions": [],
           "passives": [],
           "curationNote": "The doubled proficiency bonus is expertise-like and the travel benefits are conditional; both stay text."
+        },
+        {
+          "sourceKey": "ranger.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor, medium armor, shields; simple and martial weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "MEDIUM_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "ARMOR",
+                  "value": "SHIELDS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "MARTIAL_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "ranger.fighting-style",
@@ -7577,8 +8185,97 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
+          "passives": [
+            {
+              "name": "Language",
+              "description": "You know thieves' cant.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "LANGUAGE",
+                  "value": "THIEVES_CANT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
           "curationNote": "A fixed secret language plus signs; the model has no fixed-language grant (S0). Text only."
+        },
+        {
+          "sourceKey": "rogue.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons, hand crossbows, longswords, rapiers, shortswords; thieves' tools.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_HAND",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "LONGSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "RAPIER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SHORTSWORD",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "TOOL",
+                  "value": "THIEVES_TOOLS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "rogue.cunning-action",
@@ -8148,7 +8845,8 @@
                 }
               ],
               "conditions": [],
-              "spells": []
+              "spells": [],
+              "proficiencies": []
             }
           ],
           "curationNote": "Owner ruling K1: Wisdom save proficiency stored S2-style as a proficiency-bonus BONUS on Wisdom saves (the model has no save proficiency flag); double-counts if the character is already proficient."
@@ -8435,6 +9133,64 @@
           "actions": [],
           "passives": [],
           "curationNote": "Text only; casting is modelled elsewhere."
+        },
+        {
+          "sourceKey": "sorcerer.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Daggers, darts, slings, quarterstaffs, light crossbows.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_LIGHT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "sorcerer.font-of-magic",
@@ -9203,6 +9959,43 @@
           "curationNote": "Text only; casting is modelled elsewhere."
         },
         {
+          "sourceKey": "warlock.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Light armor; simple weapons.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "ARMOR",
+                  "value": "LIGHT_ARMOR",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SIMPLE_WEAPONS",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": false
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
+        },
+        {
           "sourceKey": "warlock.eldritch-invocations",
           "name": "Eldritch Invocations",
           "level": 2,
@@ -9277,7 +10070,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9301,7 +10095,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9325,7 +10120,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9369,7 +10165,8 @@
                     }
                   ],
                   "conditions": [],
-                  "spells": []
+                  "spells": [],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9393,7 +10190,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9454,7 +10252,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9487,7 +10286,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9511,7 +10311,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9553,7 +10354,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9608,7 +10410,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9632,7 +10435,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9656,7 +10460,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9680,7 +10485,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9704,7 +10510,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9750,7 +10557,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9783,7 +10591,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9807,7 +10616,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9831,7 +10641,8 @@
                       "maxUses": 1,
                       "regainAt": "LONG_REST"
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9864,7 +10675,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9897,7 +10709,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -9958,7 +10771,8 @@
                       "maxUses": null,
                       "regainAt": null
                     }
-                  ]
+                  ],
+                  "proficiencies": []
                 }
               ],
               "selections": []
@@ -10738,6 +11552,64 @@
           "actions": [],
           "passives": [],
           "curationNote": "Text only; casting is modelled elsewhere."
+        },
+        {
+          "sourceKey": "wizard.proficiencies",
+          "name": "Proficiencies",
+          "level": 1,
+          "kind": "GRANTED",
+          "description": "Daggers, darts, slings, quarterstaffs, light crossbows.",
+          "passives": [
+            {
+              "name": "Proficiencies",
+              "description": "Starting proficiencies; items marked first-class-only are not gained when multiclassing into this class.",
+              "modifications": [],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": [
+                {
+                  "category": "WEAPON",
+                  "value": "DAGGER",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "DART",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "SLING",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "QUARTERSTAFF",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                },
+                {
+                  "category": "WEAPON",
+                  "value": "CROSSBOW_LIGHT",
+                  "skill": null,
+                  "level": null,
+                  "firstClassOnly": true
+                }
+              ]
+            }
+          ],
+          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "uses": null,
+          "selection": null,
+          "options": [],
+          "actions": []
         },
         {
           "sourceKey": "wizard.asi-4",

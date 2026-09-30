@@ -24,9 +24,11 @@ import java.util.List;
 public record SeedSubclassFile(int version, String generatedAt, String source, List<Entry> entries) {
 
     // `parentClass` is a global class source key. `casterProgression` and
-    // `budgets` are set for the third casters only (seeding spec D5).
+    // `budgets` are set for the third casters only (seeding spec D5), and so
+    // is `spellcastingAbility` (derived-sheet-values A9: INT for both).
     public record Entry(String sourceKey, String name, String parentClass, boolean srd,
-                        CasterProgression casterProgression, List<Budget> budgets, List<SeedFeature> features) {
+                        CasterProgression casterProgression, Ability spellcastingAbility, List<Budget> budgets,
+                        List<SeedFeature> features) {
     }
 
     public record Budget(int level, Integer cantripsKnown, Integer spellsKnown) {
