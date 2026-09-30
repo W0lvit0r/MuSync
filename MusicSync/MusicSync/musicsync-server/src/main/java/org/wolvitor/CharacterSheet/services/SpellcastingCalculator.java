@@ -7,8 +7,8 @@ import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.dtos.CharacterSheet.SpellcastingValuesDTO;
 import org.wolvitor.enums.Ability;
 
-// Stateless derived-value calculator, same shape as SavingThrowCalculator
-// and SkillCalculator -- no repositories, plain-JUnit testable.
+// Stateless derived-value calculator, same shape as SheetCalculator
+// -- no repositories, plain-JUnit testable.
 //
 // SpellClass already stores a spellSaveDC and spellAttackBonus parsed
 // from the imported character PDF. Those are kept as the fallback rather

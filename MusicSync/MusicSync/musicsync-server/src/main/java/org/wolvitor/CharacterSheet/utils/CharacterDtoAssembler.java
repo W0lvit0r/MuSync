@@ -2,16 +2,13 @@ package org.wolvitor.CharacterSheet.utils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.derived.Derived;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
-import org.wolvitor.CharacterSheet.entities.SenseEntry;
-import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
-import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
-import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
-import org.wolvitor.CharacterSheet.services.SkillCalculator;
-import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.Modification;
@@ -25,38 +22,24 @@ import org.wolvitor.dtos.CharacterSheet.SenseEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.SpeedEntryDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellClassDTO;
 import org.wolvitor.enums.Ability;
-import org.wolvitor.enums.AdjustableValue;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 
-// Converted from a static CharacterMapper to a Spring-managed assembler
-// (matching SongRequestDtoAssembler's existing precedent in this codebase)
-// because later tasks in this plan need to call the four Modification
-// calculator services, which are Spring beans, not static utilities.
+// Spring-managed assembler: the sheet's values all come from SheetCalculator's
+// read-time derivation (derived-sheet-values D9); the entity's stored
+// inputs are not read back as final values.
 @Component
 @RequiredArgsConstructor
 public class CharacterDtoAssembler {
 
-    private static final Map<Ability, Function<Character, Integer>> ABILITY_SCORE_READERS = Map.of(
-            Ability.STR, Character::getStrength,
-            Ability.DEX, Character::getDexterity,
-            Ability.CON, Character::getConstitution,
-            Ability.INT, Character::getIntelligence,
-            Ability.WIS, Character::getWisdom,
-            Ability.CHA, Character::getCharisma);
-
-    private final CharacterValueCalculator characterValueCalculator;
-    private final SavingThrowCalculator savingThrowCalculator;
-    private final SpeedSenseCalculator speedSenseCalculator;
-    private final SkillCalculator skillCalculator;
+    private final SheetCalculator sheetCalculator;
 
     public CharacterDTO toDto(Character entity) {
         if (entity == null) {
             return null;
         }
+        DerivedSheet sheet = sheetCalculator.derive(entity);
         CharacterDTO dto = new CharacterDTO();
         dto.setId(entity.getId());
         dto.setCampaignId(entity.getCampaignId());
@@ -72,7 +55,7 @@ public class CharacterDtoAssembler {
         dto.setBackground(entity.getBackground());
         dto.setGender(entity.getGender());
         dto.setAge(entity.getAge());
-        dto.setSize(entity.getSize());
+        dto.setSize(sheet.size());
         dto.setHeight(entity.getHeight());
         dto.setWeight(entity.getWeight());
         dto.setAlignment(entity.getAlignment());
@@ -81,44 +64,50 @@ public class CharacterDtoAssembler {
         dto.setEyes(entity.getEyes());
         dto.setHair(entity.getHair());
 
-        dto.setStrength(calculatedAdjustableValue(entity, AdjustableValue.STRENGTH, entity.getStrength()));
-        dto.setDexterity(calculatedAdjustableValue(entity, AdjustableValue.DEXTERITY, entity.getDexterity()));
-        dto.setConstitution(calculatedAdjustableValue(entity, AdjustableValue.CONSTITUTION, entity.getConstitution()));
-        dto.setIntelligence(calculatedAdjustableValue(entity, AdjustableValue.INTELLIGENCE, entity.getIntelligence()));
-        dto.setWisdom(calculatedAdjustableValue(entity, AdjustableValue.WISDOM, entity.getWisdom()));
-        dto.setCharisma(calculatedAdjustableValue(entity, AdjustableValue.CHARISMA, entity.getCharisma()));
+        dto.setStrength(toDto(sheet.abilityScores().get(Ability.STR)));
+        dto.setDexterity(toDto(sheet.abilityScores().get(Ability.DEX)));
+        dto.setConstitution(toDto(sheet.abilityScores().get(Ability.CON)));
+        dto.setIntelligence(toDto(sheet.abilityScores().get(Ability.INT)));
+        dto.setWisdom(toDto(sheet.abilityScores().get(Ability.WIS)));
+        dto.setCharisma(toDto(sheet.abilityScores().get(Ability.CHA)));
 
-        dto.setSavingThrowStrength(calculatedSavingThrow(entity, Ability.STR, entity.getSavingThrowStrength()));
-        dto.setSavingThrowDexterity(calculatedSavingThrow(entity, Ability.DEX, entity.getSavingThrowDexterity()));
-        dto.setSavingThrowConstitution(calculatedSavingThrow(entity, Ability.CON, entity.getSavingThrowConstitution()));
-        dto.setSavingThrowIntelligence(calculatedSavingThrow(entity, Ability.INT, entity.getSavingThrowIntelligence()));
-        dto.setSavingThrowWisdom(calculatedSavingThrow(entity, Ability.WIS, entity.getSavingThrowWisdom()));
-        dto.setSavingThrowCharisma(calculatedSavingThrow(entity, Ability.CHA, entity.getSavingThrowCharisma()));
-        dto.setSavingThrowStrengthProficient(entity.isSavingThrowStrengthProficient());
-        dto.setSavingThrowDexterityProficient(entity.isSavingThrowDexterityProficient());
-        dto.setSavingThrowConstitutionProficient(entity.isSavingThrowConstitutionProficient());
-        dto.setSavingThrowIntelligenceProficient(entity.isSavingThrowIntelligenceProficient());
-        dto.setSavingThrowWisdomProficient(entity.isSavingThrowWisdomProficient());
-        dto.setSavingThrowCharismaProficient(entity.isSavingThrowCharismaProficient());
-        dto.setProficiencyBonus(entity.getProficiencyBonus());
+        dto.setSavingThrowStrength(toDto(sheet.savingThrows().get(Ability.STR)));
+        dto.setSavingThrowDexterity(toDto(sheet.savingThrows().get(Ability.DEX)));
+        dto.setSavingThrowConstitution(toDto(sheet.savingThrows().get(Ability.CON)));
+        dto.setSavingThrowIntelligence(toDto(sheet.savingThrows().get(Ability.INT)));
+        dto.setSavingThrowWisdom(toDto(sheet.savingThrows().get(Ability.WIS)));
+        dto.setSavingThrowCharisma(toDto(sheet.savingThrows().get(Ability.CHA)));
+        dto.setSavingThrowStrengthProficient(sheet.savingThrowProficient().get(Ability.STR));
+        dto.setSavingThrowDexterityProficient(sheet.savingThrowProficient().get(Ability.DEX));
+        dto.setSavingThrowConstitutionProficient(sheet.savingThrowProficient().get(Ability.CON));
+        dto.setSavingThrowIntelligenceProficient(sheet.savingThrowProficient().get(Ability.INT));
+        dto.setSavingThrowWisdomProficient(sheet.savingThrowProficient().get(Ability.WIS));
+        dto.setSavingThrowCharismaProficient(sheet.savingThrowProficient().get(Ability.CHA));
+        dto.setProficiencyBonus(toDto(sheet.proficiencyBonus()));
 
-        dto.setSkills(entity.getSkills().stream().map(this::toSkillDto).toList());
-        dto.setClasses(entity.getClasses().stream().map(this::toClassDto).toList());
+        // The entry the calculator treats as first (saves, full first-level die): the first flagged one.
+        Class firstClass = entity.getClasses().stream().filter(Class::isFirstClass).findFirst().orElse(null);
+        dto.setSkills(entity.getSkills().stream().map(skill -> toSkillDto(skill, sheet)).toList());
+        dto.setClasses(entity.getClasses().stream().map(cls -> toClassDto(cls, firstClass)).toList());
 
-        dto.setMaxHp(entity.getMaxHp());
+        dto.setMaxHp(toDto(sheet.maxHp()));
         dto.setCurrentHp(entity.getCurrentHp());
         dto.setTempHp(entity.getTempHp());
-        dto.setInitiative(calculatedAdjustableValue(entity, AdjustableValue.INITIATIVE, entity.getInitiative()));
-        dto.setArmorClass(calculatedAdjustableValue(entity, AdjustableValue.ARMOR_CLASS, entity.getArmorClass()));
+        dto.setInitiative(toDto(sheet.initiative()));
+        dto.setArmorClass(toDto(sheet.armorClass()));
         dto.setDefenses(entity.getDefenses().stream()
                 .map(d -> new DefenseEntryDTO(d.getDefenseType(), d.getDefendable()))
                 .toList());
-        dto.setSpeeds(entity.getSpeeds().stream().map(this::toSpeedEntryDto).toList());
-        dto.setSenses(entity.getSenses().stream().map(this::toSenseEntryDto).toList());
+        dto.setSpeeds(sheet.speeds().stream()
+                .map(e -> new SpeedEntryDTO(e.type(), e.derived().value(), toModificationDtos(e.derived().modifications())))
+                .toList());
+        dto.setSenses(sheet.senses().stream()
+                .map(e -> new SenseEntryDTO(e.type(), e.derived().value(), toModificationDtos(e.derived().modifications())))
+                .toList());
 
-        dto.setPassivePerception(entity.getPassivePerception());
-        dto.setPassiveInsight(entity.getPassiveInsight());
-        dto.setPassiveInvestigation(entity.getPassiveInvestigation());
+        dto.setPassivePerception(toDto(sheet.passivePerception()));
+        dto.setPassiveInsight(toDto(sheet.passiveInsight()));
+        dto.setPassiveInvestigation(toDto(sheet.passiveInvestigation()));
 
         dto.setHeroicInspiration(entity.isHeroicInspiration());
         dto.setDeathSaveSuccesses(entity.getDeathSaveSuccesses());
@@ -127,10 +116,10 @@ public class CharacterDtoAssembler {
         dto.setStrain(entity.getStrain());
         dto.setTenacity(entity.getTenacity());
 
-        dto.setArmorProficiencies(entity.getArmorProficiencies());
-        dto.setWeaponProficiencies(entity.getWeaponProficiencies());
-        dto.setToolProficiencies(entity.getToolProficiencies());
-        dto.setLanguages(entity.getLanguages());
+        dto.setArmorProficiencies(sheet.armorProficiencies());
+        dto.setWeaponProficiencies(sheet.weaponProficiencies());
+        dto.setToolProficiencies(sheet.toolProficiencies());
+        dto.setLanguages(sheet.languages());
 
         dto.setCopper(entity.getCopper());
         dto.setSilver(entity.getSilver());
@@ -138,8 +127,8 @@ public class CharacterDtoAssembler {
         dto.setElectrum(entity.getElectrum());
         dto.setPlatinum(entity.getPlatinum());
         dto.setCarriedWeight(entity.getCarriedWeight());
-        dto.setEncumberedWeight(entity.getEncumberedWeight());
-        dto.setPushWeight(entity.getPushWeight());
+        dto.setCarryingCapacity(sheet.carryingCapacity());
+        dto.setPushDragLift(sheet.pushDragLift());
         dto.setItems(entity.getItems());
         dto.setAttunedItems(entity.getAttunedItems());
 
@@ -151,32 +140,10 @@ public class CharacterDtoAssembler {
         return dto;
     }
 
-    private CalculatedValueDTO calculatedAdjustableValue(Character entity, AdjustableValue slot, Integer rawValue) {
-        if (rawValue == null) {
-            return null;
-        }
-        List<ModificationDTO> modifications = toModificationDtos(entity.getValueModifications().stream()
-                .filter(m -> m.getSlot() == slot)
-                .toList());
-        return new CalculatedValueDTO(characterValueCalculator.calculate(entity, slot), modifications);
-    }
-
-    private CalculatedValueDTO calculatedSavingThrow(Character entity, Ability ability, Integer rawModifier) {
-        if (rawModifier == null) {
-            return null;
-        }
-        List<ModificationDTO> modifications = toModificationDtos(entity.getSavingThrowModifications().stream()
-                .filter(m -> m.getAbility() == ability)
-                .toList());
-        return new CalculatedValueDTO(savingThrowCalculator.calculate(entity, ability), modifications);
-    }
-
-    private SpeedEntryDTO toSpeedEntryDto(SpeedEntry entry) {
-        return new SpeedEntryDTO(entry.getType(), speedSenseCalculator.calculate(entry), toModificationDtos(entry.getModifications()));
-    }
-
-    private SenseEntryDTO toSenseEntryDto(SenseEntry entry) {
-        return new SenseEntryDTO(entry.getType(), speedSenseCalculator.calculate(entry), toModificationDtos(entry.getModifications()));
+    // A null Derived (value not derivable) stays a null field.
+    private CalculatedValueDTO toDto(Derived derived) {
+        return derived == null ? null
+                : new CalculatedValueDTO(derived.value(), toModificationDtos(derived.modifications()));
     }
 
     private List<ModificationDTO> toModificationDtos(List<? extends Modification> modifications) {
@@ -185,33 +152,21 @@ public class CharacterDtoAssembler {
                 .toList();
     }
 
-    private CharacterSkillDTO toSkillDto(CharacterSkill skill) {
+    private CharacterSkillDTO toSkillDto(CharacterSkill skill, DerivedSheet sheet) {
         CharacterSkillDTO dto = new CharacterSkillDTO();
         dto.setId(skill.getId());
         dto.setSkillDefinitionId(skill.getSkillDefinition().getId());
         dto.setSkillName(skill.getSkillDefinition().getName());
         dto.setMainAbility(skill.getSkillDefinition().getMainAbility());
         dto.setViews(Set.copyOf(skill.getSkillDefinition().getViews()));
-        dto.setProficiency(skill.getProficiency());
+        dto.setProficiency(sheet.skillProficiency().get(skill));
         dto.setDisadvantage(skill.isDisadvantage());
         dto.setGoverningAbility(skill.getGoverningAbility());
-        dto.setModifier(calculatedSkillModifier(skill));
+        dto.setModifier(toDto(sheet.skills().get(skill)));
         return dto;
     }
 
-    private CalculatedValueDTO calculatedSkillModifier(CharacterSkill skill) {
-        Ability governingAbility = skill.getGoverningAbility();
-        if (governingAbility == null) {
-            return null;
-        }
-        Integer governingAbilityScore = ABILITY_SCORE_READERS.get(governingAbility).apply(skill.getCharacter());
-        if (governingAbilityScore == null) {
-            return null;
-        }
-        return new CalculatedValueDTO(skillCalculator.calculate(skill), toModificationDtos(skill.getModifications()));
-    }
-
-    private ClassDTO toClassDto(Class characterClass) {
+    private ClassDTO toClassDto(Class characterClass, Class firstClass) {
         ClassDTO dto = new ClassDTO();
         dto.setId(characterClass.getId());
         CharacterClass linked = characterClass.getLinkedClass();
@@ -219,6 +174,7 @@ public class CharacterDtoAssembler {
         dto.setClassName(characterClass.displayName());
         dto.setHitDie(linked == null ? null : linked.getHitDie());
         dto.setLevel(characterClass.getLevel());
+        dto.setFirstClass(characterClass == firstClass);
         dto.setSpellcasting(characterClass.getSpellcasting().stream().map(this::toSpellClassDto).toList());
         return dto;
     }

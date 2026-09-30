@@ -8,8 +8,7 @@ import java.util.List;
 
 // Resolves Base-Value + List<Modification> into a final value, identically
 // for every adjustable value type in the epic. Deliberately has no
-// JPA/Character knowledge -- a domain calculator (CharacterValueCalculator,
-// SpeedSenseCalculator, SavingThrowCalculator, SkillCalculator) folds any
+// JPA/Character knowledge -- the domain calculator (SheetCalculator) folds any
 // extra domain-specific additive term (e.g. a Saving Throw's proficiency
 // bonus) into `baseValue` before calling resolve.
 public final class ModificationCalculator {

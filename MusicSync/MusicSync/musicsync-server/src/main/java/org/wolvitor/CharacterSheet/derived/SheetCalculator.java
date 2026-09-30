@@ -12,6 +12,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Modifications.engine.ModificationCalculator;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.enums.Ability;
@@ -130,6 +131,10 @@ public class SheetCalculator {
                 if (e.getCategory() == null || e.getCategory() == ProficiencyCategory.SKILL || e.getValue() == null) {
                     continue;
                 }
+                // Read path: an unknown value must never throw (a 500 for every linked character).
+                if (!FeatPrerequisites.isProficiency(e.getCategory(), e.getValue())) {
+                    continue;
+                }
                 switch (e.getCategory()) {
                     case ARMOR -> armor.add(ArmorProficiency.valueOf(e.getValue()));
                     case WEAPON -> weapons.add(WeaponProficiency.valueOf(e.getValue()));
@@ -163,7 +168,7 @@ public class SheetCalculator {
                 }
                 int sides = linked.getHitDie().getSides();
                 int avg = sides / 2 + 1;
-                base += entry.isFirstClass() ? sides + (entry.getLevel() - 1) * avg : entry.getLevel() * avg;
+                base += entry == ctx.firstClass() ? sides + (entry.getLevel() - 1) * avg : entry.getLevel() * avg;
             }
             return base + mod(Ability.CON) * ctx.totalLevel();
         }

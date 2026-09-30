@@ -7,7 +7,12 @@ import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.Modifications.entities.SenseModification;
+import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.enums.WeaponProficiency;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ModificationOrigin;
@@ -41,6 +46,8 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grants;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.labelled;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualSaveMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualSkillMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grant;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
@@ -556,5 +563,78 @@ class SheetCalculatorTest {
         species(c, "Elf", feature("Language", 1, grants("Language",
                 grant(ProficiencyCategory.LANGUAGE, "ELVISH", false))));
         assertTrue(calculator.derive(c).languages().contains(Language.ELVISH));
+    }
+
+    // ---- cases ported from the four deleted calculators' tests ---------------
+
+    @Test
+    void halfProficiencyRoundsDown() {
+        Character c = character(10, 10, 10, 10, 10, 10);
+        entry(c, characterClass("Fighter"), 17, true); // PB 6
+        CharacterSkill stealth = skill(c, skillDefinition("Stealth", Ability.DEX), ProficencyLevel.HALF);
+        assertEquals(3, calculator.derive(c).skills().get(stealth).value());
+        c.getClasses().get(0).setLevel(9); // PB 4 -> 2
+        assertEquals(2, calculator.derive(c).skills().get(stealth).value());
+    }
+
+    @Test
+    void manualSavingThrowModificationApplies() {
+        Character c = tens();
+        manualSaveMod(c, Ability.WIS, ModificationType.BONUS, 2);
+        DerivedSheet sheet = calculator.derive(c);
+        assertEquals(2, sheet.savingThrows().get(Ability.WIS).value());
+        assertEquals(0, sheet.savingThrows().get(Ability.STR).value());
+    }
+
+    @Test
+    void manualSkillModificationApplies() {
+        Character c = character(14, 10, 10, 10, 10, 10);
+        CharacterSkill athletics = skill(c, skillDefinition("Athletics", Ability.STR), ProficencyLevel.FULL);
+        manualSkillMod(athletics, ModificationType.BONUS, 2);
+        assertEquals(2 + 2 + 2, calculator.derive(c).skills().get(athletics).value());
+    }
+
+    @Test
+    void manualBonusOnAStoredSpeedEntryApplies() {
+        Character c = tens();
+        SpeedEntry walking = SheetFixtures.speedEntry(c, SpeedType.WALKING, 30);
+        SpeedModification longstrider = new SpeedModification();
+        longstrider.setType(ModificationType.BONUS);
+        longstrider.setValue(10);
+        walking.getModifications().add(longstrider);
+        assertEquals(40, calculator.derive(c).speeds().get(0).derived().value());
+    }
+
+    @Test
+    void manualOverrideOnAStoredSenseEntryReplacesIt() {
+        Character c = tens();
+        SenseEntry darkvision = SheetFixtures.senseEntry(c, SenseType.DARKVISION, 60);
+        SenseModification devilsSight = new SenseModification();
+        devilsSight.setType(ModificationType.OVERRIDE);
+        devilsSight.setValue(120);
+        darkvision.getModifications().add(devilsSight);
+        assertEquals(120, calculator.derive(c).senses().get(0).derived().value());
+    }
+
+    // ---- read-path robustness ------------------------------------------------
+
+    @Test
+    void anUnknownProficiencyGrantValueIsSkippedAndTheSheetStillDerives() {
+        Character c = tens();
+        species(c, "Odd", feature("Weapons", 1, grants("Weapons",
+                grant(ProficiencyCategory.WEAPON, "NOT_A_WEAPON", false),
+                grant(ProficiencyCategory.WEAPON, "LONGSWORD", false))));
+        DerivedSheet sheet = calculator.derive(c);
+        assertEquals(EnumSet.of(WeaponProficiency.valueOf("LONGSWORD")), sheet.weaponProficiencies());
+        assertEquals(2, sheet.proficiencyBonus().value());
+    }
+
+    @Test
+    void onlyTheSingleFirstClassEntryGetsTheFullFirstLevelDie() {
+        Character c = tens();
+        entry(c, withHitDie("Fighter", Die.D10), 1, true);
+        entry(c, withHitDie("Wizard", Die.D6), 1, true); // a second entry wrongly flagged
+        // SheetContext picks the first flagged entry: d10 full + d6 average (4)
+        assertEquals(10 + 4, calculator.derive(c).maxHp().value());
     }
 }

@@ -46,7 +46,7 @@ public class CharacterSkill {
     // deliberately distinct from SkillDefinition.mainAbility, which is
     // just this skill's standard/default governing ability, shared by
     // every character. No persisted modifier value any more; the final
-    // number is always calculated (see SkillCalculator).
+    // number is always calculated (see SheetCalculator).
     @Enumerated(EnumType.STRING)
     private Ability governingAbility;
 

@@ -113,18 +113,18 @@ six fields in this project's history:
   "savingThrowIntelligenceProficient": false,
   "savingThrowWisdomProficient": false,
   "savingThrowCharismaProficient": false,
-  "proficiencyBonus": 3,
+  "proficiencyBonus": { "value": 3, "modifications": [] },
 
   "skills": [
     { "id": 10, "skillDefinitionId": 3, "skillName": "Stealth", "mainAbility": "DEX", "governingAbility": "DEX", "modifier": { "value": -2, "modifications": [] }, "views": ["COMBAT", "EXPLORATION"], "proficiency": "NONE", "disadvantage": false }
   ],
   "classes": [
-    { "id": 4, "classId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "spellcasting": [
+    { "id": 4, "classId": 4, "className": "Cleric", "hitDie": "D8", "level": 5, "firstClass": true, "spellcasting": [
       { "id": 1, "name": "Cleric", "spellcastingAbility": "WIS", "spellSaveDC": 16, "spellAttackBonus": 8 }
     ] }
   ],
 
-  "maxHp": 83,
+  "maxHp": { "value": 38, "modifications": [] },
   "currentHp": 83,
   "tempHp": 0,
   "initiative": { "value": 4, "modifications": [] },
@@ -133,9 +133,9 @@ six fields in this project's history:
   "speeds": [{ "type": "WALKING", "value": 30, "modifications": [] }],
   "senses": [{ "type": "DARKVISION", "value": 60, "modifications": [] }],
 
-  "passivePerception": 13,
-  "passiveInsight": 11,
-  "passiveInvestigation": 10,
+  "passivePerception": { "value": 13, "modifications": [] },
+  "passiveInsight": { "value": 11, "modifications": [] },
+  "passiveInvestigation": { "value": 10, "modifications": [] },
 
   "heroicInspiration": false,
   "deathSaveSuccesses": 0,
@@ -155,8 +155,8 @@ six fields in this project's history:
   "electrum": 0,
   "platinum": 0,
   "carriedWeight": 45,
-  "encumberedWeight": 150,
-  "pushWeight": 300,
+  "carryingCapacity": 150,
+  "pushDragLift": 300,
   "items": "// ... free-text inventory list",
   "attunedItems": "// ... free-text attuned-items list",
 
@@ -164,6 +164,32 @@ six fields in this project's history:
   "manualReviewReason": null
 }
 ```
+
+**Derived values (derived-sheet-values D9, breaking).** Every number on the
+sheet is computed on read by `SheetCalculator` from the stored inputs plus
+the passives of the character's active features (class, species, feats);
+nothing is read back from the imported final values.
+
+- `proficiencyBonus`, `maxHp`, `passivePerception`, `passiveInsight` and
+  `passiveInvestigation` are now `{ value, modifications }` objects (were
+  integers). `null` when not derivable (`maxHp` needs CON; a passive needs
+  its skill row or the ability score). `proficiencyBonus` is always present
+  (level-based, 2 + (total level - 1) / 4).
+- Modification entries now also carry `origin: "PASSIVE"` for contributions
+  from features, with `label` naming the source; stored ones keep `MANUAL`.
+- Saving throws, skill modifiers, initiative, AC, speeds and senses keep
+  their shapes but are derived. `savingThrow*Proficient` is the stored flag
+  OR the first class's saves; `skills[].proficiency` is the highest of the
+  stored level and any feature grant; the four proficiency sets are the
+  stored set plus feature grants; `size` falls back to the species' only
+  size. Unarmored AC is 10 + DEX modifier; max HP uses the fixed average per
+  level (first class's level 1 is a full die) plus CON per level.
+- `classes[].firstClass` (new) marks the one entry treated as the first
+  class.
+- `carryingCapacity` and `pushDragLift` (new, integers, `null` without STR):
+  STR x 15 and STR x 30, scaled by size (Tiny half, Large x2, Huge x4,
+  Gargantuan x8). They replace `encumberedWeight` and `pushWeight`, which
+  are **removed** from the payload; `carriedWeight` is unchanged.
 
 `strain`, `tenacity`, `deathSaveSuccesses`, `deathSaveFailures` are always
 present with their default values (never imported this epic — see the

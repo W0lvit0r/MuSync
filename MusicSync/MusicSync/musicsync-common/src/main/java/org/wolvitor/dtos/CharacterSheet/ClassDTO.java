@@ -17,5 +17,7 @@ public class ClassDTO {
     private String className;
     private Die hitDie;
     private Integer level;
+    // The entry SheetCalculator treats as the character's first class (saves, full first-level die).
+    private boolean firstClass;
     private List<SpellClassDTO> spellcasting;
 }

@@ -68,12 +68,12 @@ public class CharacterDTO {
     private boolean savingThrowIntelligenceProficient;
     private boolean savingThrowWisdomProficient;
     private boolean savingThrowCharismaProficient;
-    private Integer proficiencyBonus;
+    private CalculatedValueDTO proficiencyBonus;
 
     private List<CharacterSkillDTO> skills;
     private List<ClassDTO> classes;
 
-    private Integer maxHp;
+    private CalculatedValueDTO maxHp;
     private Integer currentHp;
     private Integer tempHp;
     private CalculatedValueDTO initiative;
@@ -82,9 +82,9 @@ public class CharacterDTO {
     private List<SpeedEntryDTO> speeds;
     private List<SenseEntryDTO> senses;
 
-    private Integer passivePerception;
-    private Integer passiveInsight;
-    private Integer passiveInvestigation;
+    private CalculatedValueDTO passivePerception;
+    private CalculatedValueDTO passiveInsight;
+    private CalculatedValueDTO passiveInvestigation;
 
     private boolean heroicInspiration;
     private Integer deathSaveSuccesses;
@@ -104,8 +104,9 @@ public class CharacterDTO {
     private Integer electrum;
     private Integer platinum;
     private Integer carriedWeight;
-    private Integer encumberedWeight;
-    private Integer pushWeight;
+    // Derived from STR and size (A4); replaces the imported encumbered/push values.
+    private Integer carryingCapacity;
+    private Integer pushDragLift;
     private String items;
     private String attunedItems;
 

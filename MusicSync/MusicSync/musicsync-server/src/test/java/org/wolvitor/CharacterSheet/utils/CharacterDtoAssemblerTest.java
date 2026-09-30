@@ -9,21 +9,20 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
-import org.wolvitor.CharacterSheet.services.CharacterValueCalculator;
-import org.wolvitor.CharacterSheet.services.SavingThrowCalculator;
-import org.wolvitor.CharacterSheet.services.SkillCalculator;
-import org.wolvitor.CharacterSheet.services.SpeedSenseCalculator;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SkillModification;
@@ -34,6 +33,10 @@ import org.wolvitor.dtos.CharacterSheet.CharacterFeatDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterFeatPickDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassDTO;
+import org.wolvitor.dtos.CharacterSheet.ModificationDTO;
+import org.wolvitor.enums.ModificationOrigin;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ValueSource;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AdjustableValue;
@@ -62,8 +65,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 class CharacterDtoAssemblerTest {
 
-    private final CharacterDtoAssembler assembler =
-            new CharacterDtoAssembler(new CharacterValueCalculator(), new SavingThrowCalculator(), new SpeedSenseCalculator(), new SkillCalculator());
+    private final CharacterDtoAssembler assembler = new CharacterDtoAssembler(new SheetCalculator());
 
     @Test
     void toDtoOfNullReturnsNull() {
@@ -101,12 +103,6 @@ class CharacterDtoAssemblerTest {
         character.setCharisma(8);
 
         // --- Saving throws ---
-        character.setSavingThrowStrength(0);
-        character.setSavingThrowDexterity(4);
-        character.setSavingThrowConstitution(2);
-        character.setSavingThrowIntelligence(1);
-        character.setSavingThrowWisdom(3);
-        character.setSavingThrowCharisma(-1);
         character.setSavingThrowStrengthProficient(false);
         character.setSavingThrowDexterityProficient(true);
         character.setSavingThrowConstitutionProficient(false);
@@ -142,8 +138,6 @@ class CharacterDtoAssemblerTest {
         character.setElectrum(0);
         character.setPlatinum(2);
         character.setCarriedWeight(80);
-        character.setEncumberedWeight(150);
-        character.setPushWeight(300);
         character.setItems("Bag of Holding");
         character.setAttunedItems("Molaesmyrian Weave Engine");
 
@@ -172,6 +166,7 @@ class CharacterDtoAssemblerTest {
         // name, to prove the linked class wins when both are present (D4).
         rogueClass.setName("Rogueish Scoundrel");
         rogueClass.setLevel(5);
+        rogueClass.setFirstClass(true);
 
         SpellClass spellClass = new SpellClass();
         spellClass.setId(501L);
@@ -221,22 +216,31 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.isSavingThrowDexterityProficient()).isTrue();
         assertThat(dto.isSavingThrowWisdomProficient()).isTrue();
         assertThat(dto.isSavingThrowStrengthProficient()).isFalse();
-        assertThat(dto.getProficiencyBonus()).isEqualTo(3);
-        // Strength: raw 0, not proficient -> 0. Dexterity: raw 4, proficient -> 4 + profBonus(3) = 7.
+        // Total level 8 -> PB 3.
+        assertThat(dto.getProficiencyBonus().getValue()).isEqualTo(3);
+        // Saves derive from the scores: STR 10 -> 0; DEX 18 -> +4, proficient -> 4 + PB 3 = 7.
         assertThat(dto.getSavingThrowStrength().getValue()).isEqualTo(0);
         assertThat(dto.getSavingThrowDexterity().getValue()).isEqualTo(7);
 
-        assertThat(dto.getMaxHp()).isEqualTo(83);
+        // D7: rogue d8 x5 (8 + 4*5) + homebrew (unlinked, no die) + CON +2 x 8 levels = 28 + 16.
+        assertThat(dto.getMaxHp().getValue()).isEqualTo(44);
         assertThat(dto.getCurrentHp()).isEqualTo(50);
         assertThat(dto.getTempHp()).isEqualTo(5);
+        // Unarmored: initiative = DEX mod 4; AC = 10 + DEX mod.
         assertThat(dto.getInitiative().getValue()).isEqualTo(4);
-        assertThat(dto.getArmorClass().getValue()).isEqualTo(19);
+        assertThat(dto.getArmorClass().getValue()).isEqualTo(14);
 
-        // Passives, in order -- guards against a passiveInsight/
-        // passiveInvestigation transposition
-        assertThat(dto.getPassivePerception()).isEqualTo(23);
-        assertThat(dto.getPassiveInsight()).isEqualTo(18);
-        assertThat(dto.getPassiveInvestigation()).isEqualTo(16);
+        // Passives, in order -- guards against a passiveInsight/passiveInvestigation
+        // transposition. WIS 16 (+3), INT 12 (+1); the only skill row is Stealth, so
+        // all three fall back to 10 + the ability modifier.
+        assertThat(dto.getPassivePerception().getValue()).isEqualTo(13);
+        assertThat(dto.getPassiveInsight().getValue()).isEqualTo(13);
+        assertThat(dto.getPassiveInvestigation().getValue()).isEqualTo(11);
+
+        // Small, STR 10: 15 x 10 halved by nothing (Small counts as Medium) = 150 / 300.
+        assertThat(dto.getCarryingCapacity()).isEqualTo(150);
+        assertThat(dto.getPushDragLift()).isEqualTo(300);
+        assertThat(dto.getCarriedWeight()).isEqualTo(80);
 
         assertThat(dto.getArmorProficiencies())
                 .containsExactlyInAnyOrder(ArmorProficiency.LIGHT_ARMOR, ArmorProficiency.MEDIUM_ARMOR);
@@ -271,6 +275,7 @@ class CharacterDtoAssemblerTest {
         assertThat(rogueDto.getClassName()).isEqualTo("Rogue");
         assertThat(rogueDto.getHitDie()).isEqualTo(Die.D8);
         assertThat(rogueDto.getLevel()).isEqualTo(5);
+        assertThat(rogueDto.isFirstClass()).isTrue();
         assertThat(rogueDto.getSpellcasting()).hasSize(1);
         assertThat(rogueDto.getSpellcasting().get(0).getName()).isEqualTo("Rogue");
         assertThat(rogueDto.getSpellcasting().get(0).getSpellcastingAbility()).isEqualTo(Ability.INT);
@@ -285,6 +290,7 @@ class CharacterDtoAssemblerTest {
         assertThat(homebrewDto.getClassName()).isEqualTo("Blade Singer");
         assertThat(homebrewDto.getHitDie()).isNull();
         assertThat(homebrewDto.getLevel()).isEqualTo(3);
+        assertThat(homebrewDto.isFirstClass()).isFalse();
         assertThat(homebrewDto.getSpellcasting()).isEmpty();
 
         // --- Defenses ---
@@ -354,9 +360,8 @@ class CharacterDtoAssemblerTest {
     @Test
     void appliesAModificationOnTopOfASavingThrow() {
         Character character = new Character();
-        character.setSavingThrowWisdom(1);
-        character.setSavingThrowWisdomProficient(false);
-        character.setSavingThrowStrength(0);
+        character.setWisdom(12);
+        character.setStrength(10);
         SavingThrowModification bonus = new SavingThrowModification();
         bonus.setCharacter(character);
         bonus.setAbility(Ability.WIS);
@@ -367,7 +372,7 @@ class CharacterDtoAssemblerTest {
 
         CharacterDTO dto = assembler.toDto(character);
 
-        assertThat(dto.getSavingThrowWisdom().getValue()).isEqualTo(3);
+        assertThat(dto.getSavingThrowWisdom().getValue()).isEqualTo(3); // +1 from WIS 12, +2 bonus
         assertThat(dto.getSavingThrowWisdom().getModifications()).hasSize(1);
         assertThat(dto.getSavingThrowWisdom().getModifications().get(0).getLabel()).isEqualTo("Cloak of Protection");
         assertThat(dto.getSavingThrowStrength().getModifications()).isEmpty();
@@ -560,5 +565,132 @@ class CharacterDtoAssemblerTest {
     @Test
     void aCharacterWithoutFeatsHasAnEmptyList() {
         assertThat(assembler.toDto(new Character()).getFeats()).isEmpty();
+    }
+
+    // --- derived-sheet-values D9 ---
+
+    private static Character sheetCharacter() {
+        Character character = new Character();
+        character.setStrength(10);
+        character.setDexterity(14);
+        character.setConstitution(12);
+        character.setIntelligence(10);
+        character.setWisdom(10);
+        character.setCharisma(10);
+        return character;
+    }
+
+    @Test
+    void passiveModificationsAppearWithOriginPassiveAndTheirLabel() {
+        Character character = sheetCharacter();
+        Feature defense = new Feature();
+        defense.setName("Defense");
+        defense.setLevel(1);
+        defense.setKind(FeatureKind.GRANTED);
+        Passive passive = new Passive(null, defense, "Defense", null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        ModificationEffect effect = new ModificationEffect();
+        effect.setPassive(passive);
+        effect.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        effect.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        effect.setType(ModificationType.BONUS);
+        effect.setValueSource(ValueSource.FLAT);
+        effect.setFlatValue(1);
+        effect.setLabel("Defense Fighting Style");
+        passive.getModificationEffects().add(effect);
+        defense.setPassives(new ArrayList<>(List.of(passive)));
+        Feat feat = new Feat(9L, null, "Defense");
+        feat.getFeatures().add(defense);
+        character.getFeats().add(new CharacterFeat(1L, character, "Defense", feat, 0));
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getArmorClass().getValue()).isEqualTo(10 + 2 + 1);
+        assertThat(dto.getArmorClass().getModifications())
+                .extracting(ModificationDTO::getOrigin, ModificationDTO::getLabel, ModificationDTO::getValue)
+                .containsExactly(tuple(ModificationOrigin.PASSIVE, "Defense Fighting Style", 1));
+    }
+
+    @Test
+    void derivedFieldsAreCalculatedValues() {
+        Character character = sheetCharacter();
+        character.setSize(SizeEnum.LARGE);
+        Class entry = new Class();
+        entry.setCharacter(character);
+        entry.setLevel(5);
+        entry.setFirstClass(true);
+        character.getClasses().add(entry);
+        SkillDefinition perception = new SkillDefinition(1L, "Perception", Ability.WIS, Set.of());
+        CharacterSkill skill = new CharacterSkill();
+        skill.setCharacter(character);
+        skill.setSkillDefinition(perception);
+        skill.setGoverningAbility(Ability.WIS);
+        skill.setProficiency(ProficencyLevel.FULL);
+        character.getSkills().add(skill);
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        assertThat(dto.getProficiencyBonus().getValue()).isEqualTo(3);
+        assertThat(dto.getMaxHp().getValue()).isEqualTo(1 * 5); // unlinked entry: CON +1 per level only
+        assertThat(dto.getPassivePerception().getValue()).isEqualTo(10 + 0 + 3);
+        assertThat(dto.getPassiveInsight().getValue()).isEqualTo(10);
+        assertThat(dto.getPassiveInvestigation().getValue()).isEqualTo(10);
+        assertThat(dto.getCarryingCapacity()).isEqualTo(10 * 15 * 2);
+        assertThat(dto.getPushDragLift()).isEqualTo(10 * 30 * 2);
+        assertThat(dto.getSize()).isEqualTo(SizeEnum.LARGE);
+        assertThat(dto.getSkills().get(0).getProficiency()).isEqualTo(ProficencyLevel.FULL);
+        assertThat(dto.getSkills().get(0).getModifier().getValue()).isEqualTo(3);
+    }
+
+    @Test
+    void anUnderivablePassiveIsNull() {
+        CharacterDTO dto = assembler.toDto(new Character());
+
+        assertThat(dto.getPassivePerception()).isNull();
+        assertThat(dto.getMaxHp()).isNull();
+        assertThat(dto.getCarryingCapacity()).isNull();
+        assertThat(dto.getProficiencyBonus().getValue()).isEqualTo(2);
+    }
+
+    @Test
+    void classDtoCarriesFirstClass() {
+        Character character = sheetCharacter();
+        Class first = new Class();
+        first.setId(1L);
+        first.setCharacter(character);
+        first.setLevel(2);
+        first.setFirstClass(true);
+        Class second = new Class();
+        second.setId(2L);
+        second.setCharacter(character);
+        second.setLevel(1);
+        Class wronglyFlagged = new Class();
+        wronglyFlagged.setId(3L);
+        wronglyFlagged.setCharacter(character);
+        wronglyFlagged.setLevel(1);
+        wronglyFlagged.setFirstClass(true);
+        character.getClasses().addAll(List.of(first, second, wronglyFlagged));
+
+        CharacterDTO dto = assembler.toDto(character);
+
+        // Only the entry the calculator treats as first is flagged.
+        assertThat(dto.getClasses()).extracting(ClassDTO::getId, ClassDTO::isFirstClass)
+                .containsExactly(tuple(1L, true), tuple(2L, false), tuple(3L, false));
+    }
+
+    @Test
+    void encumberedAndPushWeightAreGone() throws Exception {
+        Character character = sheetCharacter();
+        character.setCarriedWeight(80);
+        character.setEncumberedWeight(150);
+        character.setPushWeight(300);
+
+        com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()
+                .valueToTree(assembler.toDto(character));
+
+        assertThat(json.has("encumberedWeight")).isFalse();
+        assertThat(json.has("pushWeight")).isFalse();
+        assertThat(json.get("carriedWeight").asInt()).isEqualTo(80);
+        assertThat(json.get("carryingCapacity").asInt()).isEqualTo(150);
+        assertThat(json.get("pushDragLift").asInt()).isEqualTo(300);
     }
 }
