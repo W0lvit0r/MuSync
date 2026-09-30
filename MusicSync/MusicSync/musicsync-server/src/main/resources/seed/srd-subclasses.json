@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-09-30T22:04:47.845Z",
+  "version": 3,
+  "generatedAt": "2026-09-30T22:25:28.448Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -395,7 +395,7 @@
               ]
             }
           ],
-          "curationNote": "Text only: armor and weapon proficiencies aren't expressible (S0/D16)."
+          "curationNote": "Medium armor, shields and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "college-of-valor.combat-inspiration",
@@ -475,7 +475,7 @@
               ]
             }
           ],
-          "curationNote": "Heavy armor proficiency is an armor proficiency the model can't hold (S0/D16); text only."
+          "curationNote": "Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10)."
         },
         {
           "sourceKey": "life-domain.disciple-of-life",
@@ -1564,7 +1564,7 @@
               ]
             }
           ],
-          "curationNote": "Heavy armor proficiency is not expressible in the model (S0/D16); text only."
+          "curationNote": "Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10)."
         },
         {
           "sourceKey": "nature-domain.nature-domain-spells-table-1",
@@ -1881,7 +1881,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16)."
+          "curationNote": "Heavy armor and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "tempest-domain.wrath-of-the-storm",
@@ -2460,7 +2460,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon and armor proficiencies are not expressible; text only (S0/D16)."
+          "curationNote": "Heavy armor and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "war-domain.war-priest",
@@ -6254,7 +6254,7 @@
               ]
             }
           ],
-          "curationNote": "Text only (S0): tool proficiencies (disguise kit, poisoner's kit) can't be expressed."
+          "curationNote": "Disguise kit and poisoner's kit granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "assassin.assassinate",
@@ -8672,7 +8672,7 @@
               ]
             }
           ],
-          "curationNote": "Tool proficiency (and the fallback artisan's-tools pick) is not expressible (S0/D16); text only."
+          "curationNote": "Alchemist's supplies granted by a PROFICIENCY effect (derived-sheet-values D10). The fallback artisan's-tools pick if already proficient stays text."
         },
         {
           "sourceKey": "alchemist.alchemist-spells-3",
@@ -9017,7 +9017,7 @@
               ]
             }
           ],
-          "curationNote": "Armor and tool proficiencies are not expressible (S0/D16); text only."
+          "curationNote": "Heavy armor and smith's tools granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "armorer.armorer-spells-3",
@@ -9448,7 +9448,7 @@
               ]
             }
           ],
-          "curationNote": "Tool proficiency (woodcarver's tools) can't be modelled (S0/D16); the fallback choice of another artisan's tool if already proficient is text only."
+          "curationNote": "Woodcarver's tools granted by a PROFICIENCY effect (derived-sheet-values D10). The fallback choice of another artisan's tool if already proficient stays text."
         },
         {
           "sourceKey": "artillerist.artillerist-spells-3rd-level",
@@ -9743,7 +9743,7 @@
               ]
             }
           ],
-          "curationNote": "Tool proficiency (smith's tools) can't be modelled (S0/D16); the fallback choice of another artisan's tool if already proficient is text only."
+          "curationNote": "Smith's tools granted by a PROFICIENCY effect (derived-sheet-values D10); the martial-weapon grant from Battle Ready (same level) is also held here. The fallback choice of another artisan's tool if already proficient stays text."
         },
         {
           "sourceKey": "battle-smith.battle-smith-spells-3rd-level",
@@ -9897,7 +9897,7 @@
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Weapon proficiency and the conditional Intelligence substitution for magic weapons can't be modelled (S0/D16); text only."
+          "curationNote": "Martial weapon proficiency is granted by the PROFICIENCY effect on Tool Proficiency (same level) (derived-sheet-values D10). The conditional Intelligence substitution for magic weapons stays text (S0/D16)."
         },
         {
           "sourceKey": "battle-smith.steel-defender",

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-09-30T22:04:48.033Z",
+  "version": 3,
+  "generatedAt": "2026-09-30T22:25:28.824Z",
   "source": "open5e srd-2014 (Grappler, pinned 4b314ad) + 41 authored PHB 2014 feats, curated (two passes + owner review)",
   "entries": [
     {
@@ -813,7 +813,7 @@
           "curationNote": null
         }
       ],
-      "curationNote": "The ability increase is declared only (D19). Fixed heavy armor proficiency can't be expressed (S0/D16); text only."
+      "curationNote": "The ability increase is declared only (D19). Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10)."
     },
     {
       "sourceKey": "heavy-armor-master",
@@ -1011,10 +1011,10 @@
               ]
             }
           ],
-          "curationNote": "Fixed armor proficiency is not expressible in the model; left as text (S0/D16)."
+          "curationNote": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10)."
         }
       ],
-      "curationNote": "Light armor proficiency is text only (fixed armor proficiencies can't be modelled)."
+      "curationNote": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10)."
     },
     {
       "sourceKey": "linguist",
@@ -2097,10 +2097,10 @@
               ]
             }
           ],
-          "curationNote": "Fixed armor proficiencies (medium armor, shields) aren't expressible; text only."
+          "curationNote": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10)."
         }
       ],
-      "curationNote": "Medium armor and shield proficiency left as text (S0). The ASI is declared, not applied (D19); the 20 cap is text."
+      "curationNote": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10). The ASI is declared, not applied (D19); the 20 cap is text."
     },
     {
       "sourceKey": "mounted-combatant",
@@ -2242,7 +2242,7 @@
           "curationNote": "+5 passive Perception/Investigation (derived-sheet-values A8)."
         }
       ],
-      "curationNote": "Passive Perception/Investigation +5 left as text (no passive-score target). The ASI is declared, not applied (D19); the 20 cap is text."
+      "curationNote": "Passive Perception/Investigation +5 modelled as PASSIVE_PERCEPTION/PASSIVE_INVESTIGATION BONUS FLAT 5 (derived-sheet-values A8). The ASI is declared, not applied (D19); the 20 cap is text."
     },
     {
       "sourceKey": "polearm-master",
@@ -3535,7 +3535,7 @@
           "curationNote": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8)."
         }
       ],
-      "curationNote": "Hit-point maximum increase isn't expressible; text only."
+      "curationNote": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8)."
     },
     {
       "sourceKey": "war-caster",

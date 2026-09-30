@@ -641,6 +641,10 @@
           ]
         }
       ]
+    },
+    "curationNotes": {
+      "druid.druidic": "Druidic granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10).",
+      "rogue.thieves-cant": "Thieves' cant granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10). The secret signs and symbols stay text."
     }
   },
   "srd-subclasses.json": {
@@ -835,7 +839,18 @@
       }
     },
     "curationNotes": {
-      "draconic-bloodline.draconic-resilience": "+1 HP per sorcerer level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8). Unarmored AC 13 + DEX stays text: no armor condition yet."
+      "draconic-bloodline.draconic-resilience": "+1 HP per sorcerer level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8). Unarmored AC 13 + DEX stays text: no armor condition yet.",
+      "college-of-valor.bonus-proficiencies": "Medium armor, shields and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "life-domain.bonus-proficiency": "Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "nature-domain.bonus-proficiency": "Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "tempest-domain.bonus-proficiencies": "Heavy armor and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "war-domain.bonus-proficiencies": "Heavy armor and martial weapons granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "assassin.bonus-proficiencies": "Disguise kit and poisoner's kit granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "alchemist.tool-proficiency": "Alchemist's supplies granted by a PROFICIENCY effect (derived-sheet-values D10). The fallback artisan's-tools pick if already proficient stays text.",
+      "armorer.tools-of-the-trade": "Heavy armor and smith's tools granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "artillerist.tool-proficiency": "Woodcarver's tools granted by a PROFICIENCY effect (derived-sheet-values D10). The fallback choice of another artisan's tool if already proficient stays text.",
+      "battle-smith.tool-proficiency": "Smith's tools granted by a PROFICIENCY effect (derived-sheet-values D10); the martial-weapon grant from Battle Ready (same level) is also held here. The fallback choice of another artisan's tool if already proficient stays text.",
+      "battle-smith.battle-ready": "Martial weapon proficiency is granted by the PROFICIENCY effect on Tool Proficiency (same level) (derived-sheet-values D10). The conditional Intelligence substitution for magic weapons stays text (S0/D16)."
     }
   },
   "srd-species.json": {
@@ -1245,7 +1260,30 @@
       "half-orc.menacing"
     ],
     "curationNotes": {
-      "hill-dwarf.dwarven-toughness": "+1 HP per level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8)."
+      "hill-dwarf.dwarven-toughness": "+1 HP per level modelled as MAX_HP BONUS LEVEL (derived-sheet-values A8).",
+      "dragonborn.languages": "Common and Draconic granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "half-orc.languages": "Common and Orc granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "high-elf.languages": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "wood-elf.languages": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "drow.languages": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "hill-dwarf.languages": "Common and Dwarvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "mountain-dwarf.languages": "Common and Dwarvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "lightfoot.languages": "Common and Halfling granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "stout-halfling.languages": "Common and Halfling granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "rock-gnome.languages": "Common and Gnomish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "forest-gnome.languages": "Common and Gnomish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "tiefling.languages": "Common and Infernal granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10).",
+      "hill-dwarf.dwarven-combat-training": "Battleaxe, handaxe, light hammer and warhammer granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "mountain-dwarf.dwarven-combat-training": "Battleaxe, handaxe, light hammer and warhammer granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "mountain-dwarf.dwarven-armor-training": "Light and medium armor granted by PROFICIENCY effects (derived-sheet-values D10). Non-SRD paraphrase.",
+      "high-elf.elf-weapon-training": "Longsword, shortsword, shortbow and longbow granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "wood-elf.elf-weapon-training": "Longsword, shortsword, shortbow and longbow granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "drow.drow-weapon-training": "Rapier, shortsword and hand crossbow granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "rock-gnome.tinker": "Tinker's tools granted by a PROFICIENCY effect (derived-sheet-values D10). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only.",
+      "high-elf.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
+      "wood-elf.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
+      "drow.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
+      "half-orc.menacing": "Intimidation proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
     }
   },
   "srd-feats.json": {
@@ -1343,7 +1381,14 @@
     },
     "curationNotes": {
       "tough.extra-hit-points": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8).",
-      "observant.keen-senses": "+5 passive Perception/Investigation (derived-sheet-values A8)."
+      "observant.keen-senses": "+5 passive Perception/Investigation (derived-sheet-values A8).",
+      "lightly-armored.light-armor-proficiency": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "moderately-armored.armor-training": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10).",
+      "heavily-armored": "The ability increase is declared only (D19). Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "lightly-armored": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "moderately-armored": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10). The ASI is declared, not applied (D19); the 20 cap is text.",
+      "observant": "Passive Perception/Investigation +5 modelled as PASSIVE_PERCEPTION/PASSIVE_INVESTIGATION BONUS FLAT 5 (derived-sheet-values A8). The ASI is declared, not applied (D19); the 20 cap is text.",
+      "tough": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8)."
     }
   }
 }

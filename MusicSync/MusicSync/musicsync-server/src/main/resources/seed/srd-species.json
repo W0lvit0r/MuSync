@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-09-30T22:04:47.966Z",
+  "version": 3,
+  "generatedAt": "2026-09-30T22:25:28.688Z",
   "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
   "entries": [
     {
@@ -151,7 +151,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Draconic) cannot be expressed by the model (S0/D16); kept as text."
+          "curationNote": "Common and Draconic granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "dragonborn.draconic-ancestry",
@@ -1098,7 +1098,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Orc) cannot be expressed by the model (S0/D16); kept as text."
+          "curationNote": "Common and Orc granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "half-orc.menacing",
@@ -1128,7 +1128,7 @@
               ]
             }
           ],
-          "curationNote": "Per S2: modelled as a Intimidation SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
+          "curationNote": "Intimidation proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
         },
         {
           "sourceKey": "half-orc.relentless-endurance",
@@ -1312,7 +1312,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Elvish) cannot be expressed by the model (S0/D16); kept as text."
+          "curationNote": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "high-elf.keen-senses",
@@ -1342,7 +1342,7 @@
               ]
             }
           ],
-          "curationNote": "Per S2: modelled as a Perception SKILL modification (BONUS, PROFICIENCY_BONUS). This is a bonus, not a proficiency flag."
+          "curationNote": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
         },
         {
           "sourceKey": "high-elf.fey-ancestry",
@@ -1433,7 +1433,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) cannot be expressed by the model (S0/D16); text only."
+          "curationNote": "Longsword, shortsword, shortbow and longbow granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "high-elf.cantrip",
@@ -1621,7 +1621,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Dwarvish) cannot be expressed by the model (S0/D16); kept as text."
+          "curationNote": "Common and Dwarvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "hill-dwarf.dwarven-resilience",
@@ -1685,7 +1685,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon proficiencies (battleaxe, handaxe, light hammer, warhammer) cannot be expressed by the model (S0/D16); text only."
+          "curationNote": "Battleaxe, handaxe, light hammer and warhammer granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "hill-dwarf.tool-proficiency",
@@ -1949,7 +1949,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); kept as text."
+          "curationNote": "Common and Halfling granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "lightfoot.lucky",
@@ -2151,7 +2151,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); kept as text."
+          "curationNote": "Common and Gnomish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "rock-gnome.gnome-cunning",
@@ -2207,7 +2207,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed tool proficiency (tinker's tools) can't be expressed (S0/D16). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only."
+          "curationNote": "Tinker's tools granted by a PROFICIENCY effect (derived-sheet-values D10). Clockwork device crafting (Clockwork Toy, Fire Starter, Music Box; up to three active) has no model representation; text only."
         }
       ]
     },
@@ -2345,7 +2345,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Infernal) can't be expressed in the model (S0/D16); kept as text."
+          "curationNote": "Common and Infernal granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "tiefling.hellish-resistance",
@@ -2581,7 +2581,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Dwarvish) can't be expressed in the model (S0/D16); kept as text."
+          "curationNote": "Common and Dwarvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "mountain-dwarf.dwarven-resilience",
@@ -2645,7 +2645,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed weapon proficiencies can't be expressed (S0/D16); text only."
+          "curationNote": "Battleaxe, handaxe, light hammer and warhammer granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "mountain-dwarf.tool-proficiency",
@@ -2721,7 +2721,7 @@
               ]
             }
           ],
-          "curationNote": "Armor proficiencies can't be expressed (S0/D16); text only. Non-SRD paraphrase."
+          "curationNote": "Light and medium armor granted by PROFICIENCY effects (derived-sheet-values D10). Non-SRD paraphrase."
         }
       ]
     },
@@ -2821,7 +2821,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "wood-elf.keen-senses",
@@ -2851,7 +2851,7 @@
               ]
             }
           ],
-          "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
+          "curationNote": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
         },
         {
           "sourceKey": "wood-elf.fey-ancestry",
@@ -2942,7 +2942,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon proficiencies (longsword, shortsword, shortbow, longbow) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Longsword, shortsword, shortbow and longbow granted by PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "wood-elf.fleet-of-foot",
@@ -3093,7 +3093,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Elvish) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Common and Elvish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "drow.keen-senses",
@@ -3123,7 +3123,7 @@
               ]
             }
           ],
-          "curationNote": "S2: modelled as a Perception SKILL bonus equal to the proficiency bonus; it is a bonus, not a proficiency flag."
+          "curationNote": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
         },
         {
           "sourceKey": "drow.fey-ancestry",
@@ -3343,7 +3343,7 @@
               ]
             }
           ],
-          "curationNote": "Weapon proficiencies (rapier, shortsword, hand crossbow) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Rapier, shortsword and hand crossbow granted by PROFICIENCY effects (derived-sheet-values D10)."
         }
       ]
     },
@@ -3443,7 +3443,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Halfling) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Common and Halfling granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "stout-halfling.lucky",
@@ -3647,7 +3647,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed languages (Common, Gnomish) can't be expressed in the model (S0/D16); text only."
+          "curationNote": "Common and Gnomish granted by LANGUAGE PROFICIENCY effects (derived-sheet-values D10)."
         },
         {
           "sourceKey": "forest-gnome.gnome-cunning",

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-09-30T22:04:47.770Z",
+  "version": 3,
+  "generatedAt": "2026-09-30T22:25:28.296Z",
   "source": "open5e srd-2014 (12 SRD classes, pinned 4b314ad) + authored TCE Artificer, curated (two passes + owner review)",
   "entries": [
     {
@@ -3322,7 +3322,7 @@
               ]
             }
           ],
-          "curationNote": "Fixed language (Druidic) can't be expressed (S0); text only."
+          "curationNote": "Druidic granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10)."
         },
         {
           "sourceKey": "druid.spellcasting",
@@ -8203,7 +8203,7 @@
               ]
             }
           ],
-          "curationNote": "A fixed secret language plus signs; the model has no fixed-language grant (S0). Text only."
+          "curationNote": "Thieves' cant granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10). The secret signs and symbols stay text."
         },
         {
           "sourceKey": "rogue.proficiencies",

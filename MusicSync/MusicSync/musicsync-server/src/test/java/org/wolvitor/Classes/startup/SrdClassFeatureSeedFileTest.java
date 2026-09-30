@@ -108,6 +108,28 @@ class SrdClassFeatureSeedFileTest {
         }
     }
 
+    private static List<String> grants(String classKey) {
+        return file.entries().stream().filter(e -> e.classKey().equals(classKey)).findFirst().orElseThrow()
+                .features().stream().filter(f -> (classKey + ".proficiencies").equals(f.sourceKey())).findFirst()
+                .orElseThrow().passives().get(0).proficiencies().stream()
+                .map(g -> g.category() + " " + g.value() + (g.firstClassOnly() ? "*" : "")).toList();
+    }
+
+    // Derived-sheet-values A7, pinned from the plan's table: unflagged = the
+    // PHB multiclassing table, `*` = first class only.
+    @Test
+    void theFighterDruidAndRogueGrantsMatchThePlan() {
+        assertThat(grants("fighter")).containsExactly("ARMOR LIGHT_ARMOR", "ARMOR MEDIUM_ARMOR", "ARMOR HEAVY_ARMOR*",
+                "ARMOR SHIELDS", "WEAPON SIMPLE_WEAPONS", "WEAPON MARTIAL_WEAPONS");
+        assertThat(grants("druid")).containsExactly("ARMOR LIGHT_ARMOR", "ARMOR MEDIUM_ARMOR", "ARMOR SHIELDS",
+                "WEAPON CLUB*", "WEAPON DAGGER*", "WEAPON DART*", "WEAPON JAVELIN*", "WEAPON MACE*",
+                "WEAPON QUARTERSTAFF*", "WEAPON SCIMITAR*", "WEAPON SICKLE*", "WEAPON SLING*", "WEAPON SPEAR*",
+                "TOOL HERBALISM_KIT*");
+        assertThat(grants("rogue")).containsExactly("ARMOR LIGHT_ARMOR", "WEAPON SIMPLE_WEAPONS*",
+                "WEAPON CROSSBOW_HAND*", "WEAPON LONGSWORD*", "WEAPON RAPIER*", "WEAPON SHORTSWORD*",
+                "TOOL THIEVES_TOOLS");
+    }
+
     @Test
     void sourceKeysAreUniqueFitTheColumnAndStartWithTheClassKey() {
         Set<String> seen = new HashSet<>();

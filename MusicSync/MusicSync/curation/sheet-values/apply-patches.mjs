@@ -87,8 +87,18 @@ export function applySheetPatches(fileName, entries) {
     if (!converted) problems.push(`skillBonusToGrant: ${key} has no SKILL/PROFICIENCY_BONUS modification`);
   }
 
+  // Notes may also target a node without passives (a feat entry), so they
+  // fall back to every node that has a sourceKey (Task 4 fix round 1).
+  const anyByKey = new Map();
+  const walkAll = (node) => {
+    if (Array.isArray(node)) return node.forEach(walkAll);
+    if (!node || typeof node !== "object") return;
+    if (typeof node.sourceKey === "string" && !anyByKey.has(node.sourceKey)) anyByKey.set(node.sourceKey, node);
+    for (const v of Object.values(node)) walkAll(v);
+  };
+  walkAll(entries);
   for (const [key, note] of Object.entries(patch.curationNotes ?? {})) {
-    const f = byKey.get(key);
+    const f = byKey.get(key) ?? anyByKey.get(key);
     if (!f) problems.push(`curationNotes: no feature ${key}`); else f.curationNote = note;
   }
 
