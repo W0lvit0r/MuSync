@@ -326,7 +326,7 @@ context.
   default false; omitted on edit = unchanged) marks a grant that applies
   only when the owning class is the character's first class. Proficiency
   effects exist only on feature passives (classes, subclasses, species,
-  feats) — never on item passives. The `400` messages:
+  feats) — never on item passives. On edit, an omitted (`null`) `level` keeps the stored level while the grant stays a `SKILL` grant; it defaults to `FULL` only on create or when an edit changes the category to `SKILL`. The `400` messages:
 
   | Case | Message |
   |---|---|

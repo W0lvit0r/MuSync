@@ -680,11 +680,15 @@ public class ActionPassiveRules {
                 return badRequest("skillDefinitionId does not exist");
             }
         }
+        // null level = unchanged on edit: keep the stored level while the grant
+        // stays a SKILL grant; default to FULL on add or when switching to SKILL.
+        ProficencyLevel keptLevel = target.getCategory() == ProficiencyCategory.SKILL ? target.getLevel() : null;
         target.setCategory(request.getCategory());
         target.setValue(request.getCategory() == ProficiencyCategory.SKILL ? null : request.getValue());
         target.setSkillDefinition(skill);
         target.setLevel(request.getCategory() != ProficiencyCategory.SKILL ? null
-                : request.getLevel() == null ? ProficencyLevel.FULL : request.getLevel());
+                : request.getLevel() != null ? request.getLevel()
+                : keptLevel != null ? keptLevel : ProficencyLevel.FULL);
         if (request.getFirstClassOnly() != null) {
             target.setFirstClassOnly(request.getFirstClassOnly());
         }

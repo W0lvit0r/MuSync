@@ -288,4 +288,31 @@ class ProficiencyEffectRulesTest {
         assertThat(response.getBody())
                 .isEqualTo(Map.of("message", "effectType must be one of MODIFICATION, CONDITION, SPELL, PROFICIENCY"));
     }
+
+    @Test
+    void editingASkillGrantWithANullLevelKeepsItsExpertise() {
+        givenClassWithPassive();
+        add(skillRequest(9L, ProficencyLevel.EXPERTISE));
+        ProficiencyEffect stored = passive.getProficiencyEffects().get(0);
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "PROFICIENCY", stored.getId(),
+                skillRequest(9L, null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(stored.getLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+    }
+
+    @Test
+    void editingAnArmorGrantIntoASkillGrantWithANullLevelStoresFull() {
+        givenClassWithPassive();
+        add(request(ProficiencyCategory.ARMOR, "HEAVY_ARMOR"));
+        ProficiencyEffect stored = passive.getProficiencyEffects().get(0);
+
+        ResponseEntity<?> response = service().editEffect(1L, 99L, 5L, 20L, 30L, "PROFICIENCY", stored.getId(),
+                skillRequest(9L, null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(stored.getCategory()).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(stored.getLevel()).isEqualTo(ProficencyLevel.FULL);
+    }
 }

@@ -238,6 +238,19 @@ class FeatServiceTest {
     }
 
     @Test
+    void aLanguagePrerequisiteIsStillRejected() { // languages are grantable, never a prerequisite
+        FeatPrerequisiteRequestDTO language = prerequisite(FeatPrerequisiteType.PROFICIENCY);
+        language.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        language.setProficiencyValue("ELVISH");
+
+        ResponseEntity<?> response = service.createFeat(campaign.getId(), dm.getId(),
+                request("A (Nox)", List.of(language)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(response)).isEqualTo("'ELVISH' is not a LANGUAGE proficiency");
+    }
+
+    @Test
     void aFeatPrerequisiteMustHaveARequiredFeatId() { // D9: FEAT with no requiredFeatId
         FeatPrerequisiteRequestDTO noRequiredFeat = prerequisite(FeatPrerequisiteType.FEAT);
 
