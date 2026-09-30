@@ -6,6 +6,7 @@ import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.ConditionEffectDTO;
@@ -14,6 +15,7 @@ import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.EffectDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
+import org.wolvitor.dtos.Classes.ProficiencyEffectDTO;
 import org.wolvitor.dtos.Classes.SpellEffectDTO;
 import org.wolvitor.enums.EffectType;
 
@@ -38,8 +40,23 @@ public final class AbilityDtoMapper {
         if (entity.getSpellEffects() != null) {
             entity.getSpellEffects().forEach(e -> effects.add(toDto(e)));
         }
+        if (entity.getProficiencyEffects() != null) {
+            entity.getProficiencyEffects().forEach(e -> effects.add(toDto(e)));
+        }
         PassiveDTO dto = new PassiveDTO(entity.getId(), entity.getName(), entity.getDescription(), effects);
         dto.setRequiresAttunement(entity.isRequiresAttunement());
+        return dto;
+    }
+
+    public static ProficiencyEffectDTO toDto(ProficiencyEffect entity) {
+        ProficiencyEffectDTO dto = new ProficiencyEffectDTO();
+        dto.setId(entity.getId());
+        dto.setEffectType(EffectType.PROFICIENCY);
+        dto.setCategory(entity.getCategory());
+        dto.setValue(entity.getValue());
+        dto.setSkillDefinitionId(entity.getSkillDefinition() == null ? null : entity.getSkillDefinition().getId());
+        dto.setLevel(entity.getLevel());
+        dto.setFirstClassOnly(entity.isFirstClassOnly());
         return dto;
     }
 

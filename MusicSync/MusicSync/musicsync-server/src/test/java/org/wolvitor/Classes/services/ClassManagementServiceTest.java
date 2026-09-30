@@ -102,6 +102,8 @@ class ClassManagementServiceTest {
     @Mock
     private SpellEffectRepository spellEffectRepository;
     @Mock
+    private org.wolvitor.Classes.repos.ProficiencyEffectRepository proficiencyEffectRepository;
+    @Mock
     private SkillDefinitionRepository skillDefinitionRepository;
     @Mock
     private SpellRepository spellRepository;
@@ -114,7 +116,7 @@ class ClassManagementServiceTest {
 
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
-                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
         SubclassCatalog catalog = new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,

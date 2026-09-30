@@ -15,6 +15,7 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -158,6 +159,14 @@ class ClassCopierTest {
         spellEffect.setMaxUses(3);
         spellEffect.setRegainAt(RegainAt.LONG_REST);
         passive.getSpellEffects().add(spellEffect);
+
+        ProficiencyEffect proficiency = new ProficiencyEffect();
+        proficiency.setPassive(passive);
+        proficiency.setCategory(org.wolvitor.enums.ProficiencyCategory.SKILL);
+        proficiency.setSkillDefinition(religion);
+        proficiency.setLevel(org.wolvitor.enums.ProficencyLevel.EXPERTISE);
+        proficiency.setFirstClassOnly(true);
+        passive.getProficiencyEffects().add(proficiency);
         feature.getPassives().add(passive);
 
         return characterClassRepository.save(cleric);

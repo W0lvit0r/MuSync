@@ -54,6 +54,8 @@ class SpellAccessTypeTest {
     @Mock
     private SpellEffectRepository spellEffectRepository;
     @Mock
+    private org.wolvitor.Classes.repos.ProficiencyEffectRepository proficiencyEffectRepository;
+    @Mock
     private SkillDefinitionRepository skillDefinitionRepository;
     @Mock
     private SpellRepository spellRepository;
@@ -65,7 +67,7 @@ class SpellAccessTypeTest {
     @BeforeEach
     void setUp() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
-                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
         ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog);
     }
 

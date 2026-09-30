@@ -237,7 +237,7 @@ just means "trust the field name below, it won't ever come back as
 - `DamageType`: `ACID`, `BLUDGEONING`, `COLD`, `FIRE`, `FORCE`, `LIGHTNING`,
   `NECROTIC`, `PIERCING`, `POISON`, `PSYCHIC`, `RADIANT`, `SLASHING`,
   `THUNDER`
-- `EffectType` (wire discriminator for the `effects` array): `MODIFICATION`, `CONDITION`, `SPELL`
+- `EffectType` (wire discriminator for the `effects` array): `MODIFICATION`, `CONDITION`, `SPELL`, `PROFICIENCY`
 - `ModificationTargetType`: `ADJUSTABLE_VALUE`, `SKILL`, `SAVING_THROW`, `SPEED`, `SENSE`
 - `AdjustableValue` (required on every `ModificationEffect` with
   `targetType: "ADJUSTABLE_VALUE"`): `STRENGTH`, `DEXTERITY`,
@@ -294,8 +294,8 @@ context.
   Action `isAttack: true` while it currently has its own Sub-Actions is
   also a `400` — a container can't retroactively become a leaf attack.
 - Every Effect object carries an `effectType` field that says which of the
-  three shapes it is — this is how the FE (and Jackson) tell
-  `ModificationEffect`/`ConditionEffect`/`SpellEffect` apart in the mixed
+  four shapes it is — this is how the FE (and Jackson) tell
+  `ModificationEffect`/`ConditionEffect`/`SpellEffect`/`ProficiencyEffect` apart in the mixed
   `effects` array. Always send it; it's required on every create/edit body
   too.
 - A `ModificationEffect` has exactly one of `adjustableValue`,
@@ -316,6 +316,30 @@ context.
   campaign) or a homebrew spell belonging to this same campaign — same
   rule as `PUT /spelllists/{listId}/spells` (see `spells-api.md`).
   Violating this is a `400`.
+- A `ProficiencyEffect` (derived-sheet-values D10) grants a proficiency
+  to whoever holds the feature. `category` is required
+  (`ARMOR`/`WEAPON`/`TOOL`/`SKILL`/`LANGUAGE`). For `ARMOR`/`WEAPON`/
+  `TOOL`/`LANGUAGE`, `value` is the constant name of that category's enum
+  and `skillDefinitionId`/`level` are omitted; for `SKILL`, send
+  `skillDefinitionId` (and no `value`) plus an optional `level`
+  (`FULL` default, or `EXPERTISE`). `firstClassOnly` (optional boolean,
+  default false; omitted on edit = unchanged) marks a grant that applies
+  only when the owning class is the character's first class. Proficiency
+  effects exist only on feature passives (classes, subclasses, species,
+  feats) — never on item passives. The `400` messages:
+
+  | Case | Message |
+  |---|---|
+  | `category` missing | `category is required` |
+  | unknown `value` | `value must be a <CATEGORY> constant` |
+  | `value` on a SKILL grant | `a SKILL grant takes skillDefinitionId, not value` |
+  | SKILL grant without id | `skillDefinitionId is required for a SKILL grant` |
+  | unknown skill id | `skillDefinitionId does not exist` |
+  | `level` other than FULL/EXPERTISE | `level must be FULL or EXPERTISE` |
+  | `level` on a non-SKILL grant | `level is only allowed on a SKILL grant` |
+  | `skillDefinitionId` on a non-SKILL grant | `skillDefinitionId is only allowed on a SKILL grant` |
+  | `firstClassOnly: true` off a class | `firstClassOnly is only allowed on class features` |
+  | item passive | `proficiency effects are only allowed on feature passives` |
 
 ---
 
@@ -680,7 +704,7 @@ routes:** `ModificationEffect`/`ConditionEffect`/`SpellEffect` are each
 their own database table with their own id sequence, so an `effectId`
 alone is ambiguous — id `40` might be a `ModificationEffect` in one Passive
 and a `ConditionEffect` in another. `{effectType}` is one of `MODIFICATION`,
-`CONDITION`, `SPELL` (exact `EffectType` spelling); anything else is a
+`CONDITION`, `SPELL`, `PROFICIENCY` (exact `EffectType` spelling); anything else is a
 `400`. `POST` doesn't need it in the path since the body's `effectType`
 field already says which shape to create.
 
@@ -709,6 +733,25 @@ Body (POST and PUT — one example per effect type):
   "accessType": "LIMITED",
   "maxUses": 1,
   "regainAt": "LONG_REST"
+}
+```
+
+```json
+{ "effectType": "PROFICIENCY", "category": "ARMOR", "value": "HEAVY_ARMOR", "firstClassOnly": true }
+```
+
+A `PROFICIENCY` effect comes back in the passive's `effects` array (after
+any modification, condition and spell effects) as:
+
+```json
+{
+  "id": 7,
+  "effectType": "PROFICIENCY",
+  "category": "ARMOR",
+  "value": "HEAVY_ARMOR",
+  "skillDefinitionId": null,
+  "level": null,
+  "firstClassOnly": true
 }
 ```
 

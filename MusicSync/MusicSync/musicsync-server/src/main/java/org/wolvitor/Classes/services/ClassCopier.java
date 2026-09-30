@@ -11,6 +11,7 @@ import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 
 import java.util.ArrayList;
@@ -150,6 +151,7 @@ public class ClassCopier {
         copy.setModificationEffects(copyAll(source.getModificationEffects(), e -> copyModification(e, copy)));
         copy.setConditionEffects(copyAll(source.getConditionEffects(), e -> copyCondition(e, copy)));
         copy.setSpellEffects(copyAll(source.getSpellEffects(), e -> copySpellEffect(e, copy)));
+        copy.setProficiencyEffects(copyAll(source.getProficiencyEffects(), e -> copyProficiency(e, copy)));
         return copy;
     }
 
@@ -186,6 +188,17 @@ public class ClassCopier {
         copy.setMaxUses(source.getMaxUses());
         copy.setRegainAt(source.getRegainAt());
         copy.setUseCost(source.getUseCost());
+        return copy;
+    }
+
+    private static ProficiencyEffect copyProficiency(ProficiencyEffect source, Passive owner) {
+        ProficiencyEffect copy = new ProficiencyEffect();
+        copy.setPassive(owner);
+        copy.setCategory(source.getCategory());
+        copy.setValue(source.getValue());
+        copy.setSkillDefinition(source.getSkillDefinition()); // shared, like copyModification
+        copy.setLevel(source.getLevel());
+        copy.setFirstClassOnly(source.isFirstClassOnly());
         return copy;
     }
 

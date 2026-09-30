@@ -65,6 +65,8 @@ class ClassManagementServiceIntegrationTest {
     @Autowired
     private org.wolvitor.Classes.repos.SpellEffectRepository spellEffectRepository;
     @Autowired
+    private org.wolvitor.Classes.repos.ProficiencyEffectRepository proficiencyEffectRepository;
+    @Autowired
     private org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository skillDefinitionRepository;
     @Autowired
     private org.wolvitor.Spells.repos.SpellRepository spellRepository;
@@ -79,7 +81,7 @@ class ClassManagementServiceIntegrationTest {
 
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
-                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository);
+                conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
         SubclassCatalog catalog = new SubclassCatalog(subclassRepository, characterClassRepository, characterClassEntryRepository);
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,

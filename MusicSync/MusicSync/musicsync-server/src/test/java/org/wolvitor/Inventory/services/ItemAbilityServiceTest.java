@@ -71,6 +71,8 @@ class ItemAbilityServiceTest {
     @Mock
     private SpellEffectRepository spellEffectRepository;
     @Mock
+    private org.wolvitor.Classes.repos.ProficiencyEffectRepository proficiencyEffectRepository;
+    @Mock
     private SkillDefinitionRepository skillDefinitionRepository;
     @Mock
     private SpellRepository spellRepository;
@@ -78,7 +80,7 @@ class ItemAbilityServiceTest {
     private ItemAbilityService service() {
         return new ItemAbilityService(campaignRepository, catalogItemRepository, actionRepository, passiveRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository));
+                        spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository));
     }
 
     private void givenCampaign() {
@@ -358,6 +360,24 @@ class ItemAbilityServiceTest {
     // --- effects ---
 
     @Test
+    void proficiencyEffectsAreRejectedOnItemPassives() {
+        givenCampaign();
+        CatalogItem ring = ring(true);
+        Passive passive = itemPassive(40L, ring);
+        givenItem(ring);
+        org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO request = new org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO();
+        request.setEffectType(EffectType.PROFICIENCY);
+        request.setCategory(org.wolvitor.enums.ProficiencyCategory.ARMOR);
+        request.setValue("HEAVY_ARMOR");
+
+        ResponseEntity<?> response = service().addEffect(CAMPAIGN_ID, DM_ID, 10L, 40L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "proficiency effects are only allowed on feature passives"));
+        assertThat(passive.getProficiencyEffects()).isEmpty();
+    }
+
+    @Test
     void addEffectToAnItemPassive() {
         givenCampaign();
         CatalogItem ring = ring(true);
@@ -377,7 +397,7 @@ class ItemAbilityServiceTest {
         givenCampaign();
 
         assertThat(service().editEffect(CAMPAIGN_ID, DM_ID, 10L, 40L, "NOPE", 1L, conditionRequest()).getBody())
-                .isEqualTo(Map.of("message", "effectType must be one of MODIFICATION, CONDITION, SPELL"));
+                .isEqualTo(Map.of("message", "effectType must be one of MODIFICATION, CONDITION, SPELL, PROFICIENCY"));
         assertThat(service().editEffect(CAMPAIGN_ID, DM_ID, 10L, 40L, "SPELL", 1L, conditionRequest()).getBody())
                 .isEqualTo(Map.of("message", "effectType in the URL must match effectType in the request body"));
         assertThat(service().removeEffect(CAMPAIGN_ID, DM_ID, 10L, 40L, "NOPE", 1L).getStatusCode())

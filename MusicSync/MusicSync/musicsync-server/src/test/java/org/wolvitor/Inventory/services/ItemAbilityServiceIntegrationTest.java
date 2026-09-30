@@ -57,6 +57,8 @@ class ItemAbilityServiceIntegrationTest {
     @Autowired
     private SpellEffectRepository spellEffectRepository;
     @Autowired
+    private org.wolvitor.Classes.repos.ProficiencyEffectRepository proficiencyEffectRepository;
+    @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
     @Autowired
     private SpellRepository spellRepository;
@@ -66,7 +68,7 @@ class ItemAbilityServiceIntegrationTest {
     private ItemAbilityService service() {
         return new ItemAbilityService(campaignRepository, catalogItemRepository, actionRepository, passiveRepository,
                 new ActionPassiveRules(actionRepository, modificationEffectRepository, conditionEffectRepository,
-                        spellEffectRepository, skillDefinitionRepository, spellRepository));
+                        spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository));
     }
 
     @Test

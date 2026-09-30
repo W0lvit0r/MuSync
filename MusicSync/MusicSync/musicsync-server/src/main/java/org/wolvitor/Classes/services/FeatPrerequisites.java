@@ -5,6 +5,7 @@ import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
@@ -40,7 +41,8 @@ public final class FeatPrerequisites {
             case ARMOR -> ArmorProficiency.values();
             case WEAPON -> WeaponProficiency.values();
             case TOOL -> ToolProficiency.values();
-            case SKILL, LANGUAGE -> new Enum<?>[0]; // Not used in feat prerequisites (seeding spec D4)
+            case LANGUAGE -> Language.values(); // grants only; FeatService rejects it as a prerequisite
+            case SKILL -> new Enum<?>[0]; // skills are ids, not values
         };
         return Arrays.stream(constants).anyMatch(constant -> constant.name().equals(value));
     }

@@ -491,6 +491,9 @@ public class FeatService {
         if (p.getProficiencyCategory() == null || p.getProficiencyValue() == null) {
             return badRequest("a PROFICIENCY prerequisite needs a proficiencyCategory and a proficiencyValue");
         }
+        if (p.getProficiencyCategory() == org.wolvitor.enums.ProficiencyCategory.LANGUAGE) {
+            return badRequest("'" + p.getProficiencyValue() + "' is not a LANGUAGE proficiency");
+        }
         if (!FeatPrerequisites.isProficiency(p.getProficiencyCategory(), p.getProficiencyValue())) {
             return badRequest("'" + p.getProficiencyValue() + "' is not a " + p.getProficiencyCategory()
                     + " proficiency");

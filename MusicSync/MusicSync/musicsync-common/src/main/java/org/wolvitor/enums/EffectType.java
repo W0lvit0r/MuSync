@@ -7,5 +7,5 @@ package org.wolvitor.enums;
 // table, distinguished structurally, not by a stored discriminator
 // column -- same shape as Modification's five subtypes).
 public enum EffectType {
-    MODIFICATION, CONDITION, SPELL
+    MODIFICATION, CONDITION, SPELL, PROFICIENCY
 }

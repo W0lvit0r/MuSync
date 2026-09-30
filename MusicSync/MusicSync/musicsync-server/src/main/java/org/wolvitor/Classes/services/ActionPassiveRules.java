@@ -10,11 +10,14 @@ import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.ConditionEffectRepository;
 import org.wolvitor.Classes.repos.ModificationEffectRepository;
+import org.wolvitor.Classes.repos.ProficiencyEffectRepository;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
@@ -25,9 +28,12 @@ import org.wolvitor.dtos.Classes.DamageScalingRowDTO;
 import org.wolvitor.dtos.Classes.EffectRequestDTO;
 import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
+import org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO;
 import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.enums.ValueSource;
 
@@ -54,6 +60,7 @@ public class ActionPassiveRules {
     private final SpellEffectRepository spellEffectRepository;
     private final SkillDefinitionRepository skillDefinitionRepository;
     private final SpellRepository spellRepository;
+    private final ProficiencyEffectRepository proficiencyEffectRepository;
 
     // --- Actions ---
 
@@ -432,7 +439,7 @@ public class ActionPassiveRules {
         try {
             return EffectType.valueOf(raw);
         } catch (IllegalArgumentException e) {
-            return badRequest("effectType must be one of MODIFICATION, CONDITION, SPELL");
+            return badRequest("effectType must be one of MODIFICATION, CONDITION, SPELL, PROFICIENCY");
         }
     }
 
@@ -472,6 +479,19 @@ public class ActionPassiveRules {
             effect.setUseCost(spellRequest.getUseCost() == null ? 1 : spellRequest.getUseCost());
             SpellEffect saved = spellEffectRepository.save(effect);
             passive.getSpellEffects().add(saved);
+        } else if (request instanceof ProficiencyEffectRequestDTO profRequest) {
+            ResponseEntity<?> validation = validateProficiencyEffectRequest(profRequest, passive);
+            if (validation != null) {
+                return validation;
+            }
+            ProficiencyEffect effect = new ProficiencyEffect();
+            effect.setPassive(passive);
+            Object builtOrError = buildProficiencyEffect(profRequest, effect);
+            if (builtOrError instanceof ResponseEntity<?> error) {
+                return error;
+            }
+            ProficiencyEffect saved = proficiencyEffectRepository.save(effect);
+            passive.getProficiencyEffects().add(saved);
         } else {
             return badRequest("effectType is required");
         }
@@ -549,6 +569,24 @@ public class ActionPassiveRules {
                 }
                 spellEffectRepository.save(existing);
             }
+            case PROFICIENCY -> {
+                Optional<ProficiencyEffect> existingOptional = passive.getProficiencyEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                ProficiencyEffectRequestDTO profRequest = (ProficiencyEffectRequestDTO) request;
+                ResponseEntity<?> validation = validateProficiencyEffectRequest(profRequest, passive);
+                if (validation != null) {
+                    return validation;
+                }
+                ProficiencyEffect existing = existingOptional.get();
+                Object builtOrError = buildProficiencyEffect(profRequest, existing);
+                if (builtOrError instanceof ResponseEntity<?> error) {
+                    return error;
+                }
+                proficiencyEffectRepository.save(existing);
+            }
         }
         return null;
     }
@@ -582,8 +620,75 @@ public class ActionPassiveRules {
                 }
                 passive.getSpellEffects().remove(existingOptional.get());
             }
+            case PROFICIENCY -> {
+                Optional<ProficiencyEffect> existingOptional = passive.getProficiencyEffects().stream()
+                        .filter(e -> e.getId().equals(effectId)).findFirst();
+                if (existingOptional.isEmpty()) {
+                    return ResponseEntity.notFound().build();
+                }
+                passive.getProficiencyEffects().remove(existingOptional.get());
+            }
         }
         return null;
+    }
+
+    // D10 / A10 / A11. Owner rules come from the passive itself: an item
+    // passive can't hold a grant, and firstClassOnly needs a class root.
+    private ResponseEntity<?> validateProficiencyEffectRequest(ProficiencyEffectRequestDTO request, Passive passive) {
+        if (passive.getFeature() == null) {
+            return badRequest("proficiency effects are only allowed on feature passives");
+        }
+        if (request.getCategory() == null) {
+            return badRequest("category is required");
+        }
+        if (request.getCategory() == ProficiencyCategory.SKILL) {
+            if (request.getValue() != null) {
+                return badRequest("a SKILL grant takes skillDefinitionId, not value");
+            }
+            if (request.getSkillDefinitionId() == null) {
+                return badRequest("skillDefinitionId is required for a SKILL grant");
+            }
+            if (request.getLevel() != null && request.getLevel() != ProficencyLevel.FULL
+                    && request.getLevel() != ProficencyLevel.EXPERTISE) {
+                return badRequest("level must be FULL or EXPERTISE");
+            }
+        } else {
+            if (request.getSkillDefinitionId() != null) {
+                return badRequest("skillDefinitionId is only allowed on a SKILL grant");
+            }
+            if (request.getLevel() != null) {
+                return badRequest("level is only allowed on a SKILL grant");
+            }
+            if (!FeatPrerequisites.isProficiency(request.getCategory(), request.getValue())) {
+                return badRequest("value must be a " + request.getCategory() + " constant");
+            }
+        }
+        if (Boolean.TRUE.equals(request.getFirstClassOnly())
+                && !(passive.getFeature().root() instanceof CharacterClass)) {
+            return badRequest("firstClassOnly is only allowed on class features");
+        }
+        return null;
+    }
+
+    // Fills target from a validated request; returns target, or a
+    // ResponseEntity error when the skill doesn't exist.
+    private Object buildProficiencyEffect(ProficiencyEffectRequestDTO request, ProficiencyEffect target) {
+        SkillDefinition skill = null;
+        if (request.getCategory() == ProficiencyCategory.SKILL) {
+            skill = skillDefinitionRepository.findById(request.getSkillDefinitionId()).orElse(null);
+            if (skill == null) {
+                return badRequest("skillDefinitionId does not exist");
+            }
+        }
+        target.setCategory(request.getCategory());
+        target.setValue(request.getCategory() == ProficiencyCategory.SKILL ? null : request.getValue());
+        target.setSkillDefinition(skill);
+        target.setLevel(request.getCategory() != ProficiencyCategory.SKILL ? null
+                : request.getLevel() == null ? ProficencyLevel.FULL : request.getLevel());
+        if (request.getFirstClassOnly() != null) {
+            target.setFirstClassOnly(request.getFirstClassOnly());
+        }
+        return target;
     }
 
     private ResponseEntity<?> badRequest(String message) {

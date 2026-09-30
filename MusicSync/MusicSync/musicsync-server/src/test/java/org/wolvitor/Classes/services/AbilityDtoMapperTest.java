@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.DamageScalingRow;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.DamageDTO;
@@ -107,5 +109,34 @@ class AbilityDtoMapperTest {
         assertThat(dto.getValueSource()).isEqualTo(ValueSource.ABILITY_MODIFIER);
         assertThat(dto.getAbilityRef()).isEqualTo(Ability.DEX);
         assertThat(dto.getCastQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void aPassivesProficiencyEffectsComeLastInTheEffectsList() {
+        Passive passive = new Passive(1L, null, "Training", "desc", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
+        SpellEffect spell = new SpellEffect();
+        spell.setId(3L);
+        spell.setAccessType(SpellAccessType.PERMANENT);
+        passive.getSpellEffects().add(spell);
+        ProficiencyEffect proficiency = new ProficiencyEffect();
+        proficiency.setId(4L);
+        proficiency.setCategory(org.wolvitor.enums.ProficiencyCategory.ARMOR);
+        proficiency.setValue("HEAVY_ARMOR");
+        proficiency.setFirstClassOnly(true);
+        passive.getProficiencyEffects().add(proficiency);
+
+        List<org.wolvitor.dtos.Classes.EffectDTO> effects = AbilityDtoMapper.toDto(passive).getEffects();
+
+        assertThat(effects).hasSize(2);
+        assertThat(effects.get(0)).isInstanceOf(SpellEffectDTO.class);
+        assertThat(effects.get(1)).isInstanceOf(org.wolvitor.dtos.Classes.ProficiencyEffectDTO.class);
+        org.wolvitor.dtos.Classes.ProficiencyEffectDTO dto = (org.wolvitor.dtos.Classes.ProficiencyEffectDTO) effects.get(1);
+        assertThat(dto.getId()).isEqualTo(4L);
+        assertThat(dto.getEffectType()).isEqualTo(org.wolvitor.enums.EffectType.PROFICIENCY);
+        assertThat(dto.getCategory()).isEqualTo(org.wolvitor.enums.ProficiencyCategory.ARMOR);
+        assertThat(dto.getValue()).isEqualTo("HEAVY_ARMOR");
+        assertThat(dto.getSkillDefinitionId()).isNull();
+        assertThat(dto.isFirstClassOnly()).isTrue();
     }
 }

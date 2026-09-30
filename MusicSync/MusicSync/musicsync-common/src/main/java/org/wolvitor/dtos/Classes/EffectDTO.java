@@ -27,6 +27,7 @@ import org.wolvitor.enums.EffectType;
         @JsonSubTypes.Type(value = ModificationEffectDTO.class, name = "MODIFICATION"),
         @JsonSubTypes.Type(value = ConditionEffectDTO.class, name = "CONDITION"),
         @JsonSubTypes.Type(value = SpellEffectDTO.class, name = "SPELL"),
+        @JsonSubTypes.Type(value = ProficiencyEffectDTO.class, name = "PROFICIENCY"),
 })
 @Getter
 @Setter

@@ -642,6 +642,29 @@ class SubclassServiceTest {
     }
 
     @Test
+    void aFirstClassOnlyProficiencyEffectIsRejectedOnASubclassFeature() {
+        CharacterClass cleric = persistClass(null, "Cleric");
+        addSelectionFeature(cleric, "Divine Domain", 1);
+        TreeIds ids = seedTree(persistSubclass(cleric, campaign.getId(), "Life Domain"));
+        flushAndClear();
+        org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO request = new org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO();
+        request.setEffectType(EffectType.PROFICIENCY);
+        request.setCategory(org.wolvitor.enums.ProficiencyCategory.ARMOR);
+        request.setValue("HEAVY_ARMOR");
+        request.setFirstClassOnly(true);
+
+        ResponseEntity<?> response = service.addEffect(campaign.getId(), dm.getId(), ids.subclassId(),
+                ids.featureId(), ids.passiveId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "firstClassOnly is only allowed on class features"));
+
+        request.setFirstClassOnly(null);
+        assertThat(service.addEffect(campaign.getId(), dm.getId(), ids.subclassId(), ids.featureId(), ids.passiveId(),
+                request).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
     void everyTreeRouteIs404OnAGlobalSubclass() {
         CharacterClass globalCleric = persistClass(null, "Cleric");
         addSelectionFeature(globalCleric, "Divine Domain", 1);

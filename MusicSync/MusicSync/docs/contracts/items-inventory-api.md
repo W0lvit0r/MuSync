@@ -1039,7 +1039,7 @@ the item lookup:
 |---|---|---|
 | 404 | — | campaign doesn't exist |
 | 403 | `only the campaign's DM can manage item actions and passives` | caller isn't the DM |
-| 400 | `effectType must be one of MODIFICATION, CONDITION, SPELL` | PUT/DELETE: unknown `{effectType}` in the path |
+| 400 | `effectType must be one of MODIFICATION, CONDITION, SPELL, PROFICIENCY` | PUT/DELETE: unknown `{effectType}` in the path |
 | 400 | `effectType in the URL must match effectType in the request body` | PUT: path and body disagree |
 | 404 | — | item doesn't exist, or belongs to another campaign |
 | 403 | `global items can't be changed` | item is global |
