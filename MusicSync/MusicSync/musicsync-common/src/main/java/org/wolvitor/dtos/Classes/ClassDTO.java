@@ -31,6 +31,11 @@ public class ClassDTO {
     private Die hitDie;
     private List<Ability> mainAbilities = new ArrayList<>();
 
+    // Derived sheet values: the two saves a first-level character of this
+    // class is proficient in (never null) and the ability its spells use.
+    private List<Ability> savingThrowProficiencies = new ArrayList<>();
+    private Ability spellcastingAbility;
+
     // The global class this homebrew class stands in for, or null.
     private Long replacesClassId;
 

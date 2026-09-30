@@ -232,6 +232,18 @@ public class ClassManagementService {
             }
         }
 
+        List<Ability> validatedSaves = null;
+        if (request.getSavingThrowProficiencies() != null) {
+            validatedSaves = request.getSavingThrowProficiencies();
+            if (validatedSaves.stream().anyMatch(Objects::isNull)
+                    || new HashSet<>(validatedSaves).size() != validatedSaves.size()) {
+                return badRequest("savingThrowProficiencies must not repeat or contain null");
+            }
+            if (validatedSaves.size() > 2) {
+                return badRequest("savingThrowProficiencies must hold at most two abilities");
+            }
+        }
+
         characterClass.setName(request.getName().trim());
         // Partial-update semantics for this one field, not full-replace:
         // null means "leave unchanged," not "clear it." This route has a
@@ -256,6 +268,13 @@ public class ClassManagementService {
         if (validatedAbilities != null) {
             characterClass.getMainAbilities().clear();
             characterClass.getMainAbilities().addAll(validatedAbilities);
+        }
+        if (validatedSaves != null) {
+            characterClass.getSavingThrowProficiencies().clear();
+            characterClass.getSavingThrowProficiencies().addAll(validatedSaves);
+        }
+        if (request.getSpellcastingAbility() != null) {
+            characterClass.setSpellcastingAbility(request.getSpellcastingAbility());
         }
         if (request.getHitDie() != null) {
             characterClass.setHitDie(request.getHitDie());
@@ -903,6 +922,8 @@ public class ClassManagementService {
         dto.setCasterProgression(entity.getCasterProgression());
         dto.setHitDie(entity.getHitDie());
         dto.setMainAbilities(new ArrayList<>(entity.getMainAbilities()));
+        dto.setSavingThrowProficiencies(new ArrayList<>(entity.getSavingThrowProficiencies()));
+        dto.setSpellcastingAbility(entity.getSpellcastingAbility());
         dto.setReplacesClassId(entity.getReplacesClass() == null ? null : entity.getReplacesClass().getId());
         dto.setBudgets(budgets.stream()
                 .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))

@@ -38,6 +38,11 @@ public class UpdateClassRequestDTO {
     private Die hitDie;
     private List<Ability> mainAbilities;
 
+    // null = unchanged; [] clears; at most two, no repeats/nulls.
+    private List<Ability> savingThrowProficiencies;
+    // null = unchanged.
+    private Ability spellcastingAbility;
+
     // Hand-written rather than @AllArgsConstructor: this 2-arg shape is
     // relied on by many existing callers (ClassManagementServiceTest,
     // ClassControllerTest), and widening it to 4 args would break every one

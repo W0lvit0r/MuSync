@@ -560,6 +560,92 @@ class ClassManagementServiceTest {
         assertThat(existing.getMainAbilities()).containsExactly(Ability.STR);
     }
 
+    // --- saving throws + spellcasting ability (derived sheet values, Task 3) ---
+
+    @Test
+    void updateClassSetsSavingThrowsAndSpellcastingAbility() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setSavingThrowProficiencies(List.of(Ability.WIS, Ability.CHA));
+        request.setSpellcastingAbility(Ability.WIS);
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        ClassDTO body = (ClassDTO) response.getBody();
+        assertThat(body.getSavingThrowProficiencies()).containsExactly(Ability.WIS, Ability.CHA);
+        assertThat(body.getSpellcastingAbility()).isEqualTo(Ability.WIS);
+        assertThat(existing.getSavingThrowProficiencies()).containsExactly(Ability.WIS, Ability.CHA);
+    }
+
+    @Test
+    void updateClassWithOnlyANameLeavesSavesAndAbilityUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        existing.getSavingThrowProficiencies().addAll(List.of(Ability.STR, Ability.CON));
+        existing.setSpellcastingAbility(Ability.INT);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, new UpdateClassRequestDTO("Runeblade", null));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(existing.getSavingThrowProficiencies()).containsExactly(Ability.STR, Ability.CON);
+        assertThat(existing.getSpellcastingAbility()).isEqualTo(Ability.INT);
+    }
+
+    @Test
+    void updateClassRejectsThreeSavingThrows() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setSavingThrowProficiencies(List.of(Ability.STR, Ability.DEX, Ability.CON));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "savingThrowProficiencies must hold at most two abilities"));
+    }
+
+    @Test
+    void updateClassRejectsRepeatedSavingThrows() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Runeblade", null);
+        request.setSavingThrowProficiencies(List.of(Ability.STR, Ability.STR));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "savingThrowProficiencies must not repeat or contain null"));
+    }
+
+    @Test
+    void aRejectedSavingThrowListLeavesTheClassUnchanged() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Barbarian", new ArrayList<>());
+        existing.setCasterProgression(CasterProgression.HALF);
+        existing.getSavingThrowProficiencies().add(Ability.STR);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        UpdateClassRequestDTO request = new UpdateClassRequestDTO("Berserker", CasterProgression.FULL);
+        request.setSpellcastingAbility(Ability.CHA);
+        request.setSavingThrowProficiencies(new ArrayList<>(Arrays.asList(Ability.STR, null)));
+
+        ResponseEntity<?> response = service().updateClass(1L, 99L, 5L, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(existing.getName()).isEqualTo("Barbarian");
+        assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
+        assertThat(existing.getSavingThrowProficiencies()).containsExactly(Ability.STR);
+        assertThat(existing.getSpellcastingAbility()).isNull();
+        verify(characterClassRepository, never()).save(any());
+    }
+
     @Test
     void updateRejectsDuplicateOrNullMainAbilities() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));

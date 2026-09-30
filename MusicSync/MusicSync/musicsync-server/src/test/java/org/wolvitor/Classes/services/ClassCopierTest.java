@@ -88,6 +88,8 @@ class ClassCopierTest {
         cleric.setHitDie(Die.D8);
         cleric.setMainAbilities(new ArrayList<>(List.of(Ability.WIS, Ability.CHA)));
         cleric.setCasterProgression(CasterProgression.FULL);
+        cleric.getSavingThrowProficiencies().addAll(List.of(Ability.WIS, Ability.CHA));
+        cleric.setSpellcastingAbility(Ability.WIS);
 
         Feature feature = new Feature();
         feature.setCharacterClass(cleric);
@@ -209,6 +211,8 @@ class ClassCopierTest {
         assertThat(copy.getHitDie()).isEqualTo(Die.D8);
         assertThat(copy.getMainAbilities()).containsExactly(Ability.WIS, Ability.CHA);
         assertThat(copy.getCasterProgression()).isEqualTo(CasterProgression.FULL);
+        assertThat(copy.getSavingThrowProficiencies()).containsExactly(Ability.WIS, Ability.CHA);
+        assertThat(copy.getSpellcastingAbility()).isEqualTo(Ability.WIS);
         assertThat(copy.getSourceKey()).isNull();
         assertThat(copy.getReplacesClass()).isNull();
 

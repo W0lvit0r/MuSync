@@ -246,6 +246,61 @@ class SubclassServiceTest {
         assertThat(subclassRepository.findById(lifeDomain.getId()).orElseThrow().getName()).isEqualTo("Life Domain Renamed");
     }
 
+    // --- spellcastingAbility (derived sheet values, Task 3) ---
+
+    @Test
+    void subclassPutSetsSpellcastingAbility() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass ek = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(null, "Eldritch Knight");
+        request.setSpellcastingAbility(org.wolvitor.enums.Ability.INT);
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), ek.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) response.getBody()).getSpellcastingAbility()).isEqualTo(org.wolvitor.enums.Ability.INT);
+        flushAndClear();
+        assertThat(subclassRepository.findById(ek.getId()).orElseThrow().getSpellcastingAbility())
+                .isEqualTo(org.wolvitor.enums.Ability.INT);
+    }
+
+    @Test
+    void subclassPutWithNullLeavesItUnchanged() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass ek = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
+        ek.setSpellcastingAbility(org.wolvitor.enums.Ability.INT);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), ek.getId(),
+                new SubclassRequestDTO(null, "Eldritch Knight Renamed"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) response.getBody()).getSpellcastingAbility()).isEqualTo(org.wolvitor.enums.Ability.INT);
+        flushAndClear();
+        assertThat(subclassRepository.findById(ek.getId()).orElseThrow().getSpellcastingAbility())
+                .isEqualTo(org.wolvitor.enums.Ability.INT);
+    }
+
+    @Test
+    void clearingCasterProgressionAlsoClearsSpellcastingAbility() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        Subclass ek = persistSubclass(globalFighter, campaign.getId(), "Eldritch Knight");
+        ek.setCasterProgression(CasterProgression.THIRD);
+        ek.setSpellcastingAbility(org.wolvitor.enums.Ability.INT);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.clearCasterProgression(campaign.getId(), dm.getId(), ek.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) response.getBody()).getSpellcastingAbility()).isNull();
+        flushAndClear();
+        assertThat(subclassRepository.findById(ek.getId()).orElseThrow().getSpellcastingAbility()).isNull();
+    }
+
     @Test
     void renameSubclassAppliesCasterProgressionButANullValueLeavesItUnchanged() {
         CharacterClass globalFighter = persistClass(null, "Fighter");

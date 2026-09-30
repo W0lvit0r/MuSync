@@ -122,6 +122,7 @@ public class SubclassService {
 
         Subclass subclass = new Subclass(null, cls, campaignId, request.getName().trim());
         subclass.setCasterProgression(request.getCasterProgression());
+        subclass.setSpellcastingAbility(request.getSpellcastingAbility());
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, false));
     }
@@ -162,6 +163,10 @@ public class SubclassService {
         if (request.getCasterProgression() != null) {
             subclass.setCasterProgression(request.getCasterProgression());
         }
+        // Same null-means-unchanged rule; only clearCasterProgression clears it (A12).
+        if (request.getSpellcastingAbility() != null) {
+            subclass.setSpellcastingAbility(request.getSpellcastingAbility());
+        }
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
     }
@@ -186,6 +191,8 @@ public class SubclassService {
         }
         Subclass subclass = found.get();
         subclass.setCasterProgression(null);
+        // A12: the casting ability goes with the progression it belongs to.
+        subclass.setSpellcastingAbility(null);
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
     }
@@ -421,6 +428,7 @@ public class SubclassService {
         SubclassDTO dto = new SubclassDTO(subclass.getId(), subclass.getParentClass().getId(),
                 subclass.getParentClass().getName(), subclass.getCampaignId(), subclass.getName(), inherited, features);
         dto.setCasterProgression(subclass.getCasterProgression());
+        dto.setSpellcastingAbility(subclass.getSpellcastingAbility());
         dto.setBudgets(budgets.stream()
                 .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
                 .map(b -> new ClassSpellBudgetRowDTO(b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))

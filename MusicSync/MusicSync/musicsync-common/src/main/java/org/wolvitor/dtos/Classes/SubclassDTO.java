@@ -3,6 +3,7 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 
 import java.util.ArrayList;
@@ -31,6 +32,10 @@ public class SubclassDTO {
     // pattern as OptionRequestDTO (model-extensions Task 4): this field is
     // set via its setter so the existing 7-arg callers don't break.
     private CasterProgression casterProgression;
+
+    // Derived sheet values: the ability this subclass casts with. null on
+    // the rename PUT = unchanged; cleared together with casterProgression.
+    private Ability spellcastingAbility;
 
     // Task 9 (Subclasses D5): this subclass's own spell-budget rows, empty
     // by default. Set via its setter, same pattern as casterProgression --

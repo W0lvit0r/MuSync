@@ -3,6 +3,7 @@ package org.wolvitor.dtos.Classes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 
 // Body for POST/PUT .../subclasses. PUT (renameSubclass) reads name and
@@ -27,6 +28,10 @@ public class SubclassRequestDTO {
     // pattern as OptionRequestDTO (model-extensions Task 4): this field is
     // set via its setter so the existing 2-arg callers don't break.
     private CasterProgression casterProgression;
+
+    // Derived sheet values: the ability this subclass casts with. null on
+    // the rename PUT = unchanged; cleared together with casterProgression.
+    private Ability spellcastingAbility;
 
     public SubclassRequestDTO(Long classId, String name) {
         this.classId = classId;

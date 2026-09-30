@@ -27,23 +27,37 @@ import java.util.List;
 public class GlobalClassSeeder {
 
     record GlobalClassSeed(String sourceKey, String name, List<Ability> mainAbilities, Die hitDie,
-                           CasterProgression casterProgression) {
+                           CasterProgression casterProgression,
+                           List<Ability> savingThrows, Ability spellcastingAbility) {
     }
 
     static final List<GlobalClassSeed> SEEDS = List.of(
-            new GlobalClassSeed("artificer", "Artificer", List.of(Ability.INT), Die.D8, CasterProgression.HALF_UP),
-            new GlobalClassSeed("barbarian", "Barbarian", List.of(Ability.STR), Die.D12, CasterProgression.NONE),
-            new GlobalClassSeed("bard", "Bard", List.of(Ability.CHA), Die.D8, CasterProgression.FULL),
-            new GlobalClassSeed("cleric", "Cleric", List.of(Ability.WIS), Die.D8, CasterProgression.FULL),
-            new GlobalClassSeed("druid", "Druid", List.of(Ability.WIS), Die.D8, CasterProgression.FULL),
-            new GlobalClassSeed("fighter", "Fighter", List.of(Ability.STR, Ability.DEX), Die.D10, CasterProgression.NONE),
-            new GlobalClassSeed("monk", "Monk", List.of(Ability.DEX, Ability.WIS), Die.D8, CasterProgression.NONE),
-            new GlobalClassSeed("paladin", "Paladin", List.of(Ability.STR, Ability.CHA), Die.D10, CasterProgression.HALF),
-            new GlobalClassSeed("ranger", "Ranger", List.of(Ability.DEX, Ability.WIS), Die.D10, CasterProgression.HALF),
-            new GlobalClassSeed("rogue", "Rogue", List.of(Ability.DEX), Die.D8, CasterProgression.NONE),
-            new GlobalClassSeed("sorcerer", "Sorcerer", List.of(Ability.CHA), Die.D6, CasterProgression.FULL),
-            new GlobalClassSeed("warlock", "Warlock", List.of(Ability.CHA), Die.D8, CasterProgression.PACT),
-            new GlobalClassSeed("wizard", "Wizard", List.of(Ability.INT), Die.D6, CasterProgression.FULL)
+            new GlobalClassSeed("artificer", "Artificer", List.of(Ability.INT), Die.D8, CasterProgression.HALF_UP,
+                    List.of(Ability.CON, Ability.INT), Ability.INT),
+            new GlobalClassSeed("barbarian", "Barbarian", List.of(Ability.STR), Die.D12, CasterProgression.NONE,
+                    List.of(Ability.STR, Ability.CON), null),
+            new GlobalClassSeed("bard", "Bard", List.of(Ability.CHA), Die.D8, CasterProgression.FULL,
+                    List.of(Ability.DEX, Ability.CHA), Ability.CHA),
+            new GlobalClassSeed("cleric", "Cleric", List.of(Ability.WIS), Die.D8, CasterProgression.FULL,
+                    List.of(Ability.WIS, Ability.CHA), Ability.WIS),
+            new GlobalClassSeed("druid", "Druid", List.of(Ability.WIS), Die.D8, CasterProgression.FULL,
+                    List.of(Ability.INT, Ability.WIS), Ability.WIS),
+            new GlobalClassSeed("fighter", "Fighter", List.of(Ability.STR, Ability.DEX), Die.D10, CasterProgression.NONE,
+                    List.of(Ability.STR, Ability.CON), null),
+            new GlobalClassSeed("monk", "Monk", List.of(Ability.DEX, Ability.WIS), Die.D8, CasterProgression.NONE,
+                    List.of(Ability.STR, Ability.DEX), null),
+            new GlobalClassSeed("paladin", "Paladin", List.of(Ability.STR, Ability.CHA), Die.D10, CasterProgression.HALF,
+                    List.of(Ability.WIS, Ability.CHA), Ability.CHA),
+            new GlobalClassSeed("ranger", "Ranger", List.of(Ability.DEX, Ability.WIS), Die.D10, CasterProgression.HALF,
+                    List.of(Ability.STR, Ability.DEX), Ability.WIS),
+            new GlobalClassSeed("rogue", "Rogue", List.of(Ability.DEX), Die.D8, CasterProgression.NONE,
+                    List.of(Ability.DEX, Ability.INT), null),
+            new GlobalClassSeed("sorcerer", "Sorcerer", List.of(Ability.CHA), Die.D6, CasterProgression.FULL,
+                    List.of(Ability.CON, Ability.CHA), Ability.CHA),
+            new GlobalClassSeed("warlock", "Warlock", List.of(Ability.CHA), Die.D8, CasterProgression.PACT,
+                    List.of(Ability.WIS, Ability.CHA), Ability.CHA),
+            new GlobalClassSeed("wizard", "Wizard", List.of(Ability.INT), Die.D6, CasterProgression.FULL,
+                    List.of(Ability.INT, Ability.WIS), Ability.INT)
     );
 
     private final CharacterClassRepository repository;
@@ -69,6 +83,9 @@ public class GlobalClassSeeder {
         global.setCasterProgression(seed.casterProgression());
         global.getMainAbilities().clear();
         global.getMainAbilities().addAll(seed.mainAbilities());
+        global.getSavingThrowProficiencies().clear();
+        global.getSavingThrowProficiencies().addAll(seed.savingThrows());
+        global.setSpellcastingAbility(seed.spellcastingAbility());
         CharacterClass saved = repository.save(global);
         if (created) {
             log.info("Global class seeded: {}", saved.getName());

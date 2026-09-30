@@ -7,6 +7,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.Die;
 
 import java.util.ArrayList;
@@ -37,6 +38,19 @@ class GlobalClassSeederTest {
         CharacterClass cleric = repository.findBySourceKey("cleric").orElseThrow();
         assertThat(cleric.getHitDie()).isEqualTo(Die.D8);
         assertThat(cleric.getMainAbilities()).hasSize(1);
+    }
+
+    @Test
+    void everyGlobalClassCarriesItsPhbSavesAndCastingAbility() {
+        seeder.onStartup();
+        CharacterClass cleric = repository.findBySourceKey("cleric").orElseThrow();
+        assertThat(cleric.getSavingThrowProficiencies()).containsExactly(Ability.WIS, Ability.CHA);
+        assertThat(cleric.getSpellcastingAbility()).isEqualTo(Ability.WIS);
+        CharacterClass fighter = repository.findBySourceKey("fighter").orElseThrow();
+        assertThat(fighter.getSavingThrowProficiencies()).containsExactly(Ability.STR, Ability.CON);
+        assertThat(fighter.getSpellcastingAbility()).isNull();
+        assertThat(repository.findGlobalClasses()).hasSize(13)
+                .allSatisfy(c -> assertThat(c.getSavingThrowProficiencies()).hasSize(2));
     }
 
     @Test

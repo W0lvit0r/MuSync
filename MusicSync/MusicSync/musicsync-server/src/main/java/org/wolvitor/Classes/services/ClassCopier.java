@@ -40,6 +40,8 @@ public class ClassCopier {
         copy.setHitDie(source.getHitDie());
         copy.setMainAbilities(new ArrayList<>(source.getMainAbilities()));
         copy.setCasterProgression(source.getCasterProgression());
+        copy.setSavingThrowProficiencies(new ArrayList<>(source.getSavingThrowProficiencies()));
+        copy.setSpellcastingAbility(source.getSpellcastingAbility());
         // sourceKey stays null (a copy is homebrew, not a seed row);
         // replacesClass is the caller's decision.
         for (Feature feature : nullSafe(source.getFeatures())) {

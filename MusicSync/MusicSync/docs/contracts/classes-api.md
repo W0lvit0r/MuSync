@@ -406,7 +406,7 @@ body: { "name": "Berserker", "casterProgression": "NONE", "hitDie": "D12", "main
 
 Named "update", not "rename": besides `name`, this is also how a DM sets
 a homebrew class's rules fields (class-model-merge). `name` is required
-on every call; the other three fields are independently optional and use
+on every call; the other fields are independently optional and use
 **partial-update ("null/absent = unchanged") semantics** — send only what
 you're changing:
 
@@ -419,6 +419,29 @@ you're changing:
   present, since (unlike `casterProgression`) there's no "unset" state
   worth protecting here. `400 {"message": "mainAbilities must not repeat
   or contain null"}` if the list has a duplicate or a `null` entry.
+- `savingThrowProficiencies` (nullable list of `Ability`): `null`/absent
+  leaves it unchanged; an **explicit `[]` clears it**. At most two
+  abilities: `400 {"message": "savingThrowProficiencies must hold at most
+  two abilities"}`; `400 {"message": "savingThrowProficiencies must not
+  repeat or contain null"}` on a duplicate or `null` entry. Validated
+  before anything is mutated, so a rejected list leaves the class as it
+  was. The sheet derives a character's saving-throw proficiencies from
+  their first class's list.
+- `spellcastingAbility` (nullable `Ability`): `null`/absent leaves it
+  unchanged (no way to reset to `null`). The ability this class's spell
+  save DC and attack bonus use.
+
+Both fields are returned on every class DTO: `savingThrowProficiencies`
+(never `null`, `[]` when unset) and `spellcastingAbility` (`null` for a
+non-caster). The 13 global classes are seeded with their PHB (plus
+Artificer, TCE) values on every boot.
+
+**Subclass `spellcastingAbility`.** The subclass DTO and the subclass
+POST/PUT body carry `spellcastingAbility` (nullable `Ability`), the casting
+ability of a subclass that grants its own spellcasting (Eldritch Knight,
+Arcane Trickster). On PUT, `null`/absent leaves it unchanged.
+`DELETE .../subclasses/{id}/caster-progression` clears it together with
+`casterProgression`.
 
 Only a homebrew class can be targeted (see the Data shape note above) —
 these fields aren't editable on a global class through any endpoint.
