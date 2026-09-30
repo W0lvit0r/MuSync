@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
@@ -25,7 +26,6 @@ import org.wolvitor.enums.ConditionImmunitySource;
 import org.wolvitor.enums.ConditionSource;
 import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.DefenseTypes;
-import org.wolvitor.enums.FeatureKind;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -271,15 +271,10 @@ public class CharacterConditionService {
     //
     // D17: the class's and the linked subclass's GRANTED features only --
     // CHOICE/OPTION/SUBCLASS_SELECTION are Character Creation picks and never
-    // reach the sheet. allFeaturesOf keeps the null guards: no linked class,
-    // or a class whose features are null, yields nothing.
+    // reach the sheet. ActiveFeatureResolver keeps the null guards: no linked
+    // class, or a class whose features are null, yields nothing.
     private static Stream<FeatureGrant> featuresOf(Class classEntry) {
-        if (classEntry.getLevel() == null) {
-            return Stream.empty();
-        }
-        return allFeaturesOf(classEntry)
-                .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
-                .filter(feature -> feature.getLevel() <= classEntry.getLevel())
+        return ActiveFeatureResolver.grantedClassFeatures(classEntry)
                 .map(feature -> new FeatureGrant(classEntry.getLinkedClass().getName(), feature));
     }
 

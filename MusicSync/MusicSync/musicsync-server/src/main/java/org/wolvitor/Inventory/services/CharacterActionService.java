@@ -3,6 +3,7 @@ package org.wolvitor.Inventory.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
@@ -22,7 +23,6 @@ import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.dtos.Inventory.CharacterActionDTO;
 import org.wolvitor.enums.ActionSourceType;
-import org.wolvitor.enums.FeatureKind;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -164,24 +164,11 @@ public class CharacterActionService {
         if (classEntry.getLevel() == null) {
             return Stream.empty();
         }
-        return grantedFeatures(classEntry)
+        return ActiveFeatureResolver.grantedClassFeatures(classEntry)
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
                         .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                         .map(action -> featureRow(classEntry, feature, action)));
-    }
-
-    // D17: the class's and the linked subclass's GRANTED features up to the
-    // entry's level. CHOICE/OPTION/SUBCLASS_SELECTION never reach the sheet --
-    // picks belong to Character Creation.
-    private static Stream<Feature> grantedFeatures(Class classEntry) {
-        Stream<Feature> classFeatures = classEntry.getLinkedClass().getFeatures().stream();
-        Stream<Feature> subclassFeatures = classEntry.getLinkedSubclass() == null
-                ? Stream.empty()
-                : classEntry.getLinkedSubclass().getFeatures().stream();
-        return Stream.concat(classFeatures, subclassFeatures)
-                .filter(feature -> feature.getKind() == FeatureKind.GRANTED)
-                .filter(feature -> feature.getLevel() <= classEntry.getLevel());
     }
 
     // Feats D18: every linked feat's GRANTED parts plus its picked options, in
