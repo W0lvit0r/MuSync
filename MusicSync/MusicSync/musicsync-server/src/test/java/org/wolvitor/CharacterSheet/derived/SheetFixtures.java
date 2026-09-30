@@ -1,0 +1,264 @@
+package org.wolvitor.CharacterSheet.derived;
+
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SkillModification;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ModificationOrigin;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.ValueSource;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// In-memory entity graphs for the derived-sheet calculator tests (Tasks 6-11).
+// Nothing is persisted: ids stay null, so identity is what links things.
+final class SheetFixtures {
+
+    private SheetFixtures() {
+    }
+
+    // ---- character -------------------------------------------------------
+
+    static Character character() {
+        return new Character();
+    }
+
+    static Character character(Integer str, Integer dex, Integer con, Integer intel, Integer wis, Integer cha) {
+        Character c = new Character();
+        c.setStrength(str);
+        c.setDexterity(dex);
+        c.setConstitution(con);
+        c.setIntelligence(intel);
+        c.setWisdom(wis);
+        c.setCharisma(cha);
+        return c;
+    }
+
+    // ---- classes ---------------------------------------------------------
+
+    static CharacterClass characterClass(String name, Ability... saves) {
+        CharacterClass cls = new CharacterClass();
+        cls.setName(name);
+        cls.setFeatures(new ArrayList<>());
+        cls.setSavingThrowProficiencies(new ArrayList<>(List.of(saves)));
+        return cls;
+    }
+
+    // Adds a class entry to the character.
+    static Class entry(Character c, CharacterClass cls, Integer level, boolean first) {
+        Class entry = new Class();
+        entry.setCharacter(c);
+        entry.setName(cls == null ? "Unlinked" : cls.getName());
+        entry.setLinkedClass(cls);
+        entry.setLevel(level);
+        entry.setFirstClass(first);
+        c.getClasses().add(entry);
+        return entry;
+    }
+
+    // A GRANTED feature at `level` on the class, carrying the given passives.
+    static Feature classFeature(CharacterClass cls, String name, int level, Passive... passives) {
+        Feature feature = feature(name, level, passives);
+        feature.setCharacterClass(cls);
+        cls.getFeatures().add(feature);
+        return feature;
+    }
+
+    static Feature feature(String name, int level, Passive... passives) {
+        Feature feature = new Feature();
+        feature.setName(name);
+        feature.setLevel(level);
+        feature.setKind(FeatureKind.GRANTED);
+        feature.setPassives(new ArrayList<>());
+        for (Passive passive : passives) {
+            passive.setFeature(feature);
+            feature.getPassives().add(passive);
+        }
+        return feature;
+    }
+
+    // ---- species / feats -------------------------------------------------
+
+    static Species species(Character c, String name, Feature... features) {
+        Species species = new Species();
+        species.setName(name);
+        species.setFeatures(new ArrayList<>(List.of(features)));
+        c.setLinkedSpecies(species);
+        return species;
+    }
+
+    static CharacterFeat feat(Character c, String name, Feature... features) {
+        Feat feat = new Feat();
+        feat.setName(name);
+        feat.setFeatures(new ArrayList<>(List.of(features)));
+        CharacterFeat row = new CharacterFeat();
+        row.setCharacter(c);
+        row.setFeatName(name);
+        row.setFeat(feat);
+        c.getFeats().add(row);
+        return row;
+    }
+
+    // ---- passives --------------------------------------------------------
+
+    static Passive passive(String name, ModificationEffect... effects) {
+        Passive passive = new Passive(null, null, name, null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (ModificationEffect effect : effects) {
+            effect.setPassive(passive);
+            passive.getModificationEffects().add(effect);
+        }
+        return passive;
+    }
+
+    static Passive grants(String name, ProficiencyEffect... effects) {
+        Passive passive = passive(name);
+        for (ProficiencyEffect effect : effects) {
+            effect.setPassive(passive);
+            passive.getProficiencyEffects().add(effect);
+        }
+        return passive;
+    }
+
+    // ---- modification effects --------------------------------------------
+
+    static ModificationEffect flat(ModificationType type, int value) {
+        ModificationEffect e = new ModificationEffect();
+        e.setType(type);
+        e.setValueSource(ValueSource.FLAT);
+        e.setFlatValue(value);
+        e.setLabel(type + " " + value);
+        return e;
+    }
+
+    static ModificationEffect abilityModifier(ModificationType type, Ability source) {
+        ModificationEffect e = new ModificationEffect();
+        e.setType(type);
+        e.setValueSource(ValueSource.ABILITY_MODIFIER);
+        e.setSourceAbility(source);
+        e.setLabel(type + " " + source + " mod");
+        return e;
+    }
+
+    static ModificationEffect sourced(ModificationType type, ValueSource source) {
+        ModificationEffect e = new ModificationEffect();
+        e.setType(type);
+        e.setValueSource(source);
+        e.setLabel(type + " " + source);
+        return e;
+    }
+
+    static ModificationEffect onValue(AdjustableValue slot, ModificationEffect e) {
+        e.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        e.setAdjustableValue(slot);
+        return e;
+    }
+
+    static ModificationEffect onSave(Ability ability, ModificationEffect e) {
+        e.setTargetType(ModificationTargetType.SAVING_THROW);
+        e.setSavingThrowAbility(ability);
+        return e;
+    }
+
+    static ModificationEffect onSkill(SkillDefinition skill, ModificationEffect e) {
+        e.setTargetType(ModificationTargetType.SKILL);
+        e.setSkillDefinition(skill);
+        return e;
+    }
+
+    static ModificationEffect labelled(String label, ModificationEffect e) {
+        e.setLabel(label);
+        return e;
+    }
+
+    // ---- proficiency effects ---------------------------------------------
+
+    static ProficiencyEffect skillGrant(SkillDefinition skill, ProficencyLevel level) {
+        ProficiencyEffect e = new ProficiencyEffect();
+        e.setCategory(ProficiencyCategory.SKILL);
+        e.setSkillDefinition(skill);
+        e.setLevel(level);
+        return e;
+    }
+
+    static ProficiencyEffect grant(ProficiencyCategory category, String value, boolean firstClassOnly) {
+        ProficiencyEffect e = new ProficiencyEffect();
+        e.setCategory(category);
+        e.setValue(value);
+        e.setFirstClassOnly(firstClassOnly);
+        return e;
+    }
+
+    // ---- skills ----------------------------------------------------------
+
+    static SkillDefinition skillDefinition(String name, Ability mainAbility) {
+        SkillDefinition def = new SkillDefinition();
+        def.setName(name);
+        def.setMainAbility(mainAbility);
+        return def;
+    }
+
+    static CharacterSkill skill(Character c, SkillDefinition def, ProficencyLevel proficiency) {
+        CharacterSkill skill = new CharacterSkill();
+        skill.setCharacter(c);
+        skill.setSkillDefinition(def);
+        skill.setGoverningAbility(def.getMainAbility());
+        skill.setProficiency(proficiency);
+        c.getSkills().add(skill);
+        return skill;
+    }
+
+    // ---- stored (MANUAL) modification rows -------------------------------
+
+    static CharacterValueModification manualValueMod(Character c, AdjustableValue slot, ModificationType type, int value) {
+        CharacterValueModification m = new CharacterValueModification();
+        m.setCharacter(c);
+        m.setSlot(slot);
+        m.setType(type);
+        m.setOrigin(ModificationOrigin.MANUAL);
+        m.setValue(value);
+        m.setLabel("manual");
+        c.getValueModifications().add(m);
+        return m;
+    }
+
+    static SavingThrowModification manualSaveMod(Character c, Ability ability, ModificationType type, int value) {
+        SavingThrowModification m = new SavingThrowModification();
+        m.setCharacter(c);
+        m.setAbility(ability);
+        m.setType(type);
+        m.setOrigin(ModificationOrigin.MANUAL);
+        m.setValue(value);
+        m.setLabel("manual");
+        c.getSavingThrowModifications().add(m);
+        return m;
+    }
+
+    static SkillModification manualSkillMod(CharacterSkill skill, ModificationType type, int value) {
+        SkillModification m = new SkillModification();
+        m.setCharacterSkill(skill);
+        m.setType(type);
+        m.setOrigin(ModificationOrigin.MANUAL);
+        m.setValue(value);
+        m.setLabel("manual");
+        skill.getModifications().add(m);
+        return m;
+    }
+}
