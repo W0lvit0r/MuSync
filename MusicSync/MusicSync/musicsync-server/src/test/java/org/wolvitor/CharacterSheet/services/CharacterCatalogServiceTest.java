@@ -137,15 +137,19 @@ class CharacterCatalogServiceTest {
     }
 
     @Test
-    void replacedGlobalIsHidden() {
+    void replacedGlobalIsFlaggedNotHidden() {
         CharacterClass barbarian = persistClass(null, "Barbarian", null);
-        persistClass(campaignA.getId(), "Barbarian (Homebrew)", barbarian);
+        CharacterClass homebrew = persistClass(campaignA.getId(), "Barbarian (Homebrew)", barbarian);
 
         CharacterCatalogDTO dto = catalogFor(campaignA, player);
-        assertThat(dto.getClasses()).extracting(CatalogClassDTO::getName).containsExactly("Barbarian (Homebrew)");
+        assertThat(dto.getClasses()).extracting(CatalogClassDTO::getName)
+                .containsExactly("Barbarian", "Barbarian (Homebrew)");
+        assertThat(named(dto, "Barbarian").getReplacedById()).isEqualTo(homebrew.getId());
+        assertThat(named(dto, "Barbarian (Homebrew)").getReplacedById()).isNull();
 
         CharacterCatalogDTO other = catalogFor(campaignB, outsider);
         assertThat(other.getClasses()).extracting(CatalogClassDTO::getName).containsExactly("Barbarian");
+        assertThat(named(other, "Barbarian").getReplacedById()).isNull();
     }
 
     @Test

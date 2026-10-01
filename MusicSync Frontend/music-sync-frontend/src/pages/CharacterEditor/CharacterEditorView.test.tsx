@@ -209,6 +209,35 @@ describe("CharacterEditorView", () => {
     expect(dirty.defaultPrevented).toBe(true);
   });
 
+  it("asks before the layout's Ctrl+N leaves a dirty draft", async () => {
+    const layoutShortcut = vi.fn();
+    window.addEventListener("keydown", layoutShortcut);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      await renderCreate();
+
+      fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+      expect(confirm).not.toHaveBeenCalled();
+      expect(layoutShortcut).toHaveBeenCalledTimes(1);
+
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Ivy" } });
+
+      const cancelled = fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+      expect(confirm).toHaveBeenCalledWith("Discard unsaved changes?");
+      expect(cancelled).toBe(false);
+      expect(layoutShortcut).toHaveBeenCalledTimes(1);
+
+      fireEvent.keyDown(document.body, { key: "N", ctrlKey: true });
+      expect(confirm).toHaveBeenCalledTimes(2);
+      expect(layoutShortcut).toHaveBeenCalledTimes(2);
+
+      fireEvent.keyDown(document.body, { key: "m", ctrlKey: true });
+      expect(confirm).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener("keydown", layoutShortcut);
+    }
+  });
+
   it("lists imported adjustments and deletes one after confirmation", async () => {
     const armor = { kind: "VALUE" as const, id: 3, target: "ARMOR_CLASS", value: 11 };
     const stealth = { kind: "SKILL" as const, id: 4, target: "Stealth", value: -2 };

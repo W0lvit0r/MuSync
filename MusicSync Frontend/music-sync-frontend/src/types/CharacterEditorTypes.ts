@@ -51,6 +51,9 @@ export interface CatalogClass {
   subclassChoiceLevel: number | null;
   features: FeatureDTO[];
   subclasses: CatalogSubclass[];
+  // On a global class: the id of this campaign's homebrew class that
+  // replaces it (amended P2); such a class is not offered for new picks.
+  replacedById: number | null;
 }
 
 export interface CatalogSpecies {

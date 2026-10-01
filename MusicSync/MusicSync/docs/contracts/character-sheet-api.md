@@ -578,7 +578,7 @@ under `/classes` and `/species` stay DM-only). Read-only.
   "classes": [
     {
       "id": 4, "name": "Fighter", "homebrew": false, "hitDie": "D10",
-      "subclassChoiceLevel": 3,
+      "subclassChoiceLevel": 3, "replacedById": null,
       "features": [ { "id": 11, "name": "Second Wind", "level": 1, "kind": "GRANTED" } ],
       "subclasses": [
         { "id": 2, "name": "Champion", "homebrew": false, "features": [] }
@@ -601,8 +601,12 @@ Rules:
 
 - **Classes** are the global classes plus this campaign's homebrew classes
   (`homebrew: true`): globals by name, then the campaign's classes by name. A global class that
-  the campaign replaces with a homebrew class (`replacesClass`) is **not
-  listed** (P2): the homebrew class stands in for it, as in PDF import.
+  the campaign replaces with a homebrew class (`replacesClass`) **is still
+  listed** and carries `replacedById` = the id of that homebrew class
+  (amended P2; `null` on every other class). It stays so a character already
+  linked to it remains valid (the validator accepts any global); the editor
+  does not offer it for new picks, where the homebrew class stands in for it,
+  as in PDF import.
 - `subclassChoiceLevel` is the level of the class's Subclass Selection
   feature, or `null` when the class has none.
 - **Subclasses** per class are the class's effective set (P5): its own

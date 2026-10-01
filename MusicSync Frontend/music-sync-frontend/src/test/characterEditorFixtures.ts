@@ -17,6 +17,7 @@ export function buildCatalogClass(overrides: Partial<CatalogClass> = {}): Catalo
     homebrew: false,
     hitDie: "D10",
     subclassChoiceLevel: 3,
+    replacedById: null,
     features: [],
     subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [] }],
     ...overrides,

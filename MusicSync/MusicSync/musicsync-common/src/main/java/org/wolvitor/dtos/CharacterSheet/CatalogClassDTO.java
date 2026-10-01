@@ -20,4 +20,7 @@ public class CatalogClassDTO {
     private Integer subclassChoiceLevel;
     private List<FeatureDTO> features;
     private List<CatalogSubclassDTO> subclasses;
+    // For a global class: this campaign's homebrew class that replaces it
+    // (amended P2). Listed so existing links stay valid; not offered for new picks.
+    private Long replacedById;
 }

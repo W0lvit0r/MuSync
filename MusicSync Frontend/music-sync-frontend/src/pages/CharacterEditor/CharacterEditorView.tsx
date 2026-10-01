@@ -49,6 +49,20 @@ export default function CharacterEditorView() {
 
   const confirmLeave = () => !dirty || window.confirm(DISCARD_CHANGES_MESSAGE);
 
+  // CampaignShellLayout's Ctrl+N jumps to Notes from a bubbling window
+  // listener; this capture-phase one runs first and stops it on cancel.
+  useEffect(() => {
+    if (!dirty) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!event.ctrlKey || event.key.toLowerCase() !== "n") return;
+      if (window.confirm(DISCARD_CHANGES_MESSAGE)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [dirty]);
+
   function goBack() {
     if (!confirmLeave()) return;
     const base = `/charactersheet/${campaignId}/${isOwner}`;

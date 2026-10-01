@@ -25,9 +25,8 @@ import org.wolvitor.dtos.Classes.FeatureDTO;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,17 +50,21 @@ public class CharacterCatalogService {
             return CharacterInventoryService.forbidden("only members of this campaign can create characters");
         }
         List<CharacterClass> own = characterClassRepository.findByCampaignId(campaignId);
-        Set<Long> replaced = own.stream()
-                .map(CharacterClass::getReplacesClass).filter(Objects::nonNull)
-                .map(CharacterClass::getId).collect(Collectors.toSet());
-        List<CharacterClass> visible = new ArrayList<>();
-        characterClassRepository.findGlobalClasses().stream()
-                .filter(global -> !replaced.contains(global.getId()))   // P2
-                .forEach(visible::add);
+        // Amended P2: a replaced global stays listed (existing links remain
+        // valid, matching the validator) and carries its replacement's id.
+        Map<Long, Long> replacedBy = own.stream()
+                .filter(cls -> cls.getReplacesClass() != null)
+                .collect(Collectors.toMap(cls -> cls.getReplacesClass().getId(), CharacterClass::getId,
+                        (first, second) -> first));
+        List<CharacterClass> visible = new ArrayList<>(characterClassRepository.findGlobalClasses());
         own.stream().sorted(Comparator.comparing(CharacterClass::getName)).forEach(visible::add);
         List<Subclass> readable = subclassCatalog.readable(campaignId);
         CharacterCatalogDTO dto = new CharacterCatalogDTO();
-        dto.setClasses(visible.stream().map(cls -> toDto(cls, campaignId, readable)).toList());
+        dto.setClasses(visible.stream().map(cls -> {
+            CatalogClassDTO classDto = toDto(cls, campaignId, readable);
+            if (cls.isGlobal()) classDto.setReplacedById(replacedBy.get(cls.getId()));
+            return classDto;
+        }).toList());
         dto.setSpecies(speciesCatalog.visible(campaignId).stream().map(this::toDto).toList());
         return ResponseEntity.ok(dto);
     }

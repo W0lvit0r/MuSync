@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { emptyDraft, errorFor, firstErrorTab, TAB_ORDER, validateDraft } from "./validateDraft";
-import { buildCatalog, buildValidDraft } from "@/test/characterEditorFixtures";
+import { buildCatalog, buildCatalogClass, buildValidDraft } from "@/test/characterEditorFixtures";
 import type { CharacterDraft, ClassEntryDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 
 const catalog = buildCatalog();
@@ -53,6 +53,13 @@ describe("validateDraft", () => {
     const draft = buildValidDraft();
     draft.classes = [...draft.classes, null as unknown as ClassEntryDraft];
     expectSingle(draft, "CLASS", "classes[1].classId", "Unknown class.");
+  });
+
+  it("accepts a global class that a homebrew class replaces", () => {
+    const withReplaced = buildCatalog();
+    withReplaced.classes[0] = { ...withReplaced.classes[0], replacedById: 4 };
+    withReplaced.classes.push(buildCatalogClass({ id: 4, name: "Fighter (Homebrew)", homebrew: true }));
+    expect(validateDraft(buildValidDraft(), withReplaced)).toEqual([]);
   });
 
   it("puts a repeated class error on the later entry", () => {
