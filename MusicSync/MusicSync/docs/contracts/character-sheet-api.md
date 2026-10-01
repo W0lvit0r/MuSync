@@ -554,6 +554,67 @@ licensed SRD wording, that's a data-only change to
 attribution notice somewhere the user can see it (e.g. an About/Credits
 screen) in the same change, not as a follow-up.
 
+## 5. Character creation
+
+See `docs/superpowers/specs/2026-10-01-character-creation-part-a-design.md`.
+
+### 5a. Creation catalogue
+
+```
+GET /api/{campaignId}/character-catalog?userId={userId}
+```
+
+What the character editor needs to offer class and species choices.
+Readable by **every member of the campaign** (the DM-space list routes
+under `/classes` and `/species` stay DM-only). Read-only.
+
+- `404` — unknown campaign.
+- `403 {"message":"only members of this campaign can create characters"}`
+  — the user is not a member of the campaign.
+- `200` — the body below.
+
+```json
+{
+  "classes": [
+    {
+      "id": 4, "name": "Fighter", "homebrew": false, "hitDie": "D10",
+      "subclassChoiceLevel": 3,
+      "features": [ { "id": 11, "name": "Second Wind", "level": 1, "kind": "GRANTED" } ],
+      "subclasses": [
+        { "id": 2, "name": "Champion", "homebrew": false, "features": [] }
+      ]
+    }
+  ],
+  "species": [
+    { "id": 7, "name": "Dwarf", "homebrew": false, "parentId": null,
+      "selectable": false, "sizes": [], "features": [] },
+    { "id": 8, "name": "Hill Dwarf", "homebrew": false, "parentId": 7,
+      "selectable": true, "sizes": ["MEDIUM"], "features": [] }
+  ]
+}
+```
+
+(`features[]` entries are the full `FeatureDTO` shape used by the `/classes`
+routes; abbreviated above.)
+
+Rules:
+
+- **Classes** are the global classes plus this campaign's homebrew classes
+  (`homebrew: true`), globals first, each in id order. A global class that
+  the campaign replaces with a homebrew class (`replacesClass`) is **not
+  listed** (P2): the homebrew class stands in for it, as in PDF import.
+- `subclassChoiceLevel` is the level of the class's Subclass Selection
+  feature, or `null` when the class has none.
+- **Subclasses** per class are the class's effective set (P5): its own
+  global and campaign subclasses, plus, for a homebrew class that replaces a
+  global one and has its own Subclass Selection, the replaced class's
+  subclasses (inherited). Other campaigns' homebrew subclasses never appear.
+- **Species** are the global species followed by this campaign's homebrew
+  species. `selectable` is true only for a leaf (a species with no
+  subspecies); a parent such as Dwarf is listed for grouping but cannot be
+  picked. `parentId` is null on a top-level species. `sizes` is sorted.
+- Features are ordered by level, then id.
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **No update/re-import semantics.** Uploading a second PDF for the same
