@@ -92,6 +92,36 @@ class DerivedSheetValuesMigrationTest extends PostgresMigrationTestBase {
                 Boolean.class, character)).isFalse();
     }
 
+    // D8: V36's first_class backfill already ran on an empty table, so its
+    // UPDATE is replayed here verbatim against seeded rows -- scoped to this
+    // test's characters (the trailing AND) so other tests' rows in the shared
+    // container are left alone.
+    @Test
+    void firstClassBackfillMarksTheLowestIdPerCharacter() {
+        long twoEntries = insertCharacter();
+        long oneEntry = insertCharacter();
+        long starting = insertEntry(twoEntries, "Fighter");
+        long multiclass = insertEntry(twoEntries, "Wizard");
+        long only = insertEntry(oneEntry, "Rogue");
+
+        jdbc.update("UPDATE character_classes cc SET first_class = true "
+                + "WHERE cc.id = (SELECT min(x.id) FROM character_classes x WHERE x.character_id = cc.character_id) "
+                + "AND cc.character_id IN (?, ?)", twoEntries, oneEntry);
+
+        assertThat(firstClass(starting)).isTrue();
+        assertThat(firstClass(multiclass)).isFalse();
+        assertThat(firstClass(only)).isTrue();
+    }
+
+    private long insertEntry(long characterId, String name) {
+        return jdbc.queryForObject("INSERT INTO character_classes (character_id, name, level) VALUES (?, ?, 1) RETURNING id",
+                Long.class, characterId, name);
+    }
+
+    private Boolean firstClass(long entryId) {
+        return jdbc.queryForObject("SELECT first_class FROM character_classes WHERE id = ?", Boolean.class, entryId);
+    }
+
     private long insertClass(String name) {
         long id = jdbc.queryForObject("INSERT INTO classes (campaign_id, name) VALUES (1, ?) RETURNING id", Long.class, name);
         classIds.add(id);

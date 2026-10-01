@@ -292,6 +292,28 @@ class DamageScalingValidationTest {
                 .satisfies(e -> assertThat(e.getValueSource()).isEqualTo(ValueSource.LEVEL));
     }
 
+    // A3: PB can't be raised by itself -- the value would read the slot it
+    // is changing. Other slots may still add PB.
+    @Test
+    void aProficiencyBonusModificationCantUseProficiencyBonusAsItsValue() {
+        CharacterClass root = homebrewClass();
+        Feature feat = feature(20L, root);
+        Passive passive = passiveOn(feat);
+        ModificationEffectRequestDTO selfReferential = levelModification();
+        selfReferential.setAdjustableValue(AdjustableValue.PROFICIENCY_BONUS);
+        selfReferential.setValueSource(ValueSource.PROFICIENCY_BONUS);
+
+        assertBadRequest(ops.addEffect(root, 20L, passive.getId(), selfReferential),
+                "a PROFICIENCY_BONUS modification can't use PROFICIENCY_BONUS as its value");
+        assertThat(passive.getModificationEffects()).isEmpty();
+
+        when(modificationEffectRepository.save(any(ModificationEffect.class))).thenAnswer(inv -> inv.getArgument(0));
+        ModificationEffectRequestDTO pbOnInitiative = levelModification();
+        pbOnInitiative.setAdjustableValue(AdjustableValue.INITIATIVE);
+        pbOnInitiative.setValueSource(ValueSource.PROFICIENCY_BONUS);
+        assertThat(ops.addEffect(root, 20L, passive.getId(), pbOnInitiative)).isNull();
+    }
+
     // --- ValueSource.LEVEL on bonus damage rows (DamageRequestDTO passthrough) ---
 
     @Test

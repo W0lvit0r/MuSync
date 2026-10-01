@@ -247,7 +247,7 @@ class FeatServiceTest {
                 request("A (Nox)", List.of(language)));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(message(response)).isEqualTo("'ELVISH' is not a LANGUAGE proficiency");
+        assertThat(message(response)).isEqualTo("LANGUAGE is not allowed as a feat prerequisite");
     }
 
     @Test

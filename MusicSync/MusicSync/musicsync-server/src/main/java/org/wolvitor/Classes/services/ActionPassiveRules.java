@@ -30,6 +30,7 @@ import org.wolvitor.dtos.Classes.ModificationEffectRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.ProficiencyEffectRequestDTO;
 import org.wolvitor.dtos.Classes.SpellEffectRequestDTO;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ProficencyLevel;
@@ -325,6 +326,11 @@ public class ActionPassiveRules {
             case PROFICIENCY_BONUS -> {
                 if (request.getFlatValue() != null || request.getSourceAbility() != null) {
                     return badRequest("flatValue and sourceAbility must be omitted when valueSource is PROFICIENCY_BONUS");
+                }
+                // A3: the value would read the slot it is changing.
+                if (request.getTargetType() == ModificationTargetType.ADJUSTABLE_VALUE
+                        && request.getAdjustableValue() == AdjustableValue.PROFICIENCY_BONUS) {
+                    return badRequest("a PROFICIENCY_BONUS modification can't use PROFICIENCY_BONUS as its value");
                 }
             }
             case LEVEL -> {
