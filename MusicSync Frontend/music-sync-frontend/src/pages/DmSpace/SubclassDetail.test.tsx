@@ -3,6 +3,15 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import SubclassDetail, { SubclassDetailProps } from "./SubclassDetail";
 import { SubclassDTO } from "@/types/ClassesTypes";
 
+vi.mock("@/services/characterSheetService", () => ({
+  getProficiencyLabels: vi.fn().mockResolvedValue({
+    armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: {},
+    languages: {},
+  }),
+}));
+
 function sub(overrides: Partial<SubclassDTO>): SubclassDTO {
   return {
     id: 4,
@@ -249,5 +258,18 @@ describe("SubclassDetail", () => {
     expect(screen.getByRole("button", { name: "Save Budgets" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(props.onRetryLoadBudgets).toHaveBeenCalled();
+  });
+
+  it("does not offer First class only on a subclass feature's proficiency grant (A11)", () => {
+    const subclass = sub({});
+    subclass.features[0].passives = [
+      { id: 50, name: "Static", description: "Zap.", requiresAttunement: false, effects: [] },
+    ];
+    renderDetail({ subclass });
+    fireEvent.click(screen.getByText("Level 3 — Storm Aura"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Effect to Static" }));
+    fireEvent.change(screen.getByLabelText("Effect type"), { target: { value: "PROFICIENCY" } });
+    expect(screen.getByLabelText("Category")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/First class only/)).not.toBeInTheDocument();
   });
 });

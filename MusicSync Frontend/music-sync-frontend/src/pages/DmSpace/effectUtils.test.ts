@@ -10,6 +10,7 @@ import {
 import {
   ConditionEffectDTO,
   ModificationEffectDTO,
+  ProficiencyEffectDTO,
   SpellEffectDTO,
 } from "@/types/ClassesTypes";
 
@@ -25,7 +26,16 @@ function modification(overrides: Partial<ModificationEffectDTO>): ModificationEf
 const lookups = {
   skillName: (id: number) => (id === 3 ? "Acrobatics" : undefined),
   spellName: (id: number) => (id === 42 ? "Fireball" : undefined),
+  proficiencyLabel: (_category: string, value: string) =>
+    ({ HEAVY_ARMOR: "Heavy Armor", ELVISH: "Elvish" })[value] ?? value,
 };
+
+function proficiency(overrides: Partial<ProficiencyEffectDTO>): ProficiencyEffectDTO {
+  return {
+    id: 300, effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR",
+    skillDefinitionId: null, level: null, firstClassOnly: false, ...overrides,
+  };
+}
 
 describe("summarizeEffect", () => {
   it("summarizes a flat SET_BASE modification", () => {
@@ -302,5 +312,87 @@ describe("buildEffectLookups", () => {
     expect(lookups.skillName(3)).toBe("Acrobatics");
     expect(lookups.spellName(42)).toBe("Fireball");
     expect(lookups.spellName(1)).toBeUndefined();
+  });
+});
+
+describe("proficiency effects", () => {
+  it("summarizes an armor grant flagged first class only", () => {
+    expect(summarizeEffect(proficiency({ firstClassOnly: true }), lookups)).toBe(
+      "Proficiency: Heavy Armor (first class only)",
+    );
+  });
+
+  it("summarizes a skill expertise grant by skill name", () => {
+    const effect = proficiency({
+      category: "SKILL", value: null, skillDefinitionId: 7, level: "EXPERTISE",
+    });
+    const withPerception = { ...lookups, skillName: (id: number) => (id === 7 ? "Perception" : undefined) };
+    expect(summarizeEffect(effect, withPerception)).toBe("Expertise: Perception");
+  });
+
+  it("summarizes a language grant", () => {
+    expect(summarizeEffect(proficiency({ category: "LANGUAGE", value: "ELVISH" }), lookups)).toBe(
+      "Proficiency: Elvish",
+    );
+  });
+
+  it("requires a skill on a SKILL grant", () => {
+    expect(
+      validateEffectForm({ ...defaultEffectFormState(), effectType: "PROFICIENCY", category: "SKILL" }),
+    ).toBe("Pick a skill.");
+  });
+
+  it("requires a value on a non-SKILL grant", () => {
+    expect(
+      validateEffectForm({ ...defaultEffectFormState(), effectType: "PROFICIENCY", category: "TOOL" }),
+    ).toBe("Pick a proficiency.");
+  });
+
+  it("accepts a complete grant", () => {
+    expect(
+      validateEffectForm({
+        ...defaultEffectFormState(), effectType: "PROFICIENCY", category: "ARMOR",
+        proficiencyValue: "HEAVY_ARMOR",
+      }),
+    ).toBeNull();
+  });
+
+  it("defaults to an ARMOR grant with FULL level, not first class only", () => {
+    const state = defaultEffectFormState();
+    expect(state.category).toBe("ARMOR");
+    expect(state.proficiencyValue).toBeNull();
+    expect(state.proficiencyLevel).toBe("FULL");
+    expect(state.firstClassOnly).toBe(false);
+  });
+
+  it("round-trips an ARMOR grant", () => {
+    expect(formStateToRequest(effectToFormState(proficiency({ firstClassOnly: true })))).toEqual({
+      effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR", firstClassOnly: true,
+    });
+  });
+
+  it("round-trips a SKILL grant", () => {
+    const effect = proficiency({
+      category: "SKILL", value: null, skillDefinitionId: 3, level: "EXPERTISE",
+    });
+    expect(formStateToRequest(effectToFormState(effect))).toEqual({
+      effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3, level: "EXPERTISE",
+      firstClassOnly: false,
+    });
+  });
+
+  it("builds proficiency labels from the labels response, prettifying without it", () => {
+    const labels = {
+      armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+      weaponProficiencies: { CROSSBOW_LIGHT: "Crossbow, Light" },
+      toolProficiencies: { THIEVES_TOOLS: "Thieves' Tools" },
+      languages: { ELVISH: "Elvish" },
+    };
+    const withLabels = buildEffectLookups([], [], labels);
+    expect(withLabels.proficiencyLabel("ARMOR", "HEAVY_ARMOR")).toBe("Heavy Armor");
+    expect(withLabels.proficiencyLabel("WEAPON", "CROSSBOW_LIGHT")).toBe("Crossbow, Light");
+    expect(withLabels.proficiencyLabel("TOOL", "THIEVES_TOOLS")).toBe("Thieves' Tools");
+    expect(withLabels.proficiencyLabel("LANGUAGE", "ELVISH")).toBe("Elvish");
+    expect(buildEffectLookups([], []).proficiencyLabel("WEAPON", "CROSSBOW_LIGHT")).toBe("Crossbow Light");
   });
 });

@@ -7,9 +7,12 @@ import {
   EFFECT_TYPES,
   EffectDTO,
   EffectRequestDTO,
+  EffectType,
   MAIN_ABILITIES,
   MODIFICATION_TARGET_TYPES,
   MODIFICATION_TYPES,
+  PROFICIENCY_GRANT_LEVEL_LABELS,
+  PROFICIENCY_GRANT_LEVELS,
   REGAIN_AT_OPTIONS,
   SENSE_TYPES,
   SkillDefinitionDTO,
@@ -19,11 +22,19 @@ import {
   SpellSummaryDTO,
   VALUE_SOURCES,
 } from "@/types/ClassesTypes";
+import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import {
+  PROFICIENCY_CATEGORIES,
+  PROFICIENCY_CATEGORY_LABELS,
+  ProficiencyCategory,
+} from "@/types/FeatsTypes";
+import { proficiencyLabel } from "@/pages/CharacterSheet/specialProficienciesUtils";
 import {
   defaultEffectFormState,
   effectToFormState,
   EffectFormState,
   formStateToRequest,
+  proficiencyLabelsFor,
   validateEffectForm,
 } from "./effectUtils";
 
@@ -32,6 +43,13 @@ export interface EffectFormModalProps {
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
   referenceError: string | null;
+  // GET /proficiencies/labels; null while loading or after a failure (the
+  // value list is then empty and an existing value shows prettified).
+  proficiencyLabels?: ProficiencyLabelsDTO | null;
+  // Item passives leave PROFICIENCY out (A10).
+  allowedEffectTypes?: EffectType[];
+  // Only a class's own feature tree may flag a grant first-class-only (A11).
+  allowFirstClassOnly?: boolean;
   onClose: () => void;
   onSubmit: (dto: EffectRequestDTO) => Promise<void>;
 }
@@ -81,6 +99,49 @@ function EnumSelect<T extends string>({
   );
 }
 
+interface SkillSelectProps {
+  skillDefinitions: SkillDefinitionDTO[];
+  value: number | null;
+  onChange: (skillDefinitionId: number | null) => void;
+}
+
+function SkillSelect({ skillDefinitions, value, onChange }: SkillSelectProps) {
+  return (
+    <label className={labelClass}>
+      Skill
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        className={inputClass}
+      >
+        <option value="">Select a skill…</option>
+        {skillDefinitions.map((skill) => (
+          <option key={skill.id} value={skill.id}>
+            {`${skill.name} (${skill.mainAbility})`}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+// The category's constants sorted by their displayed name. The form's
+// current value stays listed even when the labels don't know it (not loaded,
+// or an enum newer than the labels) so the <select> never shows a value the
+// form doesn't hold.
+function proficiencyOptions(
+  labels: ProficiencyLabelsDTO | null,
+  category: ProficiencyCategory,
+  current: string | null,
+): { value: string; label: string }[] {
+  const map = proficiencyLabelsFor(labels, category);
+  const values = Object.keys(map ?? {});
+  if (current !== null && !values.includes(current)) values.push(current);
+  return values
+    .map((value) => ({ value, label: proficiencyLabel(value, map) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 function spellOptionLabel(spell: SpellSummaryDTO): string {
   const homebrew = spell.campaignId !== null ? ", homebrew" : "";
   return `${spell.name} (level ${spell.level}${homebrew})`;
@@ -91,6 +152,9 @@ export default function EffectFormModal({
   skillDefinitions,
   spells,
   referenceError,
+  proficiencyLabels = null,
+  allowedEffectTypes = EFFECT_TYPES,
+  allowFirstClassOnly = false,
   onClose,
   onSubmit,
 }: EffectFormModalProps) {
@@ -157,7 +221,7 @@ export default function EffectFormModal({
         <EnumSelect
           label="Effect type"
           value={form.effectType}
-          options={EFFECT_TYPES}
+          options={allowedEffectTypes}
           disabled={initial !== undefined}
           onChange={(effectType) => update({ effectType })}
         />
@@ -180,26 +244,11 @@ export default function EffectFormModal({
                 />
               )}
               {form.targetType === "SKILL" && (
-                <label className={labelClass}>
-                  Skill
-                  <select
-                    value={form.skillDefinitionId ?? ""}
-                    onChange={(e) =>
-                      update({
-                        skillDefinitionId:
-                          e.target.value === "" ? null : Number(e.target.value),
-                      })
-                    }
-                    className={inputClass}
-                  >
-                    <option value="">Select a skill…</option>
-                    {skillDefinitions.map((skill) => (
-                      <option key={skill.id} value={skill.id}>
-                        {`${skill.name} (${skill.mainAbility})`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SkillSelect
+                  skillDefinitions={skillDefinitions}
+                  value={form.skillDefinitionId}
+                  onChange={(skillDefinitionId) => update({ skillDefinitionId })}
+                />
               )}
               {form.targetType === "SAVING_THROW" && (
                 <EnumSelect
@@ -295,6 +344,68 @@ export default function EffectFormModal({
               onChange={(mode) => update({ mode })}
             />
           </div>
+        )}
+
+        {form.effectType === "PROFICIENCY" && (
+          <>
+            <div className="flex gap-3">
+              {/* A constant from one category means nothing in another, so
+                  switching category clears the picked value. */}
+              <EnumSelect
+                label="Category"
+                value={form.category}
+                options={PROFICIENCY_CATEGORIES}
+                labels={PROFICIENCY_CATEGORY_LABELS}
+                onChange={(category) => update({ category, proficiencyValue: null })}
+              />
+              {form.category === "SKILL" ? (
+                <>
+                  <SkillSelect
+                    skillDefinitions={skillDefinitions}
+                    value={form.skillDefinitionId}
+                    onChange={(skillDefinitionId) => update({ skillDefinitionId })}
+                  />
+                  <EnumSelect
+                    label="Proficiency level"
+                    value={form.proficiencyLevel}
+                    options={PROFICIENCY_GRANT_LEVELS}
+                    labels={PROFICIENCY_GRANT_LEVEL_LABELS}
+                    onChange={(proficiencyLevel) => update({ proficiencyLevel })}
+                  />
+                </>
+              ) : (
+                <label className={labelClass}>
+                  Proficiency
+                  <select
+                    value={form.proficiencyValue ?? ""}
+                    onChange={(e) =>
+                      update({ proficiencyValue: e.target.value === "" ? null : e.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="">Select a proficiency…</option>
+                    {proficiencyOptions(proficiencyLabels, form.category, form.proficiencyValue).map(
+                      (option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+              )}
+            </div>
+            {allowFirstClassOnly && (
+              <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+                <input
+                  type="checkbox"
+                  checked={form.firstClassOnly}
+                  onChange={(e) => update({ firstClassOnly: e.target.checked })}
+                />
+                First class only (not gained when multiclassing into this class)
+              </label>
+            )}
+          </>
         )}
 
         {form.effectType === "SPELL" && (

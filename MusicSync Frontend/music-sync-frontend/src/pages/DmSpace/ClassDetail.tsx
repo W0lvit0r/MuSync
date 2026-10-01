@@ -286,6 +286,7 @@ export default function ClassDetail({
         spells={spells}
         referenceError={referenceError}
         onOpenSubclasses={() => onOpenSubclasses(cls.id)}
+        allowFirstClassOnly
       />
 
       {showCreateModal && (

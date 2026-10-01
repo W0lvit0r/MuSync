@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import EffectFormModal, { EffectFormModalProps } from "./EffectFormModal";
-import { SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
+import { ProficiencyEffectDTO, SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
+import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 
 const skills: SkillDefinitionDTO[] = [
   { id: 3, name: "Acrobatics", mainAbility: "DEX" },
@@ -13,11 +14,19 @@ const spells: SpellSummaryDTO[] = [
   { id: 44, campaignId: null, name: "Mage Hand", level: 0 },
 ];
 
+const labels: ProficiencyLabelsDTO = {
+  armorProficiencies: { LIGHT_ARMOR: "Light Armor", HEAVY_ARMOR: "Heavy Armor", SHIELDS: "Shields" },
+  weaponProficiencies: { CROSSBOW_LIGHT: "Crossbow, Light" },
+  toolProficiencies: { POISONERS_KIT: "Poisoner's Kit" },
+  languages: { ELVISH: "Elvish" },
+};
+
 function setup(overrides: Partial<EffectFormModalProps> = {}) {
   const props: EffectFormModalProps = {
     skillDefinitions: skills,
     spells,
     referenceError: null,
+    proficiencyLabels: labels,
     onClose: vi.fn(),
     onSubmit: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -351,5 +360,106 @@ describe("EffectFormModal", () => {
   it("warns when spells/skills failed to load", () => {
     setup({ referenceError: "Failed to load spells and skills." });
     expect(screen.getByText("Failed to load spells and skills.")).toBeInTheDocument();
+  });
+
+  describe("proficiency", () => {
+    const optionTexts = (label: string) =>
+      within(screen.getByLabelText(label)).getAllByRole("option").map((o) => o.textContent);
+
+    it("shows a category select once PROFICIENCY is chosen", () => {
+      setup();
+      expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
+      change("Effect type", "PROFICIENCY");
+      expect(optionTexts("Category")).toEqual(["Armor", "Weapon", "Tool", "Skill", "Language"]);
+    });
+
+    it("offers the armor proficiencies from the labels, sorted by name", () => {
+      setup();
+      change("Effect type", "PROFICIENCY");
+      change("Category", "ARMOR");
+      expect(optionTexts("Proficiency")).toEqual([
+        "Select a proficiency…", "Heavy Armor", "Light Armor", "Shields",
+      ]);
+      expect(screen.queryByLabelText("Skill")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Proficiency level")).not.toBeInTheDocument();
+    });
+
+    it("switches the value list with the category", () => {
+      setup();
+      change("Effect type", "PROFICIENCY");
+      change("Category", "TOOL");
+      expect(optionTexts("Proficiency")).toEqual(["Select a proficiency…", "Poisoner's Kit"]);
+    });
+
+    it("shows the skill select and a FULL/EXPERTISE select for SKILL", () => {
+      setup();
+      change("Effect type", "PROFICIENCY");
+      change("Category", "SKILL");
+      expect(screen.getByLabelText("Skill")).toBeInTheDocument();
+      expect(optionTexts("Proficiency level")).toEqual(["Proficient", "Expertise"]);
+      expect(screen.queryByLabelText("Proficiency")).not.toBeInTheDocument();
+    });
+
+    it("renders the first-class-only checkbox only when allowed", () => {
+      setup();
+      change("Effect type", "PROFICIENCY");
+      expect(screen.queryByLabelText(/First class only/)).not.toBeInTheDocument();
+    });
+
+    it("hides PROFICIENCY when allowedEffectTypes leaves it out", () => {
+      setup({ allowedEffectTypes: ["MODIFICATION", "CONDITION", "SPELL"] });
+      expect(optionTexts("Effect type")).toEqual(["MODIFICATION", "CONDITION", "SPELL"]);
+    });
+
+    it("offers PROFICIENCY by default", () => {
+      setup();
+      expect(optionTexts("Effect type")).toContain("PROFICIENCY");
+    });
+
+    it("asks for a value before saving", () => {
+      const props = setup();
+      change("Effect type", "PROFICIENCY");
+      save();
+      expect(screen.getByText("Pick a proficiency.")).toBeInTheDocument();
+      expect(props.onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("submits a stripped first-class-only armor grant", () => {
+      const props = setup({ allowFirstClassOnly: true });
+      change("Effect type", "PROFICIENCY");
+      change("Category", "ARMOR");
+      change("Proficiency", "HEAVY_ARMOR");
+      fireEvent.click(screen.getByLabelText("First class only (not gained when multiclassing into this class)"));
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR", firstClassOnly: true,
+      });
+    });
+
+    it("submits a stripped skill expertise grant", () => {
+      const props = setup();
+      change("Effect type", "PROFICIENCY");
+      change("Category", "ARMOR");
+      change("Proficiency", "SHIELDS");
+      change("Category", "SKILL");
+      change("Skill", "9");
+      change("Proficiency level", "EXPERTISE");
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith({
+        effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 9, level: "EXPERTISE",
+        firstClassOnly: false,
+      });
+    });
+
+    it("loads an existing grant for editing, keeping an unknown value selectable", () => {
+      const initial: ProficiencyEffectDTO = {
+        id: 5, effectType: "PROFICIENCY", category: "WEAPON", value: "LANCE",
+        skillDefinitionId: null, level: null, firstClassOnly: true,
+      };
+      setup({ initial, allowFirstClassOnly: true });
+      expect(screen.getByLabelText("Category")).toHaveValue("WEAPON");
+      expect(screen.getByLabelText("Proficiency")).toHaveValue("LANCE");
+      expect(screen.getByLabelText(/First class only/)).toBeChecked();
+    });
   });
 });

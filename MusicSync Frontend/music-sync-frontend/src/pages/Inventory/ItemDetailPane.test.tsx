@@ -5,6 +5,15 @@ import { ItemAbilityHandlers } from "@/hooks/useItemCatalog";
 import { makeAction, makeItem, makePassive, makeWeaponItem } from "@/test/itemFixtures";
 import { CatalogItemDTO } from "@/types/InventoryTypes";
 
+vi.mock("@/services/characterSheetService", () => ({
+  getProficiencyLabels: vi.fn().mockResolvedValue({
+    armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: {},
+    languages: {},
+  }),
+}));
+
 function handlers(): ItemAbilityHandlers {
   return {
     createAction: vi.fn().mockResolvedValue(undefined),
@@ -128,5 +137,14 @@ describe("ItemDetailPane", () => {
     expect(window.confirm).toHaveBeenCalledWith('Delete "Ignite"?');
     expect(h.deleteAction).toHaveBeenCalledWith(5);
     expect(await screen.findByRole("alert")).toHaveTextContent("nope");
+  });
+
+  it("does not offer PROFICIENCY effects on item passives (A10)", () => {
+    renderPane(makeItem({ passives: [makePassive({ name: "Glow" })] }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Effect to Glow" }));
+    const options = within(screen.getByLabelText("Effect type"))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options).toEqual(["MODIFICATION", "CONDITION", "SPELL"]);
   });
 });

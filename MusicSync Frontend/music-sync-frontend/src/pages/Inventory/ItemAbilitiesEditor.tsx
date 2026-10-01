@@ -3,7 +3,7 @@ import { ItemAbilityHandlers } from "@/hooks/useItemCatalog";
 import ActionFormModal from "@/pages/DmSpace/ActionFormModal";
 import ActionList from "@/pages/DmSpace/ActionList";
 import PassiveSection from "@/pages/DmSpace/PassiveSection";
-import { ActionDTO, SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
+import { ActionDTO, ITEM_EFFECT_TYPES, SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
 import { AbilityGroup, CatalogItemDTO, splitByAttunement } from "@/types/InventoryTypes";
 
 export const WEAPON_ATTACK_HINT =
@@ -108,6 +108,7 @@ function AbilityGroupEditor({
             onUpdateEffect={handlers.updateEffect}
             onDeleteEffect={handlers.deleteEffect}
             onError={onError}
+            allowedEffectTypes={ITEM_EFFECT_TYPES}
           />
         </>
       )}

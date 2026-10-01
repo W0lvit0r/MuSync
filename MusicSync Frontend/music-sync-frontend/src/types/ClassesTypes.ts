@@ -461,7 +461,7 @@ export interface ActionRequestDTO {
 // sets the character sheet already uses, so they're reused rather than
 // redeclared.
 
-export type EffectType = "MODIFICATION" | "CONDITION" | "SPELL";
+export type EffectType = "MODIFICATION" | "CONDITION" | "SPELL" | "PROFICIENCY";
 export type ModificationTargetType =
   | "ADJUSTABLE_VALUE" | "SKILL" | "SAVING_THROW" | "SPEED" | "SENSE";
 export type AdjustableValue =
@@ -471,7 +471,17 @@ export type ValueSource = "FLAT" | "ABILITY_MODIFIER" | "PROFICIENCY_BONUS" | "L
 export type ConditionEffectMode = "APPLY" | "IMMUNE" | "ADVANTAGE_AGAINST";
 export type SpellAccessType = "PERMANENT" | "LIMITED" | "ALWAYS_PREPARED" | "EXPANDED_LIST";
 
-export const EFFECT_TYPES: EffectType[] = ["MODIFICATION", "CONDITION", "SPELL"];
+export const EFFECT_TYPES: EffectType[] = ["MODIFICATION", "CONDITION", "SPELL", "PROFICIENCY"];
+// Item passives can't grant proficiencies (derived-sheet-values A10).
+export const ITEM_EFFECT_TYPES: EffectType[] = ["MODIFICATION", "CONDITION", "SPELL"];
+// A SKILL grant's level; the backend's ProficencyLevel also has NONE/HALF
+// but rejects them on a grant.
+export type ProficiencyGrantLevel = "FULL" | "EXPERTISE";
+export const PROFICIENCY_GRANT_LEVELS: ProficiencyGrantLevel[] = ["FULL", "EXPERTISE"];
+export const PROFICIENCY_GRANT_LEVEL_LABELS: Record<ProficiencyGrantLevel, string> = {
+  FULL: "Proficient",
+  EXPERTISE: "Expertise",
+};
 export const MODIFICATION_TARGET_TYPES: ModificationTargetType[] = [
   "ADJUSTABLE_VALUE", "SKILL", "SAVING_THROW", "SPEED", "SENSE",
 ];
@@ -538,7 +548,24 @@ export interface SpellEffectDTO {
   useCost?: number;
 }
 
-export type EffectDTO = ModificationEffectDTO | ConditionEffectDTO | SpellEffectDTO;
+// Derived-sheet-values D10: grants a proficiency. value is an enum constant
+// name for ARMOR/WEAPON/TOOL/LANGUAGE; SKILL uses skillDefinitionId + level.
+// firstClassOnly is only legal on class features (A11).
+export interface ProficiencyEffectDTO {
+  id: number;
+  effectType: "PROFICIENCY";
+  category: ProficiencyCategory;
+  value: string | null;
+  skillDefinitionId: number | null;
+  level: ProficiencyGrantLevel | null;
+  firstClassOnly: boolean;
+}
+
+export type EffectDTO =
+  | ModificationEffectDTO
+  | ConditionEffectDTO
+  | SpellEffectDTO
+  | ProficiencyEffectDTO;
 
 export interface PassiveDTO {
   id: number;
@@ -584,10 +611,22 @@ export interface SpellEffectRequestDTO {
   useCost?: number | null;
 }
 
+// firstClassOnly: absent = false on add, unchanged on edit. level: absent =
+// FULL on add, unchanged on edit.
+export interface ProficiencyEffectRequestDTO {
+  effectType: "PROFICIENCY";
+  category: ProficiencyCategory;
+  value?: string;
+  skillDefinitionId?: number;
+  level?: ProficiencyGrantLevel;
+  firstClassOnly?: boolean;
+}
+
 export type EffectRequestDTO =
   | ModificationEffectRequestDTO
   | ConditionEffectRequestDTO
-  | SpellEffectRequestDTO;
+  | SpellEffectRequestDTO
+  | ProficiencyEffectRequestDTO;
 
 // GET /api/skill-definitions (character-sheet-api.md §3) -- global reference data.
 export interface SkillDefinitionDTO {

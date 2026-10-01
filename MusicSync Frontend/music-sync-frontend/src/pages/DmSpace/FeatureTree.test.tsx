@@ -3,6 +3,15 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import FeatureTree, { FeatureTreeApi } from "./FeatureTree";
 import { FeatureDTO } from "@/types/ClassesTypes";
 
+vi.mock("@/services/characterSheetService", () => ({
+  getProficiencyLabels: vi.fn().mockResolvedValue({
+    armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: {},
+    languages: {},
+  }),
+}));
+
 // Same two features as ClassDetail.test.tsx's baseClass(): Rage with an
 // action, Unarmored Defense with a passive.
 function baseFeatures(): FeatureDTO[] {
@@ -496,5 +505,39 @@ describe("FeatureTree", () => {
     // button either, so it must not render an empty spacer of its own.
     const wrappers = container.querySelectorAll('div[class="ml-4 flex flex-col gap-2 pb-2"]');
     expect(wrappers).toHaveLength(1);
+  });
+
+  describe("proficiency effects", () => {
+    function openAddEffect() {
+      fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+      fireEvent.click(screen.getByRole("button", { name: "+ Add Effect to Unarmored Defense" }));
+      fireEvent.change(screen.getByLabelText("Effect type"), { target: { value: "PROFICIENCY" } });
+    }
+
+    it("offers First class only when the tree allows it", () => {
+      render(<FeatureTree {...baseProps()} allowFirstClassOnly />);
+      openAddEffect();
+      expect(screen.getByLabelText(/First class only/)).toBeInTheDocument();
+    });
+
+    it("leaves First class only out by default", () => {
+      render(<FeatureTree {...baseProps()} />);
+      openAddEffect();
+      expect(screen.getByLabelText("Category")).toBeInTheDocument();
+      expect(screen.queryByLabelText(/First class only/)).not.toBeInTheDocument();
+    });
+
+    it("summarizes a grant with the server's label", async () => {
+      const props = baseProps();
+      props.features[1].passives[0].effects = [
+        {
+          id: 7, effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR",
+          skillDefinitionId: null, level: null, firstClassOnly: true,
+        },
+      ];
+      render(<FeatureTree {...props} />);
+      fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+      expect(await screen.findByText("Proficiency: Heavy Armor (first class only)")).toBeInTheDocument();
+    });
   });
 });

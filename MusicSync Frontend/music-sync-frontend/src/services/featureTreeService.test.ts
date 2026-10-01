@@ -193,4 +193,53 @@ describe("featureTreeService", () => {
       useCost: 2,
     });
   });
+
+  it("stripIrrelevantEffectFields keeps skillDefinitionId/level and drops value on a SKILL grant", () => {
+    const result = stripIrrelevantEffectFields({
+      effectType: "PROFICIENCY", category: "SKILL", value: "HEAVY_ARMOR",
+      skillDefinitionId: 3, level: "EXPERTISE",
+    });
+    expect(result).toEqual({
+      effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3, level: "EXPERTISE",
+    });
+  });
+
+  it("stripIrrelevantEffectFields defaults a SKILL grant's level to FULL", () => {
+    const result = stripIrrelevantEffectFields({
+      effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3,
+    });
+    expect(result).toEqual({
+      effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3, level: "FULL",
+    });
+  });
+
+  it("stripIrrelevantEffectFields drops skillDefinitionId/level on an ARMOR grant", () => {
+    const result = stripIrrelevantEffectFields({
+      effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR",
+      skillDefinitionId: 3, level: "EXPERTISE",
+    });
+    expect(result).toEqual({ effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR" });
+  });
+
+  // The backend treats a missing firstClassOnly as "unchanged" on edit, so an
+  // explicit false must survive or unticking the box could never clear it.
+  it("stripIrrelevantEffectFields sends firstClassOnly only when the caller set it", () => {
+    expect(
+      stripIrrelevantEffectFields({
+        effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR", firstClassOnly: true,
+      }),
+    ).toEqual({ effectType: "PROFICIENCY", category: "ARMOR", value: "HEAVY_ARMOR", firstClassOnly: true });
+    expect(
+      stripIrrelevantEffectFields({
+        effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3, level: "FULL",
+        firstClassOnly: false,
+      }),
+    ).toEqual({
+      effectType: "PROFICIENCY", category: "SKILL", skillDefinitionId: 3, level: "FULL",
+      firstClassOnly: false,
+    });
+    expect(
+      stripIrrelevantEffectFields({ effectType: "PROFICIENCY", category: "LANGUAGE", value: "ELVISH" }),
+    ).not.toHaveProperty("firstClassOnly");
+  });
 });

@@ -247,6 +247,21 @@ export function stripIrrelevantEffectFields(dto: EffectRequestDTO): EffectReques
             useCost: dto.useCost,
           }
         : { effectType: "SPELL", spellId: dto.spellId, accessType: dto.accessType };
+    case "PROFICIENCY": {
+      // An absent firstClassOnly means "unchanged" on edit, so an explicit
+      // false is kept -- otherwise unticking it could never clear the flag.
+      const firstClassOnly =
+        dto.firstClassOnly !== undefined ? { firstClassOnly: dto.firstClassOnly } : {};
+      return dto.category === "SKILL"
+        ? {
+            effectType: "PROFICIENCY",
+            category: "SKILL",
+            skillDefinitionId: dto.skillDefinitionId,
+            level: dto.level ?? "FULL",
+            ...firstClassOnly,
+          }
+        : { effectType: "PROFICIENCY", category: dto.category, value: dto.value, ...firstClassOnly };
+    }
   }
 }
 

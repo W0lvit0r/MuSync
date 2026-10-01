@@ -3,6 +3,15 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ClassDetail from "./ClassDetail";
 import { ClassDTO, ClassEntryDTO } from "@/types/ClassesTypes";
 
+vi.mock("@/services/characterSheetService", () => ({
+  getProficiencyLabels: vi.fn().mockResolvedValue({
+    armorProficiencies: { HEAVY_ARMOR: "Heavy Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: {},
+    languages: {},
+  }),
+}));
+
 const CLERIC: ClassDTO = {
   id: 3,
   campaignId: null,
@@ -491,5 +500,13 @@ describe("ClassDetail", () => {
       fireEvent.click(screen.getByRole("button", { name: "Manage subclasses →" }));
       expect(props.onOpenSubclasses).toHaveBeenCalledWith(1);
     });
+  });
+
+  it("offers First class only on a class feature's proficiency grant (A11)", () => {
+    render(<ClassDetail {...baseProps()} />);
+    fireEvent.click(screen.getByText("Level 1 — Unarmored Defense"));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Effect to Unarmored Defense" }));
+    fireEvent.change(screen.getByLabelText("Effect type"), { target: { value: "PROFICIENCY" } });
+    expect(screen.getByLabelText(/First class only/)).toBeInTheDocument();
   });
 });

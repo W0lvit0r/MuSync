@@ -65,6 +65,9 @@ export interface FeatureTreeProps {
   levelLabel?: string;
   // A feat's tree (feats D5-D7): no levels, Selections instead of Choices.
   featMode?: FeatTreeContext;
+  // A class's own tree (A11): proficiency grants may be first-class-only.
+  // Subclass, species and feat trees leave it off.
+  allowFirstClassOnly?: boolean;
 }
 
 export default function FeatureTree({
@@ -78,6 +81,7 @@ export default function FeatureTree({
   minLevel,
   levelLabel,
   featMode,
+  allowFirstClassOnly = false,
 }: FeatureTreeProps) {
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
@@ -146,6 +150,7 @@ export default function FeatureTree({
             referenceError={referenceError}
             onError={setActionError}
             featMode={featMode}
+            allowFirstClassOnly={allowFirstClassOnly}
             onAddSelection={featMode ? (option) => setOptionForNewSelection(option) : undefined}
           />
         ))}

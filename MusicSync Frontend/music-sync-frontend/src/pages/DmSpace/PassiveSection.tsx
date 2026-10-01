@@ -9,6 +9,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
+import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
 import EffectFormModal from "./EffectFormModal";
 import PassiveFormModal from "./PassiveFormModal";
 import { buildEffectLookups, EffectLookups, summarizeEffect } from "./effectUtils";
@@ -42,6 +43,10 @@ export interface PassiveSectionProps {
   onError: (message: string | null) => void;
   // Hides every add/edit/delete control (a global SRD class's feature).
   readOnly?: boolean;
+  // Effect types the add modal offers; items leave PROFICIENCY out (A10).
+  allowedEffectTypes?: EffectType[];
+  // A class's own features may flag a proficiency grant first-class-only (A11).
+  allowFirstClassOnly?: boolean;
 }
 
 export default function PassiveSection({
@@ -59,6 +64,8 @@ export default function PassiveSection({
   onDeleteEffect,
   onError,
   readOnly = false,
+  allowedEffectTypes,
+  allowFirstClassOnly = false,
 }: PassiveSectionProps) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPassive, setEditingPassive] = useState<PassiveDTO | null>(null);
@@ -68,9 +75,10 @@ export default function PassiveSection({
     effect: EffectDTO;
   } | null>(null);
 
+  const proficiencyLabels = useProficiencyLabels();
   const lookups = useMemo<EffectLookups>(
-    () => buildEffectLookups(skillDefinitions, spells),
-    [skillDefinitions, spells],
+    () => buildEffectLookups(skillDefinitions, spells, proficiencyLabels),
+    [skillDefinitions, spells, proficiencyLabels],
   );
 
   async function run(mutation: () => Promise<void>) {
@@ -213,6 +221,9 @@ export default function PassiveSection({
           skillDefinitions={skillDefinitions}
           spells={spells}
           referenceError={referenceError}
+          proficiencyLabels={proficiencyLabels}
+          allowedEffectTypes={allowedEffectTypes}
+          allowFirstClassOnly={allowFirstClassOnly}
           onClose={() => setEffectModalPassive(null)}
           onSubmit={(dto) => onCreateEffect(effectModalPassive.id, dto)}
         />
@@ -224,6 +235,9 @@ export default function PassiveSection({
           skillDefinitions={skillDefinitions}
           spells={spells}
           referenceError={referenceError}
+          proficiencyLabels={proficiencyLabels}
+          allowedEffectTypes={allowedEffectTypes}
+          allowFirstClassOnly={allowFirstClassOnly}
           onClose={() => setEditingEffect(null)}
           onSubmit={(dto) =>
             onUpdateEffect(

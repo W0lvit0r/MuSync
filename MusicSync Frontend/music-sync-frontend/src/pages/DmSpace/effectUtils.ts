@@ -1,6 +1,8 @@
 import { stripIrrelevantEffectFields } from "@/services/classesService";
+import { proficiencyLabel as labelFor } from "@/pages/CharacterSheet/specialProficienciesUtils";
 import {
   Conditions,
+  ProficiencyLabelsDTO,
   ModificationType,
   SenseType,
   SpeedType,
@@ -14,6 +16,8 @@ import {
   MainAbility,
   ModificationEffectDTO,
   ModificationTargetType,
+  ProficiencyEffectDTO,
+  ProficiencyGrantLevel,
   RegainAt,
   SkillDefinitionDTO,
   SpellAccessType,
@@ -22,6 +26,7 @@ import {
   validateUseCost,
   ValueSource,
 } from "@/types/ClassesTypes";
+import type { ProficiencyCategory } from "@/types/FeatsTypes";
 
 // Flat state behind EffectFormModal: every field of every effect shape is
 // kept at once so switching effectType / targetType / valueSource back and
@@ -47,6 +52,11 @@ export interface EffectFormState {
   maxUses: number;
   regainAt: RegainAt;
   useCost: number;
+  // PROFICIENCY. A SKILL grant reuses skillDefinitionId above.
+  category: ProficiencyCategory;
+  proficiencyValue: string | null;
+  proficiencyLevel: ProficiencyGrantLevel;
+  firstClassOnly: boolean;
 }
 
 export function defaultEffectFormState(): EffectFormState {
@@ -70,6 +80,10 @@ export function defaultEffectFormState(): EffectFormState {
     maxUses: 1,
     regainAt: "LONG_REST",
     useCost: 1,
+    category: "ARMOR",
+    proficiencyValue: null,
+    proficiencyLevel: "FULL",
+    firstClassOnly: false,
   };
 }
 
@@ -104,6 +118,16 @@ export function effectToFormState(effect: EffectDTO): EffectFormState {
         regainAt: effect.regainAt ?? state.regainAt,
         useCost: effect.useCost ?? state.useCost,
       };
+    case "PROFICIENCY":
+      return {
+        ...state,
+        effectType: "PROFICIENCY",
+        category: effect.category,
+        proficiencyValue: effect.value,
+        skillDefinitionId: effect.skillDefinitionId,
+        proficiencyLevel: effect.level ?? state.proficiencyLevel,
+        firstClassOnly: effect.firstClassOnly,
+      };
   }
 }
 
@@ -113,6 +137,13 @@ export function validateEffectForm(state: EffectFormState): string | null {
       return "Pick a skill.";
     }
     if (!state.label.trim()) return "Label is required.";
+  }
+  if (state.effectType === "PROFICIENCY") {
+    if (state.category === "SKILL") {
+      if (state.skillDefinitionId === null) return "Pick a skill.";
+    } else if (state.proficiencyValue === null) {
+      return "Pick a proficiency.";
+    }
   }
   if (state.effectType === "SPELL" && state.spellId === null) {
     return "Pick a spell.";
@@ -124,8 +155,8 @@ export function validateEffectForm(state: EffectFormState): string | null {
   return null;
 }
 
-// Assumes validateEffectForm passed (skillDefinitionId / spellId non-null
-// where the chosen shape needs them).
+// Assumes validateEffectForm passed (skillDefinitionId / spellId /
+// proficiencyValue non-null where the chosen shape needs them).
 export function formStateToRequest(state: EffectFormState): EffectRequestDTO {
   switch (state.effectType) {
     case "MODIFICATION":
@@ -154,23 +185,59 @@ export function formStateToRequest(state: EffectFormState): EffectRequestDTO {
         regainAt: state.regainAt,
         useCost: state.useCost,
       });
+    case "PROFICIENCY":
+      // firstClassOnly is always sent: the backend reads an absent one as
+      // "unchanged" on edit, and false is legal on every feature root.
+      return stripIrrelevantEffectFields({
+        effectType: "PROFICIENCY",
+        category: state.category,
+        value: state.proficiencyValue ?? undefined,
+        skillDefinitionId: state.skillDefinitionId ?? undefined,
+        level: state.proficiencyLevel,
+        firstClassOnly: state.firstClassOnly,
+      });
   }
 }
 
 export interface EffectLookups {
   skillName: (skillDefinitionId: number) => string | undefined;
   spellName: (spellId: number) => string | undefined;
+  // Readable name of a non-SKILL grant's enum constant.
+  proficiencyLabel: (category: ProficiencyCategory, value: string) => string;
 }
 
+// The labels map per non-SKILL category; SKILL names come from skillName.
+export function proficiencyLabelsFor(
+  labels: ProficiencyLabelsDTO | null | undefined,
+  category: ProficiencyCategory,
+): Record<string, string> | undefined {
+  switch (category) {
+    case "ARMOR":
+      return labels?.armorProficiencies;
+    case "WEAPON":
+      return labels?.weaponProficiencies;
+    case "TOOL":
+      return labels?.toolProficiencies;
+    case "LANGUAGE":
+      return labels?.languages;
+    case "SKILL":
+      return undefined;
+  }
+}
+
+// labels may be absent (not loaded yet, failed, or a caller without
+// proficiency grants); constants then render prettified.
 export function buildEffectLookups(
   skills: SkillDefinitionDTO[],
   spells: SpellSummaryDTO[],
+  labels: ProficiencyLabelsDTO | null = null,
 ): EffectLookups {
   const skillNames = new Map(skills.map((s) => [s.id, s.name]));
   const spellNames = new Map(spells.map((s) => [s.id, s.name]));
   return {
     skillName: (id) => skillNames.get(id),
     spellName: (id) => spellNames.get(id),
+    proficiencyLabel: (category, value) => labelFor(value, proficiencyLabelsFor(labels, category)),
   };
 }
 
@@ -208,6 +275,16 @@ function modificationValue(effect: ModificationEffectDTO): string {
   }
 }
 
+function summarizeProficiency(effect: ProficiencyEffectDTO, lookups: EffectLookups): string {
+  const suffix = effect.firstClassOnly ? " (first class only)" : "";
+  if (effect.category === "SKILL") {
+    const id = effect.skillDefinitionId as number;
+    const kind = effect.level === "EXPERTISE" ? "Expertise" : "Proficiency";
+    return `${kind}: ${lookups.skillName(id) ?? `Skill #${id}`}${suffix}`;
+  }
+  return `Proficiency: ${lookups.proficiencyLabel(effect.category, effect.value ?? "")}${suffix}`;
+}
+
 const CONDITION_MODE_LABELS: Record<ConditionEffectMode, string> = {
   APPLY: "Applies",
   IMMUNE: "Immune to",
@@ -228,5 +305,7 @@ export function summarizeEffect(effect: EffectDTO, lookups: EffectLookups): stri
           : SPELL_ACCESS_TYPE_LABELS[effect.accessType].toLowerCase();
       return `${name} — ${access}`;
     }
+    case "PROFICIENCY":
+      return summarizeProficiency(effect, lookups);
   }
 }

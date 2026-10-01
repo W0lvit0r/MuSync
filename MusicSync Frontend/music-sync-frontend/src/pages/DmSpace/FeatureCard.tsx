@@ -86,6 +86,8 @@ export interface FeatureCardProps {
   // -> Selection, so only depth-0 options offer "+ Selection".
   selectionDepth?: number;
   onAddSelection?: (option: FeatureDTO) => void;
+  // Only a class's own tree may flag a proficiency grant first-class-only (A11).
+  allowFirstClassOnly?: boolean;
 }
 
 export default function FeatureCard(props: FeatureCardProps) {
@@ -109,6 +111,7 @@ export default function FeatureCard(props: FeatureCardProps) {
     featMode,
     selectionDepth = 0,
     onAddSelection,
+    allowFirstClassOnly = false,
   } = props;
   const expanded = expandedIds.has(feature.id);
   const label = featMode
@@ -234,6 +237,7 @@ export default function FeatureCard(props: FeatureCardProps) {
                 skillDefinitions={skillDefinitions}
                 spells={spells}
                 referenceError={referenceError}
+                allowFirstClassOnly={allowFirstClassOnly}
                 onCreatePassive={(dto: PassiveRequestDTO) => api.createPassive(feature.id, dto)}
                 onUpdatePassive={(passiveId, dto: PassiveRequestDTO) =>
                   api.updatePassive(feature.id, passiveId, dto)
