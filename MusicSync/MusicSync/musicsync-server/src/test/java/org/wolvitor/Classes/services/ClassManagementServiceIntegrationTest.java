@@ -88,7 +88,9 @@ class ClassManagementServiceIntegrationTest {
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
                         catalog),
-                subclassRepository, catalog);
+                subclassRepository, catalog,
+                new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
+                        new org.wolvitor.CharacterSheet.derived.SheetCalculator()));
     }
 
     @Test

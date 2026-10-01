@@ -36,7 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // subclass the class would stop offering.
 @DataJpaTest
 @Import({ClassManagementService.class, SubclassCatalog.class, FeatureTreeOperations.class,
-        ActionPassiveRules.class, ClassCopier.class})
+        ActionPassiveRules.class, ClassCopier.class, org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class,
+        org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
 class EffectiveSetChangeGuardTest {
 
     @Autowired

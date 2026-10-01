@@ -34,6 +34,7 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSkill;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
@@ -281,6 +282,34 @@ class ImportAdjustmentServiceTest {
         assertThat(v.armorClass()).isEqualTo(12);
         assertThat(v.speeds()).containsExactly(Map.entry(SpeedType.WALKING, 30));
         assertThat(v.senses()).isEmpty();
+    }
+
+    @Test
+    void retargetIfImportedLeavesACharacterWithoutAdjustmentsAlone() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18); // differs, but nothing was ever imported-adjusted
+
+        assertThat(service.retargetIfImported(c)).isFalse();
+
+        assertThat(labelRows(c)).isEmpty();
+        assertThat(calculator.derive(c).armorClass().value()).isEqualTo(12);
+    }
+
+    @Test
+    void retargetIfImportedMovesTheRowsAfterALinkChange() {
+        Character c = consistentCharacter();
+        c.setInitiative(6); // derived 2 -> +4
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+        // A species linked after import adds +3 to initiative.
+        species(c, "Alert Folk", feature("Alert", 1, passive("Alert",
+                onValue(AdjustableValue.INITIATIVE, flat(ModificationType.BONUS, 3)))));
+        assertThat(calculator.derive(c).initiative().value()).isEqualTo(9);
+
+        assertThat(service.retargetIfImported(c)).isTrue();
+
+        assertThat(c.getValueModifications()).extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.INITIATIVE, 1));
+        assertThat(calculator.derive(c).initiative().value()).isEqualTo(6);
     }
 
     // ---- helpers ---------------------------------------------------------

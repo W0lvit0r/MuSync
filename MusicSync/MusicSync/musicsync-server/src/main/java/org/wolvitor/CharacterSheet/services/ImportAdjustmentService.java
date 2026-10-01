@@ -68,6 +68,41 @@ public class ImportAdjustmentService {
                 sheet.passiveInvestigation());
     }
 
+    // D4 after import: linking or unlinking a species, class or subclass
+    // changes the character's active features, so the stored deltas must
+    // move with it or the sheet stops showing the imported numbers. Callers
+    // run this in the same transaction, after the link change. Only a
+    // character that already carries adjustment rows (imported or
+    // backfilled) is re-targeted; one derived from the start is left alone.
+    // Returns whether it re-targeted.
+    // Task 12: once the snapshot columns are dropped, fromStoredColumns goes
+    // away and this must become "derive before the change, re-target to
+    // those values after".
+    public boolean retargetIfImported(Character character) {
+        if (character == null || !hasAdjustments(character)) {
+            return false;
+        }
+        apply(character, ImportedValues.fromStoredColumns(character));
+        return true;
+    }
+
+    private static boolean hasAdjustments(Character character) {
+        if (character.getValueModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)
+                || character.getSavingThrowModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)) {
+            return true;
+        }
+        if (character.getSkills() != null && character.getSkills().stream()
+                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
+            return true;
+        }
+        if (character.getSpeeds() != null && character.getSpeeds().stream()
+                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
+            return true;
+        }
+        return character.getSenses() != null && character.getSenses().stream()
+                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment));
+    }
+
     // Only this service's own rows: any other MANUAL row is the player's.
     private static void removeEarlierAdjustments(Character character) {
         character.getValueModifications().removeIf(ImportAdjustmentService::isAdjustment);

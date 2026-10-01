@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.ActionRepository;
@@ -85,6 +86,9 @@ public class ClassManagementService {
     private final SubclassRepository subclassRepository;
     // setReplaces's effective-set change check (D9, D13).
     private final SubclassCatalog subclassCatalog;
+    // D4: createClass's back-link changes an imported character's active
+    // features, so its "Imported adjustment" rows are re-targeted.
+    private final ImportAdjustmentService importAdjustmentService;
 
     public ResponseEntity<?> listClasses(Long campaignId, Long userId) {
         Optional<Campaign> campaignOptional = campaignRepository.findById(campaignId);
@@ -176,6 +180,8 @@ public class ClassManagementService {
                 .findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId(trimmedName, campaignId)
                 .forEach(unlinkedEntry -> {
                     unlinkedEntry.setLinkedClass(saved);
+                    // D4: an imported character keeps its numbers.
+                    importAdjustmentService.retargetIfImported(unlinkedEntry.getCharacter());
                     characterClassEntryRepository.save(unlinkedEntry);
                 });
 

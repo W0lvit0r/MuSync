@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -27,6 +28,8 @@ public class SpeciesEntryService {
     private final CharacterRepository characterRepository;
     private final SpeciesCatalog catalog;
     private final SpeciesLinker linker;
+    // D4: a species change moves an imported character's adjustment rows.
+    private final ImportAdjustmentService importAdjustmentService;
 
     public ResponseEntity<?> list(Long campaignId, Long userId) {
         ResponseEntity<?> denied = dmOnly(campaignId, userId);
@@ -53,6 +56,7 @@ public class SpeciesEntryService {
         }
         if (request.getSpeciesId() == null) {
             linker.link(character.get(), null);
+            importAdjustmentService.retargetIfImported(character.get());
             return ResponseEntity.ok(toDto(characterRepository.save(character.get())));
         }
         Optional<Species> species = catalog.findVisible(campaignId, request.getSpeciesId());
@@ -65,6 +69,7 @@ public class SpeciesEntryService {
                     species.get().getName() + " is a parent species; link one of its subspecies"));
         }
         linker.link(character.get(), species.get());
+        importAdjustmentService.retargetIfImported(character.get());
         return ResponseEntity.ok(toDto(characterRepository.save(character.get())));
     }
 

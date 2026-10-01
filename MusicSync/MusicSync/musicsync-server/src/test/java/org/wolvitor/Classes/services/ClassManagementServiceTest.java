@@ -9,11 +9,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
@@ -114,6 +118,8 @@ class ClassManagementServiceTest {
     @Mock
     private org.wolvitor.Classes.repos.SubclassRepository subclassRepository;
 
+    private final ImportAdjustmentService importAdjustmentService = spy(new ImportAdjustmentService(new SheetCalculator()));
+
     private ClassManagementService service() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
@@ -123,7 +129,7 @@ class ClassManagementServiceTest {
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
                         catalog),
-                subclassRepository, catalog);
+                subclassRepository, catalog, importAdjustmentService);
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -338,6 +344,54 @@ class ClassManagementServiceTest {
         assertThat(captor.getValue()).isSameAs(unlinkedEntry);
         assertThat(captor.getValue().getLinkedClass()).isNotNull();
         assertThat(captor.getValue().getLinkedClass().getId()).isEqualTo(10L);
+    }
+
+    // D4: the back-link changes an imported character's active features, so
+    // its adjustment rows are re-targeted; one without rows is left alone.
+    @Test
+    void creatingAClassRetargetsImportedCharactersItBackLinks() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(characterClassRepository.saveAndFlush(any(CharacterClass.class)))
+                .thenAnswer(inv -> {
+                    CharacterClass c = inv.getArgument(0);
+                    c.setId(10L);
+                    return c;
+                });
+        // DEX 14 -> derived initiative 2; the imported sheet showed 6.
+        Character imported = new Character();
+        imported.setDexterity(14);
+        imported.setInitiative(6);
+        org.wolvitor.CharacterSheet.entities.Class importedEntry = new org.wolvitor.CharacterSheet.entities.Class();
+        importedEntry.setName("Barbarian");
+        importedEntry.setLevel(1);
+        importedEntry.setCharacter(imported);
+        imported.getClasses().add(importedEntry);
+        importAdjustmentService.apply(imported, ImportedValues.fromStoredColumns(imported));
+        Character derived = new Character();
+        derived.setDexterity(14);
+        derived.setInitiative(6);
+        org.wolvitor.CharacterSheet.entities.Class derivedEntry = new org.wolvitor.CharacterSheet.entities.Class();
+        derivedEntry.setName("Barbarian");
+        derivedEntry.setLevel(1);
+        derivedEntry.setCharacter(derived);
+        derived.getClasses().add(derivedEntry);
+        when(characterClassEntryRepository.findByLinkedClassIsNullAndNameIgnoreCaseAndCharacter_CampaignId("Barbarian", 1L))
+                .thenReturn(List.of(importedEntry, derivedEntry));
+        SheetCalculator calculator = new SheetCalculator();
+        assertThat(calculator.derive(imported).initiative().value()).isEqualTo(6);
+        clearInvocations(importAdjustmentService);
+
+        ResponseEntity<?> response = service().createClass(1L, 99L, new ClassRequestDTO("Barbarian"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(importedEntry.getLinkedClass()).isNotNull();
+        verify(importAdjustmentService).retargetIfImported(imported);
+        verify(importAdjustmentService).retargetIfImported(derived);
+        verify(importAdjustmentService, times(1)).apply(same(imported), any());
+        verify(importAdjustmentService, never()).apply(same(derived), any());
+        assertThat(calculator.derive(imported).initiative().value()).isEqualTo(6);
+        assertThat(calculator.derive(derived).initiative().value()).isEqualTo(2);
+        assertThat(derived.getValueModifications()).isEmpty();
     }
 
     @Test
@@ -643,7 +697,7 @@ class ClassManagementServiceTest {
         assertThat(existing.getCasterProgression()).isEqualTo(CasterProgression.HALF);
         assertThat(existing.getSavingThrowProficiencies()).containsExactly(Ability.STR);
         assertThat(existing.getSpellcastingAbility()).isNull();
-        verify(characterClassRepository, never()).save(any());
+        verify(characterClassRepository, never()).saveAndFlush(any());
     }
 
     @Test

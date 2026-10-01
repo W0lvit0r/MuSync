@@ -8,7 +8,11 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
@@ -16,23 +20,34 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.Species.SpeciesEntryDTO;
 import org.wolvitor.dtos.Species.SpeciesEntryRequestDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationType;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
 
 // SpeciesEntryService: the DM species-entries assignment route (species
 // D9-D11), built on SpeciesCatalog's visibility/leaf rules and SpeciesLinker.
 @DataJpaTest
-@Import({SpeciesEntryService.class, SpeciesCatalog.class, SpeciesLinker.class})
+@Import({SpeciesEntryService.class, SpeciesCatalog.class, SpeciesLinker.class, ImportAdjustmentService.class,
+        SheetCalculator.class})
 class SpeciesEntryServiceTest {
 
     @Autowired
     private TestEntityManager entityManager;
     @Autowired
     private SpeciesEntryService service;
+    @Autowired
+    private ImportAdjustmentService importAdjustmentService;
+    @Autowired
+    private SheetCalculator calculator;
 
     private User dm;
     private Campaign campaign;
@@ -143,5 +158,62 @@ class SpeciesEntryServiceTest {
 
         assertThat(entries).extracting(SpeciesEntryDTO::getCharacterName).containsExactly("Pip");
         assertThat(service.list(campaign.getId(), 999_999L).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    // ---- D4: a link change re-targets an imported character's adjustments ----
+
+    // DEX 14 -> derived initiative 2; the imported sheet showed 6.
+    private Character persistImported(String name, boolean adjusted) {
+        Character character = persistCharacter(campaign.getId(), name);
+        character.setDexterity(14);
+        character.setInitiative(6);
+        if (adjusted) {
+            importAdjustmentService.apply(character, ImportedValues.fromStoredColumns(character));
+        }
+        entityManager.flush();
+        return character;
+    }
+
+    // A leaf species whose trait adds +3 to initiative.
+    private Species persistAlertSpecies(String name) {
+        Species species = new Species(null, campaign.getId(), null, name);
+        Feature trait = feature("Alert", 1, passive("Alert",
+                onValue(AdjustableValue.INITIATIVE, flat(ModificationType.BONUS, 3))));
+        trait.setSpecies(species);
+        species.getFeatures().add(trait);
+        entityManager.persist(species);
+        entityManager.flush();
+        return species;
+    }
+
+    private int derivedInitiative(Long characterId) {
+        entityManager.flush();
+        entityManager.clear();
+        return calculator.derive(entityManager.find(Character.class, characterId)).initiative().value();
+    }
+
+    @Test
+    void linkingASpeciesKeepsAnImportedCharactersNumbers() { // D4
+        Character character = persistImported("Imported", true);
+        Species alert = persistAlertSpecies("Alert Folk (Nox)");
+        assertThat(derivedInitiative(character.getId())).isEqualTo(6);
+
+        service.assign(campaign.getId(), dm.getId(), character.getId(), link(alert.getId()));
+        assertThat(derivedInitiative(character.getId())).isEqualTo(6);
+
+        service.assign(campaign.getId(), dm.getId(), character.getId(), link(null));
+        assertThat(derivedInitiative(character.getId())).isEqualTo(6);
+    }
+
+    @Test
+    void linkingASpeciesLeavesACharacterWithoutAdjustmentsDerived() { // D4
+        Character character = persistImported("Derived", false);
+        Species alert = persistAlertSpecies("Alert Folk (Nox)");
+        assertThat(derivedInitiative(character.getId())).isEqualTo(2);
+
+        service.assign(campaign.getId(), dm.getId(), character.getId(), link(alert.getId()));
+
+        assertThat(derivedInitiative(character.getId())).isEqualTo(5);
+        assertThat(entityManager.find(Character.class, character.getId()).getValueModifications()).isEmpty();
     }
 }

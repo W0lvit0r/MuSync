@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
@@ -33,6 +34,8 @@ public class ClassEntryAssignmentService {
     private final CharacterClassEntryRepository entryRepository;
     private final CharacterClassRepository classRepository;
     private final SubclassCatalog catalog;
+    // D4: a class/subclass change moves an imported character's adjustment rows.
+    private final ImportAdjustmentService importAdjustmentService;
 
     public ResponseEntity<?> list(Long campaignId, Long userId) {
         ResponseEntity<?> denied = dmOnly(campaignId, userId);
@@ -80,6 +83,7 @@ public class ClassEntryAssignmentService {
             entry.get().setLinkedSubclass(null);
         }
         entry.get().setLinkedClass(target.get());
+        importAdjustmentService.retargetIfImported(entry.get().getCharacter());
         return ResponseEntity.ok(toDto(entryRepository.save(entry.get())));
     }
 
@@ -101,6 +105,7 @@ public class ClassEntryAssignmentService {
         }
         if (request.getSubclassId() == null) {
             entry.get().setLinkedSubclass(null);
+            importAdjustmentService.retargetIfImported(entry.get().getCharacter());
             return ResponseEntity.ok(toDto(entryRepository.save(entry.get())));
         }
         CharacterClass linked = entry.get().getLinkedClass();
@@ -116,6 +121,7 @@ public class ClassEntryAssignmentService {
                     "subclassId must be a subclass of " + linked.getName() + " in this campaign"));
         }
         entry.get().setLinkedSubclass(subclass.get());
+        importAdjustmentService.retargetIfImported(entry.get().getCharacter());
         return ResponseEntity.ok(toDto(entryRepository.save(entry.get())));
     }
 

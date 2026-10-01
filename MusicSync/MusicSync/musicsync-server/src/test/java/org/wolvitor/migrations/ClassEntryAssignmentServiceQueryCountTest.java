@@ -35,7 +35,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 //
 // Mirrors InventoryListQueryCountTest / SpellbookQueryCountTest, the
 // in-house precedent for this shape of test.
-@Import({ClassEntryAssignmentService.class, SubclassCatalog.class})
+@Import({ClassEntryAssignmentService.class, SubclassCatalog.class,
+        org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class,
+        org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class ClassEntryAssignmentServiceQueryCountTest extends PostgresMigrationTestBase {
 

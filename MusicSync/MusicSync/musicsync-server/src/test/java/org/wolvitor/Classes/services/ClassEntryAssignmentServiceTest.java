@@ -7,9 +7,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.derived.ImportedValues;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
@@ -20,6 +23,8 @@ import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.dtos.Classes.ClassEntryAssignmentRequestDTO;
 import org.wolvitor.dtos.Classes.ClassEntryDTO;
 import org.wolvitor.dtos.Classes.ClassEntrySubclassRequestDTO;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,6 +37,11 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.classFeature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
 
 @ExtendWith(MockitoExtension.class)
 class ClassEntryAssignmentServiceTest {
@@ -45,9 +55,12 @@ class ClassEntryAssignmentServiceTest {
     @Mock
     private SubclassRepository subclassRepository;
 
+    private final SheetCalculator calculator = new SheetCalculator();
+
     private ClassEntryAssignmentService service() {
         return new ClassEntryAssignmentService(campaignRepository, entryRepository, classRepository,
-                new SubclassCatalog(subclassRepository, classRepository, entryRepository));
+                new SubclassCatalog(subclassRepository, classRepository, entryRepository),
+                new ImportAdjustmentService(calculator));
     }
 
     private Campaign campaignWithOwner(long ownerId) {
@@ -464,5 +477,94 @@ class ClassEntryAssignmentServiceTest {
         assertThat(body.get(1).getSubclassId()).isNull();
         assertThat(body.get(1).getSubclassName()).isEqualTo("Grave Domain");
         assertThat(body.get(1).getLinkedSubclassName()).isNull();
+    }
+
+    // ---- D4: a link change re-targets an imported character's adjustments ----
+
+    // DEX 14 -> derived initiative 2 (+ whatever the linked features add);
+    // the imported sheet showed 6. The entry is on the character's list so
+    // the calculator sees it.
+    private Class importedEntry(CharacterClass linked, Subclass subclass, boolean adjusted) {
+        Character character = characterIn(1L, 7L, "Aria");
+        character.setDexterity(14);
+        character.setInitiative(6);
+        Class entry = new Class(20L, character, "Cleric", linked, 3, new ArrayList<>());
+        entry.setLinkedSubclass(subclass);
+        character.getClasses().add(entry);
+        if (adjusted) {
+            new ImportAdjustmentService(calculator).apply(character, ImportedValues.fromStoredColumns(character));
+        }
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        when(entryRepository.findById(20L)).thenReturn(Optional.of(entry));
+        when(entryRepository.save(any(Class.class))).thenAnswer(inv -> inv.getArgument(0));
+        return entry;
+    }
+
+    // A level-1 GRANTED feature adding +3 to initiative.
+    private static CharacterClass alertClass(Long id, String name) {
+        CharacterClass cls = new CharacterClass(id, null, name, new ArrayList<>());
+        classFeature(cls, "Alert", 1, passive("Alert",
+                onValue(AdjustableValue.INITIATIVE, flat(ModificationType.BONUS, 3))));
+        return cls;
+    }
+
+    private static Subclass alertSubclass(CharacterClass parent) {
+        Subclass subclass = new Subclass(70L, parent, null, "Alert Domain");
+        subclass.getFeatures().add(feature("Alert", 1, passive("Alert",
+                onValue(AdjustableValue.INITIATIVE, flat(ModificationType.BONUS, 3)))));
+        return subclass;
+    }
+
+    private int derivedInitiative(Class entry) {
+        return calculator.derive(entry.getCharacter()).initiative().value();
+    }
+
+    @Test
+    void linkingAClassKeepsAnImportedCharactersNumbers() { // D4
+        Class entry = importedEntry(null, null, true);
+        assertThat(derivedInitiative(entry)).isEqualTo(6);
+        CharacterClass alert = alertClass(10L, "Cleric");
+        when(classRepository.findById(10L)).thenReturn(Optional.of(alert));
+
+        service().assign(1L, 99L, 20L, new ClassEntryAssignmentRequestDTO(10L));
+
+        assertThat(entry.getLinkedClass()).isSameAs(alert);
+        assertThat(derivedInitiative(entry)).isEqualTo(6);
+    }
+
+    @Test
+    void linkingAClassLeavesACharacterWithoutAdjustmentsDerived() { // D4
+        Class entry = importedEntry(null, null, false);
+        when(classRepository.findById(10L)).thenReturn(Optional.of(alertClass(10L, "Cleric")));
+
+        service().assign(1L, 99L, 20L, new ClassEntryAssignmentRequestDTO(10L));
+
+        assertThat(derivedInitiative(entry)).isEqualTo(5);
+        assertThat(entry.getCharacter().getValueModifications()).isEmpty();
+    }
+
+    @Test
+    void linkingASubclassKeepsAnImportedCharactersNumbers() { // D4
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = importedEntry(cleric, null, true);
+        Subclass alert = alertSubclass(cleric);
+        when(subclassRepository.findByCampaignIdIsNull()).thenReturn(List.of(alert));
+
+        service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(70L));
+
+        assertThat(entry.getLinkedSubclass()).isSameAs(alert);
+        assertThat(derivedInitiative(entry)).isEqualTo(6);
+    }
+
+    @Test
+    void unlinkingASubclassKeepsAnImportedCharactersNumbers() { // D4
+        CharacterClass cleric = new CharacterClass(10L, null, "Cleric", new ArrayList<>());
+        Class entry = importedEntry(cleric, alertSubclass(cleric), true);
+        assertThat(derivedInitiative(entry)).isEqualTo(6);
+
+        service().assignSubclass(1L, 99L, 20L, new ClassEntrySubclassRequestDTO(null));
+
+        assertThat(entry.getLinkedSubclass()).isNull();
+        assertThat(derivedInitiative(entry)).isEqualTo(6);
     }
 }
