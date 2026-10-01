@@ -61,6 +61,9 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   const [loadError, setLoadError] = useState<string | null>(null);
   const [adjustments, setAdjustments] = useState<ImportAdjustmentRow[]>([]);
   const [unlinkedClassNames, setUnlinkedClassNames] = useState<string[]>([]);
+  // The stored base scores in edit mode (null when creating): an imported
+  // score above 20 stays valid while unchanged.
+  const [originalAbilities, setOriginalAbilities] = useState<CharacterDraft["abilities"] | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -88,7 +91,9 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
         if (cancelled) return;
         setCatalog(loadedCatalog);
         if (editorData) {
-          setDraftState(draftFromEditor(editorData));
+          const loaded = draftFromEditor(editorData);
+          setDraftState(loaded);
+          setOriginalAbilities(loaded.abilities);
           setAdjustments(editorData.adjustments ?? []);
           setUnlinkedClassNames(editorData.unlinkedClassNames ?? []);
         }
@@ -115,7 +120,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     if (catalog === null || userId === null) {
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
-    const errors = validateDraft(draft, catalog);
+    const errors = validateDraft(draft, catalog, originalAbilities);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
@@ -133,7 +138,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     } finally {
       setSaving(false);
     }
-  }, [campaignId, characterId, catalog, draft, userId]);
+  }, [campaignId, characterId, catalog, draft, originalAbilities, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -152,6 +157,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     loadError,
     adjustments,
     unlinkedClassNames,
+    originalAbilities,
     removeAdjustment,
     saving,
     save,

@@ -130,6 +130,21 @@ describe("CharacterEditorView", () => {
     expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, expect.objectContaining({ name: "Ivy" }));
   });
 
+  it("saves an imported character whose unchanged score is above 20", async () => {
+    const data = buildEditorData();
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(
+      buildEditorData({ abilities: { ...data.abilities, STR: 24 } }),
+    );
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    await renderEdit();
+
+    finish();
+
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/charactersheet\/7\/1\/9$/));
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5,
+      expect.objectContaining({ abilities: expect.objectContaining({ STR: 24 }) }));
+  });
+
   it("shows Saving… while the save runs", async () => {
     vi.mocked(service.updateCharacter).mockReturnValue(new Promise(() => {}));
     await renderEdit();

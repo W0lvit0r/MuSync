@@ -11,6 +11,13 @@ describe("selectableClasses", () => {
     expect(selectableClasses(catalog).map((c) => c.name)).toEqual(["Wizard", "Commoner", "Fighter (Homebrew)"]);
   });
 
+  it("treats a missing replacedById as not replaced", () => {
+    const catalog = buildCatalog();
+    delete (catalog.classes[0] as { replacedById?: number | null }).replacedById;
+
+    expect(selectableClasses(catalog).map((c) => c.id)).toEqual([1, 2, 3]);
+  });
+
   it("keeps every class when nothing is replaced", () => {
     expect(selectableClasses(buildCatalog()).map((c) => c.id)).toEqual([1, 2, 3]);
   });

@@ -22,7 +22,7 @@ export default function CharacterEditorView() {
   const navigate = useNavigate();
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
-    adjustments, unlinkedClassNames, removeAdjustment, saving, save,
+    adjustments, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -33,7 +33,7 @@ export default function CharacterEditorView() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
   const errors: DraftFieldError[] =
-    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog) : []);
+    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities) : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
   // the browser back button isn't -- HashRouter has no useBlocker.
@@ -86,7 +86,7 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;

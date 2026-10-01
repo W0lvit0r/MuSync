@@ -203,6 +203,45 @@ describe("validateDraft", () => {
   });
 });
 
+describe("validateDraft with stored scores (editing an import)", () => {
+  it("rejects an imported score above 20 when creating", () => {
+    const draft = buildValidDraft();
+    expect(validateDraft({ ...draft, abilities: { ...draft.abilities, STR: 24 } }, catalog)).toEqual([
+      { tab: "ABILITIES", field: "abilities.STR", message: "Enter a score from 1 to 20." },
+    ]);
+  });
+
+  it("accepts an unchanged stored score of 21-30 when editing", () => {
+    const draft = buildValidDraft();
+    const edited = { ...draft, abilities: { ...draft.abilities, STR: 24 } };
+    expect(validateDraft(edited, catalog, { ...draft.abilities, STR: 24 })).toEqual([]);
+  });
+
+  it("rejects a changed score above 20 when editing", () => {
+    const draft = buildValidDraft();
+    const edited = { ...draft, abilities: { ...draft.abilities, STR: 25 } };
+    expect(validateDraft(edited, catalog, { ...draft.abilities, STR: 24 })).toEqual([
+      { tab: "ABILITIES", field: "abilities.STR", message: "Enter a score from 1 to 20." },
+    ]);
+  });
+
+  it("rejects a stored score above 30 when editing", () => {
+    const draft = buildValidDraft();
+    const edited = { ...draft, abilities: { ...draft.abilities, STR: 31 } };
+    expect(validateDraft(edited, catalog, { ...draft.abilities, STR: 31 })).toEqual([
+      { tab: "ABILITIES", field: "abilities.STR", message: "Enter a score from 1 to 20." },
+    ]);
+  });
+
+  it("a stored score only covers its own ability", () => {
+    const draft = buildValidDraft();
+    const edited = { ...draft, abilities: { ...draft.abilities, DEX: 24 } };
+    expect(validateDraft(edited, catalog, { ...draft.abilities, STR: 24 })).toEqual([
+      { tab: "ABILITIES", field: "abilities.DEX", message: "Enter a score from 1 to 20." },
+    ]);
+  });
+});
+
 describe("emptyDraft", () => {
   it("starts blank with no classes, species or scores", () => {
     expect(emptyDraft()).toEqual({

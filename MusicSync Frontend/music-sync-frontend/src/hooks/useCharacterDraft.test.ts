@@ -130,6 +130,58 @@ describe("useCharacterDraft", () => {
     expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
+  it("edit mode saves an unchanged imported score above 20", async () => {
+    const valid = buildValidDraft();
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(
+      buildEditorData({ abilities: { ...valid.abilities, STR: 24 } }),
+    );
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.originalAbilities).toEqual({ ...valid.abilities, STR: 24 });
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...valid, abilities: { ...valid.abilities, STR: 24 } });
+  });
+
+  it("edit mode rejects changing an imported score above 20", async () => {
+    const valid = buildValidDraft();
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(
+      buildEditorData({ abilities: { ...valid.abilities, STR: 24 } }),
+    );
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({ ...d, abilities: { ...d.abilities, STR: 25 } })));
+
+    let outcome: Awaited<ReturnType<typeof result.current.save>> | undefined;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome && !outcome.ok && outcome.errors).toEqual([
+      { tab: "ABILITIES", field: "abilities.STR", message: "Enter a score from 1 to 20." },
+    ]);
+    expect(service.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  it("create mode has no stored scores, so above 20 is rejected", async () => {
+    const valid = buildValidDraft();
+    const { result } = await renderLoaded(null);
+    expect(result.current.originalAbilities).toBeNull();
+    act(() => result.current.setDraft({ ...valid, abilities: { ...valid.abilities, STR: 24 } }));
+
+    let outcome: Awaited<ReturnType<typeof result.current.save>> | undefined;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome?.ok).toBe(false);
+    expect(service.createCharacter).not.toHaveBeenCalled();
+  });
+
   it("save returns the server's field errors", async () => {
     const fieldErrors = [{ tab: "CLASS", field: "classes[0].classId", message: "Unknown class." }];
     vi.mocked(service.createCharacter).mockRejectedValue({

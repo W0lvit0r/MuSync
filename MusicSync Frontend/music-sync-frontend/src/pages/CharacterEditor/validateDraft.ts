@@ -20,6 +20,7 @@ const TEXT_FIELDS = ["age", "faith", "hair", "skin", "eyes", "height", "weight",
 const MAX_TEXT = 255;
 const LEVEL_MESSAGE = "Level must be between 1 and 20.";
 const SCORE_MESSAGE = "Enter a score from 1 to 20.";
+const MAX_IMPORTED_SCORE = 30;
 
 export function emptyDraft(): CharacterDraft {
   return {
@@ -40,12 +41,19 @@ export function emptyDraft(): CharacterDraft {
   };
 }
 
-export function validateDraft(draft: CharacterDraft, catalog: CharacterCatalog): DraftFieldError[] {
+// originalAbilities: the character's stored base scores when editing (null
+// or omitted when creating). An imported score of 21-30 stays valid while it
+// is unchanged; every other score must be 1 to 20.
+export function validateDraft(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+  originalAbilities?: CharacterDraft["abilities"] | null,
+): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
   validateClasses(draft, catalog, errors);
   validateSpecies(draft, catalog, errors);
-  validateAbilities(draft, errors);
+  validateAbilities(draft, originalAbilities ?? null, errors);
   return errors;
 }
 
@@ -169,10 +177,18 @@ function validateSpecies(draft: CharacterDraft, catalog: CharacterCatalog, error
   }
 }
 
-function validateAbilities(draft: CharacterDraft, errors: DraftFieldError[]) {
+function validateAbilities(
+  draft: CharacterDraft,
+  originalAbilities: CharacterDraft["abilities"] | null,
+  errors: DraftFieldError[],
+) {
   for (const ability of ABILITIES) {
     const score = draft.abilities?.[ability] ?? null;
-    if (score == null || !Number.isFinite(score) || score < 1 || score > 20) {
+    const valid = score != null && Number.isFinite(score);
+    const inRange = valid && score >= 1 && score <= 20;
+    const keptImported = valid && score > 20 && score <= MAX_IMPORTED_SCORE
+      && score === (originalAbilities?.[ability] ?? null);
+    if (!inRange && !keptImported) {
       errors.push({ tab: "ABILITIES", field: `abilities.${ability}`, message: SCORE_MESSAGE });
     }
   }
