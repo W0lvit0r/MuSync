@@ -366,6 +366,20 @@ describe("EffectFormModal", () => {
     const optionTexts = (label: string) =>
       within(screen.getByLabelText(label)).getAllByRole("option").map((o) => o.textContent);
 
+    it("notes a failed label load for a non-SKILL category only", () => {
+      setup({ proficiencyLabels: null, proficiencyLabelsFailed: true });
+      change("Effect type", "PROFICIENCY");
+      expect(screen.getByText("Failed to load proficiency names.")).toBeInTheDocument();
+      change("Category", "SKILL");
+      expect(screen.queryByText("Failed to load proficiency names.")).not.toBeInTheDocument();
+    });
+
+    it("shows no failure note when labels loaded", () => {
+      setup();
+      change("Effect type", "PROFICIENCY");
+      expect(screen.queryByText("Failed to load proficiency names.")).not.toBeInTheDocument();
+    });
+
     it("shows a category select once PROFICIENCY is chosen", () => {
       setup();
       expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();

@@ -134,7 +134,7 @@ export default function ClassRulesEditor({ cls, onSave }: ClassRulesEditorProps)
       </fieldset>
 
       <fieldset className="mt-3 flex flex-wrap items-center gap-3">
-        <legend className="mb-1 text-xs tracking-wide text-gray-500">Saving throws</legend>
+        <legend className="mb-1 text-xs tracking-wide text-gray-500">Saving throws (max 2)</legend>
         {MAIN_ABILITIES.map((ability) => {
           const checked = draft.savingThrowProficiencies.includes(ability);
           return (

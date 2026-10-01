@@ -21,7 +21,7 @@ function cls(overrides: Partial<ClassDTO> = {}): ClassDTO {
 }
 
 const main = () => within(screen.getByRole("group", { name: "Main abilities" }));
-const saves = () => within(screen.getByRole("group", { name: "Saving throws" }));
+const saves = () => within(screen.getByRole("group", { name: "Saving throws (max 2)" }));
 
 describe("ClassRulesEditor", () => {
   it("offers every hit die plus an empty option while the class has none", () => {

@@ -161,6 +161,12 @@ describe("SubclassDetail", () => {
     ).toBeInTheDocument();
   });
 
+  it("warns on the Inherit option that it also resets the spellcasting ability when one is set", () => {
+    renderDetail({ subclass: sub({ casterProgression: "THIRD", spellcastingAbility: "INT" }) });
+    const select = screen.getByLabelText("Caster progression") as HTMLSelectElement;
+    expect(select.options[0].text).toBe("Inherit from class (also resets spellcasting ability)");
+  });
+
   it("defaults the caster-progression select to Inherit from class and lists every option", () => {
     renderDetail();
     const select = screen.getByLabelText("Caster progression") as HTMLSelectElement;

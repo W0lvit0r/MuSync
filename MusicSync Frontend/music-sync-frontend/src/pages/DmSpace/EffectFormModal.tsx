@@ -46,6 +46,8 @@ export interface EffectFormModalProps {
   // GET /proficiencies/labels; null while loading or after a failure (the
   // value list is then empty and an existing value shows prettified).
   proficiencyLabels?: ProficiencyLabelsDTO | null;
+  // True when that request failed; non-SKILL grants can't be picked then.
+  proficiencyLabelsFailed?: boolean;
   // Item passives leave PROFICIENCY out (A10).
   allowedEffectTypes?: EffectType[];
   // Only a class's own feature tree may flag a grant first-class-only (A11).
@@ -153,6 +155,7 @@ export default function EffectFormModal({
   spells,
   referenceError,
   proficiencyLabels = null,
+  proficiencyLabelsFailed = false,
   allowedEffectTypes = EFFECT_TYPES,
   allowFirstClassOnly = false,
   onClose,
@@ -395,6 +398,9 @@ export default function EffectFormModal({
                 </label>
               )}
             </div>
+            {proficiencyLabelsFailed && form.category !== "SKILL" && (
+              <p className="text-xs text-yellow-500">Failed to load proficiency names.</p>
+            )}
             {allowFirstClassOnly && (
               <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
                 <input

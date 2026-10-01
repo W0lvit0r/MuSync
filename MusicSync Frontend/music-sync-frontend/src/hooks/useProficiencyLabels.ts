@@ -4,24 +4,28 @@ import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 
 let cached: Promise<ProficiencyLabelsDTO> | null = null;
 
+export interface ProficiencyLabelsState {
+  labels: ProficiencyLabelsDTO | null;
+  failed: boolean;
+}
+
 // Labels are static server data; one request per page load is enough. A
 // failed request is forgotten so the next mount retries; until then callers
-// see null and fall back to prettified constants.
-export function useProficiencyLabels(): ProficiencyLabelsDTO | null {
-  const [labels, setLabels] = useState<ProficiencyLabelsDTO | null>(null);
+// see null labels (and failed = true) and fall back to prettified constants.
+export function useProficiencyLabels(): ProficiencyLabelsState {
+  const [state, setState] = useState<ProficiencyLabelsState>({ labels: null, failed: false });
   useEffect(() => {
     let alive = true;
-    cached ??= getProficiencyLabels();
-    cached
-      .then((l) => {
-        if (alive) setLabels(l);
-      })
-      .catch(() => {
-        cached = null;
-      });
+    const p = (cached ??= getProficiencyLabels());
+    p.then((labels) => {
+      if (alive) setState({ labels, failed: false });
+    }).catch(() => {
+      if (cached === p) cached = null;
+      if (alive) setState({ labels: null, failed: true });
+    });
     return () => {
       alive = false;
     };
   }, []);
-  return labels;
+  return state;
 }

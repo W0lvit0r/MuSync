@@ -75,7 +75,7 @@ export default function PassiveSection({
     effect: EffectDTO;
   } | null>(null);
 
-  const proficiencyLabels = useProficiencyLabels();
+  const { labels: proficiencyLabels, failed: proficiencyLabelsFailed } = useProficiencyLabels();
   const lookups = useMemo<EffectLookups>(
     () => buildEffectLookups(skillDefinitions, spells, proficiencyLabels),
     [skillDefinitions, spells, proficiencyLabels],
@@ -222,6 +222,7 @@ export default function PassiveSection({
           spells={spells}
           referenceError={referenceError}
           proficiencyLabels={proficiencyLabels}
+          proficiencyLabelsFailed={proficiencyLabelsFailed}
           allowedEffectTypes={allowedEffectTypes}
           allowFirstClassOnly={allowFirstClassOnly}
           onClose={() => setEffectModalPassive(null)}
@@ -236,6 +237,7 @@ export default function PassiveSection({
           spells={spells}
           referenceError={referenceError}
           proficiencyLabels={proficiencyLabels}
+          proficiencyLabelsFailed={proficiencyLabelsFailed}
           allowedEffectTypes={allowedEffectTypes}
           allowFirstClassOnly={allowFirstClassOnly}
           onClose={() => setEditingEffect(null)}

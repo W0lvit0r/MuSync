@@ -224,7 +224,11 @@ export default function SubclassDetail({
               onChange={(e) => handleCasterProgressionChange(e.target.value)}
               className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
             >
-              <option value={INHERIT_VALUE}>Inherit from class</option>
+              <option value={INHERIT_VALUE}>
+                {subclass.spellcastingAbility
+                  ? "Inherit from class (also resets spellcasting ability)"
+                  : "Inherit from class"}
+              </option>
               {CASTER_PROGRESSIONS.map((p) => (
                 <option key={p} value={p}>
                   {CASTER_PROGRESSION_LABELS[p]}
