@@ -242,8 +242,13 @@ just means "trust the field name below, it won't ever come back as
 - `AdjustableValue` (required on every `ModificationEffect` with
   `targetType: "ADJUSTABLE_VALUE"`): `STRENGTH`, `DEXTERITY`,
   `CONSTITUTION`, `INTELLIGENCE`, `WISDOM`, `CHARISMA`, `ARMOR_CLASS`,
-  `INITIATIVE`
-- `ValueSource`: `FLAT`, `ABILITY_MODIFIER`, `PROFICIENCY_BONUS`
+  `INITIATIVE`, `PROFICIENCY_BONUS`, `MAX_HP`, `PASSIVE_PERCEPTION`,
+  `PASSIVE_INSIGHT`, `PASSIVE_INVESTIGATION`. A `PROFICIENCY_BONUS`
+  modification can't use `valueSource: "PROFICIENCY_BONUS"` (400).
+- `ValueSource`: `FLAT`, `ABILITY_MODIFIER`, `PROFICIENCY_BONUS`, `LEVEL`
+  (`LEVEL` = the granting class entry's level for class/subclass features,
+  the total level for species and feat features; `flatValue` and
+  `sourceAbility` must be omitted)
 - `ConditionEffectMode`: `APPLY`, `IMMUNE`, `ADVANTAGE_AGAINST`
 - `Conditions` (required on every `ConditionEffect`): `BLINDED`,
   `CHARMED`, `DEAFENED`, `EXHAUSTION`, `FRIGHTENED`, `GRAPPLED`,

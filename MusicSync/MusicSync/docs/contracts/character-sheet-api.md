@@ -125,7 +125,7 @@ six fields in this project's history:
   ],
 
   "maxHp": { "value": 38, "modifications": [] },
-  "currentHp": 83,
+  "currentHp": 31,
   "tempHp": 0,
   "initiative": { "value": 4, "modifications": [] },
   "armorClass": { "value": 16, "modifications": [] },
