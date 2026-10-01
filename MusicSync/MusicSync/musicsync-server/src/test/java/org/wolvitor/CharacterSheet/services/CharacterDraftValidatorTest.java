@@ -1,0 +1,292 @@
+package org.wolvitor.CharacterSheet.services;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SubclassCatalog;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.SettingsEntity;
+import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.Die;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SizeEnum;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+@Import({CharacterDraftValidator.class, SubclassCatalog.class, SpeciesCatalog.class})
+class CharacterDraftValidatorTest {
+
+    @Autowired
+    private TestEntityManager entityManager;
+    @Autowired
+    private CharacterDraftValidator validator;
+
+    private Campaign campaignA;
+    private Campaign campaignB;
+    private CharacterClass fighter;
+    private CharacterClass wizard;
+    private Subclass champion;
+    private Species dwarf;
+    private Species hillDwarf;
+
+    @BeforeEach
+    void seed() {
+        User dm = entityManager.persist(new User(null, "DM", "dm@draft-validator.invalid", null, null, true, null));
+        User other = entityManager.persist(new User(null, "Out", "out@draft-validator.invalid", null, null, true, null));
+        campaignA = entityManager.persist(new Campaign("Draft A", "code-draft-a",
+                new ArrayList<>(List.of(dm)), dm, Collections.emptyList(),
+                new SettingsEntity(null, "Draft A", false)));
+        campaignB = entityManager.persist(new Campaign("Draft B", "code-draft-b",
+                new ArrayList<>(List.of(other)), other, Collections.emptyList(),
+                new SettingsEntity(null, "Draft B", false)));
+
+        fighter = persistClass(null, "Fighter");
+        persistFeature(fighter, "Martial Archetype", 3, FeatureKind.SUBCLASS_SELECTION);
+        champion = persistSubclass(fighter, null, "Champion");
+        wizard = persistClass(null, "Wizard");
+        persistFeature(wizard, "Arcane Tradition", 2, FeatureKind.SUBCLASS_SELECTION);
+
+        dwarf = entityManager.persist(new Species(null, null, null, "Dwarf"));
+        hillDwarf = new Species(null, null, dwarf, "Hill Dwarf");
+        hillDwarf.getSizes().add(SizeEnum.MEDIUM);
+        entityManager.persist(hillDwarf);
+        dwarf.getSubspecies().add(hillDwarf);
+        entityManager.flush();
+    }
+
+    private CharacterClass persistClass(Long campaignId, String name) {
+        CharacterClass cls = new CharacterClass(null, campaignId, name, new ArrayList<>());
+        cls.setHitDie(Die.D10);
+        entityManager.persist(cls);
+        return cls;
+    }
+
+    private void persistFeature(CharacterClass cls, String name, int level, FeatureKind kind) {
+        Feature feature = new Feature();
+        feature.setName(name);
+        feature.setLevel(level);
+        feature.setKind(kind);
+        feature.setCharacterClass(cls);
+        cls.getFeatures().add(feature);
+        entityManager.persist(feature);
+    }
+
+    private Subclass persistSubclass(CharacterClass parent, Long campaignId, String name) {
+        Subclass subclass = new Subclass(null, parent, campaignId, name);
+        entityManager.persist(subclass);
+        return subclass;
+    }
+
+    private static ClassEntryDraftDTO entry(Long classId, Integer level, Long subclassId) {
+        ClassEntryDraftDTO e = new ClassEntryDraftDTO();
+        e.setClassId(classId);
+        e.setLevel(level);
+        e.setSubclassId(subclassId);
+        return e;
+    }
+
+    private CharacterDraftDTO valid() {
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Thorin");
+        draft.setClasses(new ArrayList<>(List.of(entry(fighter.getId(), 3, champion.getId()))));
+        draft.setSpeciesId(hillDwarf.getId());
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        int score = 10;
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, score++);
+        }
+        draft.setAbilities(scores);
+        return draft;
+    }
+
+    private List<DraftFieldErrorDTO> validate(CharacterDraftDTO draft) {
+        entityManager.flush();
+        entityManager.clear();
+        return validator.validate(campaignA.getId(), draft);
+    }
+
+    private void assertSingle(CharacterDraftDTO draft, String tab, String field, String message) {
+        List<DraftFieldErrorDTO> errors = validate(draft);
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0).getTab()).isEqualTo(tab);
+        assertThat(errors.get(0).getField()).isEqualTo(field);
+        assertThat(errors.get(0).getMessage()).isEqualTo(message);
+    }
+
+    @Test
+    void validBaseline() {
+        assertThat(validate(valid())).isEmpty();
+    }
+
+    @Test
+    void blankName() {
+        CharacterDraftDTO d = valid();
+        d.setName("  ");
+        assertSingle(d, "GENERAL", "name", "Name is required.");
+    }
+
+    @Test
+    void noClass() {
+        CharacterDraftDTO d = valid();
+        d.setClasses(new ArrayList<>());
+        assertSingle(d, "CLASS", "classes", "Add at least one class.");
+    }
+
+    @Test
+    void unknownClass() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(999_999L, 3, null));
+        assertSingle(d, "CLASS", "classes[0].classId", "Unknown class.");
+    }
+
+    @Test
+    void otherCampaignClass() {
+        CharacterClass foreign = persistClass(campaignB.getId(), "Foreign");
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(foreign.getId(), 3, null));
+        assertSingle(d, "CLASS", "classes[0].classId", "Unknown class.");
+    }
+
+    @Test
+    void repeatedClass() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().add(entry(fighter.getId(), 2, null));
+        assertSingle(d, "CLASS", "classes[1].classId", "This class is already added.");
+    }
+
+    @Test
+    void levelZero() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(fighter.getId(), 0, null));
+        assertSingle(d, "CLASS", "classes[0].level", "Level must be between 1 and 20.");
+    }
+
+    @Test
+    void levelNull() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(fighter.getId(), null, null));
+        assertSingle(d, "CLASS", "classes[0].level", "Level must be between 1 and 20.");
+    }
+
+    @Test
+    void totalOver20() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(fighter.getId(), 15, null));
+        d.getClasses().add(entry(wizard.getId(), 6, null));
+        assertSingle(d, "CLASS", "classes", "Total level can't exceed 20.");
+    }
+
+    @Test
+    void foreignSubclass() {
+        CharacterClass other = persistClass(null, "Rogue");
+        Subclass thief = persistSubclass(other, null, "Thief");
+        CharacterDraftDTO d = valid();
+        d.getClasses().get(0).setSubclassId(thief.getId());
+        assertSingle(d, "CLASS", "classes[0].subclassId", "This subclass doesn't belong to the class.");
+    }
+
+    @Test
+    void subclassTooEarly() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().get(0).setLevel(2);
+        assertSingle(d, "CLASS", "classes[0].subclassId", "Subclass is chosen at level 3.");
+    }
+
+    @Test
+    void noSubclassChoice() {
+        CharacterClass commoner = persistClass(null, "Commoner");
+        Subclass odd = persistSubclass(commoner, null, "Odd");
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(commoner.getId(), 5, odd.getId()));
+        assertSingle(d, "CLASS", "classes[0].subclassId", "This class has no subclass choice.");
+    }
+
+    @Test
+    void noSpecies() {
+        CharacterDraftDTO d = valid();
+        d.setSpeciesId(null);
+        assertSingle(d, "SPECIES", "speciesId", "Choose a species.");
+    }
+
+    @Test
+    void parentSpecies() {
+        CharacterDraftDTO d = valid();
+        d.setSpeciesId(dwarf.getId());
+        assertSingle(d, "SPECIES", "speciesId", "Choose a subspecies.");
+    }
+
+    @Test
+    void foreignSpecies() {
+        Species foreign = entityManager.persist(new Species(null, campaignB.getId(), null, "Foreign"));
+        CharacterDraftDTO d = valid();
+        d.setSpeciesId(foreign.getId());
+        assertSingle(d, "SPECIES", "speciesId", "Unknown species.");
+    }
+
+    @Test
+    void sizeMissing() {
+        hillDwarf.getSizes().add(SizeEnum.SMALL);
+        CharacterDraftDTO d = valid();
+        assertSingle(d, "SPECIES", "size", "Choose a size.");
+    }
+
+    @Test
+    void sizeNotAllowed() {
+        CharacterDraftDTO d = valid();
+        d.setSize(SizeEnum.LARGE);
+        assertSingle(d, "SPECIES", "size", "This species can't be LARGE.");
+    }
+
+    @Test
+    void scoreMissing() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().remove(Ability.CHA);
+        assertSingle(d, "ABILITIES", "abilities.CHA", "Enter a score from 1 to 20.");
+    }
+
+    @Test
+    void scoreOutOfRange() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.STR, 21);
+        assertSingle(d, "ABILITIES", "abilities.STR", "Enter a score from 1 to 20.");
+    }
+
+    @Test
+    void allProblemsAtOnce() {
+        CharacterDraftDTO d = valid();
+        d.setName("");
+        d.setSpeciesId(null);
+        List<DraftFieldErrorDTO> errors = validate(d);
+        assertThat(errors).extracting(DraftFieldErrorDTO::getTab).containsExactly("GENERAL", "SPECIES");
+    }
+
+    @Test
+    void invalidResponseCountsProblems() {
+        ResponseEntity<?> response = CharacterDraftValidator.invalid(
+                List.of(new DraftFieldErrorDTO("GENERAL", "name", "Name is required.")));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isInstanceOf(Map.class);
+        assertThat(((Map<?, ?>) response.getBody()).get("message")).isEqualTo("The character has 1 problem(s).");
+    }
+}

@@ -1,0 +1,165 @@
+package org.wolvitor.CharacterSheet.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SubclassCatalog;
+import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.SizeEnum;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+// Validates a whole character draft and reports every problem at once, so the
+// editor can mark all bad fields and jump to the first tab with an error. The
+// messages are mirrored verbatim by the frontend.
+@Component
+@RequiredArgsConstructor
+public class CharacterDraftValidator {
+
+    private static final String GENERAL = "GENERAL";
+    private static final String CLASS = "CLASS";
+    private static final String SPECIES = "SPECIES";
+    private static final String ABILITIES = "ABILITIES";
+
+    private static final String LEVEL_MESSAGE = "Level must be between 1 and 20.";
+    private static final String SCORE_MESSAGE = "Enter a score from 1 to 20.";
+
+    private final CharacterClassRepository characterClassRepository;
+    private final SubclassCatalog subclassCatalog;
+    private final SpeciesCatalog speciesCatalog;
+
+    @Transactional(readOnly = true)
+    public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft) {
+        List<DraftFieldErrorDTO> errors = new ArrayList<>();
+        validateGeneral(draft, errors);
+        validateClasses(campaignId, draft, errors);
+        validateSpecies(campaignId, draft, errors);
+        validateAbilities(draft, errors);
+        return errors;
+    }
+
+    public static ResponseEntity<?> invalid(List<DraftFieldErrorDTO> errors) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "message", "The character has " + errors.size() + " problem(s).",
+                "fieldErrors", errors));
+    }
+
+    private void validateGeneral(CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
+        if (draft.getName() == null || draft.getName().isBlank()) {
+            errors.add(new DraftFieldErrorDTO(GENERAL, "name", "Name is required."));
+        }
+    }
+
+    private void validateClasses(Long campaignId, CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
+        List<ClassEntryDraftDTO> entries = draft.getClasses();
+        if (entries == null || entries.isEmpty()) {
+            errors.add(new DraftFieldErrorDTO(CLASS, "classes", "Add at least one class."));
+            return;
+        }
+        Set<Long> seenClassIds = new HashSet<>();
+        boolean allLevelsValid = true;
+        int total = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            ClassEntryDraftDTO entry = entries.get(i);
+            String prefix = "classes[" + i + "].";
+
+            CharacterClass cls = entry.getClassId() == null ? null
+                    : characterClassRepository.findById(entry.getClassId())
+                            .filter(c -> c.getCampaignId() == null || c.getCampaignId().equals(campaignId))
+                            .orElse(null);
+            if (cls == null) {
+                errors.add(new DraftFieldErrorDTO(CLASS, prefix + "classId", "Unknown class."));
+            } else if (!seenClassIds.add(cls.getId())) {
+                errors.add(new DraftFieldErrorDTO(CLASS, prefix + "classId", "This class is already added."));
+            }
+
+            Integer level = entry.getLevel();
+            boolean levelValid = level != null && level >= 1 && level <= 20;
+            if (levelValid) {
+                total += level;
+            } else {
+                allLevelsValid = false;
+                errors.add(new DraftFieldErrorDTO(CLASS, prefix + "level", LEVEL_MESSAGE));
+            }
+
+            if (cls != null && entry.getSubclassId() != null) {
+                validateSubclass(campaignId, cls, entry.getSubclassId(), levelValid ? level : null, prefix, errors);
+            }
+        }
+        if (allLevelsValid && total > 20) {
+            errors.add(new DraftFieldErrorDTO(CLASS, "classes", "Total level can't exceed 20."));
+        }
+    }
+
+    private void validateSubclass(Long campaignId, CharacterClass cls, Long subclassId, Integer level,
+                                  String prefix, List<DraftFieldErrorDTO> errors) {
+        String field = prefix + "subclassId";
+        Optional<Feature> selection = subclassCatalog.selectionFeature(cls);
+        if (selection.isEmpty()) {
+            errors.add(new DraftFieldErrorDTO(CLASS, field, "This class has no subclass choice."));
+            return;
+        }
+        boolean belongs = subclassCatalog.effectiveSet(cls, campaignId).stream()
+                .anyMatch(e -> subclassId.equals(e.subclass().getId()));
+        if (!belongs) {
+            errors.add(new DraftFieldErrorDTO(CLASS, field, "This subclass doesn't belong to the class."));
+            return;
+        }
+        int choiceLevel = selection.get().getLevel();
+        if (level != null && level < choiceLevel) {
+            errors.add(new DraftFieldErrorDTO(CLASS, field, "Subclass is chosen at level " + choiceLevel + "."));
+        }
+    }
+
+    private void validateSpecies(Long campaignId, CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
+        if (draft.getSpeciesId() == null) {
+            errors.add(new DraftFieldErrorDTO(SPECIES, "speciesId", "Choose a species."));
+            return;
+        }
+        Optional<Species> found = speciesCatalog.findVisible(campaignId, draft.getSpeciesId());
+        if (found.isEmpty()) {
+            errors.add(new DraftFieldErrorDTO(SPECIES, "speciesId", "Unknown species."));
+            return;
+        }
+        Species species = found.get();
+        if (!SpeciesCatalog.isLeaf(species)) {
+            errors.add(new DraftFieldErrorDTO(SPECIES, "speciesId", "Choose a subspecies."));
+            return;
+        }
+        Set<SizeEnum> sizes = species.getSizes();
+        SizeEnum size = draft.getSize();
+        if (sizes.size() > 1) {
+            if (size == null) {
+                errors.add(new DraftFieldErrorDTO(SPECIES, "size", "Choose a size."));
+            } else if (!sizes.contains(size)) {
+                errors.add(new DraftFieldErrorDTO(SPECIES, "size", "This species can't be " + size + "."));
+            }
+        } else if (sizes.size() == 1 && size != null && !sizes.contains(size)) {
+            errors.add(new DraftFieldErrorDTO(SPECIES, "size", "This species can't be " + size + "."));
+        }
+    }
+
+    private void validateAbilities(CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
+        Map<Ability, Integer> abilities = draft.getAbilities();
+        for (Ability ability : Ability.values()) {
+            Integer score = abilities == null ? null : abilities.get(ability);
+            if (score == null || score < 1 || score > 20) {
+                errors.add(new DraftFieldErrorDTO(ABILITIES, "abilities." + ability.name(), SCORE_MESSAGE));
+            }
+        }
+    }
+}

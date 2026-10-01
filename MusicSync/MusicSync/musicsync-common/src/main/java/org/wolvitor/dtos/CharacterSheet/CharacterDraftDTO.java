@@ -1,0 +1,33 @@
+package org.wolvitor.dtos.CharacterSheet;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AlignmentEnum;
+import org.wolvitor.enums.SizeEnum;
+
+import java.util.List;
+import java.util.Map;
+
+// The whole character editor state, sent once on "Finish".
+@Getter
+@Setter
+@NoArgsConstructor
+public class CharacterDraftDTO {
+    private String name;
+    private String age;
+    private String faith;
+    private String hair;
+    private String skin;
+    private String eyes;
+    private String height;
+    private String weight;
+    private String gender;
+    private AlignmentEnum alignment;
+    private Map<Ability, Integer> abilities;
+    // Index 0 is the first class.
+    private List<ClassEntryDraftDTO> classes;
+    private Long speciesId;
+    private SizeEnum size;
+}
