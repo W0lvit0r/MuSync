@@ -8,6 +8,13 @@ import {
   Conditions,
   Spellbook,
 } from "@/types/CharacterSheetTypes";
+import {
+  AdjustmentKind,
+  CharacterCatalog,
+  CharacterDraft,
+  CharacterEditorData,
+  DraftFieldError,
+} from "@/types/CharacterEditorTypes";
 import { RestType, SkillDefinitionDTO } from "@/types/ClassesTypes";
 
 export async function getCharacters(
@@ -218,4 +225,79 @@ export async function postRest(
     { params: { userId } },
   );
   return response.data;
+}
+
+// Character creation / editing (character-sheet-api.md section 5).
+export async function getCharacterCatalog(
+  campaignId: number,
+  userId: number,
+): Promise<CharacterCatalog> {
+  const response = await api.get<CharacterCatalog>(
+    `/${campaignId}/character-catalog`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function createCharacter(
+  campaignId: number,
+  userId: number,
+  draft: CharacterDraft,
+): Promise<CharacterDTO> {
+  const response = await api.post<CharacterDTO>(
+    `/${campaignId}/characters/native`,
+    draft,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function getCharacterForEdit(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+): Promise<CharacterEditorData> {
+  const response = await api.get<CharacterEditorData>(
+    `/${campaignId}/characters/${characterId}/editor`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function updateCharacter(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  draft: CharacterDraft,
+): Promise<CharacterDTO> {
+  const response = await api.put<CharacterDTO>(
+    `/${campaignId}/characters/${characterId}`,
+    draft,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+export async function deleteImportAdjustment(
+  campaignId: number,
+  characterId: number,
+  userId: number,
+  kind: AdjustmentKind,
+  id: number,
+): Promise<CharacterEditorData> {
+  const response = await api.delete<CharacterEditorData>(
+    `/${campaignId}/characters/${characterId}/adjustments/${kind}/${id}`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// The per-field errors of a 400 draft rejection, or null when the error
+// carries none (network failure, other status, no fieldErrors in the body).
+export function getDraftFieldErrors(err: unknown): DraftFieldError[] | null {
+  if (axios.isAxiosError(err)) {
+    const fieldErrors = err.response?.data?.fieldErrors;
+    if (Array.isArray(fieldErrors)) return fieldErrors as DraftFieldError[];
+  }
+  return null;
 }
