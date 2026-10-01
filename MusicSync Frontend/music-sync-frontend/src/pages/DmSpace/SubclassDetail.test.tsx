@@ -206,14 +206,29 @@ describe("SubclassDetail", () => {
     const select = screen.getByLabelText("Spellcasting ability") as HTMLSelectElement;
     expect(select).toHaveValue("");
     expect(Array.from(select.options).map((o) => o.text)).toEqual([
-      "Inherit from class", "STR", "DEX", "CON", "INT", "WIS", "CHA",
+      "Inherit from class (also resets caster progression)", "STR", "DEX", "CON", "INT", "WIS", "CHA",
     ]);
   });
 
-  it("disables the Inherit option while an ability is set (only the progression reset clears it)", () => {
-    renderDetail({ subclass: sub({ spellcastingAbility: "INT" }) });
+  it("labels the ability Inherit option as also resetting caster progression", () => {
+    renderDetail();
     const select = screen.getByLabelText("Spellcasting ability") as HTMLSelectElement;
-    expect(select.options[0].disabled).toBe(true);
+    expect(select.options[0].text).toBe("Inherit from class (also resets caster progression)");
+    expect(select.options[0].disabled).toBe(false);
+  });
+
+  it("Inherit on the ability select clears via the DELETE callback when progression is null", async () => {
+    const props = renderDetail({ subclass: sub({ casterProgression: null, spellcastingAbility: "INT" }) });
+    fireEvent.change(screen.getByLabelText("Spellcasting ability"), { target: { value: "" } });
+    await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
+    expect(props.onSetSpellcastingAbility).not.toHaveBeenCalled();
+  });
+
+  it("Inherit on the ability select clears via the DELETE callback when progression is set", async () => {
+    const props = renderDetail({ subclass: sub({ casterProgression: "THIRD", spellcastingAbility: "INT" }) });
+    fireEvent.change(screen.getByLabelText("Spellcasting ability"), { target: { value: "" } });
+    await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
+    expect(props.onSetSpellcastingAbility).not.toHaveBeenCalled();
   });
 
   it("selecting an ability calls onSetSpellcastingAbility", async () => {

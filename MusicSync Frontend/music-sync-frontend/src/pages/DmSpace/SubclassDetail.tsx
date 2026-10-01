@@ -38,8 +38,8 @@ export interface SubclassDetailProps {
   // DELETE route -- a PUT can never send null to mean "clear."
   onSetCasterProgression: (casterProgression: CasterProgression) => Promise<void>;
   onClearCasterProgression: () => Promise<void>;
-  // Own spellcasting ability. Only a real ability can be PUT; it is cleared
-  // only by the caster-progression Inherit reset (the backend clears both).
+  // Own spellcasting ability. Only a real ability can be PUT; Inherit on
+  // either select clears both through onClearCasterProgression.
   onSetSpellcastingAbility: (ability: MainAbility) => Promise<void>;
   // The subclass's real spell-budget rows, fetched by the caller (the
   // group listing this subclass came from never carries them -- see
@@ -125,11 +125,16 @@ export default function SubclassDetail({
   }
 
   async function handleSpellcastingAbilityChange(value: string) {
-    if (value === INHERIT_VALUE) return;
     setCasterProgressionError(null);
     setSavingCasterProgression(true);
     try {
-      await onSetSpellcastingAbility(value as MainAbility);
+      // Inherit goes through the DELETE route: the backend clears the
+      // progression and the ability together, even if progression is null.
+      if (value === INHERIT_VALUE) {
+        await onClearCasterProgression();
+      } else {
+        await onSetSpellcastingAbility(value as MainAbility);
+      }
     } catch (err) {
       setCasterProgressionError((err as Error).message);
     } finally {
@@ -236,8 +241,8 @@ export default function SubclassDetail({
               onChange={(e) => handleSpellcastingAbilityChange(e.target.value)}
               className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
             >
-              <option value={INHERIT_VALUE} disabled={!!subclass.spellcastingAbility}>
-                Inherit from class
+              <option value={INHERIT_VALUE}>
+                Inherit from class (also resets caster progression)
               </option>
               {MAIN_ABILITIES.map((a) => (
                 <option key={a} value={a}>
