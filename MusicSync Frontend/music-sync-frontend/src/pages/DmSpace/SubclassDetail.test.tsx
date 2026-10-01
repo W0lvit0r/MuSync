@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import SubclassDetail, { SubclassDetailProps } from "./SubclassDetail";
 import { SubclassDTO } from "@/types/ClassesTypes";
 
@@ -60,6 +60,7 @@ function renderDetail(overrides: Partial<SubclassDetailProps> = {}) {
     referenceError: null,
     onSetCasterProgression: vi.fn().mockResolvedValue(undefined),
     onClearCasterProgression: vi.fn().mockResolvedValue(undefined),
+    onSetSpellcastingAbility: vi.fn().mockResolvedValue(undefined),
     budgets: [],
     budgetsLoaded: true,
     budgetsError: null,
@@ -198,6 +199,40 @@ describe("SubclassDetail", () => {
     });
     await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
     expect(props.onSetCasterProgression).not.toHaveBeenCalled();
+  });
+
+  it("lists Inherit plus six abilities in the spellcasting ability select", () => {
+    renderDetail();
+    const select = screen.getByLabelText("Spellcasting ability") as HTMLSelectElement;
+    expect(select).toHaveValue("");
+    expect(Array.from(select.options).map((o) => o.text)).toEqual([
+      "Inherit from class", "STR", "DEX", "CON", "INT", "WIS", "CHA",
+    ]);
+  });
+
+  it("disables the Inherit option while an ability is set (only the progression reset clears it)", () => {
+    renderDetail({ subclass: sub({ spellcastingAbility: "INT" }) });
+    const select = screen.getByLabelText("Spellcasting ability") as HTMLSelectElement;
+    expect(select.options[0].disabled).toBe(true);
+  });
+
+  it("selecting an ability calls onSetSpellcastingAbility", async () => {
+    const props = renderDetail();
+    fireEvent.change(screen.getByLabelText("Spellcasting ability"), { target: { value: "INT" } });
+    await waitFor(() => expect(props.onSetSpellcastingAbility).toHaveBeenCalledWith("INT"));
+  });
+
+  it("shows the Inherit reset of caster progression as Inherit for the ability too (backend clears both)", async () => {
+    const props = renderDetail({
+      subclass: sub({ casterProgression: "THIRD", spellcastingAbility: "INT" }),
+    });
+    expect(screen.getByLabelText("Spellcasting ability")).toHaveValue("INT");
+    fireEvent.change(screen.getByLabelText("Caster progression"), { target: { value: "" } });
+    await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
+    // The caller replaces the subclass with the DELETE response.
+    cleanup();
+    renderDetail({ subclass: sub({ casterProgression: null, spellcastingAbility: null }) });
+    expect(screen.getByLabelText("Spellcasting ability")).toHaveValue("");
   });
 
   it("shows the Spell budgets editor for a non-global subclass and saves through onSaveBudgets", async () => {

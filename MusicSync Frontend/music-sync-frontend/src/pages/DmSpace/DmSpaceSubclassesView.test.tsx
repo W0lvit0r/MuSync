@@ -79,6 +79,7 @@ function hookResult(overrides: Partial<UseSubclassesDataResult> = {}): UseSubcla
     referenceError: null,
     setCasterProgression: noop,
     clearCasterProgression: noop,
+    setSpellcastingAbility: noop,
     subclassBudgets: {},
     subclassBudgetsError: {},
     loadSubclassBudgets: noop,

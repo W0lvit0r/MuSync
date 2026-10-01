@@ -16,6 +16,7 @@ import {
   getSubclassGroups,
   renameSubclass as renameSubclassRequest,
   setSubclassBudgets as setSubclassBudgetsRequest,
+  setSubclassSpellcastingAbility as setSubclassSpellcastingAbilityRequest,
   updateSubclassAction,
   updateSubclassEffect,
   updateSubclassFeature,
@@ -28,6 +29,7 @@ import {
   CasterProgression,
   ClassSpellBudgetRowDTO,
   FeatureRequestDTO,
+  MainAbility,
   SkillDefinitionDTO,
   SpellSummaryDTO,
   SubclassDTO,
@@ -62,6 +64,9 @@ export interface UseSubclassesDataResult {
   // renameSubclass -- see replaceSubclass.
   setCasterProgression: (subclassId: number, casterProgression: CasterProgression) => Promise<void>;
   clearCasterProgression: (subclassId: number) => Promise<void>;
+  // PUTs the subclass's own spellcasting ability. Only the clear-progression
+  // DELETE route can clear it again (the backend resets both together).
+  setSpellcastingAbility: (subclassId: number, ability: MainAbility) => Promise<void>;
   // getSubclassGroups never carries a subclass's real budget rows (the
   // backend only attaches them to the single-subclass GET and the budgets
   // PUT response), so callers that need to show them fetch on demand and
@@ -260,6 +265,27 @@ export function useSubclassesData(
     [campaignId, dmUserId, groups],
   );
 
+  const setSpellcastingAbilityFn = useCallback(
+    async (subclassId: number, ability: MainAbility) => {
+      if (dmUserId === null) return;
+      let current: SubclassDTO | undefined;
+      for (const group of groups) {
+        current = group.subclasses.find((s) => s.id === subclassId);
+        if (current) break;
+      }
+      if (!current) return;
+      try {
+        const updated = await setSubclassSpellcastingAbilityRequest(
+          campaignId, dmUserId, subclassId, current.name, ability,
+        );
+        replaceSubclass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save spellcasting ability."));
+      }
+    },
+    [campaignId, dmUserId, groups],
+  );
+
   const clearCasterProgressionFn = useCallback(
     async (subclassId: number) => {
       if (dmUserId === null) return;
@@ -426,6 +452,7 @@ export function useSubclassesData(
     referenceError,
     setCasterProgression: setCasterProgressionFn,
     clearCasterProgression: clearCasterProgressionFn,
+    setSpellcastingAbility: setSpellcastingAbilityFn,
     subclassBudgets,
     subclassBudgetsError,
     loadSubclassBudgets: loadSubclassBudgetsFn,

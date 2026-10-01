@@ -22,13 +22,15 @@ function draftFrom(cls: ClassDTO): ClassRulesDraft {
     casterProgression: cls.casterProgression,
     hitDie: cls.hitDie,
     mainAbilities: cls.mainAbilities,
+    savingThrowProficiencies: cls.savingThrowProficiencies,
+    spellcastingAbility: cls.spellcastingAbility,
   };
 }
 
 const SELECT_CLASS =
   "border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none";
 
-// Hit die, main abilities and caster progression of a homebrew class.
+// Hit die, main/saving-throw abilities, spellcasting ability and caster progression of a homebrew class.
 // "touched" tracks whether the DM changed anything -- see
 // buildUpdateClassPayload for why an untouched save sends only the name.
 export default function ClassRulesEditor({ cls, onSave }: ClassRulesEditorProps) {
@@ -54,6 +56,13 @@ export default function ClassRulesEditor({ cls, onSave }: ClassRulesEditorProps)
       : [...draft.mainAbilities, ability];
     // Canonical STR..CHA order, independent of click order.
     change({ mainAbilities: MAIN_ABILITIES.filter((a) => selected.includes(a)) });
+  }
+
+  function toggleSave(ability: MainAbility) {
+    const selected = draft.savingThrowProficiencies.includes(ability)
+      ? draft.savingThrowProficiencies.filter((a) => a !== ability)
+      : [...draft.savingThrowProficiencies, ability];
+    change({ savingThrowProficiencies: MAIN_ABILITIES.filter((a) => selected.includes(a)) });
   }
 
   async function handleSave() {
@@ -123,6 +132,44 @@ export default function ClassRulesEditor({ cls, onSave }: ClassRulesEditorProps)
           </label>
         ))}
       </fieldset>
+
+      <fieldset className="mt-3 flex flex-wrap items-center gap-3">
+        <legend className="mb-1 text-xs tracking-wide text-gray-500">Saving throws</legend>
+        {MAIN_ABILITIES.map((ability) => {
+          const checked = draft.savingThrowProficiencies.includes(ability);
+          return (
+            <label
+              key={ability}
+              className="flex items-center gap-1 text-xs tracking-wide text-gray-400"
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={!checked && draft.savingThrowProficiencies.length >= 2}
+                onChange={() => toggleSave(ability)}
+                className="accent-[#EDEDED]"
+              />
+              {ability}
+            </label>
+          );
+        })}
+      </fieldset>
+
+      <label className="mt-3 flex items-center gap-2 text-xs tracking-wide text-gray-500">
+        Spellcasting ability
+        <select
+          value={draft.spellcastingAbility ?? ""}
+          onChange={(e) => change({ spellcastingAbility: e.target.value as MainAbility })}
+          className={SELECT_CLASS}
+        >
+          {draft.spellcastingAbility === null && <option value="">—</option>}
+          {MAIN_ABILITIES.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <button
         onClick={handleSave}

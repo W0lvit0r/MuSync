@@ -23,6 +23,7 @@ import {
   EffectRequestDTO,
   EffectType,
   FeatureRequestDTO,
+  MainAbility,
   OptionRequestDTO,
   PassiveRequestDTO,
   SubclassDTO,
@@ -76,6 +77,24 @@ export async function renameSubclass(
   return response.data;
 }
 
+// PUT with the name and only the spellcastingAbility: the backend treats a
+// null/absent ability as "unchanged," so it can only be set here; it is
+// cleared together with the caster progression by the DELETE route below.
+export async function setSubclassSpellcastingAbility(
+  campaignId: number,
+  dmId: number,
+  subclassId: number,
+  name: string,
+  ability: MainAbility,
+): Promise<SubclassDTO> {
+  const response = await api.put<SubclassDTO>(
+    `/${campaignId}/subclasses/${subclassId}`,
+    { name, spellcastingAbility: ability },
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
 // GET .../subclasses/{subclassId}: unlike getSubclassGroups, this returns
 // the subclass's real spell-budget rows (the group listing always attaches
 // an empty array -- see SubclassDTO.budgets).
@@ -92,7 +111,8 @@ export async function getSubclass(
 
 // The only way to clear a subclass's own casterProgression override back to
 // null ("inherit from class") -- renameSubclass's null-means-unchanged rule
-// means a PUT can never do this.
+// means a PUT can never do this. The backend clears the subclass's
+// spellcastingAbility in the same call.
 export async function clearSubclassCasterProgression(
   campaignId: number,
   dmId: number,

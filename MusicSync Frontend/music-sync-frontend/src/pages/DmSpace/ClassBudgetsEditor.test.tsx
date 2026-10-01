@@ -11,6 +11,8 @@ function cls(overrides: Partial<ClassDTO> = {}): ClassDTO {
     casterProgression: "HALF",
     hitDie: "D10",
     mainAbilities: [],
+    savingThrowProficiencies: [],
+    spellcastingAbility: null,
     replacesClassId: null,
     budgets: [
       { classLevel: 1, cantripsKnown: 2, spellsKnown: null },

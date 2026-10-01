@@ -11,6 +11,8 @@ function cls(overrides: Partial<ClassDTO>): ClassDTO {
     casterProgression: null,
     hitDie: null,
     mainAbilities: [],
+    savingThrowProficiencies: [],
+    spellcastingAbility: null,
     replacesClassId: null,
     budgets: [],
     features: [],

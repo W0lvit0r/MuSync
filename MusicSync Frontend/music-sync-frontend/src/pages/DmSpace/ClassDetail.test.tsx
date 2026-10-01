@@ -19,6 +19,8 @@ const CLERIC: ClassDTO = {
   casterProgression: "FULL",
   hitDie: "D8",
   mainAbilities: ["WIS"],
+  savingThrowProficiencies: ["WIS", "CHA"],
+  spellcastingAbility: "WIS",
   replacesClassId: null,
   budgets: [],
   features: [],
@@ -32,6 +34,8 @@ function baseClass(): ClassDTO {
     casterProgression: null,
     hitDie: null,
     mainAbilities: [],
+    savingThrowProficiencies: [],
+    spellcastingAbility: null,
     replacesClassId: null,
     budgets: [],
     features: [
@@ -340,6 +344,7 @@ describe("ClassDetail", () => {
         name: "Barbarian",
         casterProgression: "FULL",
         mainAbilities: [],
+        savingThrowProficiencies: [],
       });
     });
 
@@ -396,6 +401,8 @@ describe("ClassDetail", () => {
         casterProgression: "FULL",
         hitDie: "D8",
         mainAbilities: ["WIS"],
+        savingThrowProficiencies: ["WIS", "CHA"],
+        spellcastingAbility: "WIS",
       };
       return props;
     }
@@ -405,6 +412,8 @@ describe("ClassDetail", () => {
       expect(screen.getByText("Read-only SRD class")).toBeInTheDocument();
       expect(screen.getByText("Hit die: D8")).toBeInTheDocument();
       expect(screen.getByText("Main abilities: WIS")).toBeInTheDocument();
+      expect(screen.getByText("Saving throws: WIS, CHA")).toBeInTheDocument();
+      expect(screen.getByText("Spellcasting: WIS")).toBeInTheDocument();
       expect(
         screen.getByText("Caster progression: Full caster (Bard, Cleric, Druid, Sorcerer, Wizard)"),
       ).toBeInTheDocument();

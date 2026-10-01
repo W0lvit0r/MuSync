@@ -7,6 +7,7 @@ import {
   renameSubclass,
   deleteSubclass,
   clearSubclassCasterProgression,
+  setSubclassSpellcastingAbility,
   setSubclassBudgets,
   createSubclassAction,
   createSubclassFeature,
@@ -87,6 +88,18 @@ describe("subclassesService", () => {
     expect(mockedApi.put).toHaveBeenCalledWith(
       "/7/subclasses/4",
       { name: "Path of the Storm", casterProgression: "THIRD" },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
+  });
+
+  it("setSubclassSpellcastingAbility PUTs name and ability only", async () => {
+    const updated = { id: 4, spellcastingAbility: "INT" };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    const result = await setSubclassSpellcastingAbility(7, 5, 4, "Arcane Trickster", "INT");
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Arcane Trickster", spellcastingAbility: "INT" },
       { params: { userId: 5 } },
     );
     expect(result).toBe(updated);

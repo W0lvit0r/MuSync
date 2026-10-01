@@ -287,6 +287,10 @@ export interface ClassDTO {
   casterProgression: CasterProgression | null;
   hitDie: HitDie | null;
   mainAbilities: MainAbility[];
+  // Saving-throw proficiencies (never null, at most two) and the ability
+  // spellcasting keys off (null until a DM sets it).
+  savingThrowProficiencies: MainAbility[];
+  spellcastingAbility: MainAbility | null;
   // D8: the global class this homebrew class stands in for, or null for a
   // fully custom class. Always null on a global class.
   replacesClassId: number | null;
@@ -310,6 +314,10 @@ export interface UpdateClassRequestDTO {
   casterProgression?: CasterProgression | null;
   hitDie?: HitDie;
   mainAbilities?: MainAbility[];
+  // null/absent = unchanged; [] clears; at most two, no repeats.
+  savingThrowProficiencies?: MainAbility[];
+  // null/absent = unchanged; a class's ability can't be cleared via PUT.
+  spellcastingAbility?: MainAbility;
 }
 
 // DM Space's class-entry assignment panel (classes-api.md's Class-entry
@@ -348,6 +356,8 @@ export interface SubclassDTO {
   inherited: boolean;
   features: FeatureDTO[];
   casterProgression?: CasterProgression | null;
+  // The subclass's own spellcasting ability; null = inherit from the class.
+  spellcastingAbility?: MainAbility | null;
   // Task 9 (Subclasses D5): this subclass's own spell-budget rows. Always
   // empty on the listGroups/rename/tree-mutation responses (the backend
   // only attaches real rows to the single-subclass GET and the budgets PUT

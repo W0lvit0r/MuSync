@@ -18,6 +18,7 @@ vi.mock("@/services/subclassesService", async (importOriginal) => {
     renameSubclass: vi.fn(),
     deleteSubclass: vi.fn(),
     clearSubclassCasterProgression: vi.fn(),
+    setSubclassSpellcastingAbility: vi.fn(),
     setSubclassBudgets: vi.fn(),
     createSubclassFeature: vi.fn(),
   };
@@ -249,6 +250,22 @@ describe("useSubclassesData", () => {
       7, 5, 4, "Path of the Storm", "THIRD",
     );
     expect(result.current.groups[0].subclasses[0].casterProgression).toBe("THIRD");
+  });
+
+  it("setSpellcastingAbility looks up the name and replaces the subclass", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.setSubclassSpellcastingAbility).mockResolvedValue(
+      sub({ spellcastingAbility: "INT" }),
+    );
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setSpellcastingAbility(4, "INT"));
+
+    expect(subclassesService.setSubclassSpellcastingAbility).toHaveBeenCalledWith(
+      7, 5, 4, "Path of the Storm", "INT",
+    );
+    expect(result.current.groups[0].subclasses[0].spellcastingAbility).toBe("INT");
   });
 
   it("clearCasterProgression calls the DELETE route and replaces the subclass", async () => {

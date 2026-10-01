@@ -26,6 +26,7 @@ export default function DmSpaceSubclassesView() {
     referenceError,
     setCasterProgression,
     clearCasterProgression,
+    setSpellcastingAbility,
     subclassBudgets,
     subclassBudgetsError,
     loadSubclassBudgets,
@@ -126,6 +127,7 @@ export default function DmSpaceSubclassesView() {
                 referenceError={referenceError}
                 onSetCasterProgression={(cp) => setCasterProgression(selectedSubclass.id, cp)}
                 onClearCasterProgression={() => clearCasterProgression(selectedSubclass.id)}
+                onSetSpellcastingAbility={(a) => setSpellcastingAbility(selectedSubclass.id, a)}
                 budgets={subclassBudgets[selectedSubclass.id] ?? []}
                 budgetsLoaded={selectedSubclass.id in subclassBudgets}
                 budgetsError={subclassBudgetsError[selectedSubclass.id] ?? null}

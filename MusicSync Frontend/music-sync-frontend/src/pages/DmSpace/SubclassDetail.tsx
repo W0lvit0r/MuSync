@@ -4,6 +4,8 @@ import {
   CASTER_PROGRESSION_LABELS,
   CasterProgression,
   ClassSpellBudgetRowDTO,
+  MAIN_ABILITIES,
+  MainAbility,
   SkillDefinitionDTO,
   SpellSummaryDTO,
   SubclassDTO,
@@ -36,6 +38,9 @@ export interface SubclassDetailProps {
   // DELETE route -- a PUT can never send null to mean "clear."
   onSetCasterProgression: (casterProgression: CasterProgression) => Promise<void>;
   onClearCasterProgression: () => Promise<void>;
+  // Own spellcasting ability. Only a real ability can be PUT; it is cleared
+  // only by the caster-progression Inherit reset (the backend clears both).
+  onSetSpellcastingAbility: (ability: MainAbility) => Promise<void>;
   // The subclass's real spell-budget rows, fetched by the caller (the
   // group listing this subclass came from never carries them -- see
   // useSubclassesData.loadSubclassBudgets) and cached there.
@@ -66,6 +71,7 @@ export default function SubclassDetail({
   referenceError,
   onSetCasterProgression,
   onClearCasterProgression,
+  onSetSpellcastingAbility,
   budgets,
   budgetsLoaded,
   budgetsError,
@@ -115,6 +121,19 @@ export default function SubclassDetail({
     } catch (err) {
       setError((err as Error).message);
       setDeleting(false);
+    }
+  }
+
+  async function handleSpellcastingAbilityChange(value: string) {
+    if (value === INHERIT_VALUE) return;
+    setCasterProgressionError(null);
+    setSavingCasterProgression(true);
+    try {
+      await onSetSpellcastingAbility(value as MainAbility);
+    } catch (err) {
+      setCasterProgressionError((err as Error).message);
+    } finally {
+      setSavingCasterProgression(false);
     }
   }
 
@@ -204,6 +223,25 @@ export default function SubclassDetail({
               {CASTER_PROGRESSIONS.map((p) => (
                 <option key={p} value={p}>
                   {CASTER_PROGRESSION_LABELS[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+            Spellcasting ability
+            <select
+              aria-label="Spellcasting ability"
+              value={subclass.spellcastingAbility ?? INHERIT_VALUE}
+              disabled={savingCasterProgression}
+              onChange={(e) => handleSpellcastingAbilityChange(e.target.value)}
+              className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            >
+              <option value={INHERIT_VALUE} disabled={!!subclass.spellcastingAbility}>
+                Inherit from class
+              </option>
+              {MAIN_ABILITIES.map((a) => (
+                <option key={a} value={a}>
+                  {a}
                 </option>
               ))}
             </select>

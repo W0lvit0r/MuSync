@@ -244,6 +244,8 @@ export default function ClassDetail({
         <div className="mb-4 flex flex-col gap-1 text-xs tracking-wide text-gray-500">
           <p>{`Hit die: ${cls.hitDie ?? "—"}`}</p>
           <p>{`Main abilities: ${cls.mainAbilities.length > 0 ? cls.mainAbilities.join(", ") : "—"}`}</p>
+          <p>{`Saving throws: ${cls.savingThrowProficiencies.length > 0 ? cls.savingThrowProficiencies.join(", ") : "—"}`}</p>
+          <p>{`Spellcasting: ${cls.spellcastingAbility ?? "—"}`}</p>
           <p>
             {`Caster progression: ${
               cls.casterProgression ? CASTER_PROGRESSION_LABELS[cls.casterProgression] : "—"

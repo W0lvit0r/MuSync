@@ -2,7 +2,14 @@ import { describe, it, expect } from "vitest";
 import { buildUpdateClassPayload, ClassRulesDraft } from "./classDetailUtils";
 
 function draft(overrides: Partial<ClassRulesDraft> = {}): ClassRulesDraft {
-  return { casterProgression: null, hitDie: null, mainAbilities: [], ...overrides };
+  return {
+    casterProgression: null,
+    hitDie: null,
+    mainAbilities: [],
+    savingThrowProficiencies: [],
+    spellcastingAbility: null,
+    ...overrides,
+  };
 }
 
 describe("buildUpdateClassPayload", () => {
@@ -36,6 +43,27 @@ describe("buildUpdateClassPayload", () => {
       casterProgression: "NONE",
       hitDie: "D12",
       mainAbilities: ["STR", "CON"],
+      savingThrowProficiencies: [],
+    });
+  });
+
+  it("sends saving throws, and spellcastingAbility only when set, once touched", () => {
+    expect(
+      buildUpdateClassPayload(
+        "Cleric",
+        draft({
+          casterProgression: "FULL",
+          savingThrowProficiencies: ["WIS", "CHA"],
+          spellcastingAbility: "WIS",
+        }),
+        true,
+      ),
+    ).toEqual({
+      name: "Cleric",
+      casterProgression: "FULL",
+      mainAbilities: [],
+      savingThrowProficiencies: ["WIS", "CHA"],
+      spellcastingAbility: "WIS",
     });
   });
 
@@ -49,6 +77,7 @@ describe("buildUpdateClassPayload", () => {
       name: "Blood Hunter",
       casterProgression: "HALF",
       mainAbilities: [],
+      savingThrowProficiencies: [],
     });
     expect("hitDie" in payload).toBe(false);
   });
