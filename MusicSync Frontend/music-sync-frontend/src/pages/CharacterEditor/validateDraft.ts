@@ -1,0 +1,179 @@
+import type { Ability } from "@/types/CharacterSheetTypes";
+import type {
+  CatalogClass,
+  CharacterCatalog,
+  CharacterDraft,
+  ClassEntryDraft,
+  DraftFieldError,
+  DraftTab,
+} from "@/types/CharacterEditorTypes";
+
+// Mirrors the server's CharacterDraftValidator: same tabs, field paths,
+// messages and order, so a client check and a server rejection look alike.
+// The catalogue stands in for the server's visibility lookups.
+
+export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES"];
+
+export const ABILITIES: Ability[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
+
+const TEXT_FIELDS = ["age", "faith", "hair", "skin", "eyes", "height", "weight", "gender"] as const;
+const MAX_TEXT = 255;
+const LEVEL_MESSAGE = "Level must be between 1 and 20.";
+const SCORE_MESSAGE = "Enter a score from 1 to 20.";
+
+export function emptyDraft(): CharacterDraft {
+  return {
+    name: "",
+    age: "",
+    faith: "",
+    hair: "",
+    skin: "",
+    eyes: "",
+    height: "",
+    weight: "",
+    gender: "",
+    alignment: null,
+    abilities: { STR: null, DEX: null, CON: null, INT: null, WIS: null, CHA: null },
+    classes: [],
+    speciesId: null,
+    size: null,
+  };
+}
+
+export function validateDraft(draft: CharacterDraft, catalog: CharacterCatalog): DraftFieldError[] {
+  const errors: DraftFieldError[] = [];
+  validateGeneral(draft, errors);
+  validateClasses(draft, catalog, errors);
+  validateSpecies(draft, catalog, errors);
+  validateAbilities(draft, errors);
+  return errors;
+}
+
+export function firstErrorTab(errors: DraftFieldError[]): DraftTab | null {
+  return TAB_ORDER.find((tab) => errors.some((e) => e.tab === tab)) ?? null;
+}
+
+export function errorFor(errors: DraftFieldError[], field: string): string | undefined {
+  return errors.find((e) => e.field === field)?.message;
+}
+
+function validateGeneral(draft: CharacterDraft, errors: DraftFieldError[]) {
+  const name = draft.name ?? "";
+  if (name.trim() === "") {
+    errors.push({ tab: "GENERAL", field: "name", message: "Name is required." });
+  } else {
+    checkLength("name", name.trim(), errors);
+  }
+  for (const field of TEXT_FIELDS) checkLength(field, draft[field], errors);
+}
+
+function checkLength(field: string, value: string | null | undefined, errors: DraftFieldError[]) {
+  if (value != null && value.length > MAX_TEXT) {
+    errors.push({ tab: "GENERAL", field, message: "Max 255 characters." });
+  }
+}
+
+function isValidLevel(level: number | null | undefined): level is number {
+  return typeof level === "number" && Number.isFinite(level) && level >= 1 && level <= 20;
+}
+
+function validateClasses(draft: CharacterDraft, catalog: CharacterCatalog, errors: DraftFieldError[]) {
+  const entries: (ClassEntryDraft | null)[] = draft.classes ?? [];
+  if (entries.length === 0) {
+    errors.push({ tab: "CLASS", field: "classes", message: "Add at least one class." });
+    return;
+  }
+  const seenClassIds = new Set<number>();
+  let allLevelsValid = true;
+  let total = 0;
+  entries.forEach((entry, i) => {
+    const prefix = `classes[${i}].`;
+    if (entry == null) {
+      allLevelsValid = false;
+      errors.push({ tab: "CLASS", field: prefix + "classId", message: "Unknown class." });
+      return;
+    }
+
+    const cls = entry.classId == null ? undefined : catalog.classes.find((c) => c.id === entry.classId);
+    if (!cls) {
+      errors.push({ tab: "CLASS", field: prefix + "classId", message: "Unknown class." });
+    } else if (seenClassIds.has(cls.id)) {
+      errors.push({ tab: "CLASS", field: prefix + "classId", message: "This class is already added." });
+    } else {
+      seenClassIds.add(cls.id);
+    }
+
+    const levelValid = isValidLevel(entry.level);
+    if (levelValid) {
+      total += entry.level;
+    } else {
+      allLevelsValid = false;
+      errors.push({ tab: "CLASS", field: prefix + "level", message: LEVEL_MESSAGE });
+    }
+
+    if (cls && entry.subclassId != null) {
+      validateSubclass(cls, entry.subclassId, levelValid ? entry.level : null, prefix, errors);
+    }
+  });
+  if (allLevelsValid && total > 20) {
+    errors.push({ tab: "CLASS", field: "classes", message: "Total level can't exceed 20." });
+  }
+}
+
+function validateSubclass(
+  cls: CatalogClass,
+  subclassId: number,
+  level: number | null,
+  prefix: string,
+  errors: DraftFieldError[],
+) {
+  const field = prefix + "subclassId";
+  const choiceLevel = cls.subclassChoiceLevel;
+  if (choiceLevel == null) {
+    errors.push({ tab: "CLASS", field, message: "This class has no subclass choice." });
+    return;
+  }
+  if (!cls.subclasses.some((s) => s.id === subclassId)) {
+    errors.push({ tab: "CLASS", field, message: "This subclass doesn't belong to the class." });
+    return;
+  }
+  if (level != null && level < choiceLevel) {
+    errors.push({ tab: "CLASS", field, message: `Subclass is chosen at level ${choiceLevel}.` });
+  }
+}
+
+function validateSpecies(draft: CharacterDraft, catalog: CharacterCatalog, errors: DraftFieldError[]) {
+  if (draft.speciesId == null) {
+    errors.push({ tab: "SPECIES", field: "speciesId", message: "Choose a species." });
+    return;
+  }
+  const species = catalog.species.find((s) => s.id === draft.speciesId);
+  if (!species) {
+    errors.push({ tab: "SPECIES", field: "speciesId", message: "Unknown species." });
+    return;
+  }
+  if (!species.selectable) {
+    errors.push({ tab: "SPECIES", field: "speciesId", message: "Choose a subspecies." });
+    return;
+  }
+  const sizes = species.sizes;
+  const size = draft.size;
+  if (sizes.length > 1) {
+    if (size == null) {
+      errors.push({ tab: "SPECIES", field: "size", message: "Choose a size." });
+    } else if (!sizes.includes(size)) {
+      errors.push({ tab: "SPECIES", field: "size", message: `This species can't be ${size}.` });
+    }
+  } else if (sizes.length === 1 && size != null && !sizes.includes(size)) {
+    errors.push({ tab: "SPECIES", field: "size", message: `This species can't be ${size}.` });
+  }
+}
+
+function validateAbilities(draft: CharacterDraft, errors: DraftFieldError[]) {
+  for (const ability of ABILITIES) {
+    const score = draft.abilities?.[ability] ?? null;
+    if (score == null || !Number.isFinite(score) || score < 1 || score > 20) {
+      errors.push({ tab: "ABILITIES", field: `abilities.${ability}`, message: SCORE_MESSAGE });
+    }
+  }
+}

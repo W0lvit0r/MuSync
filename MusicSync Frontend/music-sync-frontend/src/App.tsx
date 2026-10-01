@@ -13,7 +13,7 @@ import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
 import NotesView from "./pages/Notes/NotesView";
 import CharacterSheetView from "./pages/CharacterSheet/CharacterSheetView";
 import CharacterSelectorView from "./pages/CharacterSheet/CharacterSelectorView";
-import CharacterEditorView from "./pages/CharacterSheet/CharacterEditorView";
+import CharacterEditorView from "./pages/CharacterEditor/CharacterEditorView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 import DmSpaceView from "./pages/DmSpace/DmSpaceView";
 import DmSpaceClassesView from "./pages/DmSpace/DmSpaceClassesView";

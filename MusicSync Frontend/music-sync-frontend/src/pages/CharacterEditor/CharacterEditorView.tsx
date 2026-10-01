@@ -1,0 +1,158 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { DraftUpdate, useCharacterDraft } from "@/hooks/useCharacterDraft";
+import { DISCARD_CHANGES_MESSAGE } from "@/hooks/useSpellListDraft";
+import type { DraftFieldError, DraftTab } from "@/types/CharacterEditorTypes";
+import { firstErrorTab, validateDraft } from "./validateDraft";
+import EditorTabBar from "./EditorTabBar";
+import GeneralTab from "./GeneralTab";
+import ClassTab from "./ClassTab";
+import SpeciesTab from "./SpeciesTab";
+import AbilitiesTab from "./AbilitiesTab";
+import BackgroundTab from "./BackgroundTab";
+import AdjustmentList from "./AdjustmentList";
+
+export default function CharacterEditorView() {
+  const { campaignId, isOwner, characterId } = useParams<{
+    campaignId: string;
+    isOwner: string;
+    characterId?: string;
+  }>();
+  const editId = characterId === undefined ? null : Number(characterId);
+  const navigate = useNavigate();
+  const {
+    catalog, draft, setDraft, dirty, loading, loadError,
+    adjustments, unlinkedClassNames, removeAdjustment, saving, save,
+  } = useCharacterDraft(Number(campaignId), editId);
+
+  const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
+  // After the first Finish, client errors follow the draft live; server
+  // errors are shown until the next change.
+  const [attempted, setAttempted] = useState(false);
+  const [serverErrors, setServerErrors] = useState<DraftFieldError[] | null>(null);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  const errors: DraftFieldError[] =
+    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog) : []);
+
+  // Covers reload/close. In-app navigation is guarded by confirmLeave;
+  // the browser back button isn't -- HashRouter has no useBlocker.
+  useEffect(() => {
+    if (!dirty) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [dirty]);
+
+  const confirmLeave = () => !dirty || window.confirm(DISCARD_CHANGES_MESSAGE);
+
+  function goBack() {
+    if (!confirmLeave()) return;
+    const base = `/charactersheet/${campaignId}/${isOwner}`;
+    navigate(editId === null ? base : `${base}/${editId}`);
+  }
+
+  function update(change: DraftUpdate) {
+    setDraft(change);
+    setServerErrors(null);
+    setSaveMessage(null);
+  }
+
+  function showErrors(found: DraftFieldError[]) {
+    setServerErrors(found);
+    const tab = firstErrorTab(found);
+    if (tab) setActiveTab(tab);
+  }
+
+  async function finish() {
+    if (saving || !catalog) return;
+    setAttempted(true);
+    setSaveMessage(null);
+    // Validated here as well as in save() so the jump happens at once.
+    const clientErrors = validateDraft(draft, catalog);
+    if (clientErrors.length > 0) {
+      showErrors(clientErrors);
+      return;
+    }
+    const result = await save();
+    if (result.ok) {
+      navigate(`/charactersheet/${campaignId}/${isOwner}/${result.characterId}`);
+      return;
+    }
+    showErrors(result.errors);
+    setSaveMessage(result.message);
+  }
+
+  const totalLevel = draft.classes.reduce(
+    (sum, c) => sum + (c && Number.isFinite(c.level) ? c.level : 0),
+    0,
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
+      <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8 py-5">
+        <div>
+          <h1 className="text-2xl tracking-wide">{editId === null ? "New Character" : "Edit Character"}</h1>
+          <p className="mt-0.5 text-sm text-gray-500">Campaign #{campaignId}</p>
+        </div>
+        <button
+          onClick={goBack}
+          className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+        >
+          Back
+        </button>
+      </div>
+
+      {loading ? (
+        <p className="px-8 py-6 text-sm text-gray-500">Loading…</p>
+      ) : loadError || !catalog ? (
+        <p className="px-8 py-6 text-sm text-red-500">{loadError ?? "Failed to load the character editor."}</p>
+      ) : (
+        <>
+          <EditorTabBar
+            activeTab={activeTab}
+            errors={errors}
+            saving={saving}
+            onSelect={setActiveTab}
+            onFinish={finish}
+          />
+          {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
+          <AdjustmentList adjustments={adjustments} onRemove={removeAdjustment} />
+
+          <div className="px-8 py-6">
+            {activeTab === "GENERAL" && <GeneralTab draft={draft} errors={errors} onChange={update} />}
+            {activeTab === "CLASS" && (
+              <>
+                {unlinkedClassNames.length > 0 && (
+                  <p className="mb-3 text-xs text-gray-500">
+                    Imported classes not linked to the catalogue (kept unchanged): {unlinkedClassNames.join(", ")}
+                  </p>
+                )}
+                <ClassTab
+                  draft={draft}
+                  catalog={catalog}
+                  errors={errors}
+                  onChange={(classes) => update({ classes })}
+                />
+              </>
+            )}
+            {activeTab === "SPECIES" && (
+              <SpeciesTab
+                draft={draft}
+                catalog={catalog}
+                errors={errors}
+                totalLevel={totalLevel}
+                onChange={(patch) => update(patch)}
+              />
+            )}
+            {activeTab === "ABILITIES" && <AbilitiesTab draft={draft} errors={errors} onChange={update} />}
+            {activeTab === "BACKGROUND" && <BackgroundTab />}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
