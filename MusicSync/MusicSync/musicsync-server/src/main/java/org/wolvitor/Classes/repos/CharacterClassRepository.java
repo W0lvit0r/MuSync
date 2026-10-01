@@ -20,6 +20,8 @@ public interface CharacterClassRepository extends JpaRepository<CharacterClass, 
     @Query("select c from CharacterClass c where c.campaignId is null order by c.name")
     List<CharacterClass> findGlobalClasses();
 
+    boolean existsByCampaignIdIsNull();
+
     @Query("select c from CharacterClass c where c.campaignId is null and lower(trim(c.name)) = :normalizedName")
     Optional<CharacterClass> findGlobalByNormalizedName(@Param("normalizedName") String normalizedName);
 

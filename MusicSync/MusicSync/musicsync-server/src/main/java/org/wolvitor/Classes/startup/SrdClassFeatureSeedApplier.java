@@ -55,8 +55,8 @@ import java.util.function.Supplier;
 @Slf4j
 public class SrdClassFeatureSeedApplier {
 
-    static final String SEED_NAME = "srd-class-features";
-    private static final String DEFAULT_RESOURCE_PATH = "seed/srd-class-features.json";
+    public static final String SEED_NAME = "srd-class-features";
+    public static final String DEFAULT_RESOURCE_PATH = "seed/srd-class-features.json";
 
     private final CharacterClassRepository classRepository;
     private final SeedFeatureWriter writer;

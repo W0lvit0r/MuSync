@@ -61,8 +61,8 @@ import java.util.function.Supplier;
 @Slf4j
 public class SrdSpeciesSeedApplier {
 
-    static final String SEED_NAME = "srd-species";
-    private static final String DEFAULT_RESOURCE_PATH = "seed/srd-species.json";
+    public static final String SEED_NAME = "srd-species";
+    public static final String DEFAULT_RESOURCE_PATH = "seed/srd-species.json";
 
     private final SpeciesRepository speciesRepository;
     private final SeedFeatureWriter writer;

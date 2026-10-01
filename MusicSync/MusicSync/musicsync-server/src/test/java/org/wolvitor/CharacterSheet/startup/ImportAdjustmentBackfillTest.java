@@ -19,7 +19,12 @@ import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.Classes.startup.SrdClassFeatureSeedApplier;
+import org.wolvitor.Classes.startup.SrdFeatSeedApplier;
+import org.wolvitor.Classes.startup.SrdSpeciesSeedApplier;
+import org.wolvitor.Classes.startup.SrdSubclassSeedApplier;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.Die;
@@ -74,6 +79,23 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         def.setName("Backfill Perception");
         def.setMainAbility(Ability.WIS);
         perceptionDef = entityManager.persist(def);
+        catalogueSeeded();
+    }
+
+    // The gate: the four SRD content seeds applied at their file's version.
+    private void catalogueSeeded() {
+        seedAt(SrdClassFeatureSeedApplier.SEED_NAME, SrdClassFeatureSeedApplier.DEFAULT_RESOURCE_PATH, 0);
+        seedAt(SrdSubclassSeedApplier.SEED_NAME, SrdSubclassSeedApplier.DEFAULT_RESOURCE_PATH, 0);
+        seedAt(SrdSpeciesSeedApplier.SEED_NAME, SrdSpeciesSeedApplier.DEFAULT_RESOURCE_PATH, 0);
+        seedAt(SrdFeatSeedApplier.SEED_NAME, SrdFeatSeedApplier.DEFAULT_RESOURCE_PATH, 0);
+        seedStateRepository.deleteById("import-adjustments");
+        seedStateRepository.flush();
+    }
+
+    private void seedAt(String name, String resourcePath, int offset) {
+        int fileVersion = ImportAdjustmentBackfillApplier.seedFileVersion(resourcePath);
+        assertThat(fileVersion).isPositive();
+        seedStateRepository.save(new SeedState(name, fileVersion + offset));
     }
 
     // Level 1 d8, CON +1 -> derived PB 2, max HP 9, STR save 0, Perception 1 + 2,
@@ -194,6 +216,48 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
 
         assertThat(adjustmentRows(entityManager.find(Character.class, first)).count()).isEqualTo(afterFirstRun);
         assertThat(adjustmentRows(entityManager.find(Character.class, late)).count()).isZero();
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(1));
+    }
+
+    // ---- gate: never run against a partial catalogue (seeders log and
+    // swallow their failures, so order alone proves nothing) ----
+
+    private void assertSkipped(Long id) {
+        applier.apply();
+        flushAndClear();
+        assertThat(adjustmentRows(entityManager.find(Character.class, id)).count()).isZero();
+        assertThat(seedStateRepository.findById("import-adjustments")).isEmpty();
+    }
+
+    @Test
+    void skipsWhileASeedRowIsMissing() {
+        Long id = importedCharacter("Missing").getId();
+        seedStateRepository.deleteById(SrdSpeciesSeedApplier.SEED_NAME);
+        flushAndClear();
+
+        assertSkipped(id);
+    }
+
+    @Test
+    void skipsWhileASeedRowIsBehindItsFile() {
+        Long id = importedCharacter("Behind").getId();
+        seedAt(SrdFeatSeedApplier.SEED_NAME, SrdFeatSeedApplier.DEFAULT_RESOURCE_PATH, -1);
+        flushAndClear();
+
+        assertSkipped(id);
+    }
+
+    @Test
+    void runsWhenEverySeedIsCurrentOrAhead() {
+        Long id = importedCharacter("Current").getId();
+        seedAt(SrdSubclassSeedApplier.SEED_NAME, SrdSubclassSeedApplier.DEFAULT_RESOURCE_PATH, 1);
+        flushAndClear();
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(adjustmentRows(entityManager.find(Character.class, id)).count()).isGreaterThan(0);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
                 .satisfies(s -> assertThat(s.getVersion()).isEqualTo(1));
     }

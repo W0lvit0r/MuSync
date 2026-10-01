@@ -61,8 +61,8 @@ import java.util.function.Supplier;
 @Slf4j
 public class SrdFeatSeedApplier {
 
-    static final String SEED_NAME = "srd-feats";
-    private static final String DEFAULT_RESOURCE_PATH = "seed/srd-feats.json";
+    public static final String SEED_NAME = "srd-feats";
+    public static final String DEFAULT_RESOURCE_PATH = "seed/srd-feats.json";
 
     private final FeatRepository featRepository;
     private final CharacterClassRepository classRepository;

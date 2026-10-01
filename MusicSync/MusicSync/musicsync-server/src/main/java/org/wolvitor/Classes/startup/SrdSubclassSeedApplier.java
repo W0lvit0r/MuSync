@@ -61,8 +61,8 @@ import java.util.function.Supplier;
 @Slf4j
 public class SrdSubclassSeedApplier {
 
-    static final String SEED_NAME = "srd-subclasses";
-    private static final String DEFAULT_RESOURCE_PATH = "seed/srd-subclasses.json";
+    public static final String SEED_NAME = "srd-subclasses";
+    public static final String DEFAULT_RESOURCE_PATH = "seed/srd-subclasses.json";
 
     private final SubclassRepository subclassRepository;
     private final CharacterClassRepository classRepository;
