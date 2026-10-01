@@ -720,6 +720,17 @@ character unchanged. `200` returns the derived sheet (`CharacterDTO`).
 - A class that stays keeps its entry row (its spell rows survive); a class
   the draft drops has its entry removed; unlinked imported entries are never
   removed. The first class follows `classes[0]`.
+- Removing a class also deletes that entry's spell rows (`character_spells`);
+  they are not left detached with a null class.
+- A kept entry keeps its stored `name` and `subclassName` (an import's
+  verbatim PDF text); `subclassName` changes only when a different subclass
+  is linked.
+- Ability scores must be 1 to 20, except that a stored score of 21 to 30 (from
+  an import) is accepted while it is sent unchanged. Create always requires
+  1 to 20.
+- The species is re-linked (size check, spellcasting-ability pick) only when
+  the species or any of the six scores changed, so an identical save adds no
+  review note.
 - **Adjustments stay fixed deltas (spec C8).** An update never re-targets the
   "Imported adjustment" rows, so after a level change an imported character's
   numbers move by the derived change while its deltas stay as they were. The

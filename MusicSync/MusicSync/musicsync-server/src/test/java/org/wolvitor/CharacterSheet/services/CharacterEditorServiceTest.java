@@ -11,6 +11,13 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.enums.AreaOfEffectShape;
+import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.DurationUnit;
+import org.wolvitor.enums.RangeType;
+import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
@@ -712,6 +719,197 @@ class CharacterEditorServiceTest {
         assertThat(survivor).isNotNull();
         assertThat(survivor.isFirstClass()).isFalse();
         assertThat(load(player.getId(), c.getId()).getUnlinkedClassNames()).containsExactly("Artificer");
+    }
+
+    // ---- Final review fixes ----
+
+    private Class entryOf(Character c, CharacterClass cls) {
+        return c.getClasses().stream()
+                .filter(e -> e.getLinkedClass() != null && e.getLinkedClass().getId().equals(cls.getId()))
+                .findFirst().orElseThrow();
+    }
+
+    @Test
+    void updateKeepsThePdfClassAndSubclassTextOfAKeptEntry() {
+        Character c = created(valid());
+        Class imported = entryOf(c, fighter);
+        imported.setName("FIGHTER");
+        imported.setLinkedSubclass(null);
+        imported.setSubclassName("Path of the Storm");
+        entityManager.persist(c);
+        entityManager.flush();
+        Long entryId = imported.getId();
+        entityManager.clear();
+
+        CharacterDraftDTO draft = valid();
+        draft.getClasses().set(0, entry(fighter.getId(), 3, null));
+        assertThat(service.update(campaign.getId(), player.getId(), c.getId(), draft).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        Class kept = entityManager.find(Class.class, entryId);
+        assertThat(kept.getName()).isEqualTo("FIGHTER");
+        assertThat(kept.getSubclassName()).isEqualTo("Path of the Storm");
+        assertThat(kept.getLinkedSubclass()).isNull();
+    }
+
+    @Test
+    void choosingASubclassOnAKeptEntrySetsItsNameAndClearingItKeepsTheText() {
+        Character c = created(valid());
+        Class imported = entryOf(c, fighter);
+        imported.setName("FIGHTER");
+        imported.setLinkedSubclass(null);
+        imported.setSubclassName("Path of the Storm");
+        entityManager.persist(c);
+        entityManager.flush();
+        Long entryId = imported.getId();
+        entityManager.clear();
+
+        service.update(campaign.getId(), player.getId(), c.getId(), valid());   // fighter 3 + Champion
+        entityManager.flush();
+        entityManager.clear();
+        Class linked = entityManager.find(Class.class, entryId);
+        assertThat(linked.getSubclassName()).isEqualTo("Champion");
+        assertThat(linked.getName()).isEqualTo("FIGHTER");
+
+        CharacterDraftDTO cleared = valid();
+        cleared.getClasses().set(0, entry(fighter.getId(), 3, null));
+        service.update(campaign.getId(), player.getId(), c.getId(), cleared);
+        entityManager.flush();
+        entityManager.clear();
+        Class after = entityManager.find(Class.class, entryId);
+        assertThat(after.getLinkedSubclass()).isNull();
+        assertThat(after.getSubclassName()).isEqualTo("Champion");
+    }
+
+    private Character withStoredStrength(int strength) {
+        Character c = created(valid());
+        c.setStrength(strength);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+        return c;
+    }
+
+    @Test
+    void updateAcceptsAnUnchangedImportedScoreAbove20() {
+        Character c = withStoredStrength(24);
+        CharacterDraftDTO draft = valid();
+        draft.getAbilities().put(Ability.STR, 24);
+
+        assertThat(service.update(campaign.getId(), player.getId(), c.getId(), draft).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(characterRepository.findById(c.getId()).orElseThrow().getStrength()).isEqualTo(24);
+    }
+
+    @Test
+    void updateRejectsChangingAnImportedScoreAbove20() {
+        Character c = withStoredStrength(24);
+        CharacterDraftDTO draft = valid();
+        draft.getAbilities().put(Ability.STR, 25);
+
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), c.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        @SuppressWarnings("unchecked")
+        List<DraftFieldErrorDTO> errors = (List<DraftFieldErrorDTO>) ((Map<?, ?>) response.getBody()).get("fieldErrors");
+        assertThat(errors).singleElement().satisfies(e -> {
+            assertThat(e.getField()).isEqualTo("abilities.STR");
+            assertThat(e.getMessage()).isEqualTo("Enter a score from 1 to 20.");
+        });
+    }
+
+    @Test
+    void updateRejectsAStoredScoreAbove30() {
+        Character c = withStoredStrength(31);
+        CharacterDraftDTO draft = valid();
+        draft.getAbilities().put(Ability.STR, 31);
+
+        assertThat(service.update(campaign.getId(), player.getId(), c.getId(), draft).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void createRejectsAScoreAbove20() {
+        CharacterDraftDTO draft = valid();
+        draft.getAbilities().put(Ability.STR, 24);
+        entityManager.flush();
+
+        assertThat(service.create(campaign.getId(), player.getId(), draft).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    private Spell persistSpell(String name) {
+        return entityManager.persist(new Spell(null, null, name, 0, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
+                RangeType.RANGED, 30, AreaOfEffectShape.NONE, null, null, true, false, false,
+                null, false, false, 0, DurationUnit.INSTANTANEOUS, "A spell.", ""));
+    }
+
+    @Test
+    void removingAClassDeletesItsSpellRows() {
+        CharacterDraftDTO create = valid();
+        create.setClasses(new ArrayList<>(List.of(entry(fighter.getId(), 3, champion.getId()),
+                entry(wizard.getId(), 2, null))));
+        Character c = created(create);
+        Spell bolt = persistSpell("Fire Bolt");
+        CharacterSpell wizardSpell = new CharacterSpell(null, c, bolt, true, true);
+        wizardSpell.setCharacterClass(entryOf(c, wizard));
+        entityManager.persist(wizardSpell);
+        CharacterSpell fighterSpell = new CharacterSpell(null, c, bolt, true, true);
+        fighterSpell.setCharacterClass(entryOf(c, fighter));
+        entityManager.persist(fighterSpell);
+        entityManager.flush();
+        Long wizardSpellId = wizardSpell.getId();
+        Long fighterSpellId = fighterSpell.getId();
+        entityManager.clear();
+
+        assertThat(service.update(campaign.getId(), player.getId(), c.getId(), valid()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.find(CharacterSpell.class, wizardSpellId)).isNull();
+        assertThat(entityManager.find(CharacterSpell.class, fighterSpellId)).isNotNull();
+    }
+
+    @Test
+    void aSecondIdenticalSaveAddsNoReviewNote() {
+        Species gnome = persistSpecies("Tie Gnome", Set.of(SizeEnum.SMALL), Set.of(Ability.INT, Ability.WIS));
+        entityManager.flush();
+        CharacterDraftDTO draft = valid();
+        draft.setSpeciesId(gnome.getId());
+        draft.getAbilities().put(Ability.INT, 14);   // ties WIS 14
+        Character c = created(draft);
+        String note = c.getManualReviewReason();
+        assertThat(note).contains("tie");
+
+        assertThat(service.update(campaign.getId(), player.getId(), c.getId(), draft).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(characterRepository.findById(c.getId()).orElseThrow().getManualReviewReason()).isEqualTo(note);
+    }
+
+    @Test
+    void changingAScoreRelinksTheSpecies() {
+        Species gnome = persistSpecies("Relink Gnome", Set.of(SizeEnum.SMALL), Set.of(Ability.INT, Ability.WIS));
+        entityManager.flush();
+        CharacterDraftDTO draft = valid();
+        draft.setSpeciesId(gnome.getId());   // WIS 14 beats INT 13
+        Character c = created(draft);
+        assertThat(c.getSpeciesSpellcastingAbility()).isEqualTo(Ability.WIS);
+
+        draft.getAbilities().put(Ability.INT, 16);
+        service.update(campaign.getId(), player.getId(), c.getId(), draft);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(characterRepository.findById(c.getId()).orElseThrow().getSpeciesSpellcastingAbility())
+                .isEqualTo(Ability.INT);
     }
 
     private ImportAdjustmentRowDTO adjustment(String kind) {

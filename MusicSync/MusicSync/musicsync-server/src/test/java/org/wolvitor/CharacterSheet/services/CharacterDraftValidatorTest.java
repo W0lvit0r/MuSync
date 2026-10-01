@@ -272,6 +272,53 @@ class CharacterDraftValidatorTest {
         assertSingle(d, "ABILITIES", "abilities.STR", "Enter a score from 1 to 20.");
     }
 
+    private List<DraftFieldErrorDTO> validateUpdate(CharacterDraftDTO draft, Map<Ability, Integer> stored) {
+        entityManager.flush();
+        entityManager.clear();
+        return validator.validate(campaignA.getId(), draft, stored);
+    }
+
+    @Test
+    void createRejectsAnImportedScoreAbove20() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.STR, 24);
+        assertSingle(d, "ABILITIES", "abilities.STR", "Enter a score from 1 to 20.");
+    }
+
+    @Test
+    void updateAcceptsAnUnchangedStoredScoreAbove20() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.STR, 24);
+        assertThat(validateUpdate(d, Map.of(Ability.STR, 24))).isEmpty();
+    }
+
+    @Test
+    void updateRejectsAChangedScoreAbove20() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.STR, 25);
+        List<DraftFieldErrorDTO> errors = validateUpdate(d, Map.of(Ability.STR, 24));
+        assertThat(errors).singleElement().satisfies(e -> {
+            assertThat(e.getField()).isEqualTo("abilities.STR");
+            assertThat(e.getMessage()).isEqualTo("Enter a score from 1 to 20.");
+        });
+    }
+
+    @Test
+    void updateRejectsAStoredScoreAbove30() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.STR, 31);
+        assertThat(validateUpdate(d, Map.of(Ability.STR, 31))).singleElement()
+                .satisfies(e -> assertThat(e.getField()).isEqualTo("abilities.STR"));
+    }
+
+    @Test
+    void storedScoreOnlyCoversItsOwnAbility() {
+        CharacterDraftDTO d = valid();
+        d.getAbilities().put(Ability.DEX, 24);
+        assertThat(validateUpdate(d, Map.of(Ability.STR, 24))).singleElement()
+                .satisfies(e -> assertThat(e.getField()).isEqualTo("abilities.DEX"));
+    }
+
     @Test
     void allProblemsAtOnce() {
         CharacterDraftDTO d = valid();

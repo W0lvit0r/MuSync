@@ -38,18 +38,28 @@ public class CharacterDraftValidator {
     private static final int MAX_TEXT = 255;
     private static final String LEVEL_MESSAGE = "Level must be between 1 and 20.";
     private static final String SCORE_MESSAGE = "Enter a score from 1 to 20.";
+    private static final int MAX_IMPORTED_SCORE = 30;
 
     private final CharacterClassRepository characterClassRepository;
     private final SubclassCatalog subclassCatalog;
     private final SpeciesCatalog speciesCatalog;
 
+    // Create: every score must be 1 to 20.
     @Transactional(readOnly = true)
     public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft) {
+        return validate(campaignId, draft, Map.of());
+    }
+
+    // Update: storedScores are the character's current base scores. An
+    // imported score above 20 (up to 30) stays saveable as long as it is
+    // unchanged; any other score must still be 1 to 20.
+    @Transactional(readOnly = true)
+    public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft, Map<Ability, Integer> storedScores) {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         validateGeneral(draft, errors);
         validateClasses(campaignId, draft, errors);
         validateSpecies(campaignId, draft, errors);
-        validateAbilities(draft, errors);
+        validateAbilities(draft, storedScores == null ? Map.of() : storedScores, errors);
         return errors;
     }
 
@@ -176,11 +186,15 @@ public class CharacterDraftValidator {
         }
     }
 
-    private void validateAbilities(CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
+    private void validateAbilities(CharacterDraftDTO draft, Map<Ability, Integer> storedScores,
+                                   List<DraftFieldErrorDTO> errors) {
         Map<Ability, Integer> abilities = draft.getAbilities();
         for (Ability ability : Ability.values()) {
             Integer score = abilities == null ? null : abilities.get(ability);
-            if (score == null || score < 1 || score > 20) {
+            boolean inRange = score != null && score >= 1 && score <= 20;
+            boolean keptImported = score != null && score > 20 && score <= MAX_IMPORTED_SCORE
+                    && score.equals(storedScores.get(ability));
+            if (!inRange && !keptImported) {
                 errors.add(new DraftFieldErrorDTO(ABILITIES, "abilities." + ability.name(), SCORE_MESSAGE));
             }
         }

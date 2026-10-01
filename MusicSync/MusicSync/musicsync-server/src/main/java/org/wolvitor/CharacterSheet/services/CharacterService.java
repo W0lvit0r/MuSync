@@ -34,7 +34,7 @@ public class CharacterService {
         if (campaignOptional.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(characterRepository.findByCampaignIdAndOwnerId(campaignId, userId).stream()
+        return ResponseEntity.ok(characterRepository.findByCampaignIdAndOwnerIdOrderByIdAsc(campaignId, userId).stream()
                 .map(characterDtoAssembler::toDto)
                 .toList());
     }

@@ -14,6 +14,10 @@ public interface CharacterSpellRepository extends JpaRepository<CharacterSpell, 
     boolean existsByCharacter_IdAndSpell_Id(Long characterId, Long spellId);
     boolean existsBySpell_Id(Long spellId);
 
+    // The character editor removes a dropped class entry's spell rows before
+    // the entry itself (the column is ON DELETE SET NULL on Postgres).
+    void deleteByCharacterClass_Id(Long characterClassId);
+
     // Scoped lookup for the PUT upsert (prepareCharacterSpell): a
     // character may now have more than one row for the same spell -- one
     // per class it was prepared through -- so the plain
