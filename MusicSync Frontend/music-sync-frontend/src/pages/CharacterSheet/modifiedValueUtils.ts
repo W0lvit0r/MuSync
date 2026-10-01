@@ -22,3 +22,18 @@ export function formatOptionalValue(modified: ModifiedValueDTO | null): string {
   const value = modifiedValue(modified);
   return value === null ? MISSING_VALUE : `${value}`;
 }
+
+// One line per modification, in payload order; undefined when there is
+// nothing to explain (so no empty tooltip is rendered).
+export function breakdownTitle(modified: ModifiedValueDTO | null): string | undefined {
+  if (!modified || modified.modifications.length === 0) return undefined;
+  return modified.modifications
+    .map((m) => {
+      const head =
+        m.type === "BONUS"
+          ? `${m.value < 0 ? "-" : "+"}${Math.abs(m.value)} ${m.label}`
+          : `= ${m.value} ${m.label} (${m.type === "SET_BASE" ? "base" : "override"})`;
+      return m.origin === "MANUAL" ? `${head} · manual` : head;
+    })
+    .join("\n");
+}

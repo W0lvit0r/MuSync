@@ -1,6 +1,6 @@
 import { CharacterDTO, ModifiedValueDTO } from "@/types/CharacterSheetTypes";
 import { abilityModifier, buildMulticlassLine, formatModifier } from "./abilitiesSavingThrowsUtils";
-import { MISSING_VALUE, formatOptionalValue, modifiedValue } from "./modifiedValueUtils";
+import { MISSING_VALUE, formatOptionalValue, modifiedValue, breakdownTitle } from "./modifiedValueUtils";
 
 interface AbilityBlock {
   label: string;
@@ -71,13 +71,19 @@ export default function AbilitiesSavingThrows({ character }: AbilitiesSavingThro
         data-testid={`ability-${label.toLowerCase()}`}
         className="flex items-center gap-3"
       >
-        <div className={`flex flex-col items-center rounded px-3 py-1.5 text-[#EDEDED] ${color}`}>
+        <div
+          className={`flex flex-col items-center rounded px-3 py-1.5 text-[#EDEDED] ${color}`}
+          title={breakdownTitle(score)}
+        >
           <span className="text-xs text-gray-300">{formatOptionalValue(score)}</span>
           <span className="text-lg font-semibold">
             {scoreValue === null ? MISSING_VALUE : formatModifier(abilityModifier(scoreValue))}
           </span>
         </div>
-        <div className={`flex flex-col items-center rounded px-2 py-1 text-sm text-[#EDEDED] ${color} opacity-80`}>
+        <div
+          className={`flex flex-col items-center rounded px-2 py-1 text-sm text-[#EDEDED] ${color} opacity-80`}
+          title={breakdownTitle(savingThrow)}
+        >
           <span>
             {savingThrowValue === null ? MISSING_VALUE : formatModifier(savingThrowValue)}
           </span>

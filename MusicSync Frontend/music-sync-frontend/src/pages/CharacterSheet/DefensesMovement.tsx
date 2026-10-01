@@ -1,14 +1,14 @@
 import { CharacterDTO } from "@/types/CharacterSheetTypes";
-import { formatOptionalModifier, formatOptionalValue } from "./modifiedValueUtils";
+import { formatOptionalModifier, formatOptionalValue, breakdownTitle } from "./modifiedValueUtils";
 import { formatEnumLabel, orderSpeeds } from "./defensesMovementUtils";
 
 interface DefensesMovementProps {
   character: CharacterDTO;
 }
 
-function StatBlock({ label, value }: { label: string; value: string | number }) {
+function StatBlock({ label, value, title }: { label: string; value: string | number; title?: string }) {
   return (
-    <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2">
+    <div className="flex flex-col items-center rounded bg-[#151515] px-4 py-2" title={title}>
       <span className="text-lg font-semibold">{value}</span>
       <span className="text-xs tracking-wide text-gray-500">{label}</span>
     </div>
@@ -23,9 +23,21 @@ export default function DefensesMovement({ character }: DefensesMovementProps) {
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-6">
       <div className="flex items-center gap-8">
-        <StatBlock label="HP" value={`${character.currentHp} / ${formatOptionalValue(character.maxHp)}`} />
-        <StatBlock label="AC" value={formatOptionalValue(character.armorClass)} />
-        <StatBlock label="Initiative" value={formatOptionalModifier(character.initiative)} />
+        <StatBlock
+          label="HP"
+          value={`${character.currentHp} / ${formatOptionalValue(character.maxHp)}`}
+          title={breakdownTitle(character.maxHp)}
+        />
+        <StatBlock
+          label="AC"
+          value={formatOptionalValue(character.armorClass)}
+          title={breakdownTitle(character.armorClass)}
+        />
+        <StatBlock
+          label="Initiative"
+          value={formatOptionalModifier(character.initiative)}
+          title={breakdownTitle(character.initiative)}
+        />
       </div>
 
       <div className="grid w-full grid-cols-2 gap-8">

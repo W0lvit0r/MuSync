@@ -112,4 +112,20 @@ describe("AbilitiesSavingThrows", () => {
     );
     expect(within(screen.getByTestId("ability-str")).getAllByText("—")).toHaveLength(3);
   });
+
+  it("shows a breakdown title on the saving throw when there is a PASSIVE modification", () => {
+    const { container } = render(
+      <AbilitiesSavingThrows
+        character={character({
+          savingThrowWisdom: modified(4, [
+            { type: "BONUS", origin: "PASSIVE", value: 3, label: "Bless" },
+          ]),
+        })}
+      />,
+    );
+    const wisAbility = container.querySelector('[data-testid="ability-wis"]');
+    // The second .flex div (after the score box) should be the saving throw div
+    const savingThrowDiv = wisAbility?.querySelectorAll('div[class*="flex"][class*="items-center"]')[1];
+    expect(savingThrowDiv).toHaveAttribute("title", "+3 Bless");
+  });
 });

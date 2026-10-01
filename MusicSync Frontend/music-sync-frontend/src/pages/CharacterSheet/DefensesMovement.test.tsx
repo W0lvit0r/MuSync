@@ -104,4 +104,28 @@ describe("DefensesMovement", () => {
     render(<DefensesMovement character={buildCharacterDTO({ speeds: [] })} />);
     expect(within(screen.getByTestId("movement-list")).getByText("None")).toBeInTheDocument();
   });
+
+  it("shows a breakdown title on the AC stat block when there are modifications", () => {
+    const { container } = render(
+      <DefensesMovement
+        character={buildCharacterDTO({
+          armorClass: modified(19, [
+            { type: "SET_BASE", origin: "PASSIVE", value: 10, label: "Plate" },
+            { type: "BONUS", origin: "PASSIVE", value: 2, label: "Shield" },
+          ]),
+        })}
+      />,
+    );
+    // Find the AC stat block div and check its title attribute
+    const acStatBlock = Array.from(container.querySelectorAll('div[class*="rounded"]')).find(
+      (el) =>
+        el.textContent &&
+        el.textContent.includes("19") &&
+        el.textContent.includes("AC"),
+    );
+    expect(acStatBlock).toHaveAttribute(
+      "title",
+      "= 10 Plate (base)\n+2 Shield",
+    );
+  });
 });
