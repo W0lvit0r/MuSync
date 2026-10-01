@@ -63,7 +63,7 @@ public class CharacterDraftValidator {
         if (draft.getName() == null || draft.getName().isBlank()) {
             errors.add(new DraftFieldErrorDTO(GENERAL, "name", "Name is required."));
         } else {
-            checkLength("name", draft.getName(), errors);
+            checkLength("name", draft.getName().trim(), errors);
         }
         checkLength("age", draft.getAge(), errors);
         checkLength("faith", draft.getFaith(), errors);

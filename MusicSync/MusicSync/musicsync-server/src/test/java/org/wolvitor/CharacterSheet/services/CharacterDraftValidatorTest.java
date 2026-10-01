@@ -317,6 +317,13 @@ class CharacterDraftValidatorTest {
     }
 
     @Test
+    void nameIsMeasuredAfterTrimming() {
+        CharacterDraftDTO d = valid();
+        d.setName("  " + "x".repeat(255) + "  ");
+        assertThat(validate(d)).isEmpty();
+    }
+
+    @Test
     void blankNameIsReportedInsteadOfLength() {
         CharacterDraftDTO d = valid();
         d.setName(" ".repeat(300));

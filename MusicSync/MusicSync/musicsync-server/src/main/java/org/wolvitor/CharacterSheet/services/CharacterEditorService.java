@@ -102,12 +102,13 @@ public class CharacterEditorService {
         character.setCharisma(draft.getAbilities().get(Ability.CHA));
         reconcileClasses(character, draft.getClasses());
         Species species = speciesRepository.findById(draft.getSpeciesId()).orElseThrow();
-        // Scores are set first: the linker picks the species spellcasting
-        // ability by the highest score.
-        speciesLinker.link(character, species);
-        character.setSpecies(species.getName());
+        // Size first: the linker flags manual review when the current size is
+        // not allowed for the species. Scores are already set (the linker picks
+        // the spellcasting ability by the highest score).
         character.setSize(draft.getSize() != null ? draft.getSize()
                 : species.getSizes().size() == 1 ? species.getSizes().iterator().next() : null);
+        speciesLinker.link(character, species);
+        character.setSpecies(species.getName());
     }
 
     // Keeps the existing entry row of a class that stays (its spell rows

@@ -356,4 +356,20 @@ class CharacterEditorServiceTest {
         assertThat(keep.isFirstClass()).isTrue();
         assertThat(unlinked.isFirstClass()).isFalse();
     }
+
+    @Test
+    void switchingToAMediumOnlySpeciesSetsSizeWithoutFlaggingReview() {
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(player.getId());
+        character.setSize(SizeEnum.SMALL);
+        entityManager.persist(character);
+        entityManager.flush();
+
+        service.applyDraft(character, valid(), campaign.getId());
+
+        assertThat(character.getSize()).isEqualTo(SizeEnum.MEDIUM);
+        assertThat(character.isManualReview()).isFalse();
+        assertThat(character.getManualReviewReason()).isNull();
+    }
 }
