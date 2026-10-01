@@ -22,6 +22,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.enums.Ability;
@@ -38,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // A native character stores inputs only; the sheet is derived on read. This
 // runs the real schema: create, flush, reload from the database, derive.
-@Import({CharacterEditorService.class, CharacterDraftValidator.class, SubclassCatalog.class,
+@Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, SubclassCatalog.class,
         SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
@@ -104,5 +105,63 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         assertThat(dto.isSavingThrowIntelligenceProficient()).isFalse();
         assertThat(dto.isSavingThrowWisdomProficient()).isFalse();
         assertThat(dto.isSavingThrowCharismaProficient()).isFalse();
+    }
+
+    @Test
+    void updateAddsASecondClassAndTheEditorReturnsTheNewInputs() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-update.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Update", "code-native-up",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Update", false)));
+        CharacterClass fighter = new CharacterClass(null, null, "Update Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+        entityManager.persist(fighter);
+        CharacterClass wizard = new CharacterClass(null, null, "Update Wizard", new ArrayList<>());
+        wizard.setHitDie(Die.D6);
+        entityManager.persist(wizard);
+        Species parent = entityManager.persist(new Species(null, null, null, "Update Parent"));
+        Species dwarf = new Species(null, null, parent, "Update Dwarf");
+        dwarf.getSizes().add(SizeEnum.MEDIUM);
+        entityManager.persist(dwarf);
+        parent.getSubspecies().add(dwarf);
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Thorin");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 3))));
+        draft.setSpeciesId(dwarf.getId());
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, 10);
+        }
+        draft.setAbilities(scores);
+        Long id = ((CharacterDTO) service.create(campaign.getId(), player.getId(), draft).getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 3), classEntry(wizard.getId(), 2))));
+        scores.put(Ability.CON, 14);
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), id, draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterDTO dto = assembler.toDto(characterRepository.findById(id).orElseThrow());
+        // fighter 3 first: 10 + 6 + 6; wizard 2: 4 + 4 (average d6); CON 14 = +2 x 5 levels
+        assertThat(dto.getMaxHp().getValue()).isEqualTo(40);
+
+        entityManager.clear();
+        CharacterEditorDTO editor = (CharacterEditorDTO) service.getForEdit(campaign.getId(), player.getId(), id).getBody();
+        assertThat(editor.getAbilities().get(Ability.CON)).isEqualTo(14);
+        assertThat(editor.getClasses()).extracting(ClassEntryDraftDTO::getClassId)
+                .containsExactly(fighter.getId(), wizard.getId());
+        assertThat(editor.getClasses()).extracting(ClassEntryDraftDTO::getLevel).containsExactly(3, 2);
+    }
+
+    private static ClassEntryDraftDTO classEntry(Long classId, int level) {
+        ClassEntryDraftDTO entry = new ClassEntryDraftDTO();
+        entry.setClassId(classId);
+        entry.setLevel(level);
+        return entry;
     }
 }

@@ -118,7 +118,7 @@ public class ImportAdjustmentService {
         }
     }
 
-    private static boolean isAdjustment(Modification m) {
+    public static boolean isAdjustment(Modification m) {
         return m.getOrigin() == ModificationOrigin.MANUAL && LABEL.equals(m.getLabel());
     }
 

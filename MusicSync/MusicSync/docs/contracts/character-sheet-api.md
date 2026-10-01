@@ -669,6 +669,72 @@ Responses:
   the user is not a member.
 - `404` — unknown campaign.
 
+### 5c. Load a character for editing
+
+```
+GET /api/{campaignId}/characters/{characterId}/editor?userId={userId}
+```
+
+Returns the stored inputs the editor prefills from (base ability scores, never
+derived values). Only the character's owner or the campaign's DM.
+
+```json
+{
+  "id": 12, "campaignId": 4, "ownerId": 9,
+  "name": "Thorin", "age": "195", "faith": null, "hair": null, "skin": null,
+  "eyes": null, "height": null, "weight": null, "gender": null,
+  "alignment": "LAWFUL_GOOD",
+  "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "speciesId": 8, "size": "MEDIUM",
+  "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
+  "unlinkedClassNames": [ "Artificer" ]
+}
+```
+
+- `classes` holds linked entries only: first class first, then by entry id.
+  `unlinkedClassNames` lists imported entries with no matching class; they are
+  shown read-only and an update never removes them.
+- `adjustments` are the "Imported adjustment" rows a PDF import left.
+  `kind` is `VALUE | SAVE | SKILL | SPEED | SENSE`; `target` is the slot name,
+  ability, skill name, or speed/sense type. Ids are per table, so `(kind, id)`
+  identifies a row. A player's own manual rows are not listed.
+- `abilities` values are `null` when unknown.
+- `403 {"message":"only the character's owner or the campaign's DM can edit this character"}`;
+  `404` for an unknown campaign or character.
+
+### 5d. Update a character
+
+```
+PUT /api/{campaignId}/characters/{characterId}?userId={userId}
+```
+
+Body is the same `CharacterDraftDTO` as 5b (the whole draft); same access
+rule and `403`/`404` as 5c. `400` with `fieldErrors` as in 5b leaves the
+character unchanged. `200` returns the derived sheet (`CharacterDTO`).
+
+- A class that stays keeps its entry row (its spell rows survive); a class
+  the draft drops has its entry removed; unlinked imported entries are never
+  removed. The first class follows `classes[0]`.
+- **Adjustments stay fixed deltas (spec C8).** An update never re-targets the
+  "Imported adjustment" rows, so after a level change an imported character's
+  numbers move by the derived change while its deltas stay as they were. The
+  owner removes a delta explicitly with 5e.
+
+### 5e. Delete an import adjustment
+
+```
+DELETE /api/{campaignId}/characters/{characterId}/adjustments/{kind}/{modificationId}?userId={userId}
+```
+
+Removes exactly one "Imported adjustment" row (`kind` as in 5c). Same access
+rule as 5c.
+
+- `200` — the updated editor payload (5c shape).
+- `400 {"message":"kind must be one of VALUE, SAVE, SKILL, SPEED, SENSE"}`.
+- `404` — unknown campaign/character, or the id is not an adjustment of this
+  character under that kind (a player's own manual row is never deleted here).
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **No update/re-import semantics.** Uploading a second PDF for the same

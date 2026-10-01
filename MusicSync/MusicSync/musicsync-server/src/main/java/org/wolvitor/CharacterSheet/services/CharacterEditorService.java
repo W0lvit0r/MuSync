@@ -28,12 +28,27 @@ import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ProficencyLevel;
 
+import org.wolvitor.CharacterSheet.entities.SenseEntry;
+import org.wolvitor.CharacterSheet.entities.SpeedEntry;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
+import org.wolvitor.Modifications.entities.SenseModification;
+import org.wolvitor.Modifications.entities.SkillModification;
+import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
+import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.Map;
 import java.util.Optional;
 
-// Creates (and, in Task 4, updates) a native character from a validated
+// Creates and updates a native character from a validated
 // draft. Only inputs are stored; every sheet value is derived at read time.
 @Service
 @RequiredArgsConstructor
@@ -48,6 +63,7 @@ public class CharacterEditorService {
     private final SkillDefinitionRepository skillDefinitionRepository;
     private final CharacterDraftValidator validator;
     private final CharacterDtoAssembler characterDtoAssembler;
+    private final CharacterInventoryService characterInventoryService;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -82,7 +98,172 @@ public class CharacterEditorService {
         return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
     }
 
-    // Shared by create and update (Task 4). Assumes the draft is valid.
+    private static final String EDIT_FORBIDDEN =
+            "only the character's owner or the campaign's DM can edit this character";
+    private static final String KIND_MESSAGE = "kind must be one of VALUE, SAVE, SKILL, SPEED, SENSE";
+
+    // The editor's prefill: the stored inputs (never derived values), the
+    // import adjustments, and the imported classes with no linked class.
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getForEdit(Long campaignId, Long userId, Long characterId) {
+        Object accessOrError = characterInventoryService.findCharacter(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        CharacterInventoryService.CharacterAccess access = (CharacterInventoryService.CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return CharacterInventoryService.forbidden(EDIT_FORBIDDEN);
+        }
+        return ResponseEntity.ok(toEditorDto(access.character()));
+    }
+
+    // Spec C8: an imported character's "Imported adjustment" rows stay fixed
+    // deltas, so this never re-targets them (no ImportAdjustmentService here).
+    @Transactional
+    public ResponseEntity<?> update(Long campaignId, Long userId, Long characterId, CharacterDraftDTO draft) {
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        CharacterInventoryService.CharacterAccess access = (CharacterInventoryService.CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return CharacterInventoryService.forbidden(EDIT_FORBIDDEN);
+        }
+        List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft);
+        if (!errors.isEmpty()) {
+            return CharacterDraftValidator.invalid(errors);
+        }
+        Character character = access.character();
+        applyDraft(character, draft, campaignId);
+        Character saved = characterRepository.save(character);
+        return ResponseEntity.ok(characterDtoAssembler.toDto(saved));
+    }
+
+    // Removes one "Imported adjustment" row. Ids are per table, hence the kind.
+    // Only rows that are adjustments qualify: the player's own MANUAL rows are
+    // never deleted here.
+    @Transactional
+    public ResponseEntity<?> deleteAdjustment(Long campaignId, Long userId, Long characterId, String kind,
+                                              Long modificationId) {
+        Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
+        if (accessOrError instanceof ResponseEntity<?> error) {
+            return error;
+        }
+        CharacterInventoryService.CharacterAccess access = (CharacterInventoryService.CharacterAccess) accessOrError;
+        if (!access.isOwner(userId) && !access.isDm(userId)) {
+            return CharacterInventoryService.forbidden(EDIT_FORBIDDEN);
+        }
+        Character character = access.character();
+        Predicate<Modification> match = m -> modificationId != null && modificationId.equals(m.getId())
+                && ImportAdjustmentService.isAdjustment(m);
+        boolean removed;
+        switch (kind == null ? "" : kind) {
+            case "VALUE" -> removed = character.getValueModifications().removeIf(match);
+            case "SAVE" -> removed = character.getSavingThrowModifications().removeIf(match);
+            case "SKILL" -> {
+                removed = false;
+                for (CharacterSkill skill : character.getSkills()) {
+                    removed |= skill.getModifications().removeIf(match);
+                }
+            }
+            case "SPEED" -> {
+                removed = false;
+                for (SpeedEntry entry : character.getSpeeds()) {
+                    removed |= entry.getModifications().removeIf(match);
+                }
+            }
+            case "SENSE" -> {
+                removed = false;
+                for (SenseEntry entry : character.getSenses()) {
+                    removed |= entry.getModifications().removeIf(match);
+                }
+            }
+            default -> {
+                return CharacterInventoryService.badRequest(KIND_MESSAGE);
+            }
+        }
+        if (!removed) {
+            return ResponseEntity.notFound().build();
+        }
+        characterRepository.save(character);
+        return ResponseEntity.ok(toEditorDto(character));
+    }
+
+    private CharacterEditorDTO toEditorDto(Character c) {
+        CharacterEditorDTO dto = new CharacterEditorDTO();
+        dto.setId(c.getId());
+        dto.setCampaignId(c.getCampaignId());
+        dto.setOwnerId(c.getOwnerId());
+        dto.setName(c.getName());
+        dto.setAge(c.getAge());
+        dto.setFaith(c.getFaith());
+        dto.setHair(c.getHair());
+        dto.setSkin(c.getSkin());
+        dto.setEyes(c.getEyes());
+        dto.setHeight(c.getHeight());
+        dto.setWeight(c.getWeight());
+        dto.setGender(c.getGender());
+        dto.setAlignment(c.getAlignment());
+        Map<Ability, Integer> abilities = new EnumMap<>(Ability.class);
+        abilities.put(Ability.STR, c.getStrength());
+        abilities.put(Ability.DEX, c.getDexterity());
+        abilities.put(Ability.CON, c.getConstitution());
+        abilities.put(Ability.INT, c.getIntelligence());
+        abilities.put(Ability.WIS, c.getWisdom());
+        abilities.put(Ability.CHA, c.getCharisma());
+        dto.setAbilities(abilities);
+        List<Class> linked = c.getClasses().stream().filter(e -> e.getLinkedClass() != null)
+                .sorted(Comparator.comparing((Class e) -> !e.isFirstClass())
+                        .thenComparing(Class::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        dto.setClasses(linked.stream().map(e -> {
+            ClassEntryDraftDTO d = new ClassEntryDraftDTO();
+            d.setClassId(e.getLinkedClass().getId());
+            d.setLevel(e.getLevel());
+            d.setSubclassId(e.getLinkedSubclass() == null ? null : e.getLinkedSubclass().getId());
+            return d;
+        }).toList());
+        dto.setUnlinkedClassNames(c.getClasses().stream().filter(e -> e.getLinkedClass() == null)
+                .map(Class::getName).toList());
+        dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
+        dto.setSize(c.getSize());
+        dto.setAdjustments(adjustmentRows(c));
+        return dto;
+    }
+
+    private static List<ImportAdjustmentRowDTO> adjustmentRows(Character c) {
+        List<ImportAdjustmentRowDTO> rows = new ArrayList<>();
+        for (CharacterValueModification m : c.getValueModifications()) {
+            addRow(rows, "VALUE", m, m.getSlot().name());
+        }
+        for (SavingThrowModification m : c.getSavingThrowModifications()) {
+            addRow(rows, "SAVE", m, m.getAbility().name());
+        }
+        for (CharacterSkill skill : c.getSkills()) {
+            for (SkillModification m : skill.getModifications()) {
+                addRow(rows, "SKILL", m, skill.getSkillDefinition().getName());
+            }
+        }
+        for (SpeedEntry entry : c.getSpeeds()) {
+            for (SpeedModification m : entry.getModifications()) {
+                addRow(rows, "SPEED", m, entry.getType().name());
+            }
+        }
+        for (SenseEntry entry : c.getSenses()) {
+            for (SenseModification m : entry.getModifications()) {
+                addRow(rows, "SENSE", m, entry.getType().name());
+            }
+        }
+        return rows;
+    }
+
+    private static void addRow(List<ImportAdjustmentRowDTO> rows, String kind, Modification m, String target) {
+        if (ImportAdjustmentService.isAdjustment(m)) {
+            rows.add(new ImportAdjustmentRowDTO(kind, m.getId(), target, m.getValue()));
+        }
+    }
+
+    // Shared by create and update. Assumes the draft is valid.
     void applyDraft(Character character, CharacterDraftDTO draft, Long campaignId) {
         character.setName(draft.getName().trim());
         character.setAge(draft.getAge());

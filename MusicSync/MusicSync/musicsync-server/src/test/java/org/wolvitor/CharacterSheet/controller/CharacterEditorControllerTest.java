@@ -20,7 +20,9 @@ import java.util.Map;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -96,5 +98,69 @@ class CharacterEditorControllerTest {
         mockMvc.perform(post("/api/4/characters/native").param("userId", "9")
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void editorLoadPassesIdsThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO dto = new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO();
+        dto.setId(12L);
+        dto.setName("Thorin");
+        dto.setAdjustments(List.of(new org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO("VALUE", 3L, "ARMOR_CLASS", 11)));
+        doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
+
+        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Thorin"))
+                .andExpect(jsonPath("$.adjustments[0].kind").value("VALUE"))
+                .andExpect(jsonPath("$.adjustments[0].target").value("ARMOR_CLASS"))
+                .andExpect(jsonPath("$.adjustments[0].value").value(11));
+    }
+
+    @Test
+    void updatePassesBodyThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CharacterDTO updated = new CharacterDTO();
+        updated.setId(12L);
+        doReturn(ResponseEntity.ok(updated)).when(characterEditorService)
+                .update(org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(9L),
+                        org.mockito.ArgumentMatchers.eq(12L),
+                        org.mockito.ArgumentMatchers.argThat(d -> d != null && "Thorin".equals(d.getName())));
+
+        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Thorin\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(12));
+    }
+
+    @Test
+    void updateReturnsForbiddenFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.status(403).body(Map.of("message", "nope")))
+                .when(characterEditorService).update(any(), any(), any(), any());
+
+        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void deleteAdjustmentPassesKindAndIdThrough() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO()))
+                .when(characterEditorService).deleteAdjustment(4L, 9L, 12L, "SKILL", 33L);
+
+        mockMvc.perform(delete("/api/4/characters/12/adjustments/SKILL/33").param("userId", "9"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void deleteAdjustmentReturns404FromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.notFound().build())
+                .when(characterEditorService).deleteAdjustment(any(), any(), any(), any(), any());
+
+        mockMvc.perform(delete("/api/4/characters/12/adjustments/VALUE/1").param("userId", "9"))
+                .andExpect(status().isNotFound());
     }
 }
