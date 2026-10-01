@@ -82,7 +82,7 @@ describe("CharacterSheetView", () => {
 
   it("shows the loaded character's battle stats (Defenses & Movement)", () => {
     mockHook({
-      character: buildCharacterDTO({ currentHp: 83, maxHp: 83, armorClass: modified(19) }),
+      character: buildCharacterDTO({ currentHp: 83, maxHp: modified(83), armorClass: modified(19) }),
     });
     renderAt("/charactersheet/7/1");
     expect(screen.getByText("83 / 83")).toBeInTheDocument();

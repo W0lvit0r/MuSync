@@ -23,7 +23,7 @@ export default function DefensesMovement({ character }: DefensesMovementProps) {
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-6">
       <div className="flex items-center gap-8">
-        <StatBlock label="HP" value={`${character.currentHp} / ${character.maxHp}`} />
+        <StatBlock label="HP" value={`${character.currentHp} / ${formatOptionalValue(character.maxHp)}`} />
         <StatBlock label="AC" value={formatOptionalValue(character.armorClass)} />
         <StatBlock label="Initiative" value={formatOptionalModifier(character.initiative)} />
       </div>

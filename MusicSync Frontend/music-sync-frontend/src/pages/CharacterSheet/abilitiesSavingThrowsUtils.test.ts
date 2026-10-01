@@ -13,7 +13,7 @@ function classEntry(overrides: Partial<ClassDTO> = {}): ClassDTO {
     className: "Cleric",
     hitDie: "D8",
     level: 5,
-    spellcasting: [],
+    firstClass: false, spellcasting: [],
     ...overrides,
   };
 }

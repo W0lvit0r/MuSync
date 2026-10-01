@@ -229,6 +229,7 @@ export interface ClassDTO {
   className: string | null;
   hitDie: Die | null;
   level: number;
+  firstClass: boolean;
   spellcasting: SpellClassDTO[];
 }
 
@@ -346,12 +347,12 @@ export interface CharacterDTO {
   savingThrowIntelligenceProficient: boolean;
   savingThrowWisdomProficient: boolean;
   savingThrowCharismaProficient: boolean;
-  proficiencyBonus: number;
+  proficiencyBonus: ModifiedValueDTO;
 
   skills: CharacterSkillDTO[];
   classes: ClassDTO[];
 
-  maxHp: number;
+  maxHp: ModifiedValueDTO | null;
   currentHp: number;
   tempHp: number;
   initiative: ModifiedValueDTO | null;
@@ -365,9 +366,9 @@ export interface CharacterDTO {
   speeds: SpeedEntryDTO[];
   senses: SenseEntryDTO[];
 
-  passivePerception: number;
-  passiveInsight: number;
-  passiveInvestigation: number;
+  passivePerception: ModifiedValueDTO | null;
+  passiveInsight: ModifiedValueDTO | null;
+  passiveInvestigation: ModifiedValueDTO | null;
 
   heroicInspiration: boolean;
   deathSaveSuccesses: number;
@@ -387,8 +388,9 @@ export interface CharacterDTO {
   electrum: number;
   platinum: number;
   carriedWeight: number;
-  encumberedWeight: number;
-  pushWeight: number;
+  // null iff STR is unknown
+  carryingCapacity: number | null;
+  pushDragLift: number | null;
   items: string;
   attunedItems: string;
 

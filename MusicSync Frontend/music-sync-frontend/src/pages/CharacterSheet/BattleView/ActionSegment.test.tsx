@@ -182,7 +182,7 @@ describe("ActionSegment", () => {
           entriesById={entriesById}
           showAbilitiesHint={false}
           showSpells
-          classes={[{ id: 9, classId: null, className: "Rogue", hitDie: "D8", level: 5, spellcasting: [] }]}
+          classes={[{ id: 9, classId: null, className: "Rogue", hitDie: "D8", level: 5, firstClass: false, spellcasting: [] }]}
           totalLevel={5}
         />,
       );

@@ -8,8 +8,8 @@ import { buildCharacterDTO, modified } from "@/test/characterSheetFixtures";
 function character(overrides: Parameters<typeof buildCharacterDTO>[0] = {}) {
   return buildCharacterDTO({
     classes: [
-      { id: 4, classId: 4, className: "Cleric", hitDie: "D8", level: 5, spellcasting: [] },
-      { id: 5, classId: 12, className: "Warlock", hitDie: "D8", level: 5, spellcasting: [] },
+      { id: 4, classId: 4, className: "Cleric", hitDie: "D8", level: 5, firstClass: false, spellcasting: [] },
+      { id: 5, classId: 12, className: "Warlock", hitDie: "D8", level: 5, firstClass: false, spellcasting: [] },
     ],
     ...overrides,
   });
@@ -63,7 +63,7 @@ describe("AbilitiesSavingThrows", () => {
       <AbilitiesSavingThrows
         character={character({
           classes: [
-            { id: 1, classId: null, className: null, hitDie: null, level: 3, spellcasting: [] },
+            { id: 1, classId: null, className: null, hitDie: null, level: 3, firstClass: false, spellcasting: [] },
           ],
         })}
       />,
@@ -82,7 +82,7 @@ describe("AbilitiesSavingThrows", () => {
           dexterity: modified(18),
           savingThrowDexterity: modified(7),
           savingThrowDexterityProficient: true,
-          proficiencyBonus: 3,
+          proficiencyBonus: modified(3),
         })}
       />,
     );

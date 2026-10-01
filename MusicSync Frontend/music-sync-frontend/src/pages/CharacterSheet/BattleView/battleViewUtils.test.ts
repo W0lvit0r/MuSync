@@ -307,8 +307,8 @@ describe("groupFeatureRowsByFeatureId", () => {
 describe("totalCharacterLevel", () => {
   it("sums every class entry's level", () => {
     const classes: ClassDTO[] = [
-      { id: 1, classId: 1, className: "Barbarian", hitDie: "D12", level: 6, spellcasting: [] },
-      { id: 2, classId: 2, className: "Rogue", hitDie: "D8", level: 3, spellcasting: [] },
+      { id: 1, classId: 1, className: "Barbarian", hitDie: "D12", level: 6, firstClass: false, spellcasting: [] },
+      { id: 2, classId: 2, className: "Rogue", hitDie: "D8", level: 3, firstClass: false, spellcasting: [] },
     ];
     expect(totalCharacterLevel(classes)).toBe(9);
   });
@@ -353,7 +353,7 @@ describe("resolveFeatureMaxUsesByKey", () => {
   // total level, and not the raw legacy featureMaxUses field).
   it("resolves Rage's useRows through levelBasisFor at class entry level 6 to 4", () => {
     const classes: ClassDTO[] = [
-      { id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6, spellcasting: [] },
+      { id: 9, classId: 9, className: "Barbarian", hitDie: "D12", level: 6, firstClass: false, spellcasting: [] },
     ];
     const rows = [
       featureRow({

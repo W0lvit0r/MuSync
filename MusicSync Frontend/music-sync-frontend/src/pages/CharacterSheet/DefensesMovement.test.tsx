@@ -9,7 +9,7 @@ describe("DefensesMovement", () => {
       <DefensesMovement
         character={buildCharacterDTO({
           currentHp: 83,
-          maxHp: 83,
+          maxHp: modified(83),
           armorClass: modified(19),
           initiative: modified(-2),
         })}
@@ -18,6 +18,16 @@ describe("DefensesMovement", () => {
     expect(screen.getByText("83 / 83")).toBeInTheDocument();
     expect(screen.getByText("19")).toBeInTheDocument();
     expect(screen.getByText("-2")).toBeInTheDocument();
+  });
+
+  it("shows HP from the derived max HP", () => {
+    render(<DefensesMovement character={buildCharacterDTO({ currentHp: 20, maxHp: modified(28) })} />);
+    expect(screen.getByText("20 / 28")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder when max HP can't be derived", () => {
+    render(<DefensesMovement character={buildCharacterDTO({ currentHp: 5, maxHp: null })} />);
+    expect(screen.getByText("5 / —")).toBeInTheDocument();
   });
 
   it("shows a positive initiative with a '+' sign", () => {

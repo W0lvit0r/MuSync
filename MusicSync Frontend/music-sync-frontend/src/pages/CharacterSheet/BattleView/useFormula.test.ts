@@ -166,8 +166,8 @@ describe("resolveScaledDamage", () => {
 
 describe("levelBasisFor", () => {
   const classes: ClassDTO[] = [
-    { id: 10, classId: 1, className: "Barbarian", hitDie: "D12", level: 6, spellcasting: [] },
-    { id: 11, classId: 2, className: "Cleric", hitDie: "D8", level: 3, spellcasting: [] },
+    { id: 10, classId: 1, className: "Barbarian", hitDie: "D12", level: 6, firstClass: false, spellcasting: [] },
+    { id: 11, classId: 2, className: "Cleric", hitDie: "D8", level: 3, firstClass: false, spellcasting: [] },
   ];
 
   it("FEATURE row with classEntryId resolves to that class entry's level", () => {
