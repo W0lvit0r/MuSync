@@ -1,4 +1,4 @@
-import { SpeedEntryDTO, SpeedType } from "@/types/CharacterSheetTypes";
+import { SenseEntryDTO, SpeedEntryDTO, SpeedType } from "@/types/CharacterSheetTypes";
 
 // DefenseTypes/Defendables arrive as SCREAMING_SNAKE (e.g. "MAGICAL_SLEEP") --
 // this renders them as "Magical Sleep" for display. SpeedType values are the
@@ -18,5 +18,13 @@ const SPEED_ORDER: SpeedType[] = ["WALKING", "CLIMBING", "SWIMMING", "FLYING", "
 export function orderSpeeds(speeds: SpeedEntryDTO[]): SpeedEntryDTO[] {
   return [...speeds].sort(
     (a, b) => SPEED_ORDER.indexOf(a.type) - SPEED_ORDER.indexOf(b.type),
+  );
+}
+
+const SENSE_ORDER: SenseEntryDTO["type"][] = ["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"];
+
+export function orderSenses(senses: SenseEntryDTO[]): SenseEntryDTO[] {
+  return [...senses].sort(
+    (a, b) => SENSE_ORDER.indexOf(a.type) - SENSE_ORDER.indexOf(b.type),
   );
 }

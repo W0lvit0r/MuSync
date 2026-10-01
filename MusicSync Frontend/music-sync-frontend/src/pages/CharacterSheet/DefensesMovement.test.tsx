@@ -106,7 +106,7 @@ describe("DefensesMovement", () => {
   });
 
   it("shows a breakdown title on the AC stat block when there are modifications", () => {
-    const { container } = render(
+    render(
       <DefensesMovement
         character={buildCharacterDTO({
           armorClass: modified(19, [
@@ -116,16 +116,47 @@ describe("DefensesMovement", () => {
         })}
       />,
     );
-    // Find the AC stat block div and check its title attribute
-    const acStatBlock = Array.from(container.querySelectorAll('div[class*="rounded"]')).find(
-      (el) =>
-        el.textContent &&
-        el.textContent.includes("19") &&
-        el.textContent.includes("AC"),
-    );
+    const acStatBlock = screen.getByTestId("stat-ac");
     expect(acStatBlock).toHaveAttribute(
       "title",
       "= 10 Plate (base)\n+2 Shield",
     );
+  });
+
+  it("shows the proficiency bonus signed", () => {
+    render(<DefensesMovement character={buildCharacterDTO({ proficiencyBonus: modified(3) })} />);
+    expect(within(screen.getByTestId("stat-proficiency-bonus")).getByText("+3")).toBeInTheDocument();
+  });
+
+  it("shows the three passive scores", () => {
+    render(<DefensesMovement character={buildCharacterDTO()} />);
+    expect(within(screen.getByTestId("passive-perception")).getByText("13")).toBeInTheDocument();
+    expect(within(screen.getByTestId("passive-insight")).getByText("11")).toBeInTheDocument();
+    expect(within(screen.getByTestId("passive-investigation")).getByText("10")).toBeInTheDocument();
+  });
+
+  it("lists senses in a stable order", () => {
+    render(
+      <DefensesMovement
+        character={buildCharacterDTO({
+          senses: [
+            { type: "BLINDSIGHT", value: 10, modifications: [] },
+            { type: "DARKVISION", value: 60, modifications: [] },
+          ],
+        })}
+      />,
+    );
+    const items = within(screen.getByTestId("senses-list")).getAllByText(/ft\./);
+    expect(items.map((i) => i.textContent)).toEqual(["Darkvision 60ft.", "Blindsight 10ft."]);
+  });
+
+  it("shows None without senses", () => {
+    render(<DefensesMovement character={buildCharacterDTO({ senses: [] })} />);
+    expect(within(screen.getByTestId("senses-list")).getByText("None")).toBeInTheDocument();
+  });
+
+  it("shows carrying capacity and push/drag/lift", () => {
+    render(<DefensesMovement character={buildCharacterDTO({ carryingCapacity: 150, pushDragLift: 300 })} />);
+    expect(screen.getByTestId("carrying-capacity")).toHaveTextContent("Carry 150 lb. · Push/Drag/Lift 300 lb.");
   });
 });

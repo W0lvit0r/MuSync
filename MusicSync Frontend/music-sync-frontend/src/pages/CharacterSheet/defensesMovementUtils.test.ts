@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { formatEnumLabel, orderSpeeds } from "./defensesMovementUtils";
-import { SpeedEntryDTO } from "@/types/CharacterSheetTypes";
+import { formatEnumLabel, orderSenses, orderSpeeds } from "./defensesMovementUtils";
+import { SenseEntryDTO, SpeedEntryDTO } from "@/types/CharacterSheetTypes";
 
 describe("formatEnumLabel", () => {
   it("title-cases a single-word SCREAMING_SNAKE value", () => {
@@ -43,5 +43,19 @@ describe("orderSpeeds", () => {
 
   it("returns an empty list unchanged, which is a normal sparse response", () => {
     expect(orderSpeeds([])).toEqual([]);
+  });
+});
+
+describe("orderSenses", () => {
+  const sense = (type: SenseEntryDTO["type"], value: number): SenseEntryDTO => ({ type, value, modifications: [] });
+
+  it("orders darkvision, blindsight, tremorsense, truesight", () => {
+    expect(
+      orderSenses([sense("TRUESIGHT", 1), sense("TREMORSENSE", 2), sense("BLINDSIGHT", 3), sense("DARKVISION", 4)]).map((e) => e.type),
+    ).toEqual(["DARKVISION", "BLINDSIGHT", "TREMORSENSE", "TRUESIGHT"]);
+  });
+
+  it("returns an empty list unchanged", () => {
+    expect(orderSenses([])).toEqual([]);
   });
 });

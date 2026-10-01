@@ -81,6 +81,7 @@ export default function AbilitiesSavingThrows({ character }: AbilitiesSavingThro
           </span>
         </div>
         <div
+          data-testid={`saving-throw-${label.toLowerCase()}`}
           className={`flex flex-col items-center rounded px-2 py-1 text-sm text-[#EDEDED] ${color} opacity-80`}
           title={breakdownTitle(savingThrow)}
         >
