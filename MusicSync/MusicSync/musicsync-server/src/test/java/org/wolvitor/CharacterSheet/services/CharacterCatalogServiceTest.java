@@ -124,6 +124,19 @@ class CharacterCatalogServiceTest {
     }
 
     @Test
+    void classesAreGlobalsByNameThenOwnByName() {
+        persistClass(campaignA.getId(), "Zealot", null);
+        persistClass(null, "Wizard", null);
+        persistClass(campaignA.getId(), "Alchemist", null);
+        persistClass(null, "Bard", null);
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(dto.getClasses()).extracting(CatalogClassDTO::getName)
+                .containsExactly("Bard", "Wizard", "Alchemist", "Zealot");
+    }
+
+    @Test
     void replacedGlobalIsHidden() {
         CharacterClass barbarian = persistClass(null, "Barbarian", null);
         persistClass(campaignA.getId(), "Barbarian (Homebrew)", barbarian);

@@ -35,6 +35,7 @@ public class CharacterDraftValidator {
     private static final String SPECIES = "SPECIES";
     private static final String ABILITIES = "ABILITIES";
 
+    private static final int MAX_TEXT = 255;
     private static final String LEVEL_MESSAGE = "Level must be between 1 and 20.";
     private static final String SCORE_MESSAGE = "Enter a score from 1 to 20.";
 
@@ -61,6 +62,23 @@ public class CharacterDraftValidator {
     private void validateGeneral(CharacterDraftDTO draft, List<DraftFieldErrorDTO> errors) {
         if (draft.getName() == null || draft.getName().isBlank()) {
             errors.add(new DraftFieldErrorDTO(GENERAL, "name", "Name is required."));
+        } else {
+            checkLength("name", draft.getName(), errors);
+        }
+        checkLength("age", draft.getAge(), errors);
+        checkLength("faith", draft.getFaith(), errors);
+        checkLength("hair", draft.getHair(), errors);
+        checkLength("skin", draft.getSkin(), errors);
+        checkLength("eyes", draft.getEyes(), errors);
+        checkLength("height", draft.getHeight(), errors);
+        checkLength("weight", draft.getWeight(), errors);
+        checkLength("gender", draft.getGender(), errors);
+    }
+
+    // The characters columns are varchar(255).
+    private static void checkLength(String field, String value, List<DraftFieldErrorDTO> errors) {
+        if (value != null && value.length() > MAX_TEXT) {
+            errors.add(new DraftFieldErrorDTO(GENERAL, field, "Max 255 characters."));
         }
     }
 
@@ -76,6 +94,11 @@ public class CharacterDraftValidator {
         for (int i = 0; i < entries.size(); i++) {
             ClassEntryDraftDTO entry = entries.get(i);
             String prefix = "classes[" + i + "].";
+            if (entry == null) {
+                allLevelsValid = false;
+                errors.add(new DraftFieldErrorDTO(CLASS, prefix + "classId", "Unknown class."));
+                continue;
+            }
 
             CharacterClass cls = entry.getClassId() == null ? null
                     : characterClassRepository.findById(entry.getClassId())

@@ -58,7 +58,7 @@ public class CharacterCatalogService {
         characterClassRepository.findGlobalClasses().stream()
                 .filter(global -> !replaced.contains(global.getId()))   // P2
                 .forEach(visible::add);
-        visible.addAll(own);
+        own.stream().sorted(Comparator.comparing(CharacterClass::getName)).forEach(visible::add);
         List<Subclass> readable = subclassCatalog.readable(campaignId);
         CharacterCatalogDTO dto = new CharacterCatalogDTO();
         dto.setClasses(visible.stream().map(cls -> toDto(cls, campaignId, readable)).toList());

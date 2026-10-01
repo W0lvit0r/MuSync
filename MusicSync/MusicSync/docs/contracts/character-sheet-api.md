@@ -600,7 +600,7 @@ routes; abbreviated above.)
 Rules:
 
 - **Classes** are the global classes plus this campaign's homebrew classes
-  (`homebrew: true`), globals first, each in id order. A global class that
+  (`homebrew: true`): globals by name, then the campaign's classes by name. A global class that
   the campaign replaces with a homebrew class (`replacesClass`) is **not
   listed** (P2): the homebrew class stands in for it, as in PDF import.
 - `subclassChoiceLevel` is the level of the class's Subclass Selection
@@ -614,6 +614,60 @@ Rules:
   subspecies); a parent such as Dwarf is listed for grouping but cannot be
   picked. `parentId` is null on a top-level species. `sizes` is sorted.
 - Features are ordered by level, then id.
+
+### 5b. Create a character
+
+```
+POST /api/{campaignId}/characters/native?userId={userId}
+```
+
+Creates a native character owned by `userId` from a whole editor draft.
+Any member of the campaign may create one. Only the inputs are stored;
+every sheet value (proficiency bonus, HP, AC, saves, ...) is derived on read,
+so the response is the derived sheet, same shape as `GET` of a character.
+
+Request body (`CharacterDraftDTO`):
+
+```json
+{
+  "name": "Thorin", "age": "195", "faith": null, "hair": null, "skin": null,
+  "eyes": null, "height": null, "weight": null, "gender": null,
+  "alignment": "LAWFUL_GOOD",
+  "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "speciesId": 8,
+  "size": null
+}
+```
+
+- `classes[0]` is the first class (it grants the saving-throw proficiencies);
+  the order of the rest is not stored.
+- `size` is required only when the species allows several sizes; a species
+  with exactly one size sets it automatically.
+- Every standard skill is added unproficient; no adjustments are created.
+
+Responses:
+
+- `201` — the created character (`CharacterDTO`).
+- `400` — the draft is invalid. Every problem is reported at once:
+
+```json
+{
+  "message": "The character has 2 problem(s).",
+  "fieldErrors": [
+    { "tab": "GENERAL", "field": "name", "message": "Name is required." },
+    { "tab": "CLASS", "field": "classes[0].level", "message": "Level must be between 1 and 20." }
+  ]
+}
+```
+
+  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`. General text
+  fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
+  limited to 255 characters (`Max 255 characters.`); a missing class entry
+  in the list is reported as `Unknown class.`.
+- `403 {"message":"only members of this campaign can create characters"}` —
+  the user is not a member.
+- `404` — unknown campaign.
 
 ## Open items for the FE worker to flag back if wrong
 

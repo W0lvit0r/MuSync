@@ -282,6 +282,48 @@ class CharacterDraftValidatorTest {
     }
 
     @Test
+    void nullClassEntryIsUnknownClass() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().add(null);
+        assertSingle(d, "CLASS", "classes[1].classId", "Unknown class.");
+    }
+
+    @Test
+    void generalTextFieldsOver255AreRejected() {
+        String tooLong = "x".repeat(256);
+        Map<String, java.util.function.Consumer<CharacterDraftDTO>> setters = new java.util.LinkedHashMap<>();
+        setters.put("name", d -> d.setName(tooLong));
+        setters.put("age", d -> d.setAge(tooLong));
+        setters.put("faith", d -> d.setFaith(tooLong));
+        setters.put("hair", d -> d.setHair(tooLong));
+        setters.put("skin", d -> d.setSkin(tooLong));
+        setters.put("eyes", d -> d.setEyes(tooLong));
+        setters.put("height", d -> d.setHeight(tooLong));
+        setters.put("weight", d -> d.setWeight(tooLong));
+        setters.put("gender", d -> d.setGender(tooLong));
+        setters.forEach((field, setter) -> {
+            CharacterDraftDTO d = valid();
+            setter.accept(d);
+            assertSingle(d, "GENERAL", field, "Max 255 characters.");
+        });
+    }
+
+    @Test
+    void generalTextFieldOf255IsAccepted() {
+        CharacterDraftDTO d = valid();
+        d.setName("x".repeat(255));
+        d.setAge("x".repeat(255));
+        assertThat(validate(d)).isEmpty();
+    }
+
+    @Test
+    void blankNameIsReportedInsteadOfLength() {
+        CharacterDraftDTO d = valid();
+        d.setName(" ".repeat(300));
+        assertSingle(d, "GENERAL", "name", "Name is required.");
+    }
+
+    @Test
     void invalidResponseCountsProblems() {
         ResponseEntity<?> response = CharacterDraftValidator.invalid(
                 List.of(new DraftFieldErrorDTO("GENERAL", "name", "Name is required.")));

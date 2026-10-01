@@ -1,0 +1,151 @@
+package org.wolvitor.CharacterSheet.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.SpeciesRepository;
+import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.SpeciesLinker;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ProficencyLevel;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+// Creates (and, in Task 4, updates) a native character from a validated
+// draft. Only inputs are stored; every sheet value is derived at read time.
+@Service
+@RequiredArgsConstructor
+public class CharacterEditorService {
+
+    private final CampaignRepository campaignRepository;
+    private final CharacterRepository characterRepository;
+    private final CharacterClassRepository characterClassRepository;
+    private final SubclassRepository subclassRepository;
+    private final SpeciesRepository speciesRepository;
+    private final SpeciesLinker speciesLinker;
+    private final SkillDefinitionRepository skillDefinitionRepository;
+    private final CharacterDraftValidator validator;
+    private final CharacterDtoAssembler characterDtoAssembler;
+
+    @Transactional
+    public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
+        Optional<Campaign> campaign = campaignRepository.findById(campaignId);
+        if (campaign.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isMember(campaign.get(), userId)) {
+            return CharacterInventoryService.forbidden("only members of this campaign can create characters");
+        }
+        List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft);
+        if (!errors.isEmpty()) {
+            return CharacterDraftValidator.invalid(errors);
+        }
+        Character character = new Character();
+        character.setCampaignId(campaignId);
+        character.setOwnerId(userId);
+        applyDraft(character, draft, campaignId);
+        // P3: native characters get every standard skill, unproficient.
+        skillDefinitionRepository.findAll().stream()
+                .filter(def -> def.getViews() != null && !def.getViews().isEmpty())
+                .forEach(def -> {
+                    CharacterSkill skill = new CharacterSkill();
+                    skill.setCharacter(character);
+                    skill.setSkillDefinition(def);
+                    skill.setGoverningAbility(def.getMainAbility());
+                    skill.setProficiency(ProficencyLevel.NONE);
+                    skill.setDisadvantage(false);
+                    character.getSkills().add(skill);
+                });
+        Character saved = characterRepository.save(character);
+        return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
+    }
+
+    // Shared by create and update (Task 4). Assumes the draft is valid.
+    void applyDraft(Character character, CharacterDraftDTO draft, Long campaignId) {
+        character.setName(draft.getName().trim());
+        character.setAge(draft.getAge());
+        character.setAlignment(draft.getAlignment());
+        character.setFaith(draft.getFaith());
+        character.setHair(draft.getHair());
+        character.setSkin(draft.getSkin());
+        character.setEyes(draft.getEyes());
+        character.setHeight(draft.getHeight());
+        character.setWeight(draft.getWeight());
+        character.setGender(draft.getGender());
+        character.setStrength(draft.getAbilities().get(Ability.STR));
+        character.setDexterity(draft.getAbilities().get(Ability.DEX));
+        character.setConstitution(draft.getAbilities().get(Ability.CON));
+        character.setIntelligence(draft.getAbilities().get(Ability.INT));
+        character.setWisdom(draft.getAbilities().get(Ability.WIS));
+        character.setCharisma(draft.getAbilities().get(Ability.CHA));
+        reconcileClasses(character, draft.getClasses());
+        Species species = speciesRepository.findById(draft.getSpeciesId()).orElseThrow();
+        // Scores are set first: the linker picks the species spellcasting
+        // ability by the highest score.
+        speciesLinker.link(character, species);
+        character.setSpecies(species.getName());
+        character.setSize(draft.getSize() != null ? draft.getSize()
+                : species.getSizes().size() == 1 ? species.getSizes().iterator().next() : null);
+    }
+
+    // Keeps the existing entry row of a class that stays (its spell rows
+    // survive), adds new ones, and removes only linked entries the draft
+    // dropped. Unlinked entries (PDF imports with no matching class) are never
+    // removed. The draft's index 0 is the first class; everything else is not.
+    private void reconcileClasses(Character character, List<ClassEntryDraftDTO> drafts) {
+        Map<Long, Class> existing = new HashMap<>();
+        for (Class entry : character.getClasses()) {
+            if (entry.getLinkedClass() != null) {
+                existing.putIfAbsent(entry.getLinkedClass().getId(), entry);
+            }
+        }
+        List<Class> kept = new java.util.ArrayList<>();
+        for (int i = 0; i < drafts.size(); i++) {
+            ClassEntryDraftDTO d = drafts.get(i);
+            CharacterClass cls = characterClassRepository.findById(d.getClassId()).orElseThrow();
+            Class entry = existing.get(cls.getId());
+            if (entry == null) {
+                entry = new Class();
+                entry.setCharacter(character);
+                character.getClasses().add(entry);
+            }
+            entry.setLinkedClass(cls);
+            entry.setName(cls.getName());
+            entry.setLevel(d.getLevel());
+            Subclass sub = d.getSubclassId() == null ? null
+                    : subclassRepository.findById(d.getSubclassId()).orElseThrow();
+            entry.setLinkedSubclass(sub);
+            entry.setSubclassName(sub == null ? null : sub.getName());
+            entry.setFirstClass(i == 0);
+            kept.add(entry);
+        }
+        character.getClasses().removeIf(e -> e.getLinkedClass() != null && !kept.contains(e));
+        for (Class entry : character.getClasses()) {
+            if (!kept.contains(entry)) {
+                entry.setFirstClass(false);   // an unlinked entry survives but is never first
+            }
+        }
+    }
+}

@@ -7,6 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wolvitor.CharacterSheet.services.CharacterCatalogService;
+import org.wolvitor.CharacterSheet.services.CharacterEditorService;
+import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
+import org.springframework.http.MediaType;
 import org.wolvitor.common.JwtInterceptor;
 import org.wolvitor.dtos.CharacterSheet.CatalogClassDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterCatalogDTO;
@@ -18,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,6 +33,9 @@ class CharacterEditorControllerTest {
 
     @MockitoBean
     private CharacterCatalogService characterCatalogService;
+
+    @MockitoBean
+    private CharacterEditorService characterEditorService;
 
     @MockitoBean
     private JwtInterceptor jwtInterceptor;
@@ -57,5 +64,37 @@ class CharacterEditorControllerTest {
         mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("nope"));
+    }
+
+    @Test
+    void createPassesBodyThroughAndReturns201() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CharacterDTO created = new CharacterDTO();
+        created.setId(77L);
+        created.setName("Thorin");
+        doReturn(ResponseEntity.status(201).body(created)).when(characterEditorService)
+                .create(org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(9L),
+                        org.mockito.ArgumentMatchers.argThat(d -> d != null && "Thorin".equals(d.getName())
+                                && d.getClasses().size() == 1 && d.getClasses().get(0).getClassId() == 5L
+                                && d.getAbilities().get(org.wolvitor.enums.Ability.STR) == 15));
+
+        mockMvc.perform(post("/api/4/characters/native").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Thorin\",\"speciesId\":3,\"abilities\":{\"STR\":15},"
+                                + "\"classes\":[{\"classId\":5,\"level\":2}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(77))
+                .andExpect(jsonPath("$.name").value("Thorin"));
+    }
+
+    @Test
+    void createReturnsFieldErrorsFromService() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.badRequest().body(Map.of("message", "The character has 1 problem(s).")))
+                .when(characterEditorService).create(any(), any(), any());
+
+        mockMvc.perform(post("/api/4/characters/native").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }
