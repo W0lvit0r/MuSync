@@ -12,6 +12,8 @@ import SchedulingView from "./pages/Scheduling/SchedulingView";
 import ConsentSheetView from "./pages/ConsentSheet/ConsentSheetView";
 import NotesView from "./pages/Notes/NotesView";
 import CharacterSheetView from "./pages/CharacterSheet/CharacterSheetView";
+import CharacterSelectorView from "./pages/CharacterSheet/CharacterSelectorView";
+import CharacterEditorView from "./pages/CharacterSheet/CharacterEditorView";
 import CampaignShellLayout from "./pages/CampaignShellLayout";
 import DmSpaceView from "./pages/DmSpace/DmSpaceView";
 import DmSpaceClassesView from "./pages/DmSpace/DmSpaceClassesView";
@@ -75,7 +77,19 @@ export default function App() {
           />
           <Route
             path="/charactersheet/:campaignId/:isOwner"
+            element={<CharacterSelectorView />}
+          />
+          <Route
+            path="/charactersheet/:campaignId/:isOwner/new"
+            element={<CharacterEditorView />}
+          />
+          <Route
+            path="/charactersheet/:campaignId/:isOwner/:characterId"
             element={<CharacterSheetView />}
+          />
+          <Route
+            path="/charactersheet/:campaignId/:isOwner/:characterId/edit"
+            element={<CharacterEditorView />}
           />
           <Route
             path="/notes/:campaignId/:isOwner"

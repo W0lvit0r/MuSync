@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useCharacterSheetData } from "@/hooks/useCharacterSheetData";
 import { SkillPanel } from "@/types/CharacterSheetTypes";
-import CharacterImportPanel from "./CharacterImportPanel";
 import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
 import DefensesMovement from "./DefensesMovement";
 import FeatsSection from "./FeatsSection";
@@ -10,20 +9,18 @@ import SkillPanels from "./SkillPanels";
 import BattleView from "./BattleView/BattleView";
 
 export default function CharacterSheetView() {
-  const { campaignId, isOwner } = useParams<{
+  const { campaignId, isOwner, characterId } = useParams<{
     campaignId: string;
     isOwner: string;
+    characterId: string;
   }>();
   const navigate = useNavigate();
-  const {
-    character,
-    loading,
-    error,
-    importing,
-    importError,
-    importCharacter,
-    userId,
-  } = useCharacterSheetData(Number(campaignId));
+  const { character, loading, error, userId } = useCharacterSheetData(
+    Number(campaignId),
+    Number(characterId),
+  );
+  const canEdit =
+    character !== null && (isOwner === "1" || userId === character.ownerId);
   // SkillPanels owns which of Combat/Exploration/Social is selected and
   // reports it here, rather than that state being hoisted out of it -- the
   // Battle-View only appears under Combat (the default panel).
@@ -38,12 +35,26 @@ export default function CharacterSheetView() {
             Campaign #{campaignId}
           </p>
         </div>
-        <button
-          onClick={() => navigate(`/homepage/${campaignId}/${isOwner}`)}
-          className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
-        >
-          Back
-        </button>
+        <div className="flex gap-3">
+          {canEdit && (
+            <button
+              onClick={() =>
+                navigate(
+                  `/charactersheet/${campaignId}/${isOwner}/${characterId}/edit`,
+                )
+              }
+              className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+            >
+              Edit
+            </button>
+          )}
+          <button
+            onClick={() => navigate(`/charactersheet/${campaignId}/${isOwner}`)}
+            className="border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-sm tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]"
+          >
+            Back
+          </button>
+        </div>
       </div>
 
       {loading ? (
@@ -54,13 +65,7 @@ export default function CharacterSheetView() {
         <div className="flex flex-1 items-center justify-center">
           <p className="text-red-500">{error}</p>
         </div>
-      ) : character === null ? (
-        <CharacterImportPanel
-          importing={importing}
-          importError={importError}
-          onImport={importCharacter}
-        />
-      ) : (
+      ) : character === null ? null : (
         <div className="flex flex-1 flex-col items-center gap-6 overflow-y-auto px-8 py-8">
           <AbilitiesSavingThrows character={character} />
           <DefensesMovement character={character} />
