@@ -16,10 +16,16 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Selection;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,11 +84,103 @@ class SrdSpeciesSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B1: the build that added the five PROFICIENCY
-    // choice keys and the dwarves' tool lists.
+    // Character creation B2a: the build that made the fixed ability score
+    // increases score effects and added the Half-Elf choice.
     @Test
-    void fileVersionIs4() {
-        assertThat(file.version()).isEqualTo(4);
+    void fileVersionIs5() {
+        assertThat(file.version()).isEqualTo(5);
+    }
+
+    private static final Set<AdjustableValue> SCORE_SLOTS = Set.of(AdjustableValue.STRENGTH, AdjustableValue.DEXTERITY,
+            AdjustableValue.CONSTITUTION, AdjustableValue.INTELLIGENCE, AdjustableValue.WISDOM, AdjustableValue.CHARISMA);
+
+    // Character creation B2a, pinned from the plan's table (2014 PHB): slot
+    // and flat value, in file order.
+    private static final Map<String, List<String>> FIXED_INCREASES = Map.ofEntries(
+            Map.entry("dragonborn", List.of("STRENGTH 2", "CHARISMA 1")),
+            Map.entry("half-elf", List.of("CHARISMA 2")),
+            Map.entry("half-orc", List.of("STRENGTH 2", "CONSTITUTION 1")),
+            Map.entry("high-elf", List.of("DEXTERITY 2", "INTELLIGENCE 1")),
+            Map.entry("hill-dwarf", List.of("CONSTITUTION 2", "WISDOM 1")),
+            Map.entry("human", List.of("STRENGTH 1", "DEXTERITY 1", "CONSTITUTION 1", "INTELLIGENCE 1", "WISDOM 1",
+                    "CHARISMA 1")),
+            Map.entry("lightfoot", List.of("DEXTERITY 2", "CHARISMA 1")),
+            Map.entry("rock-gnome", List.of("INTELLIGENCE 2", "CONSTITUTION 1")),
+            Map.entry("tiefling", List.of("CHARISMA 2", "INTELLIGENCE 1")),
+            Map.entry("mountain-dwarf", List.of("CONSTITUTION 2", "STRENGTH 2")),
+            Map.entry("wood-elf", List.of("DEXTERITY 2", "WISDOM 1")),
+            Map.entry("drow", List.of("DEXTERITY 2", "CHARISMA 1")),
+            Map.entry("stout-halfling", List.of("DEXTERITY 2", "CONSTITUTION 1")),
+            Map.entry("forest-gnome", List.of("INTELLIGENCE 2", "DEXTERITY 1")));
+
+    private static SeedFeature feature(String key) {
+        return features().filter(f -> key.equals(f.sourceKey())).findFirst()
+                .orElseThrow(() -> new AssertionError("no feature " + key));
+    }
+
+    @Test
+    void fixedIncreasesMatchThePhb() {
+        FIXED_INCREASES.forEach((species, expected) -> {
+            String key = species + ".ability-score-increase";
+            SeedFeature f = feature(key);
+            assertThat(f.kind()).as(key).isEqualTo(FeatureKind.GRANTED);
+            List<SeedModification> modifications = f.passives().stream().flatMap(p -> p.modifications().stream()).toList();
+            assertThat(modifications).as(key).allSatisfy(m -> {
+                assertThat(m.targetType()).as(key).isEqualTo(ModificationTargetType.ADJUSTABLE_VALUE);
+                assertThat(m.type()).as(key).isEqualTo(ModificationType.BONUS);
+                assertThat(m.valueSource()).as(key).isEqualTo(ValueSource.FLAT);
+                assertThat(m.label()).as(key).isEqualTo("Ability Score Increase");
+            });
+            assertThat(modifications.stream().map(m -> m.adjustableValue() + " " + m.flatValue())).as(key)
+                    .containsExactlyElementsOf(expected);
+        });
+    }
+
+    // The two free +1 of the Half-Elf: any two different scores but Charisma.
+    @Test
+    void halfElfHasTheChoice() {
+        SeedFeature f = feature("half-elf.ability-score-choice");
+        assertThat(f.kind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(f.level()).isEqualTo(1);
+        Selection s = f.selection();
+        assertThat(s.type()).isEqualTo(SelectionType.ABILITY);
+        assertThat(s.abilityPurpose()).isEqualTo(AbilityPurpose.SCORE_INCREASE);
+        assertThat(s.abilities()).containsExactly(Ability.STR, Ability.DEX, Ability.CON, Ability.INT, Ability.WIS);
+        assertThat(s.allowRepeat()).isFalse();
+        assertThat(s.pickCounts()).containsExactly(new PickCount(1, 2));
+        assertThat(s.allowedValues()).isEmpty();
+        assertThat(s.allowedSkills()).isEmpty();
+        assertThat(s.proficiencyLevel()).isNull();
+        assertThat(s.classScope()).isNull();
+        assertThat(s.requiresProficiency()).isFalse();
+    }
+
+    @Test
+    void variantHumanChoiceIsUnchanged() {
+        SeedFeature f = feature("variant-human.ability-score-increase");
+        assertThat(f.kind()).isEqualTo(FeatureKind.CHOICE);
+        Selection s = f.selection();
+        assertThat(s.type()).isEqualTo(SelectionType.ABILITY);
+        assertThat(s.abilityPurpose()).isEqualTo(AbilityPurpose.SCORE_INCREASE);
+        assertThat(s.abilities()).containsExactly(Ability.values());
+        assertThat(s.allowRepeat()).isFalse();
+        assertThat(s.pickCounts()).containsExactly(new PickCount(1, 2));
+        assertThat(f.passives()).isEmpty();
+    }
+
+    // Only the 14 fixed increases touch a score: nothing else may reach the
+    // derived scores (and their cap of 20) by accident.
+    @Test
+    void noOtherScoreModifications() {
+        Set<String> allowed = FIXED_INCREASES.keySet().stream().map(k -> k + ".ability-score-increase")
+                .collect(Collectors.toSet());
+        features().forEach(f -> {
+            Stream<SeedPassive> passives = Stream.concat(f.passives().stream(),
+                    f.options().stream().flatMap(o -> o.passives().stream()));
+            boolean touchesAScore = passives.flatMap(p -> p.modifications().stream())
+                    .anyMatch(m -> m.adjustableValue() != null && SCORE_SLOTS.contains(m.adjustableValue()));
+            if (!allowed.contains(f.sourceKey())) assertThat(touchesAScore).as(f.sourceKey()).isFalse();
+        });
     }
 
     // Character creation B2, on every Selection.

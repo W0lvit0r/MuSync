@@ -17,6 +17,8 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
@@ -88,11 +90,42 @@ class SrdClassFeatureSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B1: the build that added the class proficiency
-    // choices and the five PROFICIENCY choice keys.
+    // Character creation B2a: a rebuild for the corrected Ability Score
+    // Improvement note only (the picks are applied now); no data changed.
     @Test
-    void fileVersionIs4() {
-        assertThat(file.version()).isEqualTo(4);
+    void fileVersionIs5() {
+        assertThat(file.version()).isEqualTo(5);
+    }
+
+    @Test
+    void asiFeaturesAreUnchangedInData() {
+        List<SeedFeature> asis = file.entries().stream().flatMap(e -> e.features().stream())
+                .filter(f -> f.sourceKey().matches("[a-z]+\\.asi-\\d+")).toList();
+        assertThat(asis).hasSize(68);
+        for (SeedFeature asi : asis) {
+            String w = asi.sourceKey();
+            assertThat(asi.selection().type()).as(w).isEqualTo(SelectionType.OPTIONS);
+            assertThat(asi.selection().pickCounts()).as(w).containsExactly(new PickCount(asi.level(), 1));
+            assertThat(asi.options()).as(w).extracting(SeedOption::sourceKey).containsExactly(w + ".scores", w + ".feat");
+            assertThat(asi.options().get(0).selections()).as(w).singleElement().satisfies(n -> {
+                Selection scores = n.selection();
+                assertThat(scores.type()).as(w).isEqualTo(SelectionType.ABILITY);
+                assertThat(scores.abilityPurpose()).as(w).isEqualTo(AbilityPurpose.SCORE_INCREASE);
+                assertThat(scores.abilities()).as(w).containsExactly(Ability.values());
+                assertThat(scores.allowRepeat()).as(w).isTrue();
+                assertThat(scores.pickCounts()).as(w).containsExactly(new PickCount(asi.level(), 2));
+            });
+            assertThat(asi.options().get(1).selections()).as(w).singleElement().satisfies(n -> {
+                assertThat(n.selection().type()).as(w).isEqualTo(SelectionType.FEAT);
+                assertThat(n.selection().pickCounts()).as(w).containsExactly(new PickCount(asi.level(), 1));
+            });
+        }
+    }
+
+    @Test
+    void asiNoteNoLongerSaysDeclaredOnly() {
+        assertThat(allFeatures().map(SeedFeature::curationNote).filter(Objects::nonNull))
+                .noneMatch(note -> note.contains("declared, not applied"));
     }
 
     // Character creation B2, on every Selection, nested ones included.

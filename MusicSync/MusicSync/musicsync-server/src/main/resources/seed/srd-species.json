@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "generatedAt": "2026-10-02T10:03:02.442Z",
+  "version": 5,
+  "generatedAt": "2026-10-02T13:39:45.178Z",
   "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
   "entries": [
     {
@@ -77,8 +77,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Strength score increases by 2, and your Charisma score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "STRENGTH",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "dragonborn.speed",
@@ -815,8 +851,31 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only per spec D20; no modifications. The choice of two other abilities is also left as text (no ABILITY selection) under D20."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Charisma score increases by 2, and two other ability scores of your choice increase by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a). Charisma +2 is an effect; the two free +1 are the choice `half-elf.ability-score-choice`."
         },
         {
           "sourceKey": "half-elf.speed",
@@ -978,6 +1037,43 @@
           "actions": [],
           "passives": [],
           "curationNote": null
+        },
+        {
+          "sourceKey": "half-elf.ability-score-choice",
+          "name": "Ability Score Increase: two others",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Two ability scores of your choice other than Charisma each increase by 1.",
+          "uses": null,
+          "selection": {
+            "type": "ABILITY",
+            "proficiencyCategory": null,
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "spellLevel": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         }
       ]
     },
@@ -1003,8 +1099,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Strength score increases by 2, and your Constitution score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "STRENGTH",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "half-orc.speed",
@@ -1217,8 +1349,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Dexterity score increases by 2. Your Intelligence score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INTELLIGENCE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "high-elf.speed",
@@ -1536,8 +1704,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only per spec D20; no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Constitution score increases by 2. Your Wisdom score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "WISDOM",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "hill-dwarf.speed",
@@ -1820,8 +2024,96 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your ability scores each increase by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "STRENGTH",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INTELLIGENCE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "WISDOM",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "human.speed",
@@ -1914,8 +2206,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Dexterity score increases by 2. Your Charisma score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "lightfoot.speed",
@@ -2080,8 +2408,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Intelligence score increases by 2. Your Constitution score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INTELLIGENCE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "rock-gnome.speed",
@@ -2274,8 +2638,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Intelligence score increases by 1, and your Charisma score increases by 2.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INTELLIGENCE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "tiefling.speed",
@@ -2510,8 +2910,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20). Both parts are marked author: Constitution +2 (dwarf) and Strength +2 (mountain dwarf, per 2014 PHB), paraphrased."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Constitution score increases by 2, and your Strength score increases by 2.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "STRENGTH",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "mountain-dwarf.speed",
@@ -2795,8 +3231,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the elf parent, Wis +1 from the wood elf subrace."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Dexterity score increases by 2 and your Wisdom score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "WISDOM",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "wood-elf.darkvision",
@@ -3067,8 +3539,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the elf parent, Cha +1 from the drow subrace."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Dexterity score increases by 2 and your Charisma score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CHARISMA",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "drow.speed",
@@ -3417,8 +3925,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Dex +2 from the halfling parent, Con +1 from the stout subrace."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Dexterity score increases by 2 and your Constitution score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "CONSTITUTION",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "stout-halfling.speed",
@@ -3585,8 +4129,44 @@
           "selection": null,
           "options": [],
           "actions": [],
-          "passives": [],
-          "curationNote": "Ability Score Increase is text only (spec D20); no modifications. Int +2 from the gnome parent, Dex +1 from the forest gnome subrace."
+          "passives": [
+            {
+              "name": "Ability Score Increase",
+              "description": "Your Intelligence score increases by 2 and your Dexterity score increases by 1.",
+              "modifications": [
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "INTELLIGENCE",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 2,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                },
+                {
+                  "targetType": "ADJUSTABLE_VALUE",
+                  "adjustableValue": "DEXTERITY",
+                  "skill": null,
+                  "savingThrowAbility": null,
+                  "speedType": null,
+                  "senseType": null,
+                  "type": "BONUS",
+                  "valueSource": "FLAT",
+                  "flatValue": 1,
+                  "sourceAbility": null,
+                  "label": "Ability Score Increase"
+                }
+              ],
+              "conditions": [],
+              "spells": [],
+              "proficiencies": []
+            }
+          ],
+          "curationNote": "Applied as score effects, capped at 20 (character creation B2a)."
         },
         {
           "sourceKey": "forest-gnome.speed",
@@ -3869,7 +4449,7 @@
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Modelled as an ABILITY selection (2 different picks, SCORE_INCREASE) with no modifications. Unsure whether D20 (ASI text only) also forbids declaring the pick as a selection; if so, make it a GRANTED text feature."
+          "curationNote": "Applied through the player's picks (B2a)."
         },
         {
           "sourceKey": "variant-human.skills",

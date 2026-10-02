@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "generatedAt": "2026-10-02T10:03:02.631Z",
+  "version": 5,
+  "generatedAt": "2026-10-02T13:39:45.330Z",
   "source": "open5e srd-2014 (12 SRD classes, pinned 4b314ad) + authored TCE Artificer, curated (two passes + owner review)",
   "entries": [
     {
@@ -529,7 +529,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "artificer.tool-expertise",
@@ -699,7 +699,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "artificer.magic-item-adept",
@@ -849,7 +849,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "artificer.magic-item-savant",
@@ -986,7 +986,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "artificer.magic-item-master",
@@ -1123,7 +1123,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "artificer.soul-of-artifice",
@@ -1501,7 +1501,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "barbarian.extra-attack",
@@ -1664,7 +1664,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "barbarian.brutal-critical",
@@ -1814,7 +1814,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "barbarian.persistent-rage",
@@ -1951,7 +1951,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "barbarian.indomitable-might",
@@ -2088,7 +2088,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "barbarian.primal-champion",
@@ -2554,7 +2554,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "bard.font-of-inspiration",
@@ -2717,7 +2717,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "bard.magical-secrets",
@@ -2854,7 +2854,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "bard.asi-16",
@@ -2978,7 +2978,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "bard.asi-19",
@@ -3102,7 +3102,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "bard.superior-inspiration",
@@ -3389,7 +3389,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "cleric.destroy-undead",
@@ -3526,7 +3526,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "cleric.divine-intervention",
@@ -3683,7 +3683,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "cleric.asi-16",
@@ -3807,7 +3807,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "cleric.asi-19",
@@ -3931,7 +3931,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         }
       ]
     },
@@ -4299,7 +4299,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "druid.asi-8",
@@ -4423,7 +4423,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "druid.asi-12",
@@ -4547,7 +4547,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "druid.asi-16",
@@ -4671,7 +4671,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "druid.beast-spells",
@@ -4821,7 +4821,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "druid.archdruid",
@@ -5228,7 +5228,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.extra-attack",
@@ -5365,7 +5365,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.asi-8",
@@ -5489,7 +5489,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.indomitable",
@@ -5655,7 +5655,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.asi-14",
@@ -5779,7 +5779,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.asi-16",
@@ -5903,7 +5903,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "fighter.asi-19",
@@ -6027,7 +6027,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         }
       ]
     },
@@ -6464,7 +6464,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "monk.extra-attack",
@@ -6666,7 +6666,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "monk.purity-of-body",
@@ -6817,7 +6817,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "monk.tongue-of-the-sun-and-moon",
@@ -7042,7 +7042,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "monk.empty-body",
@@ -7179,7 +7179,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "monk.perfect-self",
@@ -7612,7 +7612,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "paladin.extra-attack",
@@ -7850,7 +7850,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "paladin.aura-of-courage",
@@ -8014,7 +8014,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "paladin.cleansing-touch",
@@ -8171,7 +8171,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "paladin.asi-19",
@@ -8295,7 +8295,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         }
       ]
     },
@@ -8931,7 +8931,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "ranger.extra-attack",
@@ -9081,7 +9081,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "ranger.hide-in-plain-sight",
@@ -9218,7 +9218,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "ranger.vanish",
@@ -9368,7 +9368,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "ranger.feral-senses",
@@ -9505,7 +9505,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "ranger.foe-slayer",
@@ -9937,7 +9937,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.uncanny-dodge",
@@ -10087,7 +10087,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.asi-10",
@@ -10211,7 +10211,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.reliable-talent",
@@ -10348,7 +10348,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.blindsense",
@@ -10521,7 +10521,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.elusive",
@@ -10658,7 +10658,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "rogue.stroke-of-luck",
@@ -11125,7 +11125,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "sorcerer.asi-8",
@@ -11249,7 +11249,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "sorcerer.asi-12",
@@ -11373,7 +11373,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "sorcerer.asi-16",
@@ -11497,7 +11497,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "sorcerer.asi-19",
@@ -11621,7 +11621,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "sorcerer.sorcerous-restoration",
@@ -12720,7 +12720,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "warlock.asi-8",
@@ -12844,7 +12844,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "warlock.mystic-arcanum-6th",
@@ -13000,7 +13000,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "warlock.mystic-arcanum-7th",
@@ -13188,7 +13188,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "warlock.mystic-arcanum-9th",
@@ -13344,7 +13344,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "warlock.eldritch-master",
@@ -13624,7 +13624,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "wizard.asi-8",
@@ -13748,7 +13748,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "wizard.asi-12",
@@ -13872,7 +13872,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "wizard.asi-16",
@@ -13996,7 +13996,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "wizard.spell-mastery",
@@ -14227,7 +14227,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Ability score increases are declared, not applied (feats D19)."
+          "curationNote": "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b."
         },
         {
           "sourceKey": "wizard.signature-spells",

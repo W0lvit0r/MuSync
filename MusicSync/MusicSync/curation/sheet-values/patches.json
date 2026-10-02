@@ -1961,8 +1961,398 @@
             }
           ]
         }
+      ],
+      "dragonborn.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Strength score increases by 2, and your Charisma score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "STRENGTH",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "half-elf.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Charisma score increases by 2, and two other ability scores of your choice increase by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "half-orc.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Strength score increases by 2, and your Constitution score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "STRENGTH",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "high-elf.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Dexterity score increases by 2. Your Intelligence score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "INTELLIGENCE",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "hill-dwarf.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Constitution score increases by 2. Your Wisdom score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "WISDOM",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "human.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your ability scores each increase by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "STRENGTH",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "INTELLIGENCE",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "WISDOM",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "lightfoot.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Dexterity score increases by 2. Your Charisma score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "rock-gnome.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Intelligence score increases by 2. Your Constitution score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "INTELLIGENCE",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "tiefling.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Intelligence score increases by 1, and your Charisma score increases by 2.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "INTELLIGENCE",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "mountain-dwarf.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Constitution score increases by 2, and your Strength score increases by 2.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "STRENGTH",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "wood-elf.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Dexterity score increases by 2 and your Wisdom score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "WISDOM",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "drow.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Dexterity score increases by 2 and your Charisma score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CHARISMA",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "stout-halfling.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Dexterity score increases by 2 and your Constitution score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "CONSTITUTION",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
+      ],
+      "forest-gnome.ability-score-increase": [
+        {
+          "name": "Ability Score Increase",
+          "description": "Your Intelligence score increases by 2 and your Dexterity score increases by 1.",
+          "modifications": [
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "INTELLIGENCE",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 2,
+              "label": "Ability Score Increase"
+            },
+            {
+              "targetType": "ADJUSTABLE_VALUE",
+              "adjustableValue": "DEXTERITY",
+              "type": "BONUS",
+              "valueSource": "FLAT",
+              "flatValue": 1,
+              "label": "Ability Score Increase"
+            }
+          ]
+        }
       ]
     },
+    "addChoices": [
+      {
+        "speciesKey": "half-elf",
+        "feature": {
+          "sourceKey": "half-elf.ability-score-choice",
+          "name": "Ability Score Increase: two others",
+          "level": 1,
+          "description": "Two ability scores of your choice other than Charisma each increase by 1.",
+          "selection": {
+            "type": "ABILITY",
+            "abilities": [
+              "STR",
+              "DEX",
+              "CON",
+              "INT",
+              "WIS"
+            ],
+            "abilityPurpose": "SCORE_INCREASE",
+            "allowRepeat": false,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      }
+    ],
     "skillBonusToGrant": [
       "high-elf.keen-senses",
       "wood-elf.keen-senses",
@@ -1995,7 +2385,22 @@
       "drow.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
       "half-orc.menacing": "Intimidation proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
       "hill-dwarf.tool-proficiency": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list).",
-      "mountain-dwarf.tool-proficiency": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list)."
+      "mountain-dwarf.tool-proficiency": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list).",
+      "dragonborn.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "half-elf.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a). Charisma +2 is an effect; the two free +1 are the choice `half-elf.ability-score-choice`.",
+      "half-orc.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "high-elf.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "hill-dwarf.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "human.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "lightfoot.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "rock-gnome.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "tiefling.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "mountain-dwarf.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "wood-elf.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "drow.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "stout-halfling.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "forest-gnome.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
+      "variant-human.ability-score-increase": "Applied through the player's picks (B2a)."
     },
     "selectionFields": {
       "hill-dwarf.tool-proficiency": {
