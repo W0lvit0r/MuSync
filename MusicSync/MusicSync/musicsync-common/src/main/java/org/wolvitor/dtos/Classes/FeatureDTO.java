@@ -73,6 +73,12 @@ public class FeatureDTO {
     private ClassScope classScope;
     private boolean requiresProficiency;
 
+    // Character creation B2b: a Proficiency Selection's second category (a
+    // pick may be of either; null = one category) and an Ability Selection's
+    // "also grants the saving throw" flag.
+    private ProficiencyCategory secondProficiencyCategory;
+    private boolean grantsSavingThrow;
+
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.
     public FeatureDTO(Long id, int level, String description, Integer maxUses, RegainAt regainAt,

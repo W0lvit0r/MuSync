@@ -71,6 +71,23 @@ class FeatureDtoMapperTest {
     }
 
     @Test
+    void mapsTheSecondProficiencyCategoryAndTheSavingThrowGrant() {
+        Feature proficiency = choice(SelectionType.PROFICIENCY);
+        proficiency.setProficiencyCategory(ProficiencyCategory.SKILL);
+        proficiency.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        Feature ability = choice(SelectionType.ABILITY);
+        ability.setGrantsSavingThrow(true);
+
+        FeatureDTO proficiencyDto = FeatureDtoMapper.toDto(proficiency);
+        FeatureDTO abilityDto = FeatureDtoMapper.toDto(ability);
+
+        assertThat(proficiencyDto.getSecondProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(proficiencyDto.isGrantsSavingThrow()).isFalse();
+        assertThat(abilityDto.getSecondProficiencyCategory()).isNull();
+        assertThat(abilityDto.isGrantsSavingThrow()).isTrue();
+    }
+
+    @Test
     void anyOtherFeatureMapsEmptyListsWithoutReadingTheAllowedList() {
         Feature plain = spy(choice(SelectionType.OPTIONS));
         Feature granted = spy(new Feature(2L, null, 1, "desc", null, null, new ArrayList<>(), new ArrayList<>()));

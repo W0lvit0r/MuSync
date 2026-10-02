@@ -692,6 +692,28 @@ failure wins):
 Editing the allowed list never fails because of characters' stored picks and
 never deletes any; the character editor drops picks that are no longer allowed.
 
+#### Second category and saving-throw grant (B2b)
+
+Two more Selection fields, replaced like the rest (absent = cleared) and
+answered on the feature response (`null` / `false` when unused):
+
+| Request field | Response field | Meaning |
+|---|---|---|
+| `secondProficiencyCategory: ProficiencyCategory` | `secondProficiencyCategory` (raw) | A PROFICIENCY choice whose picks may each be of `proficiencyCategory` or of this one (Skilled: skill or tool). |
+| `grantsSavingThrow: boolean` | `grantsSavingThrow: boolean` | An ABILITY choice with `abilityPurpose: "SCORE_INCREASE"`: each picked ability also grants that saving-throw proficiency (Resilient). |
+
+A two-category choice has no allowed list, grant level or class scope.
+
+| Condition | Message |
+|---|---|
+| `secondProficiencyCategory` on a Selection that isn't PROFICIENCY | secondProficiencyCategory belongs to a Proficiency Selection |
+| `secondProficiencyCategory` equal to `proficiencyCategory` | secondProficiencyCategory must differ from proficiencyCategory |
+| `secondProficiencyCategory` together with `allowedValues`, `allowedSkillIds`, `proficiencyLevel`, `classScope` or `requiresProficiency: true` | a two-category Proficiency Selection has no allowed list, grant level or class scope |
+| `grantsSavingThrow: true` on anything but an ABILITY Selection with purpose SCORE_INCREASE | grantsSavingThrow belongs to an Ability Selection that increases scores |
+
+The two-category rule is checked before the allowed-list rules above, so its
+message wins.
+
 ## 10. Add / edit / remove an Action
 
 ```
