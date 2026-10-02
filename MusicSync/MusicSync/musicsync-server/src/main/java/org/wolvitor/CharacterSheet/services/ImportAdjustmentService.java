@@ -114,27 +114,60 @@ public class ImportAdjustmentService {
     }
 
     // B2b F15 (backfill version 3): a feat now makes a saving throw proficient
-    // (Resilient), which the PDF's number did not count. For each such save the
-    // "Imported adjustment" row is removed and, when the derived save then
-    // differs from the imported one, added again with the new difference.
-    // Nothing else is recomputed, so rows the player deleted elsewhere stay
-    // deleted. A native character is never touched. Idempotent: the same
-    // sheet gives the same row.
+    // (Resilient), which the PDF's number did not count. Only the feat's own
+    // effect is offset: for each such save that was not proficient without the
+    // feat (neither the stored flag nor the first class's saves), the save's
+    // "Imported adjustment" row moves by minus the proficiency bonus (created
+    // when missing, deleted when it reaches 0). Saves already proficient are
+    // left alone, and nothing else is read or changed -- not the player's own
+    // rows, not the PDF columns. A native character is never touched.
+    // Not idempotent: it runs once, gated by seed_state version 3.
     public void retargetFeatSaves(Character character) {
         if (character == null || !character.isImported()) {
             return;
         }
         Set<Ability> abilities = ActiveFeatureResolver.featSaveProficiencies(CharacterChoices.activeFeats(character));
+        abilities.removeIf(ability -> proficientWithoutFeats(character, ability));
         if (abilities.isEmpty()) {
             return;
         }
-        character.getSavingThrowModifications()
-                .removeIf(m -> abilities.contains(m.getAbility()) && isAdjustment(m));
-        DerivedSheet sheet = sheetCalculator.derive(character);
-        Map<Ability, Integer> targets = ImportedValues.fromStoredColumns(character).savingThrows();
-        for (Ability ability : abilities) {
-            adjustSave(character, ability, targets.get(ability), sheet.savingThrows().get(ability));
+        Derived pb = sheetCalculator.derive(character).proficiencyBonus();
+        if (pb == null || pb.value() == 0) {
+            return;
         }
+        for (Ability ability : abilities) {
+            SavingThrowModification row = character.getSavingThrowModifications().stream()
+                    .filter(m -> m.getAbility() == ability && isAdjustment(m)).findFirst().orElse(null);
+            if (row == null) {
+                row = new SavingThrowModification();
+                row.setType(ModificationType.BONUS);
+                row.setOrigin(ModificationOrigin.MANUAL);
+                row.setLabel(LABEL);
+                row.setCharacter(character);
+                row.setAbility(ability);
+                row.setValue(-pb.value());
+                character.getSavingThrowModifications().add(row);
+            } else if (row.getValue() - pb.value() == 0) {
+                character.getSavingThrowModifications().remove(row);
+            } else {
+                row.setValue(row.getValue() - pb.value());
+            }
+        }
+    }
+
+    // The stored flag or the first class's saves, as SheetCalculator reads them.
+    private static boolean proficientWithoutFeats(Character character, Ability ability) {
+        if (ImportedValues.storedSaveFlag(character, ability)) {
+            return true;
+        }
+        if (character.getClasses() == null) {
+            return false;
+        }
+        return character.getClasses().stream().filter(org.wolvitor.CharacterSheet.entities.Class::isFirstClass)
+                .findFirst().map(first -> first.getLinkedClass() != null
+                        && first.getLinkedClass().getSavingThrowProficiencies() != null
+                        && first.getLinkedClass().getSavingThrowProficiencies().contains(ability))
+                .orElse(false);
     }
 
     // Only this service's own rows: any other MANUAL row is the player's.

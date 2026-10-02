@@ -738,9 +738,9 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
                 .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
     }
 
-    // Even if the version row were lost, the save is retargeted to the same value.
+    // The save step is not meant to run twice: seed_state 3 makes the second apply() return early.
     @Test
-    void secondRunOfVersionThreeDoesNothing() {
+    void aSecondApplyReturnsEarlyOnceVersionThreeIsStored() {
         Feat resilient = persistResilient();
         Long id = importedCharacter("Resilient Twice").getId();
         flushAndClear();
@@ -752,19 +752,12 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         applier.apply();
         flushAndClear();
         Map<String, Integer> shown = shown(id);
-        List<String> valuesAfterFirst = adjustmentKeys(id).stream().map(k -> k.substring(k.indexOf('='))).sorted().toList();
+        List<String> keysAfterFirst = adjustmentKeys(id);
 
         applier.apply();
         flushAndClear();
-        assertThat(adjustmentKeys(id).stream().map(k -> k.substring(k.indexOf('='))).sorted().toList())
-                .isEqualTo(valuesAfterFirst);
 
-        versionTwoApplied();
-        applier.apply();
-        flushAndClear();
-
-        assertThat(adjustmentKeys(id).stream().map(k -> k.substring(k.indexOf('='))).sorted().toList())
-                .isEqualTo(valuesAfterFirst);
+        assertThat(adjustmentKeys(id)).isEqualTo(keysAfterFirst);
         assertThat(saveRows(id)).hasSize(1);
         assertThat(shown(id)).isEqualTo(shown);
         assertThat(seedStateRepository.findById("import-adjustments")).get()

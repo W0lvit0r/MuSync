@@ -88,7 +88,7 @@ public record ImportedValues(Map<Ability, Integer> abilityScores,
         };
     }
 
-    private static boolean storedSaveFlag(Character c, Ability a) {
+    public static boolean storedSaveFlag(Character c, Ability a) {
         return switch (a) {
             case STR -> c.isSavingThrowStrengthProficient();
             case DEX -> c.isSavingThrowDexterityProficient();

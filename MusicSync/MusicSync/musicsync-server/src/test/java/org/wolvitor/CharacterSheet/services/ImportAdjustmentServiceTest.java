@@ -835,17 +835,77 @@ class ImportAdjustmentServiceTest {
         assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(1);
     }
 
+    private static SavingThrowModification adjustmentRow(Character c, Ability ability, int value) {
+        SavingThrowModification row = ownSaveRow(c, ability, value);
+        row.setLabel(ImportAdjustmentService.LABEL);
+        return row;
+    }
+
     @Test
-    void noRowWhenThePdfAlreadyHadTheProficiency() {
+    void noAdjustmentRowYetGetsOne() {
+        Character c = consistentCharacter();
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).singleElement()
+                .satisfies(m -> assertThat(m.getValue()).isEqualTo(-2));
+    }
+
+    // The feat's proficiency is offset, the player's own row keeps its effect.
+    @Test
+    void flagFalseSaveWithAnOwnRowKeepsIt() {
+        Character c = consistentCharacter(); // PDF CON save 1, PB 2, flag false
+        SavingThrowModification ring = ownSaveRow(c, Ability.CON, 1);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 3);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(5);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(ring, adjustment);
+        assertThat(adjustment.getValue()).isEqualTo(1);
+        assertThat(ring.getValue()).isEqualTo(1);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(5);
+    }
+
+    @Test
+    void flagTrueSaveIsNotTouched() {
         Character c = consistentCharacter();
         c.setSavingThrowConstitutionProficient(true); // the PDF showed 1 + 2
+        SavingThrowModification ring = ownSaveRow(c, Ability.CON, 1);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 4);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(ring, adjustment);
+        assertThat(ring.getValue()).isEqualTo(1);
+        assertThat(adjustment.getValue()).isEqualTo(4);
+    }
+
+    @Test
+    void firstClassSaveIsNotTouched() {
+        Character c = consistentCharacter();
+        c.getClasses().get(0).getLinkedClass().getSavingThrowProficiencies().add(Ability.CON);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 4);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(adjustment);
+        assertThat(adjustment.getValue()).isEqualTo(4);
+    }
+
+    @Test
+    void rowThatReachesZeroIsDeleted() {
+        Character c = consistentCharacter();
+        adjustmentRow(c, Ability.CON, 2);
         resilient(c, Ability.CON);
 
         service.retargetFeatSaves(c);
 
         assertThat(c.getSavingThrowModifications()).isEmpty();
-        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(3);
-        assertThat(ImportedValues.fromStoredColumns(c).savingThrows().get(Ability.CON)).isEqualTo(3);
     }
 
     @Test
@@ -868,25 +928,12 @@ class ImportAdjustmentServiceTest {
         assertThat(wisdomRow.getValue()).isEqualTo(2);
         assertThat(armorRow.getValue()).isEqualTo(6);
         assertThat(ring.getValue()).isEqualTo(1);
-        // Like apply: the adjustment makes the whole derived save (3, plus the player's +1) equal the PDF's 1.
+        // Only the feat's proficiency (PB 2) is offset: PDF 1 + the player's +1.
         assertThat(c.getSavingThrowModifications()).filteredOn(m -> m.getAbility() == Ability.CON
                 && ImportAdjustmentService.isAdjustment(m)).singleElement()
-                .satisfies(m -> assertThat(m.getValue()).isEqualTo(-3));
-        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(1);
-        assertThat(calculator.derive(c).savingThrows().get(Ability.WIS).value()).isEqualTo(3);
-    }
-
-    @Test
-    void idempotent() {
-        Character c = consistentCharacter();
-        resilient(c, Ability.CON);
-
-        service.retargetFeatSaves(c);
-        service.retargetFeatSaves(c);
-
-        assertThat(c.getSavingThrowModifications()).singleElement()
                 .satisfies(m -> assertThat(m.getValue()).isEqualTo(-2));
-        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(1);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(2);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.WIS).value()).isEqualTo(3);
     }
 
     @Test
