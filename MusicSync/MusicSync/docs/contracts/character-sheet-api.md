@@ -554,6 +554,202 @@ licensed SRD wording, that's a data-only change to
 attribution notice somewhere the user can see it (e.g. an About/Credits
 screen) in the same change, not as a follow-up.
 
+## 5. Character creation
+
+See `docs/superpowers/specs/2026-10-01-character-creation-part-a-design.md`.
+
+### 5a. Creation catalogue
+
+```
+GET /api/{campaignId}/character-catalog?userId={userId}
+```
+
+What the character editor needs to offer class and species choices.
+Readable by **every member of the campaign** (the DM-space list routes
+under `/classes` and `/species` stay DM-only). Read-only.
+
+- `404` — unknown campaign.
+- `403 {"message":"only members of this campaign can create characters"}`
+  — the user is not a member of the campaign.
+- `200` — the body below.
+
+```json
+{
+  "classes": [
+    {
+      "id": 4, "name": "Fighter", "homebrew": false, "hitDie": "D10",
+      "subclassChoiceLevel": 3, "replacedById": null,
+      "features": [ { "id": 11, "name": "Second Wind", "level": 1, "kind": "GRANTED" } ],
+      "subclasses": [
+        { "id": 2, "name": "Champion", "homebrew": false, "features": [] }
+      ]
+    }
+  ],
+  "species": [
+    { "id": 7, "name": "Dwarf", "homebrew": false, "parentId": null,
+      "selectable": false, "sizes": [], "features": [] },
+    { "id": 8, "name": "Hill Dwarf", "homebrew": false, "parentId": 7,
+      "selectable": true, "sizes": ["MEDIUM"], "features": [] }
+  ]
+}
+```
+
+(`features[]` entries are the full `FeatureDTO` shape used by the `/classes`
+routes; abbreviated above.)
+
+Rules:
+
+- **Classes** are the global classes plus this campaign's homebrew classes
+  (`homebrew: true`): globals by name, then the campaign's classes by name. A global class that
+  the campaign replaces with a homebrew class (`replacesClass`) **is still
+  listed** and carries `replacedById` = the id of that homebrew class
+  (amended P2; `null` on every other class). It stays so a character already
+  linked to it remains valid (the validator accepts any global); the editor
+  does not offer it for new picks, where the homebrew class stands in for it,
+  as in PDF import.
+- `subclassChoiceLevel` is the level of the class's Subclass Selection
+  feature, or `null` when the class has none.
+- **Subclasses** per class are the class's effective set (P5): its own
+  global and campaign subclasses, plus, for a homebrew class that replaces a
+  global one and has its own Subclass Selection, the replaced class's
+  subclasses (inherited). Other campaigns' homebrew subclasses never appear.
+- **Species** are the global species followed by this campaign's homebrew
+  species. `selectable` is true only for a leaf (a species with no
+  subspecies); a parent such as Dwarf is listed for grouping but cannot be
+  picked. `parentId` is null on a top-level species. `sizes` is sorted.
+- Features are ordered by level, then id.
+
+### 5b. Create a character
+
+```
+POST /api/{campaignId}/characters/native?userId={userId}
+```
+
+Creates a native character owned by `userId` from a whole editor draft.
+Any member of the campaign may create one. Only the inputs are stored;
+every sheet value (proficiency bonus, HP, AC, saves, ...) is derived on read,
+so the response is the derived sheet, same shape as `GET` of a character.
+
+Request body (`CharacterDraftDTO`):
+
+```json
+{
+  "name": "Thorin", "age": "195", "faith": null, "hair": null, "skin": null,
+  "eyes": null, "height": null, "weight": null, "gender": null,
+  "alignment": "LAWFUL_GOOD",
+  "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "speciesId": 8,
+  "size": null
+}
+```
+
+- `classes[0]` is the first class (it grants the saving-throw proficiencies);
+  the order of the rest is not stored.
+- `size` is required only when the species allows several sizes; a species
+  with exactly one size sets it automatically.
+- Every standard skill is added unproficient; no adjustments are created.
+
+Responses:
+
+- `201` — the created character (`CharacterDTO`).
+- `400` — the draft is invalid. Every problem is reported at once:
+
+```json
+{
+  "message": "The character has 2 problem(s).",
+  "fieldErrors": [
+    { "tab": "GENERAL", "field": "name", "message": "Name is required." },
+    { "tab": "CLASS", "field": "classes[0].level", "message": "Level must be between 1 and 20." }
+  ]
+}
+```
+
+  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`. General text
+  fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
+  limited to 255 characters (`Max 255 characters.`); a missing class entry
+  in the list is reported as `Unknown class.`.
+- `403 {"message":"only members of this campaign can create characters"}` —
+  the user is not a member.
+- `404` — unknown campaign.
+
+### 5c. Load a character for editing
+
+```
+GET /api/{campaignId}/characters/{characterId}/editor?userId={userId}
+```
+
+Returns the stored inputs the editor prefills from (base ability scores, never
+derived values). Only the character's owner or the campaign's DM.
+
+```json
+{
+  "id": 12, "campaignId": 4, "ownerId": 9,
+  "name": "Thorin", "age": "195", "faith": null, "hair": null, "skin": null,
+  "eyes": null, "height": null, "weight": null, "gender": null,
+  "alignment": "LAWFUL_GOOD",
+  "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "speciesId": 8, "size": "MEDIUM",
+  "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
+  "unlinkedClassNames": [ "Artificer" ]
+}
+```
+
+- `classes` holds linked entries only: first class first, then by entry id.
+  `unlinkedClassNames` lists imported entries with no matching class; they are
+  shown read-only and an update never removes them.
+- `adjustments` are the "Imported adjustment" rows a PDF import left.
+  `kind` is `VALUE | SAVE | SKILL | SPEED | SENSE`; `target` is the slot name,
+  ability, skill name, or speed/sense type. Ids are per table, so `(kind, id)`
+  identifies a row. A player's own manual rows are not listed.
+- `abilities` values are `null` when unknown.
+- `403 {"message":"only the character's owner or the campaign's DM can edit this character"}`;
+  `404` for an unknown campaign or character.
+
+### 5d. Update a character
+
+```
+PUT /api/{campaignId}/characters/{characterId}?userId={userId}
+```
+
+Body is the same `CharacterDraftDTO` as 5b (the whole draft); same access
+rule and `403`/`404` as 5c. `400` with `fieldErrors` as in 5b leaves the
+character unchanged. `200` returns the derived sheet (`CharacterDTO`).
+
+- A class that stays keeps its entry row (its spell rows survive); a class
+  the draft drops has its entry removed; unlinked imported entries are never
+  removed. The first class follows `classes[0]`.
+- Removing a class also deletes that entry's spell rows (`character_spells`);
+  they are not left detached with a null class.
+- A kept entry keeps its stored `name` and `subclassName` (an import's
+  verbatim PDF text); `subclassName` changes only when a different subclass
+  is linked.
+- Ability scores must be 1 to 20, except that a stored score of 21 to 30 (from
+  an import) is accepted while it is sent unchanged. Create always requires
+  1 to 20.
+- The species is re-linked (size check, spellcasting-ability pick) only when
+  the species or any of the six scores changed, so an identical save adds no
+  review note.
+- **Adjustments stay fixed deltas (spec C8).** An update never re-targets the
+  "Imported adjustment" rows, so after a level change an imported character's
+  numbers move by the derived change while its deltas stay as they were. The
+  owner removes a delta explicitly with 5e.
+
+### 5e. Delete an import adjustment
+
+```
+DELETE /api/{campaignId}/characters/{characterId}/adjustments/{kind}/{modificationId}?userId={userId}
+```
+
+Removes exactly one "Imported adjustment" row (`kind` as in 5c). Same access
+rule as 5c.
+
+- `200` — the updated editor payload (5c shape).
+- `400 {"message":"kind must be one of VALUE, SAVE, SKILL, SPEED, SENSE"}`.
+- `404` — unknown campaign/character, or the id is not an adjustment of this
+  character under that kind (a player's own manual row is never deleted here).
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **No update/re-import semantics.** Uploading a second PDF for the same

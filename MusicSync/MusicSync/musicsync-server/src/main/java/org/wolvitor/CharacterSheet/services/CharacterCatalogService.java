@@ -1,0 +1,105 @@
+package org.wolvitor.CharacterSheet.services;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.FeatureDtoMapper;
+import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SubclassCatalog;
+import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.repos.CampaignRepository;
+import org.wolvitor.common.utils.CampaignAuthUtils;
+import org.wolvitor.dtos.CharacterSheet.CatalogClassDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogSpeciesDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogSubclassDTO;
+import org.wolvitor.dtos.CharacterSheet.CharacterCatalogDTO;
+import org.wolvitor.dtos.Classes.FeatureDTO;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class CharacterCatalogService {
+
+    private final CampaignRepository campaignRepository;
+    private final CharacterClassRepository characterClassRepository;
+    private final SubclassCatalog subclassCatalog;
+    private final SpeciesCatalog speciesCatalog;
+
+    // Part A C10: what the editor needs, readable by every campaign member
+    // (the DM-space list routes stay DM-only).
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> catalog(Long campaignId, Long userId) {
+        Optional<Campaign> campaign = campaignRepository.findById(campaignId);
+        if (campaign.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isMember(campaign.get(), userId)) {
+            return CharacterInventoryService.forbidden("only members of this campaign can create characters");
+        }
+        List<CharacterClass> own = characterClassRepository.findByCampaignId(campaignId);
+        // Amended P2: a replaced global stays listed (existing links remain
+        // valid, matching the validator) and carries its replacement's id.
+        Map<Long, Long> replacedBy = own.stream()
+                .filter(cls -> cls.getReplacesClass() != null)
+                .collect(Collectors.toMap(cls -> cls.getReplacesClass().getId(), CharacterClass::getId,
+                        (first, second) -> first));
+        List<CharacterClass> visible = new ArrayList<>(characterClassRepository.findGlobalClasses());
+        own.stream().sorted(Comparator.comparing(CharacterClass::getName)).forEach(visible::add);
+        List<Subclass> readable = subclassCatalog.readable(campaignId);
+        CharacterCatalogDTO dto = new CharacterCatalogDTO();
+        dto.setClasses(visible.stream().map(cls -> {
+            CatalogClassDTO classDto = toDto(cls, campaignId, readable);
+            if (cls.isGlobal()) classDto.setReplacedById(replacedBy.get(cls.getId()));
+            return classDto;
+        }).toList());
+        dto.setSpecies(speciesCatalog.visible(campaignId).stream().map(this::toDto).toList());
+        return ResponseEntity.ok(dto);
+    }
+
+    private CatalogClassDTO toDto(CharacterClass cls, Long campaignId, List<Subclass> readable) {
+        CatalogClassDTO dto = new CatalogClassDTO();
+        dto.setId(cls.getId());
+        dto.setName(cls.getName());
+        dto.setHomebrew(!cls.isGlobal());
+        dto.setHitDie(cls.getHitDie());
+        dto.setSubclassChoiceLevel(subclassCatalog.selectionFeature(cls).map(Feature::getLevel).orElse(null));
+        dto.setFeatures(features(cls.getFeatures()));
+        dto.setSubclasses(subclassCatalog.effectiveSet(cls, campaignId, readable).stream()
+                .map(SubclassCatalog.EffectiveSubclass::subclass)
+                .map(sub -> new CatalogSubclassDTO(sub.getId(), sub.getName(), !sub.isGlobal(), features(sub.getFeatures())))
+                .toList());
+        return dto;
+    }
+
+    private CatalogSpeciesDTO toDto(Species species) {
+        CatalogSpeciesDTO dto = new CatalogSpeciesDTO();
+        dto.setId(species.getId());
+        dto.setName(species.getName());
+        dto.setHomebrew(species.getCampaignId() != null);
+        dto.setParentId(species.getParent() == null ? null : species.getParent().getId());
+        dto.setSelectable(SpeciesCatalog.isLeaf(species));
+        dto.setSizes(species.getSizes().stream().sorted().toList());
+        dto.setFeatures(features(species.getFeatures()));
+        return dto;
+    }
+
+    private static List<FeatureDTO> features(List<Feature> features) {
+        return features == null ? List.of() : features.stream()
+                .sorted(Comparator.comparingInt(Feature::getLevel)
+                        .thenComparing(Feature::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(FeatureDtoMapper::toDto).toList();
+    }
+}

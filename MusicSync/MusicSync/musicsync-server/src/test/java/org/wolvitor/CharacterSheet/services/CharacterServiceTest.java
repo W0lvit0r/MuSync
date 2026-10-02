@@ -113,7 +113,7 @@ class CharacterServiceTest {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign()));
         Character character = new Character();
         character.setName("Gordon Tumbleweed");
-        when(characterRepository.findByCampaignIdAndOwnerId(1L, 5L)).thenReturn(List.of(character));
+        when(characterRepository.findByCampaignIdAndOwnerIdOrderByIdAsc(1L, 5L)).thenReturn(List.of(character));
         CharacterDTO dto = new CharacterDTO();
         dto.setName("Gordon Tumbleweed");
         when(characterDtoAssembler.toDto(character)).thenReturn(dto);
@@ -129,7 +129,7 @@ class CharacterServiceTest {
     @Test
     void getCharactersReturnsEmptyListWhenPlayerHasNoneInThatCampaign() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaign()));
-        when(characterRepository.findByCampaignIdAndOwnerId(1L, 5L)).thenReturn(List.of());
+        when(characterRepository.findByCampaignIdAndOwnerIdOrderByIdAsc(1L, 5L)).thenReturn(List.of());
 
         ResponseEntity<?> response = service().getCharacters(1L, 5L);
 

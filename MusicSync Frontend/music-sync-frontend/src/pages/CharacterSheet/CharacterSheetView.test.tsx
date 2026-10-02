@@ -20,8 +20,16 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route
-          path="/charactersheet/:campaignId/:isOwner"
+          path="/charactersheet/:campaignId/:isOwner/:characterId"
           element={<CharacterSheetView />}
+        />
+        <Route
+          path="/charactersheet/:campaignId/:isOwner"
+          element={<div>Selector</div>}
+        />
+        <Route
+          path="/charactersheet/:campaignId/:isOwner/:characterId/edit"
+          element={<div>Editor</div>}
         />
         <Route
           path="/homepage/:campaignId/:isOwner"
@@ -42,9 +50,6 @@ function mockHook(
       character: null,
       loading: false,
       error: null,
-      importing: false,
-      importError: null,
-      importCharacter: vi.fn(),
       userId: 5,
       ...overrides,
     },
@@ -54,27 +59,19 @@ function mockHook(
 describe("CharacterSheetView", () => {
   it("shows a loading state", () => {
     mockHook({ loading: true });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
   it("shows an error state", () => {
     mockHook({ error: "Failed to load character." });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Failed to load character.")).toBeInTheDocument();
-  });
-
-  it("shows the import panel when there is no character yet", () => {
-    mockHook({ character: null });
-    renderAt("/charactersheet/7/1");
-    expect(
-      screen.getByText(/Import a D&D Beyond PDF export/i),
-    ).toBeInTheDocument();
   });
 
   it("shows the loaded character's name, species, and class line", () => {
     mockHook({ character: buildCharacterDTO() });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Gordon Tumbleweed")).toBeInTheDocument();
     expect(screen.getByText("Lightfoot Halfling")).toBeInTheDocument();
     expect(screen.getByText("Cleric 5")).toBeInTheDocument();
@@ -84,7 +81,7 @@ describe("CharacterSheetView", () => {
     mockHook({
       character: buildCharacterDTO({ currentHp: 83, maxHp: modified(83), armorClass: modified(19) }),
     });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("83 / 83")).toBeInTheDocument();
     expect(screen.getByText("19")).toBeInTheDocument();
   });
@@ -95,14 +92,14 @@ describe("CharacterSheetView", () => {
         feats: [{ id: 1, featName: "Tough", featId: 10, linkedFeatName: "Tough", linked: true, picks: [] }],
       }),
     });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Feats")).toBeInTheDocument();
     expect(screen.getByTestId("feat-1")).toHaveTextContent("Tough");
   });
 
   it("shows the loaded character's skill panel tabs", () => {
     mockHook({ character: buildCharacterDTO() });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByRole("button", { name: "Combat" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Exploration" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Social" })).toBeInTheDocument();
@@ -110,27 +107,27 @@ describe("CharacterSheetView", () => {
 
   it("shows the Battle-View under the default Combat panel", () => {
     mockHook({ character: buildCharacterDTO() });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Battle view")).toBeInTheDocument();
   });
 
   // spells-e4 Task 6 R2: BattleView's spellbook read needs the user.
   it("passes the user's id to the Battle-View", () => {
     mockHook({ character: buildCharacterDTO(), userId: 5 });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Battle view")).toHaveAttribute("data-user-id", "5");
   });
 
   // Same `userId ?? 0` fallback SkillPanels already gets from this view.
   it("passes 0 to the Battle-View while the user id is unknown", () => {
     mockHook({ character: buildCharacterDTO(), userId: null });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     expect(screen.getByText("Battle view")).toHaveAttribute("data-user-id", "0");
   });
 
   it("hides the Battle-View outside the Combat panel", () => {
     mockHook({ character: buildCharacterDTO() });
-    renderAt("/charactersheet/7/1");
+    renderAt("/charactersheet/7/1/1");
     fireEvent.click(screen.getByRole("button", { name: "Social" }));
     expect(screen.queryByText("Battle view")).not.toBeInTheDocument();
 
@@ -138,10 +135,45 @@ describe("CharacterSheetView", () => {
     expect(screen.getByText("Battle view")).toBeInTheDocument();
   });
 
-  it("navigates back to the homepage", () => {
-    mockHook({ character: null });
-    renderAt("/charactersheet/7/1");
+  it("loads the character with the id from the URL", () => {
+    mockHook({ character: buildCharacterDTO() });
+    renderAt("/charactersheet/7/1/42");
+    expect(
+      useCharacterSheetDataModule.useCharacterSheetData,
+    ).toHaveBeenCalledWith(7, 42);
+  });
+
+  it("navigates back to the selector", () => {
+    mockHook({ character: buildCharacterDTO() });
+    renderAt("/charactersheet/7/1/1");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Homepage")).toBeInTheDocument();
+    expect(screen.getByText("Selector")).toBeInTheDocument();
+  });
+
+  it("shows Edit to the character's owner and navigates to the editor", () => {
+    mockHook({ character: buildCharacterDTO({ id: 3, ownerId: 5 }), userId: 5 });
+    renderAt("/charactersheet/7/0/3");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByText("Editor")).toBeInTheDocument();
+  });
+
+  it("shows Edit to the DM even when not the owner", () => {
+    mockHook({ character: buildCharacterDTO({ ownerId: 8 }), userId: 5 });
+    renderAt("/charactersheet/7/1/1");
+    expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("hides Edit for another player's character", () => {
+    mockHook({ character: buildCharacterDTO({ ownerId: 8 }), userId: 5 });
+    renderAt("/charactersheet/7/0/1");
+    expect(
+      screen.queryByRole("button", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Character not found. for an unknown id", () => {
+    mockHook({ error: "Character not found." });
+    renderAt("/charactersheet/7/1/99");
+    expect(screen.getByText("Character not found.")).toBeInTheDocument();
   });
 });

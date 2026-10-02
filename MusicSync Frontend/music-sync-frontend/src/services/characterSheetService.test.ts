@@ -16,7 +16,16 @@ import {
   unprepareSpell,
   putUseState,
   postRest,
+  getCharacterCatalog,
+  createCharacter,
+  getCharacterForEdit,
+  updateCharacter,
+  deleteImportAdjustment,
+  getDraftFieldErrors,
 } from "./characterSheetService";
+
+import { apiError } from "@/test/itemFixtures";
+import type { CharacterDraft } from "@/types/CharacterEditorTypes";
 
 vi.mock("@/services/authService", () => ({
   api: {
@@ -240,5 +249,66 @@ describe("characterSheetService", () => {
       { params: { userId: 5 } },
     );
     expect(result).toEqual({ cleared: 3 });
+  });
+});
+
+const draft: CharacterDraft = {
+  name: "Thorin", age: "", faith: "", hair: "", skin: "", eyes: "",
+  height: "", weight: "", gender: "", alignment: "LAWFUL_GOOD",
+  abilities: { STR: 15, DEX: 10, CON: 14, INT: 10, WIS: 12, CHA: null },
+  classes: [{ classId: 4, level: 3, subclassId: null }],
+  speciesId: 8, size: null,
+};
+
+describe("character editor service calls", () => {
+  it("getCharacterCatalog GETs the catalogue", async () => {
+    mockedApi.get.mockResolvedValue({ data: { classes: [], species: [] } });
+    const result = await getCharacterCatalog(7, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog", { params: { userId: 5 } });
+    expect(result).toEqual({ classes: [], species: [] });
+  });
+
+  it("createCharacter POSTs the draft as-is", async () => {
+    mockedApi.post.mockResolvedValue({ data: { id: 1 } });
+    const result = await createCharacter(7, 5, draft);
+    expect(mockedApi.post).toHaveBeenCalledWith("/7/characters/native", draft, { params: { userId: 5 } });
+    expect(result).toEqual({ id: 1 });
+  });
+
+  it("getCharacterForEdit GETs the editor payload", async () => {
+    mockedApi.get.mockResolvedValue({ data: { id: 12 } });
+    const result = await getCharacterForEdit(7, 12, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/characters/12/editor", { params: { userId: 5 } });
+    expect(result).toEqual({ id: 12 });
+  });
+
+  it("updateCharacter PUTs the draft", async () => {
+    mockedApi.put.mockResolvedValue({ data: { id: 12 } });
+    const result = await updateCharacter(7, 12, 5, draft);
+    expect(mockedApi.put).toHaveBeenCalledWith("/7/characters/12", draft, { params: { userId: 5 } });
+    expect(result).toEqual({ id: 12 });
+  });
+
+  it("deleteImportAdjustment DELETEs by kind and id", async () => {
+    mockedApi.delete.mockResolvedValue({ data: { id: 12, adjustments: [] } });
+    const result = await deleteImportAdjustment(7, 12, 5, "SKILL", 31);
+    expect(mockedApi.delete).toHaveBeenCalledWith(
+      "/7/characters/12/adjustments/SKILL/31",
+      { params: { userId: 5 } },
+    );
+    expect(result).toEqual({ id: 12, adjustments: [] });
+  });
+
+  it("getDraftFieldErrors returns fieldErrors from a 400 body", () => {
+    const err = apiError("invalid draft", 400);
+    const fieldErrors = [{ tab: "GENERAL", field: "name", message: "required" }];
+    (err.response as { data: unknown }).data = { message: "invalid draft", fieldErrors };
+    expect(getDraftFieldErrors(err)).toEqual(fieldErrors);
+  });
+
+  it("getDraftFieldErrors returns null without fieldErrors or for non-axios errors", () => {
+    expect(getDraftFieldErrors(apiError("nope", 400))).toBeNull();
+    expect(getDraftFieldErrors(new Error("x"))).toBeNull();
+    expect(getDraftFieldErrors(undefined)).toBeNull();
   });
 });
