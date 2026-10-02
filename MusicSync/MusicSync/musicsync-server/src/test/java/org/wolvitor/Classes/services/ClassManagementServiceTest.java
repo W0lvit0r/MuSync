@@ -347,7 +347,7 @@ class ClassManagementServiceTest {
     }
 
     // D4: the back-link changes an imported character's active features, so
-    // its adjustment rows are re-targeted; one without rows is left alone.
+    // its adjustment rows are re-targeted; a native character is left alone.
     @Test
     void creatingAClassRetargetsImportedCharactersItBackLinks() {
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
@@ -359,6 +359,7 @@ class ClassManagementServiceTest {
                 });
         // DEX 14 -> derived initiative 2; the imported sheet showed 6.
         Character imported = new Character();
+        imported.setImported(true);
         imported.setDexterity(14);
         imported.setInitiative(6);
         org.wolvitor.CharacterSheet.entities.Class importedEntry = new org.wolvitor.CharacterSheet.entities.Class();

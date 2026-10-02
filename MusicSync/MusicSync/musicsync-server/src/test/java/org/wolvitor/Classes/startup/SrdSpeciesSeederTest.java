@@ -1,6 +1,7 @@
 package org.wolvitor.Classes.startup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,12 +49,14 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 // SrdSpeciesSeedApplier against real, Flyway-migrated Postgres (the unique
 // keys on feature_use_rows / feature_pick_counts / source_key and the V35
@@ -82,6 +86,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     private EntityManager entityManager;
     @Autowired
     private PlatformTransactionManager transactionManager;
+    @Autowired
+    private JdbcTemplate jdbc;
 
     // Only the NOT_SUPPORTED rollback test can leave rows behind, and only if
     // the rollback regressed: clean its fixture up so the shared container
@@ -370,5 +376,71 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         }
         // An open choice keeps an empty list.
         assertThat(feature(species("half-elf"), "half-elf.skill-versatility").getAllowedValues()).isEmpty();
+    }
+
+    // Character creation B2a: a fixed species increase is a passive with one
+    // flat BONUS per score, which the sheet derivation applies (capped at 20).
+    @Test
+    void speciesIncreaseIsSeededAsAnEffect() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        assertThat(feature(species("hill-dwarf"), "hill-dwarf.ability-score-increase").getPassives()).singleElement()
+                .satisfies(passive -> {
+                    assertThat(passive.getModificationEffects()).allSatisfy(m -> {
+                        assertThat(m.getTargetType()).isEqualTo(ModificationTargetType.ADJUSTABLE_VALUE);
+                        assertThat(m.getType()).isEqualTo(ModificationType.BONUS);
+                        assertThat(m.getValueSource()).isEqualTo(ValueSource.FLAT);
+                    });
+                    assertThat(passive.getModificationEffects())
+                            .extracting(ModificationEffect::getAdjustableValue, ModificationEffect::getFlatValue)
+                            .containsExactly(tuple(AdjustableValue.CONSTITUTION, 2), tuple(AdjustableValue.WISDOM, 1));
+                });
+    }
+
+    // character_picks cascades when a feature row is deleted (V37), so a
+    // re-seed must keep updating the choice in place: an ability pick (V38)
+    // is still there, on the same row, after a newer version.
+    @Test
+    void reseedKeepsExistingAbilityPicks() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+        long choiceId = feature(species("variant-human"), "variant-human.ability-score-increase").getId();
+        long characterId = jdbc.queryForObject("""
+                INSERT INTO characters (campaign_id, owner_id, name, heroic_inspiration, manual_review,
+                    saving_throw_strength_proficient, saving_throw_dexterity_proficient,
+                    saving_throw_constitution_proficient, saving_throw_intelligence_proficient,
+                    saving_throw_wisdom_proficient, saving_throw_charisma_proficient)
+                VALUES (1, 5, 'Species Seed Pip', false, false, false, false, false, false, false, false)
+                RETURNING id
+                """, Long.class);
+        long pick = jdbc.queryForObject(
+                "INSERT INTO character_picks (character_id, selection_feature_id, ability) VALUES (?, ?, 'DEX') RETURNING id",
+                Long.class, characterId, choiceId);
+        flushAndClear();
+
+        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+                seedStateRepository, realFileAtTheNextVersion()).apply();
+        flushAndClear();
+
+        assertThat(seedStateRepository.findById(SrdSpeciesSeedApplier.SEED_NAME).orElseThrow().getVersion())
+                .isEqualTo(realFileVersion() + 1);
+        assertThat(jdbc.queryForMap("SELECT selection_feature_id, ability FROM character_picks WHERE id = ?", pick))
+                .containsEntry("selection_feature_id", choiceId).containsEntry("ability", "DEX");
+        assertThat(feature(species("variant-human"), "variant-human.ability-score-increase").getId()).isEqualTo(choiceId);
+    }
+
+    // The real file, unchanged but for its version + 1: a re-seed.
+    private static Supplier<Resource> realFileAtTheNextVersion() {
+        try (var in = new ClassPathResource("seed/srd-species.json").getInputStream()) {
+            ObjectNode root = (ObjectNode) MAPPER.readTree(in);
+            root.put("version", root.get("version").asInt() + 1);
+            byte[] bytes = MAPPER.writeValueAsBytes(root);
+            return () -> new ByteArrayResource(bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

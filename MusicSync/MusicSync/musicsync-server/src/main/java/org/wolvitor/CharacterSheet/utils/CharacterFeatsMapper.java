@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
 
 // Feats D18, A9: the character's feats for the payload, read-only. Option
 // and Selection names come from the loaded feat tree by id, so the LAZY pick
-// references are never initialised. Nothing is applied to the sheet (D19).
+// references are never initialised. This mapper applies nothing to the sheet;
+// score-increase picks are applied by SheetCalculator (character creation B2a D2).
 public final class CharacterFeatsMapper {
 
     private CharacterFeatsMapper() {

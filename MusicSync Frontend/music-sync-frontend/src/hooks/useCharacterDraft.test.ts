@@ -4,7 +4,9 @@ import { useCharacterDraft } from "./useCharacterDraft";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
-import { buildCatalog, buildEditorData, buildPick, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
+import {
+  buildCatalog, buildEditorData, buildPick, buildPickCatalog, buildValidDraft, FEATURES,
+} from "@/test/characterEditorFixtures";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 import type { CharacterEditorData, PickDraft } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
@@ -56,6 +58,8 @@ describe("useCharacterDraft", () => {
     expect(result.current.proficientSkillIds).toEqual([]);
     expect(result.current.proficiencyLabels).toEqual(labels);
     expect(result.current.loadNotices).toEqual([]);
+    expect(result.current.imported).toBe(false);
+    expect(result.current.featScoreIncreases).toEqual([]);
   });
 
   it("a failed label load leaves the labels null and the editor usable", async () => {
@@ -89,6 +93,46 @@ describe("useCharacterDraft", () => {
 
     expect(result.current.draft.picks).toEqual([]);
     expect(result.current.proficientSkillIds).toEqual([]);
+  });
+
+  it("edit mode exposes the imported flag and the feat score increases", async () => {
+    const featScoreIncreases = [{ featName: "Resilient", ability: "CON" as const, amount: 1 }];
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ imported: true, featScoreIncreases }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.imported).toBe(true);
+    expect(result.current.featScoreIncreases).toEqual(featScoreIncreases);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("edit mode defaults a missing imported flag and feat score increases", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      imported: undefined as unknown as boolean,
+      featScoreIncreases: undefined as unknown as CharacterEditorData["featScoreIncreases"],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.imported).toBe(false);
+    expect(result.current.featScoreIncreases).toEqual([]);
+  });
+
+  it("edit mode loads ability picks and defaults a pick without them", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildPickCatalog());
+    const withoutAbilities = { featureId: FEATURES.abilityScoreImprovement, optionIds: [FEATURES.asiScores], values: [], skillIds: [] };
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      classes: [{ classId: 1, level: 4, subclassId: 11 }],
+      picks: [
+        withoutAbilities as unknown as PickDraft,
+        buildPick(FEATURES.asiScoresChoice, { abilities: ["STR", "STR"] }),
+      ],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual([
+      buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+      buildPick(FEATURES.asiScoresChoice, { abilities: ["STR", "STR"] }),
+    ]);
+    expect(result.current.loadNotices).toEqual([]);
   });
 
   it("edit mode drops stored picks that no longer fit, without becoming dirty", async () => {

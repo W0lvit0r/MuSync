@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 // Character creation B1: picks keyed by their selection feature id, each
@@ -22,6 +23,7 @@ public final class PickIndex {
     private final Map<Long, List<Long>> options = new HashMap<>();
     private final Map<Long, List<String>> values = new HashMap<>();
     private final Map<Long, List<Long>> skillIds = new HashMap<>();
+    private final Map<Long, List<String>> abilities = new HashMap<>();
     private final Map<Long, SkillDefinition> skills = new HashMap<>();
     private final Set<Long> selectionIds = new LinkedHashSet<>();
 
@@ -50,6 +52,10 @@ public final class PickIndex {
                         index.skillIds.computeIfAbsent(selectionId, k -> new ArrayList<>()).add(skillId);
                         index.skills.put(skillId, pick.getSkillDefinition());
                     }
+                    if (pick.getAbility() != null) {
+                        index.abilities.computeIfAbsent(selectionId, k -> new ArrayList<>())
+                                .add(pick.getAbility().name());
+                    }
                 });
         return index;
     }
@@ -75,6 +81,10 @@ public final class PickIndex {
             if (pick.getSkillIds() != null) {
                 index.skillIds.computeIfAbsent(selectionId, k -> new ArrayList<>()).addAll(pick.getSkillIds());
             }
+            if (pick.getAbilities() != null) {
+                List<String> names = pick.getAbilities().stream().filter(Objects::nonNull).toList();
+                index.abilities.computeIfAbsent(selectionId, k -> new ArrayList<>()).addAll(names);
+            }
         }
         return index;
     }
@@ -91,6 +101,11 @@ public final class PickIndex {
         return skillIds.getOrDefault(selectionId, List.of());
     }
 
+    // B2a: ability names in pick order; repeats are kept.
+    public List<String> abilities(Long selectionId) {
+        return abilities.getOrDefault(selectionId, List.of());
+    }
+
     public boolean hasOptions(Long selectionId) {
         return !optionIds(selectionId).isEmpty();
     }
@@ -99,6 +114,11 @@ public final class PickIndex {
     public boolean hasProficiencies() {
         return values.values().stream().anyMatch(list -> !list.isEmpty())
                 || skillIds.values().stream().anyMatch(list -> !list.isEmpty());
+    }
+
+    // Any ability pick at all.
+    public boolean hasAbilities() {
+        return abilities.values().stream().anyMatch(list -> !list.isEmpty());
     }
 
     // Entity-built indexes only; null otherwise.

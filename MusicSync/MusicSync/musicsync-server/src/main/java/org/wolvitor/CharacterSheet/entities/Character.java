@@ -219,6 +219,11 @@ public class Character {
     // --- Import bookkeeping ---
     private boolean manualReview;
 
+    // Character creation B2a D10: created by the PDF import, so its stored
+    // numbers are the PDF's final ones and "Imported adjustment" rows apply.
+    @Column(nullable = false)
+    private boolean imported;
+
     @Column(columnDefinition = "TEXT")
     private String manualReviewReason;
 }

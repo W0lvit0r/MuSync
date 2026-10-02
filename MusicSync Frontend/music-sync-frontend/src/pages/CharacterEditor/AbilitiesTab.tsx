@@ -2,9 +2,10 @@ import type { CharacterDraft } from "@/types/CharacterEditorTypes";
 import type { Ability } from "@/types/CharacterSheetTypes";
 import { abilityModifier, formatModifier } from "@/pages/CharacterSheet/abilitiesSavingThrowsUtils";
 import { ABILITIES, errorFor } from "./validateDraft";
+import type { ScorePreview } from "./scorePreview";
 import { EditorTabProps, FieldError, inputClass, invalidProps, LABEL_CLASS } from "./editorFields";
 
-const ABILITY_LABELS: Record<Ability, string> = {
+export const ABILITY_LABELS: Record<Ability, string> = {
   STR: "Strength",
   DEX: "Dexterity",
   CON: "Constitution",
@@ -19,12 +20,22 @@ function parseScore(value: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-export default function AbilitiesTab({ draft, errors, onChange }: EditorTabProps<Partial<CharacterDraft>>) {
+interface AbilitiesTabProps extends EditorTabProps<Partial<CharacterDraft>> {
+  previews: Record<Ability, ScorePreview>;
+}
+
+// "+2", or "−2" with a real minus sign.
+function signed(amount: number): string {
+  return amount < 0 ? `−${-amount}` : `+${amount}`;
+}
+
+export default function AbilitiesTab({ draft, previews, errors, onChange }: AbilitiesTabProps) {
   return (
     <div className="grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-3">
       {ABILITIES.map((ability) => {
         const id = `draft-ability-${ability}`;
         const score = draft.abilities?.[ability] ?? null;
+        const preview = previews[ability];
         const error = errorFor(errors, `abilities.${ability}`);
         return (
           <div key={ability}>
@@ -46,9 +57,17 @@ export default function AbilitiesTab({ draft, errors, onChange }: EditorTabProps
                 {...invalidProps(id, error)}
               />
               <span data-testid={`modifier-${ability}`} className="mt-1 whitespace-nowrap text-sm text-gray-400">
-                {score === null ? "—" : `${score} (${formatModifier(abilityModifier(score))})`}
+                {preview.total === null ? "—" : `${preview.total} (${formatModifier(abilityModifier(preview.total))})`}
+                {preview.capped && <span className="ml-2 text-xs text-gray-500">capped at 20</span>}
               </span>
             </div>
+            {preview.parts.length > 0 && (
+              <ul data-testid={`parts-${ability}`} className="mt-1 text-xs text-gray-500">
+                {preview.parts.map((part, i) => (
+                  <li key={i}>{`${part.label} ${signed(part.amount)}`}</li>
+                ))}
+              </ul>
+            )}
             <FieldError id={id} error={error} />
           </div>
         );

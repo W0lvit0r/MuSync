@@ -68,9 +68,12 @@ function ensureSelectionKeys(entries) {
   walk(entries);
 }
 
-// A class-file Selection (the only file with addChoices / toChoice).
-const classSelection = (s) => ({ type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: [],
-  abilityPurpose: null, allowRepeat: false, spellLevel: null, spellClass: null,
+// The Selection of an addChoices / toChoice patch, in the key order of the
+// file it goes into: only the class file's Selection has `spellClass` (the
+// species record has no such component, and the seed mappers are strict).
+const choiceSelection = (fileName, s) => ({ type: s.type, proficiencyCategory: s.proficiencyCategory ?? null,
+  abilities: s.abilities ?? [], abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: null,
+  ...(fileName === "srd-class-features.json" ? { spellClass: null } : {}),
   pickCounts: s.pickCounts.map((r) => ({ level: r.level, picks: r.picks })),
   allowedValues: s.allowedValues ?? [], allowedSkills: s.allowedSkills ?? [],
   proficiencyLevel: s.proficiencyLevel ?? null, classScope: s.classScope ?? null, requiresProficiency: !!s.requiresProficiency });
@@ -89,18 +92,24 @@ export function applySheetPatches(fileName, entries) {
   }
 
   // B1: a whole new PROFICIENCY choice on a class (its skill, tool and
-  // instrument picks).
-  for (const { classKey, feature } of patch.addChoices ?? []) {
-    const cls = entries.find((e) => e.classKey === classKey);
-    if (!cls) { problems.push(`addChoices: no class ${classKey}`); continue; }
-    if (cls.features.some((f) => f.sourceKey === feature.sourceKey)) { problems.push(`addChoices: ${feature.sourceKey} exists`); continue; }
-    if (feature.selection?.type !== "PROFICIENCY" || !feature.selection.pickCounts?.length) {
-      problems.push(`addChoices: ${feature.sourceKey} needs a PROFICIENCY selection with pickCounts`); continue;
+  // instrument picks). B2a: also on a species, and ABILITY choices (the
+  // Half-Elf's two free +1).
+  for (const { classKey, speciesKey, feature } of patch.addChoices ?? []) {
+    const owner = classKey !== undefined ? entries.find((e) => e.classKey === classKey)
+      : entries.find((e) => e.sourceKey === speciesKey);
+    if (!owner) { problems.push(`addChoices: no ${classKey !== undefined ? `class ${classKey}` : `species ${speciesKey}`}`); continue; }
+    if (owner.features.some((f) => f.sourceKey === feature.sourceKey)) { problems.push(`addChoices: ${feature.sourceKey} exists`); continue; }
+    const s = feature.selection;
+    if ((s?.type !== "PROFICIENCY" && s?.type !== "ABILITY") || !s.pickCounts?.length) {
+      problems.push(`addChoices: ${feature.sourceKey} needs a PROFICIENCY or ABILITY selection with pickCounts`); continue;
     }
-    cls.features.push({ sourceKey: feature.sourceKey, name: feature.name, level: feature.level, kind: "CHOICE",
-      description: feature.description, uses: null, selection: classSelection(feature.selection), options: [],
+    if (s.type === "ABILITY" && (!s.abilities?.length || !s.abilityPurpose)) {
+      problems.push(`addChoices: ${feature.sourceKey} needs abilities and an abilityPurpose`); continue;
+    }
+    owner.features.push({ sourceKey: feature.sourceKey, name: feature.name, level: feature.level, kind: "CHOICE",
+      description: feature.description, uses: null, selection: choiceSelection(fileName, s), options: [],
       actions: [], passives: [], curationNote: feature.curationNote ?? null });
-    cls.features.sort((a, b) => a.level - b.level);
+    owner.features.sort((a, b) => a.level - b.level);
   }
 
   const byKey = indexFeatures(entries);
@@ -114,7 +123,7 @@ export function applySheetPatches(fileName, entries) {
       problems.push(`toChoice: ${key} must be a GRANTED feature without uses, actions or passives`); continue;
     }
     f.kind = "CHOICE";
-    f.selection = classSelection(change.selection);
+    f.selection = choiceSelection(fileName, change.selection);
     if (change.curationNote !== undefined) f.curationNote = change.curationNote;
   }
 

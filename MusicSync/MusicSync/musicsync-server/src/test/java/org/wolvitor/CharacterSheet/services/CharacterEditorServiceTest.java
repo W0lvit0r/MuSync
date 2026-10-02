@@ -12,6 +12,7 @@ import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.derived.SheetFixtures;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.Classes.entities.Feat;
@@ -55,6 +56,7 @@ import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ModificationOrigin;
@@ -66,6 +68,7 @@ import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
@@ -93,6 +96,8 @@ class CharacterEditorServiceTest {
     private CharacterEditorService service;
     @Autowired
     private CharacterRepository characterRepository;
+    @Autowired
+    private SheetCalculator calculator;
 
     private User dm;
     private User player;
@@ -421,12 +426,13 @@ class CharacterEditorServiceTest {
 
     private Long editorId;
 
-    // A created character with one row of every adjustment kind, plus one
-    // player-made MANUAL row on the same character.
+    // A created character flagged imported, with one row of every adjustment
+    // kind, plus one player-made MANUAL row on the same character.
     private Character importedCharacter() {
         persistSkill("Stealth", Ability.DEX, Set.of(CharacterSheetView.EXPLORATION));
         entityManager.flush();
         Character c = created(valid());
+        c.setImported(true);
         CharacterValueModification ac = row(new CharacterValueModification(), 11, ImportAdjustmentService.LABEL, ModificationOrigin.MANUAL);
         ac.setCharacter(c);
         ac.setSlot(AdjustableValue.ARMOR_CLASS);
@@ -1332,6 +1338,114 @@ class CharacterEditorServiceTest {
         assertThat(characterRepository.findById(editorId).orElseThrow().getValueModifications()).hasSize(2);
     }
 
+    // ---- character creation B2a Task 2: ability picks ----
+
+    private Feature asi;
+    private Feature scoresOption;
+    private Feature featOption;
+    private Feature scoresChoice;
+
+    // Fighter level 1 (the level1 helper's level): "Ability Score Increase"
+    // nests a two-pick repeatable ability choice, "Feat" nests a feat choice.
+    private void persistAsi() {
+        persistChoices();
+        asi = choice(fighter, "Ability Score Improvement", SelectionType.OPTIONS, 1);
+        scoresOption = option(asi, "Ability Score Increase");
+        featOption = option(asi, "Feat");
+        scoresChoice = new Feature();
+        scoresChoice.setName("Scores");
+        scoresChoice.setLevel(1);
+        scoresChoice.setKind(FeatureKind.CHOICE);
+        scoresChoice.setSelectionType(SelectionType.ABILITY);
+        scoresChoice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        scoresChoice.setAllowRepeat(true);
+        scoresChoice.getSelectionAbilities().addAll(List.of(Ability.values()));
+        scoresChoice.getPickCounts().add(new FeaturePickCount(null, scoresChoice, 1, 2));
+        scoresChoice.setParentFeature(scoresOption);
+        scoresOption.getOptions().add(scoresChoice);
+        entityManager.persist(asi);
+        entityManager.flush();
+    }
+
+    private static PickDraftDTO abilityPick(Feature choice, String... abilities) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setAbilities(new ArrayList<>(List.of(abilities)));
+        return pick;
+    }
+
+    private List<Ability> storedAbilities(Long id) {
+        return storedPicks(id).stream().filter(p -> p.getAbility() != null)
+                .sorted(java.util.Comparator.comparing(CharacterPick::getId))
+                .map(CharacterPick::getAbility).toList();
+    }
+
+    @Test
+    void abilityPicksAreStoredInOrderWithRepeats() {
+        persistAsi();
+
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "STR")));
+
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.STR);
+        assertThat(storedPicks(saved.getId())).filteredOn(p -> p.getAbility() != null)
+                .allSatisfy(p -> assertThat(p.getSelectionFeature().getId()).isEqualTo(scoresChoice.getId()));
+    }
+
+    @Test
+    void unchangedAbilityPicksKeepTheirRows() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")));
+        List<Long> ids = storedPicks(saved.getId()).stream().map(CharacterPick::getId).sorted().toList();
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).extracting(CharacterPick::getId).containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+    }
+
+    @Test
+    void changedAbilityPicksAreReplaced() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "STR")));
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+        assertThat(storedPicks(saved.getId())).filteredOn(p -> p.getOptionFeature() != null).hasSize(1);
+    }
+
+    @Test
+    void editorDataCarriesAbilityPicks() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "DEX", "DEX")));
+
+        List<PickDraftDTO> picks = load(player.getId(), saved.getId()).getPicks();
+
+        PickDraftDTO abilities = picks.stream().filter(p -> p.getFeatureId().equals(scoresChoice.getId()))
+                .findFirst().orElseThrow();
+        assertThat(abilities.getAbilities()).containsExactly("DEX", "DEX");
+        assertThat(abilities.getOptionIds()).isEmpty();
+        assertThat(picks.stream().filter(p -> p.getFeatureId().equals(asi.getId())).findFirst().orElseThrow()
+                .getAbilities()).isEmpty();
+    }
+
+    @Test
+    void removingTheScoresOptionIsRejectedWhileItsPicksStay() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")));
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, featOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, featOption))).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storedAbilities(saved.getId())).isEmpty();
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(featOption.getId()));
+    }
+
     @Test
     void responseShowsThePick() {
         persistChoices();
@@ -1344,5 +1458,157 @@ class CharacterEditorServiceTest {
         assertThat(with.getSkills().stream().filter(s -> s.getSkillDefinitionId().equals(history.getId())))
                 .singleElement().satisfies(s -> assertThat(s.getProficiency()).isEqualTo(ProficencyLevel.FULL));
         assertThat(without.getSkills()).allSatisfy(s -> assertThat(s.getProficiency()).isEqualTo(ProficencyLevel.NONE));
+    }
+
+    // ---- character creation B2a Task 5: imported flag, feat increases, score adjustments ----
+
+    @Test
+    void editorDataCarriesTheImportedFlag() {
+        Character nativeCharacter = created(valid());
+        importedCharacter();
+
+        assertThat(load(player.getId(), nativeCharacter.getId()).isImported()).isFalse();
+        assertThat(load(player.getId(), editorId).isImported()).isTrue();
+    }
+
+    @Test
+    void editorDataCarriesFeatIncreases() {
+        Character saved = created(valid());
+        Character c = characterRepository.findById(saved.getId()).orElseThrow();
+        Feat resilient = new Feat(null, null, "Resilient");
+        Feature ability = new Feature();
+        ability.setName("Ability");
+        ability.setLevel(1);
+        ability.setKind(FeatureKind.CHOICE);
+        ability.setSelectionType(SelectionType.ABILITY);
+        ability.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        ability.getSelectionAbilities().addAll(List.of(Ability.values()));
+        ability.getPickCounts().add(new FeaturePickCount(null, ability, 1, 1));
+        resilient.adopt(ability);
+        resilient.getFeatures().add(ability);
+        entityManager.persist(resilient);
+        CharacterFeat row = new CharacterFeat(null, c, "Resilient (PDF text)", resilient, 0);
+        row.getPicks().add(CharacterFeatPick.ability(row, ability, Ability.CON));
+        c.getFeats().add(row);
+        // An unlinked feat row and a linked one without a "+1" pick add nothing.
+        c.getFeats().add(new CharacterFeat(null, c, "Homebrew", null, 1));
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), saved.getId());
+
+        assertThat(dto.getFeatScoreIncreases())
+                .extracting(FeatScoreIncreaseDTO::getFeatName, FeatScoreIncreaseDTO::getAbility,
+                        FeatScoreIncreaseDTO::getAmount)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Resilient", Ability.CON, 1));
+        assertThat(load(player.getId(), created(valid()).getId()).getFeatScoreIncreases()).isEmpty();
+    }
+
+    // The hill dwarf gains CON +2, as species seed v5 gives the seeded one.
+    private void persistConIncrease() {
+        Feature trait = SheetFixtures.feature("Ability Score Increase", 1, SheetFixtures.passive("Ability Score Increase",
+                SheetFixtures.onValue(AdjustableValue.CONSTITUTION, SheetFixtures.flat(ModificationType.BONUS, 2))));
+        hillDwarf.adopt(trait);
+        hillDwarf.getFeatures().add(trait);
+        entityManager.persist(trait);
+        entityManager.flush();
+    }
+
+    private int derivedScore(Long characterId, Ability ability) {
+        entityManager.flush();
+        entityManager.clear();
+        return calculator.derive(characterRepository.findById(characterId).orElseThrow())
+                .abilityScores().get(ability).value();
+    }
+
+    @Test
+    void scoreAdjustmentsAreListedAndDeletable() {
+        persistConIncrease();
+        Character c = importedCharacter();   // stored CON 12: the PDF's final score
+        CharacterValueModification con = row(new CharacterValueModification(), -2, ImportAdjustmentService.LABEL,
+                ModificationOrigin.MANUAL);
+        con.setCharacter(c);
+        con.setSlot(AdjustableValue.CONSTITUTION);
+        c.getValueModifications().add(con);
+        entityManager.persist(c);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(12);
+
+        ImportAdjustmentRowDTO listed = load(player.getId(), editorId).getAdjustments().stream()
+                .filter(r -> "CONSTITUTION".equals(r.getTarget())).findFirst().orElseThrow();
+        assertThat(listed.getKind()).isEqualTo("VALUE");
+        assertThat(listed.getValue()).isEqualTo(-2);
+
+        ResponseEntity<?> response = service.deleteAdjustment(campaign.getId(), player.getId(), editorId, "VALUE",
+                listed.getId());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((CharacterEditorDTO) response.getBody()).getAdjustments())
+                .extracting(ImportAdjustmentRowDTO::getTarget).doesNotContain("CONSTITUTION").contains("ARMOR_CLASS");
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(14);
+    }
+
+    // Owner ruling: the editor's save never re-targets, also not for a new score pick.
+    @Test
+    void editorSaveDoesNotRetarget() {
+        persistAsi();
+        persistConIncrease();
+        Character c = importedCharacter();
+        CharacterValueModification con = row(new CharacterValueModification(), -2, ImportAdjustmentService.LABEL,
+                ModificationOrigin.MANUAL);
+        con.setCharacter(c);
+        con.setSlot(AdjustableValue.CONSTITUTION);
+        c.getValueModifications().add(con);
+        entityManager.persist(c);
+        assertThat(update(editorId, level1()).getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<org.assertj.core.groups.Tuple> adjustments = load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList();
+        assertThat(adjustments).hasSize(6);
+        int strBefore = derivedScore(editorId, Ability.STR);
+        int conBefore = derivedScore(editorId, Ability.CON);
+
+        assertThat(update(editorId, level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
+        assertThat(derivedScore(editorId, Ability.STR)).isEqualTo(strBefore + 1);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(conBefore + 1);
+        assertThat(characterRepository.findById(editorId).orElseThrow().isImported()).isTrue();
+    }
+
+    // Final-review ruling: the score adjustment sits inside the cap, so a new
+    // pick also counts on a high imported score (stored 18, species +2, row -2).
+    @Test
+    void editorSaveDoesNotRetargetAHighScore() {
+        persistAsi();
+        persistConIncrease();
+        Character c = importedCharacter();
+        c.setConstitution(18);
+        CharacterValueModification con = row(new CharacterValueModification(), -2, ImportAdjustmentService.LABEL,
+                ModificationOrigin.MANUAL);
+        con.setCharacter(c);
+        con.setSlot(AdjustableValue.CONSTITUTION);
+        c.getValueModifications().add(con);
+        entityManager.persist(c);
+        CharacterDraftDTO before = level1();
+        before.getAbilities().put(Ability.CON, 18);
+        assertThat(update(editorId, before).getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<org.assertj.core.groups.Tuple> adjustments = load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList();
+        assertThat(adjustments).hasSize(6);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(18);
+
+        CharacterDraftDTO picked = level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "CON", "CON"));
+        picked.getAbilities().put(Ability.CON, 18);
+        assertThat(update(editorId, picked).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(20);
     }
 }

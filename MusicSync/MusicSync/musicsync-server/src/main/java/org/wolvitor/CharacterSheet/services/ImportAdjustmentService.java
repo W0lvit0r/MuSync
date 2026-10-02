@@ -21,6 +21,7 @@ import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -30,7 +31,9 @@ import java.util.function.Supplier;
 // derivation. For every value whose derived number differs from the imported
 // one, the difference is stored as one MANUAL BONUS "Imported adjustment"
 // row, so the breakdown explains it and later level-ups still move the value.
-// Used at import (CharacterImportService) and by the one-time backfill.
+// B2a D10/D11: the six ability scores are such values too -- the stored
+// score is the PDF's final number, so increases from linked features are
+// offset. Used at import (CharacterImportService) and by the one-time backfill.
 @Service
 public class ImportAdjustmentService {
 
@@ -44,10 +47,14 @@ public class ImportAdjustmentService {
 
     // Idempotent: removes earlier LABEL rows, then adds one MANUAL BONUS per
     // value whose derived number differs from the imported one. Re-derives
-    // after each group, because later values read earlier ones (PB feeds
-    // saves and skills; skills feed the passive scores).
+    // after each group, because later values read earlier ones (the scores
+    // feed everything; PB feeds saves and skills; skills feed the passive
+    // scores). A score's row follows its own rule: see adjustScores.
     public void apply(Character character, ImportedValues imported) {
         removeEarlierAdjustments(character);
+
+        // B2a D11: scores first -- every later value reads them.
+        adjustScores(character, imported.abilityScores(), List.of(Ability.values()));
 
         DerivedSheet sheet = sheetCalculator.derive(character);
         adjustValue(character, AdjustableValue.PROFICIENCY_BONUS, imported.proficiencyBonus(), sheet.proficiencyBonus());
@@ -71,36 +78,35 @@ public class ImportAdjustmentService {
     // D4 after import: linking or unlinking a species, class or subclass
     // changes the character's active features, so the stored deltas must
     // move with it or the sheet stops showing the imported numbers. Callers
-    // run this in the same transaction, after the link change. Only a
-    // character that already carries adjustment rows (imported or
-    // backfilled) is re-targeted; one derived from the start is left alone.
+    // run this in the same transaction, after the link change. Only an
+    // imported character is re-targeted (B2a D10: the flag, not the presence
+    // of adjustment rows); a native one is derived and left alone.
     // Returns whether it re-targeted.
     // Task 12: once the snapshot columns are dropped, fromStoredColumns goes
     // away and this must become "derive before the change, re-target to
     // those values after".
     public boolean retargetIfImported(Character character) {
-        if (character == null || !hasAdjustments(character)) {
+        if (character == null || !character.isImported()) {
             return false;
         }
         apply(character, ImportedValues.fromStoredColumns(character));
         return true;
     }
 
-    private static boolean hasAdjustments(Character character) {
-        if (character.getValueModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)
-                || character.getSavingThrowModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)) {
-            return true;
+    // B2a D12 (backfill version 2): score rows only. A score that already has
+    // an adjustment row is left alone; no other adjustment is recomputed, so
+    // rows the player deleted stay deleted and picks that do not change a
+    // score (proficiencies, options) keep their effect. An ability pick would
+    // be offset like any other increase, but none exists on the first run:
+    // ability picks arrive with the release that runs this.
+    public void addScoreAdjustments(Character character) {
+        List<Ability> missing = new ArrayList<>();
+        for (Ability ability : Ability.values()) {
+            if (scoreRow(character, AdjustableValue.ofScore(ability)) == null) {
+                missing.add(ability);
+            }
         }
-        if (character.getSkills() != null && character.getSkills().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
-            return true;
-        }
-        if (character.getSpeeds() != null && character.getSpeeds().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
-            return true;
-        }
-        return character.getSenses() != null && character.getSenses().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment));
+        adjustScores(character, ImportedValues.fromStoredColumns(character).abilityScores(), missing);
     }
 
     // Only this service's own rows: any other MANUAL row is the player's.
@@ -128,6 +134,73 @@ public class ImportAdjustmentService {
             row.setSlot(slot);
             character.getValueModifications().add(row);
         });
+    }
+
+    // Final-review ruling: a score's row sits inside the cap at 20, next to
+    // the increases. It offsets their whole, uncapped sum, so the derived
+    // score equals the stored one (plus the player's own rows on the slot,
+    // which keep their effect) and a later pick has room up to 20:
+    // stored 19 with +2 gets -2, not the -1 the cap leaves over. A raise on a
+    // stored 20 or more has no effect and gets no row. `abilities` must not
+    // have a row yet. Scores do not read each other (plan P2), so one
+    // derivation serves all of them.
+    private void adjustScores(Character character, Map<Ability, Integer> stored, List<Ability> abilities) {
+        DerivedSheet sheet = sheetCalculator.derive(character);
+        for (Ability ability : abilities) {
+            Integer target = stored.get(ability);
+            Derived derived = sheet.abilityScores().get(ability);
+            if (target == null || derived == null) continue;
+            int increases = derived.modifications().stream()
+                    .filter(m -> m.getOrigin() == ModificationOrigin.PASSIVE && m.getType() == ModificationType.BONUS
+                            && !SheetCalculator.isCapLine(m))
+                    .mapToInt(Modification::getValue).sum();
+            if (increases != 0 && (target < SheetCalculator.SCORE_CAP || increases < 0)) {
+                addScoreRow(character, AdjustableValue.ofScore(ability), -increases);
+            }
+        }
+
+        // What the increases do not explain (a SET_BASE or OVERRIDE effect of a
+        // feature): the row takes the rest of the difference. The player's own
+        // rows on the slot are never cancelled: the stored score is the base,
+        // so the sheet is to show stored + the player's own BONUS rows, and an
+        // own SET_BASE or OVERRIDE row decides the score -- nothing is
+        // corrected against it.
+        sheet = sheetCalculator.derive(character);
+        for (Ability ability : abilities) {
+            Integer storedScore = stored.get(ability);
+            Derived derived = sheet.abilityScores().get(ability);
+            if (storedScore == null || derived == null) continue;
+            AdjustableValue slot = AdjustableValue.ofScore(ability);
+            List<CharacterValueModification> own = character.getValueModifications().stream()
+                    .filter(m -> m.getSlot() == slot && !isAdjustment(m)).toList();
+            if (own.stream().anyMatch(m -> m.getType() != ModificationType.BONUS)) continue;
+            int rest = storedScore + own.stream().mapToInt(Modification::getValue).sum() - derived.value();
+            if (rest == 0) continue;
+            CharacterValueModification row = scoreRow(character, slot);
+            if (row == null) {
+                addScoreRow(character, slot, rest);
+            } else if (row.getValue() + rest == 0) {
+                character.getValueModifications().remove(row);
+            } else {
+                row.setValue(row.getValue() + rest);
+            }
+        }
+    }
+
+    private static CharacterValueModification scoreRow(Character character, AdjustableValue slot) {
+        return character.getValueModifications().stream()
+                .filter(m -> m.getSlot() == slot && isAdjustment(m)).findFirst().orElse(null);
+    }
+
+    private static void addScoreRow(Character character, AdjustableValue slot, int value) {
+        CharacterValueModification row = new CharacterValueModification();
+        row.setType(ModificationType.BONUS);
+        row.setOrigin(ModificationOrigin.MANUAL);
+        row.setValue(value);
+        row.setLabel(LABEL);
+        row.setCharacter(character);
+        row.setSlot(slot);
+        character.getValueModifications().add(row);
     }
 
     private static void adjustSaves(Character character, ImportedValues imported, DerivedSheet sheet) {

@@ -7,6 +7,8 @@ export function adjustmentLabel(row: ImportAdjustmentRow): string {
   return `${row.target} ${formatModifier(row.value)} (imported)`;
 }
 
+const PICK_NOTICE = "Numbers from the PDF may already include this choice.";
+
 export interface AdjustmentListProps {
   adjustments: ImportAdjustmentRow[];
   // B7/P11: the open choices of an imported character may already be in its numbers.
@@ -20,7 +22,10 @@ export default function AdjustmentList({ adjustments, pickNotice, onRemove }: Ad
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  if (adjustments.length === 0) return null;
+  if (adjustments.length === 0) {
+    // An imported character without rows still gets the notice.
+    return pickNotice ? <p className="px-8 pt-2 text-xs text-amber-400">{PICK_NOTICE}</p> : null;
+  }
 
   async function remove(row: ImportAdjustmentRow) {
     if (!window.confirm(`Remove the imported adjustment "${adjustmentLabel(row)}"?`)) return;
@@ -40,7 +45,7 @@ export default function AdjustmentList({ adjustments, pickNotice, onRemove }: Ad
     <section className="border-b border-[#1E1E1E] px-8 py-3">
       <h2 className="text-xs tracking-wide text-gray-500">Imported adjustments</h2>
       {pickNotice && (
-        <p className="mt-1 text-xs text-amber-400">Numbers from the PDF may already include this choice.</p>
+        <p className="mt-1 text-xs text-amber-400">{PICK_NOTICE}</p>
       )}
       <ul className="mt-2 flex flex-wrap gap-2">
         {adjustments.map((row) => (

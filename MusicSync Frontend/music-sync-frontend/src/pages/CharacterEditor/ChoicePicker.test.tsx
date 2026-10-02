@@ -2,10 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ChoicePicker from "./ChoicePicker";
 import {
-  buildCatalog, buildChoice, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES, SKILLS,
+  buildCatalog, buildChoice, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES, HALF_ELF, SKILLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, PickDraft } from "@/types/CharacterEditorTypes";
 import type { PickContext } from "./editorFields";
+import type { Ability } from "@/types/CharacterSheetTypes";
 
 function setup(
   featureId: number,
@@ -194,6 +195,101 @@ describe("ChoicePicker", () => {
     ];
     setup(170, [], { catalog });
     expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
+  describe("ability picks", () => {
+    const asiDraft = { classes: [{ classId: 1, level: 4, subclassId: null }] };
+    // The nested choice is open once its option is picked.
+    const asiPicks = (...abilities: Ability[]) => [
+      buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+      buildPick(FEATURES.asiScoresChoice, { abilities }),
+    ];
+    const dropdown = (n: number) => screen.getByRole("combobox", { name: `+1 to (pick ${n})` });
+
+    it("repeatChoiceRendersOneDropdownPerPick", () => {
+      setup(FEATURES.asiScoresChoice, asiPicks(), { catalog: buildPickCatalog(), draft: asiDraft });
+      expect(screen.getAllByRole("combobox")).toHaveLength(2);
+      const options = within(dropdown(1)).getAllByRole("option").map((o) => o.textContent);
+      expect(options).toEqual(["—", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"]);
+    });
+
+    it("dropdownsShowTheStoredPicksInOrder", () => {
+      setup(FEATURES.asiScoresChoice, asiPicks("STR", "STR"), {
+        catalog: buildPickCatalog(), draft: asiDraft,
+      });
+      expect(dropdown(1)).toHaveValue("STR");
+      expect(dropdown(2)).toHaveValue("STR");
+    });
+
+    it("choosingAnAbilityCallsOnChange", () => {
+      const { onChange } = setup(FEATURES.asiScoresChoice, asiPicks(), { catalog: buildPickCatalog(), draft: asiDraft });
+      fireEvent.change(dropdown(1), { target: { value: "CON" } });
+      expect(onChange).toHaveBeenCalledWith(asiPicks("CON"));
+    });
+
+    it("sameAbilityTwiceIsPossible", () => {
+      const { onChange } = setup(
+        FEATURES.asiScoresChoice, asiPicks("STR"),
+        { catalog: buildPickCatalog(), draft: asiDraft },
+      );
+      fireEvent.change(dropdown(2), { target: { value: "STR" } });
+      expect(onChange).toHaveBeenCalledWith(asiPicks("STR", "STR"));
+    });
+
+    it("clearingADropdownRemovesThatPick", () => {
+      const { onChange } = setup(
+        FEATURES.asiScoresChoice, asiPicks("STR", "DEX"),
+        { catalog: buildPickCatalog(), draft: asiDraft },
+      );
+      fireEvent.change(dropdown(1), { target: { value: "" } });
+      expect(onChange).toHaveBeenCalledWith(asiPicks("DEX"));
+    });
+
+    const variant = { catalog: buildPickCatalog(), draft: { speciesId: VARIANT_HUMAN, size: "MEDIUM" as const } };
+
+    it("noRepeatChoiceRendersCheckboxes", () => {
+      const { onChange } = setup(FEATURES.variantScores, [], variant);
+      expect(screen.getAllByRole("checkbox")).toHaveLength(6);
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("checkbox", { name: "Wisdom" }));
+      expect(onChange).toHaveBeenCalledWith([buildPick(FEATURES.variantScores, { abilities: ["WIS"] })]);
+    });
+
+    it("noRepeatChoiceDisablesWhenFull", () => {
+      setup(FEATURES.variantScores, [buildPick(FEATURES.variantScores, { abilities: ["STR", "DEX"] })], variant);
+      expect(screen.getByRole("checkbox", { name: "Strength" })).toBeEnabled();
+      expect(screen.getByRole("checkbox", { name: "Charisma" })).toBeDisabled();
+    });
+
+    it("listsOnlyTheAbilitiesOfTheChoice", () => {
+      setup(FEATURES.halfElfScores, [], { catalog: buildPickCatalog(), draft: { speciesId: HALF_ELF, size: "MEDIUM" } });
+      expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+      expect(screen.queryByRole("checkbox", { name: "Charisma" })).not.toBeInTheDocument();
+    });
+
+    it("asiShowsTheAbilityPickerUnderItsOption", () => {
+      setup(FEATURES.abilityScoreImprovement, [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] })], {
+        catalog: buildPickCatalog(), draft: asiDraft,
+      });
+      expect(screen.getByRole("radio", { name: "Ability Score Increase" })).toBeChecked();
+      const nested = screen.getByRole("group", { name: "Abilities" });
+      expect(within(nested).getAllByRole("combobox")).toHaveLength(2);
+    });
+
+    it("asiFeatOptionShowsTheLaterNote", () => {
+      setup(FEATURES.abilityScoreImprovement, [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })], {
+        catalog: buildPickCatalog(), draft: asiDraft,
+      });
+      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    });
+
+    it("showsTheCountForAbilityPicks", () => {
+      setup(FEATURES.asiScoresChoice, asiPicks("STR"), {
+        catalog: buildPickCatalog(), draft: asiDraft,
+      });
+      expect(screen.getByText("pick 2 (1/2)")).toBeInTheDocument();
+    });
   });
 
   it("showsTheFieldError", () => {

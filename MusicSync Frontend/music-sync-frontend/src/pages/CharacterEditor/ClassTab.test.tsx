@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ClassTab from "./ClassTab";
 import { emptyDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogClass, buildPick, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
+import { buildCatalog, buildCatalogClass, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
@@ -164,5 +164,20 @@ describe("ClassTab", () => {
     expect(screen.getByRole("group", { name: "Fighting Style" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Archery" }));
     expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.archery] })]);
+  });
+
+  it("renders the ability picker of an ASI and passes a change to the pick context", () => {
+    const catalog = buildPickCatalog();
+    const draft = buildValidDraft({
+      classes: [{ classId: 1, level: 4, subclassId: null }],
+      picks: [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] })],
+    });
+    const { onPicks } = setup(draft, [], catalog);
+    expect(screen.getByRole("group", { name: "Abilities" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "+1 to (pick 1)" }), { target: { value: "DEX" } });
+    expect(onPicks).toHaveBeenCalledWith([
+      buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+      buildPick(FEATURES.asiScoresChoice, { abilities: ["DEX"] }),
+    ]);
   });
 });

@@ -79,6 +79,55 @@ class PickIndexTest {
         assertNull(index.skill(7L));
     }
 
+    // B2a P9: repeats are kept, in id order.
+    @Test
+    void abilityPicksKeepOrderAndRepeats() {
+        Character c = new Character();
+        Feature asi = choice("Scores", 1L, 4, SelectionType.ABILITY);
+
+        PickIndex index = PickIndex.of(List.of(
+                saved(CharacterPick.ability(c, asi, Ability.CON), 20L),
+                saved(CharacterPick.ability(c, asi, Ability.STR), 10L),
+                saved(CharacterPick.ability(c, asi, Ability.STR), 30L)));
+
+        assertEquals(List.of("STR", "CON", "STR"), index.abilities(1L));
+        assertEquals(List.of(1L), List.copyOf(index.selectionIds()));
+        assertTrue(index.hasAbilities());
+    }
+
+    @Test
+    void draftAbilitiesAreMerged() {
+        PickDraftDTO first = draft(1L, List.of(), List.of(), List.of());
+        first.setAbilities(List.of("STR", "STR"));
+        PickDraftDTO other = draft(2L, List.of(), List.of(), List.of());
+        PickDraftDTO second = draft(1L, List.of(), List.of(), List.of());
+        second.setAbilities(List.of("CON"));
+
+        PickIndex index = PickIndex.ofDraft(List.of(first, other, second));
+
+        assertEquals(List.of("STR", "STR", "CON"), index.abilities(1L));
+        assertEquals(List.of(), index.abilities(2L));
+        assertTrue(index.hasAbilities());
+    }
+
+    @Test
+    void abilitiesOnlySelectionIsListed() {
+        PickDraftDTO only = draft(5L, List.of(), List.of(), List.of());
+        only.setAbilities(List.of("DEX"));
+
+        assertEquals(List.of(5L), List.copyOf(PickIndex.ofDraft(List.of(only)).selectionIds()));
+    }
+
+    @Test
+    void hasAbilitiesIsFalseWithoutThem() {
+        assertFalse(PickIndex.EMPTY.hasAbilities());
+        assertEquals(List.of(), PickIndex.EMPTY.abilities(1L));
+        PickDraftDTO nullAbilities = draft(1L, List.of(7L), List.of(), List.of());
+        nullAbilities.setAbilities(null);
+        assertFalse(PickIndex.ofDraft(List.of(nullAbilities)).hasAbilities());
+        assertFalse(PickIndex.ofDraft(List.of(draft(1L, List.of(7L), List.of(), List.of()))).hasAbilities());
+    }
+
     @Test
     void nullListsAreEmpty() {
         assertTrue(PickIndex.ofDraft(null).selectionIds().isEmpty());

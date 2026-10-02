@@ -14,6 +14,7 @@ import type {
   CharacterDraft,
   CharacterEditorData,
   DraftFieldError,
+  FeatScoreIncrease,
   ImportAdjustmentRow,
 } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
@@ -55,6 +56,7 @@ function draftFromEditor(data: CharacterEditorData): CharacterDraft {
       optionIds: p.optionIds ?? [],
       values: p.values ?? [],
       skillIds: p.skillIds ?? [],
+      abilities: p.abilities ?? [],
     })),
   };
 }
@@ -86,6 +88,11 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   const [originalAbilities, setOriginalAbilities] = useState<CharacterDraft["abilities"] | null>(null);
   // B1 P3: the skills the stored character is proficient in ([] when creating).
   const [proficientSkillIds, setProficientSkillIds] = useState<number[]>([]);
+  // B2a D10: an imported character's stored scores are the PDF's final ones
+  // (false when creating).
+  const [imported, setImported] = useState(false);
+  // B2a P7: the "+1" picks of the stored character's feats ([] when creating).
+  const [featScoreIncreases, setFeatScoreIncreases] = useState<FeatScoreIncrease[]>([]);
   const [proficiencyLabels, setProficiencyLabels] = useState<ProficiencyLabelsDTO | null>(null);
   // B6: what trimPicks dropped from the stored picks when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
@@ -126,6 +133,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
           setProficientSkillIds(editorData.proficientSkillIds ?? []);
+          setImported(editorData.imported ?? false);
+          setFeatScoreIncreases(editorData.featScoreIncreases ?? []);
           setAdjustments(editorData.adjustments ?? []);
           setUnlinkedClassNames(editorData.unlinkedClassNames ?? []);
         }
@@ -191,6 +200,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     unlinkedClassNames,
     originalAbilities,
     proficientSkillIds,
+    imported,
+    featScoreIncreases,
     proficiencyLabels,
     loadNotices,
     removeAdjustment,

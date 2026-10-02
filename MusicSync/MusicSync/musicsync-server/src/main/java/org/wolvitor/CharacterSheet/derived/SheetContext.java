@@ -20,6 +20,9 @@ public record SheetContext(Character character, List<Class> entries, Class first
         List<ActiveFeature> active = ActiveFeatureResolver.resolve(entries, character.getLinkedSpecies(), feats, picks);
         List<PassiveEffects.Grant> pickGrants = ActiveFeatureResolver.pickGrants(entries, character.getLinkedSpecies(),
                 total, picks);
-        return new SheetContext(character, entries, first, total, active, PassiveEffects.of(active, pickGrants));
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(entries,
+                character.getLinkedSpecies(), total, picks, feats);
+        return new SheetContext(character, entries, first, total, active,
+                PassiveEffects.of(active, pickGrants, increases));
     }
 }

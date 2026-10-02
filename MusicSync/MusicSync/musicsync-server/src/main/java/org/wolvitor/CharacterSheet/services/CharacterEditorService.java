@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
@@ -43,6 +44,7 @@ import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 
@@ -230,6 +232,10 @@ public class CharacterEditorService {
         dto.setAdjustments(adjustmentRows(c));
         dto.setPicks(pickDrafts(c));
         dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());
+        dto.setImported(c.isImported());
+        dto.setFeatScoreIncreases(ActiveFeatureResolver.featScoreIncreases(c.getFeats()).stream()
+                .map(i -> new FeatScoreIncreaseDTO(i.source().sourceName(), i.ability(), i.amount()))
+                .toList());
         return dto;
     }
 
@@ -248,6 +254,8 @@ public class CharacterEditorService {
                 draft.getValues().add(pick.getProficiencyValue());
             } else if (pick.getSkillDefinition() != null) {
                 draft.getSkillIds().add(pick.getSkillDefinition().getId());
+            } else if (pick.getAbility() != null) {
+                draft.getAbilities().add(pick.getAbility().name());
             }
         }
         return new ArrayList<>(byFeature.values());
@@ -358,9 +366,10 @@ public class CharacterEditorService {
             nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
             nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
         }
-        character.getPicks().removeIf(pick -> !wanted.contains(PickKey.of(pick)));
+        character.getPicks().removeIf(pick -> pick.getAbility() == null && !wanted.contains(PickKey.of(pick)));
         Set<PickKey> stored = new HashSet<>();
-        character.getPicks().forEach(pick -> stored.add(PickKey.of(pick)));
+        character.getPicks().stream().filter(pick -> pick.getAbility() == null)
+                .forEach(pick -> stored.add(PickKey.of(pick)));
         for (PickKey key : wanted) {
             if (stored.contains(key)) {
                 continue;
@@ -381,6 +390,40 @@ public class CharacterEditorService {
                 }
             }
         }
+        applyAbilityPicks(character, drafts);
+    }
+
+    // B2a P9: ability picks are a list per choice (repeats allowed). An unchanged
+    // list keeps its rows; a changed one is replaced as a whole, in order.
+    private void applyAbilityPicks(Character character, List<PickDraftDTO> drafts) {
+        Map<Long, List<Ability>> wantedAbilities = new LinkedHashMap<>();
+        for (PickDraftDTO draft : drafts) {
+            if (draft == null || draft.getFeatureId() == null) {
+                continue;
+            }
+            for (String name : nullSafe(draft.getAbilities())) {
+                if (name != null) {   // the validator ignores these too (PickIndex)
+                    wantedAbilities.computeIfAbsent(draft.getFeatureId(), id -> new ArrayList<>())
+                            .add(Ability.valueOf(name));   // safe: the validator rejected unknown names
+                }
+            }
+        }
+        Map<Long, List<Ability>> storedAbilities = new LinkedHashMap<>();
+        for (CharacterPick pick : character.getPicks()) {   // the collection is in id order
+            if (pick.getAbility() != null) {
+                storedAbilities.computeIfAbsent(pick.getSelectionFeature().getId(), id -> new ArrayList<>())
+                        .add(pick.getAbility());
+            }
+        }
+        character.getPicks().removeIf(pick -> pick.getAbility() != null
+                && !storedAbilities.get(pick.getSelectionFeature().getId())
+                        .equals(wantedAbilities.get(pick.getSelectionFeature().getId())));
+        wantedAbilities.forEach((selectionId, abilities) -> {
+            if (!abilities.equals(storedAbilities.get(selectionId))) {
+                Feature selection = featureRepository.getReferenceById(selectionId);
+                abilities.forEach(ability -> character.getPicks().add(CharacterPick.ability(character, selection, ability)));
+            }
+        });
     }
 
     private static <T> List<T> nullSafe(List<T> list) {

@@ -648,16 +648,22 @@ Request body (`CharacterDraftDTO`):
   "speciesId": 8,
   "size": null,
   "picks": [
-    { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] },
-    { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5] },
-    { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [] }
+    { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] },
+    { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5], "abilities": [] },
+    { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [], "abilities": [] },
+    { "featureId": 52, "optionIds": [], "values": [], "skillIds": [], "abilities": ["STR", "STR"] }
   ]
 }
 ```
 
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
-  language, ...) or skill ids. **P6: `picks: null` (or absent) leaves the
+  language, ...), skill ids or (B2a) abilities. `abilities` are strings
+  (`"STR"`, `"DEX"`, `"CON"`, `"INT"`, `"WIS"`, `"CHA"`) so an unknown value
+  gets the validator's `Unknown ability.` instead of a JSON `400`; the list is
+  ordered and a repeat is allowed where the choice permits it (P5). An ability
+  choice is stored as a whole list: an unchanged list keeps its rows, a changed
+  one is replaced (P9). **P6: `picks: null` (or absent) leaves the
   stored picks alone and skips pick validation; `picks: []` clears them.**
   The sent picks replace the stored ones; a pick that stays keeps its row. A
   removed class takes its picks with it: a draft that drops a class but keeps
@@ -715,11 +721,23 @@ derived values). Only the character's owner or the campaign's DM.
   "speciesId": 8, "size": "MEDIUM",
   "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
   "unlinkedClassNames": [ "Artificer" ],
-  "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] } ],
-  "proficientSkillIds": [ 1, 7 ]
+  "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] } ],
+  "proficientSkillIds": [ 1, 7 ],
+  "imported": false,
+  "featScoreIncreases": [ { "featName": "Resilient", "ability": "CON", "amount": 1 } ]
 }
 ```
 
+- `imported` (B2a) is `true` for a character the PDF import created. Its
+  stored scores (`abilities`) are the PDF's **final** numbers, so the increases
+  of its linked species, picks and feats are offset by score adjustments (see
+  `adjustments`); a native character's `abilities` are base scores and the
+  increases add on top.
+- `featScoreIncreases` (B2a) lists the "+1" picks of the character's linked
+  feats, one row per increase (`amount` is always `1`; the same feat and
+  ability may repeat), in feat order. `featName` is the linked feat's name.
+  Empty when there are none. The draft cannot change them; they are part of
+  the derived score, under the cap of 20.
 - `picks` are the stored picks grouped by choice feature, in pick order (the
   order of the first stored pick of each feature).
 - `proficientSkillIds` (B1 P3) are the skills the stored character is
@@ -735,6 +753,39 @@ derived values). Only the character's owner or the campaign's DM.
   `kind` is `VALUE | SAVE | SKILL | SPEED | SENSE`; `target` is the slot name,
   ability, skill name, or speed/sense type. Ids are per table, so `(kind, id)`
   identifies a row. A player's own manual rows are not listed.
+- **Score adjustments (B2a).** An imported character whose derived score
+  would differ from its stored one has a `VALUE` row with `target`
+  `STRENGTH | DEXTERITY | CONSTITUTION | INTELLIGENCE | WISDOM | CHARISMA`
+  and the (usually negative) delta, e.g.
+  `{ "kind": "VALUE", "id": 40, "target": "CONSTITUTION", "value": -2 }` for a
+  hill dwarf. It is written at import, re-targeted when a DM changes a class,
+  subclass or species link, and added once for existing imported characters by
+  the import-adjustment backfill (version 2). A native character never has one.
+- **The score rule (B2a).** A derived score is
+  `base + capped sum + the player's own manual modifications`. The capped sum
+  is the increases (flat `BONUS` effects of active features on the score, the
+  ability picks, the feats' "+1" picks) **plus the score's "Imported
+  adjustment" row**: a sum of zero or less is applied in full; a positive sum
+  raises the score to at most 20 (`base >= 20 ? base : min(20, base + sum)`),
+  and what is cut shows as one breakdown line `Maximum 20`. Every other manual
+  modification applies after the cap; with an `OVERRIDE` there is no cap.
+  The row therefore offsets the **whole** sum of the increases, also where the
+  cap would have cut them: stored 16 or 19 with a +2 increase both get `-2`
+  (derived 16 / 19); a stored score of 20 or more gets no row for a positive
+  sum (increases have no effect there); a penalty is offset with a positive
+  row. A pick saved later counts on top, up to 20: stored 18, species +2, row
+  `-2`, a new +2 pick gives 20 (stored 19 gives 20 with `Maximum 20 -1`).
+  Deleting the row with 5e lets the offset increases count:
+  `min(20, stored + increases)`. The row never cancels the player's own
+  manual modifications on the score: an imported character shows the stored
+  score plus its own `BONUS` rows, and an own `SET_BASE` or `OVERRIDE` row
+  decides the score.
+- **Score breakdown labels (B2a).** On the sheet, the modifications of the six
+  scores that come from features name their source: `<source name>: <label>`,
+  e.g. `Hill Dwarf: Ability Score Increase` or
+  `Fighter: Ability Score Improvement` (one line per `+1` pick), and just the
+  source name when both are equal (a feat's "+1": `Resilient`). The source is
+  the class, species or feat. Other values keep the effect's own label.
 - `abilities` values are `null` when unknown.
 - `403 {"message":"only the character's owner or the campaign's DM can edit this character"}`;
   `404` for an unknown campaign or character.
@@ -766,7 +817,10 @@ character unchanged. `200` returns the derived sheet (`CharacterDTO`).
 - **Adjustments stay fixed deltas (spec C8).** An update never re-targets the
   "Imported adjustment" rows, so after a level change an imported character's
   numbers move by the derived change while its deltas stay as they were. The
-  owner removes a delta explicitly with 5e.
+  owner removes a delta explicitly with 5e. This includes the score
+  adjustments: an ability pick saved on an imported character raises its score
+  by one on top of the stored (final) score, up to 20 (the score rule in 5c:
+  the adjustment counts inside the cap, so it never swallows a new pick).
 
 ### Pick validation (create and update)
 
@@ -779,13 +833,14 @@ owns the feature, `CLASS` if unknown).
 
 | Order | Rule | Message |
 |---|---|---|
-| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable in B1) | `This choice isn't available.` |
-| 2 | More picks than the choice allows at that level | `Pick at most N.` |
-| 3 | An option id that is not an option of the choice, or a value/skill sent to an OPTIONS choice | `Unknown option.` |
+| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable: B2a opens ability choices that increase scores, e.g. the nested choice of an Ability Score Improvement's "Ability Score Increase" option) | `This choice isn't available.` |
+| 2 | More picks than the choice allows at that level (ability picks count one each) | `Pick at most N.` |
+| 3 | An option id that is not an option of the choice, or a value/skill/ability sent to an OPTIONS choice | `Unknown option.` |
 | 3 | A repeated option id | `This option is already picked.` |
-| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice | `Unknown proficiency.` |
-| 4 | Not in the choice's allowed list (when it has one) | `Not an allowed pick.` |
-| 5 | A repeated value or skill id | `This is already picked.` |
+| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice (including an ability) | `Unknown proficiency.` |
+| 3 | On an ability choice: a name that is not an ability, or an option/value/skill pick | `Unknown ability.` |
+| 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list | `Not an allowed pick.` |
+| 5 | A repeated value or skill id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
 | 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices; two such Expertise choices do not justify each other) | `You need proficiency in this skill first.` |
 
 **Too few picks is never an error**: a choice may stay partly or fully open

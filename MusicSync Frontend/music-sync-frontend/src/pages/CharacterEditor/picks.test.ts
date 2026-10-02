@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  abilityPickIncreases,
   choiceSources,
   isPickable,
   openChoices,
@@ -8,6 +9,7 @@ import {
   picksAt,
   proficientSkillIds,
   scopeMatches,
+  setAbilityPick,
   togglePick,
   trimPicks,
   unfinishedChoices,
@@ -23,12 +25,16 @@ import {
   buildOption,
   buildPick,
   buildPickCatalog,
+  buildScoreChoice,
   buildSkillGrant,
   buildValidDraft,
   FEATURES,
+  HALF_ELF,
   SKILLS,
+  VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, ClassEntryDraft, PickDraft } from "@/types/CharacterEditorTypes";
+import type { Ability } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
 const FIGHTER = 1;
@@ -61,6 +67,11 @@ function catalogOf(features: FeatureDTO[]): CharacterCatalog {
 }
 
 const names = (open: OpenChoice[]) => open.map((c) => c.feature.name);
+
+// The ASI with its "Ability Score Increase" option picked, and with "Feat".
+const asiScores = buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] });
+const asiFeat = buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] });
+const abilities = (featureId: number, ...picked: Ability[]) => buildPick(featureId, { abilities: picked });
 
 function openChoice(draft: CharacterDraft, featureId: number, source: CharacterCatalog = catalog): OpenChoice {
   const choice = openChoices(draft, source).find((c) => c.feature.id === featureId);
@@ -114,9 +125,37 @@ describe("choice rules", () => {
     expect(isPickable(buildChoice(2, "Skills", 1, "PROFICIENCY", { 1: 1 }))).toBe(true);
   });
 
-  it("asiIsDeferred", () => {
+  it("choiceOfOnlyLaterOptionsIsDeferred", () => {
+    const later = catalog.classes[0].features.find((f) => f.id === FEATURES.laterChoice)!;
+    expect(isPickable(later)).toBe(false);
+  });
+
+  it("scoreIncreaseAbilityChoiceIsPickable", () => {
+    expect(isPickable(buildChoice(1, "Scores", 4, "ABILITY", { 4: 2 }, { abilityPurpose: "SCORE_INCREASE" }))).toBe(true);
+  });
+
+  it("spellcastingAbilityChoiceIsNot", () => {
+    expect(isPickable(buildChoice(1, "Casting", 4, "ABILITY", { 4: 1 }, { abilityPurpose: "SPELLCASTING" }))).toBe(false);
+  });
+
+  // The real Ability Score Improvement shape: "Ability Score Increase" nests
+  // the ability choice, "Feat" nests a feat choice.
+  it("asiIsPickable", () => {
     const asi = catalog.classes[0].features.find((f) => f.id === FEATURES.abilityScoreImprovement)!;
-    expect(isPickable(asi)).toBe(false);
+    expect(isPickable(asi)).toBe(true);
+  });
+
+  it("asiAbilityChoiceOpensWhenScoresOptionIsPicked", () => {
+    const open = openChoices(draftOf([entry(FIGHTER, 4)], [asiScores], CHANGELING), catalog).slice(3);
+
+    expect(names(open)).toEqual(["Ability Score Improvement", "Abilities"]);
+    expect(open[1].allowed).toBe(2);
+  });
+
+  it("asiFeatChoiceStaysClosed", () => {
+    const open = openChoices(draftOf([entry(FIGHTER, 4)], [asiFeat], CHANGELING), catalog).slice(3);
+
+    expect(names(open)).toEqual(["Ability Score Improvement"]);
   });
 
   it("optionsWithOneSpellNestIsPickable", () => {
@@ -230,18 +269,25 @@ describe("choice rules", () => {
 
 describe("pickOf / pickCount", () => {
   it("answers an empty entry for a choice without picks", () => {
-    expect(pickOf([], 7)).toEqual({ featureId: 7, optionIds: [], values: [], skillIds: [] });
+    expect(pickOf([], 7)).toEqual({ featureId: 7, optionIds: [], values: [], skillIds: [], abilities: [] });
     expect(pickCount(pickOf([], 7))).toBe(0);
   });
 
-  it("merges the entries of one feature in order and counts all three lists", () => {
+  it("merges the entries of one feature in order and counts all four lists", () => {
     const picks = [
-      buildPick(7, { skillIds: [1] }),
+      buildPick(7, { skillIds: [1], abilities: ["STR"] }),
       buildPick(8, { optionIds: [3] }),
-      buildPick(7, { skillIds: [2], values: ["LUTE"] }),
+      buildPick(7, { skillIds: [2], values: ["LUTE"], abilities: ["STR", "CON"] }),
     ];
-    expect(pickOf(picks, 7)).toEqual({ featureId: 7, optionIds: [], values: ["LUTE"], skillIds: [1, 2] });
-    expect(pickCount(pickOf(picks, 7))).toBe(3);
+    expect(pickOf(picks, 7)).toEqual({
+      featureId: 7, optionIds: [], values: ["LUTE"], skillIds: [1, 2], abilities: ["STR", "STR", "CON"],
+    });
+    expect(pickCount(pickOf(picks, 7))).toBe(6);
+  });
+
+  it("reads an entry without abilities as having none", () => {
+    const stored = { featureId: 7, optionIds: [3], values: [], skillIds: [] } as unknown as PickDraft;
+    expect(pickOf([stored], 7)).toEqual(buildPick(7, { optionIds: [3] }));
   });
 });
 
@@ -313,6 +359,71 @@ describe("togglePick", () => {
     const picked = togglePick([], tool, { value: "SMITHS_TOOLS" });
     expect(picked).toEqual([buildPick(FEATURES.toolChoice, { values: ["SMITHS_TOOLS"] })]);
     expect(togglePick(picked, tool, { value: "SMITHS_TOOLS" })).toEqual([]);
+  });
+
+  it("toggles an ability pick", () => {
+    const scores = openChoice(draftOf([entry(FIGHTER, 1)], [], VARIANT_HUMAN), FEATURES.variantScores);
+
+    const one = togglePick([], scores, { ability: "STR" });
+    expect(one).toEqual([abilities(FEATURES.variantScores, "STR")]);
+    const two = togglePick(one, scores, { ability: "DEX" });
+    expect(two).toEqual([abilities(FEATURES.variantScores, "STR", "DEX")]);
+    expect(togglePick(two, scores, { ability: "CON" })).toBe(two);
+    expect(togglePick(two, scores, { ability: "STR" })).toEqual([abilities(FEATURES.variantScores, "DEX")]);
+  });
+
+  it("replaces the ability when one is allowed (radio)", () => {
+    const score = buildScoreChoice(1, "Score", 1);
+    score.pickCounts = [{ level: 1, picks: 1 }];
+    const choice = openChoice(draftOf([entry(FIGHTER, 1)]), 1, catalogOf([score]));
+
+    expect(togglePick([abilities(1, "STR")], choice, { ability: "WIS" })).toEqual([abilities(1, "WIS")]);
+  });
+});
+
+// One dropdown per pick of a choice that allows a repeat (the ASI's +2).
+describe("setAbilityPick", () => {
+  const id = FEATURES.asiScoresChoice;
+  const choice = openChoice(draftOf([entry(FIGHTER, 4)], [asiScores]), id);
+
+  it("sets the first pick, appending a new entry", () => {
+    const existing = [asiScores];
+
+    expect(setAbilityPick(existing, choice, 0, "STR")).toEqual([asiScores, abilities(id, "STR")]);
+    expect(existing).toHaveLength(1);
+  });
+
+  it("sets the second pick to the same ability", () => {
+    expect(setAbilityPick([asiScores, abilities(id, "STR")], choice, 1, "STR"))
+      .toEqual([asiScores, abilities(id, "STR", "STR")]);
+  });
+
+  it("replaces the pick at the index", () => {
+    expect(setAbilityPick([asiScores, abilities(id, "STR", "STR")], choice, 0, "CON"))
+      .toEqual([asiScores, abilities(id, "CON", "STR")]);
+    expect(setAbilityPick([abilities(id, "STR", "STR"), asiScores], choice, 1, "CON"))
+      .toEqual([abilities(id, "STR", "CON"), asiScores]);
+  });
+
+  it("clears the pick at the index", () => {
+    expect(setAbilityPick([asiScores, abilities(id, "CON", "STR")], choice, 0, null))
+      .toEqual([asiScores, abilities(id, "STR")]);
+  });
+
+  it("refuses a pick beyond the count", () => {
+    const full = [asiScores, abilities(id, "STR", "CON")];
+
+    expect(setAbilityPick(full, choice, 2, "DEX")).toBe(full);
+  });
+
+  it("leaves the picks alone when there is nothing to clear", () => {
+    const one = [asiScores, abilities(id, "STR")];
+
+    expect(setAbilityPick(one, choice, 1, null)).toBe(one);
+  });
+
+  it("removes an entry that becomes empty", () => {
+    expect(setAbilityPick([asiScores, abilities(id, "STR")], choice, 0, null)).toEqual([asiScores]);
   });
 });
 
@@ -432,6 +543,74 @@ describe("trimPicks", () => {
     expect(result.picks).toBe(picks);
     expect(result.notices).toEqual([]);
   });
+
+  it("keeps the ability picks of an open choice, repeats included", () => {
+    const picks = [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "STR")];
+    const result = trimPicks(draftOf([entry(FIGHTER, 4)], picks), catalog);
+
+    expect(result.picks).toBe(picks);
+    expect(result.notices).toEqual([]);
+  });
+
+  it("drops the ability picks when the level drops below the ASI level", () => {
+    const picks = [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "CON")];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 3)], picks), catalog)).toEqual({
+      picks: [],
+      notices: [
+        "Removed the picks of Ability Score Improvement: the choice is no longer available.",
+        "Removed the picks of Abilities: the choice is no longer available.",
+      ],
+    });
+  });
+
+  it("drops the ability picks when the scores option is unpicked (fixpoint)", () => {
+    const picks = [asiFeat, abilities(FEATURES.asiScoresChoice, "STR", "CON")];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 4)], picks), catalog)).toEqual({
+      picks: [asiFeat],
+      notices: ["Removed the picks of Abilities: the choice is no longer available."],
+    });
+  });
+
+  it("drops an ability outside the choice's list", () => {
+    const picks = [abilities(FEATURES.halfElfScores, "CHA", "STR")];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], picks, HALF_ELF), catalog)).toEqual({
+      picks: [abilities(FEATURES.halfElfScores, "STR")],
+      notices: ["Removed 1 pick from Ability Score Increase: no longer allowed."],
+    });
+  });
+
+  it("drops an unknown ability, then the newest surplus", () => {
+    const picks = [abilities(FEATURES.variantScores, "LUCK" as Ability, "STR", "DEX", "CON")];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], picks, VARIANT_HUMAN), catalog)).toEqual({
+      picks: [abilities(FEATURES.variantScores, "STR", "DEX")],
+      notices: [
+        "Removed 1 pick from Ability Score Increase: no longer allowed.",
+        "Removed 1 pick from Ability Score Increase: the level allows 2.",
+      ],
+    });
+  });
+
+  it("drops picks of another kind from an ability choice, and abilities from the other kinds", () => {
+    const picks = [
+      buildPick(FEATURES.variantScores, { abilities: ["STR"], skillIds: [SKILLS.arcana] }),
+      buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense], abilities: ["STR"] }),
+    ];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], picks, VARIANT_HUMAN), catalog)).toEqual({
+      picks: [
+        abilities(FEATURES.variantScores, "STR"),
+        buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }),
+      ],
+      notices: [
+        "Removed 1 pick from Ability Score Increase: no longer allowed.",
+        "Removed 1 pick from Fighting Style: no longer allowed.",
+      ],
+    });
+  });
 });
 
 describe("unfinishedChoices", () => {
@@ -445,6 +624,29 @@ describe("unfinishedChoices", () => {
       { tab: "CLASS", featureId: FEATURES.fightingStyle, text: "Fighter: Fighting Style (0/1)" },
       { tab: "CLASS", featureId: FEATURES.maneuvers, text: "Fighter: Maneuvers (0/2)" },
       { tab: "CLASS", featureId: FEATURES.fighterSkills, text: "Fighter: Skills (1/2)" },
+      { tab: "CLASS", featureId: FEATURES.abilityScoreImprovement, text: "Fighter: Ability Score Improvement (0/1)" },
+    ]);
+  });
+
+  it("names a nested choice by its top-level feature", () => {
+    const picks = [
+      asiScores,
+      abilities(FEATURES.asiScoresChoice, "STR"),
+      buildPick(FEATURES.additionalTraining, { optionIds: [FEATURES.scholar] }),
+    ];
+    const unfinished = unfinishedChoices(draftOf([entry(FIGHTER, 4, CHAMPION)], picks, CHANGELING), catalog);
+
+    expect(unfinished.slice(3)).toEqual([
+      { tab: "CLASS", featureId: FEATURES.asiScoresChoice, text: "Fighter: Ability Score Improvement (1/2)" },
+      { tab: "CLASS", featureId: FEATURES.scholarSkill, text: "Champion: Additional Training (0/1)" },
+    ]);
+  });
+
+  it("omits a finished ability choice and lists a species one", () => {
+    const full = [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "STR")];
+
+    expect(unfinishedChoices(draftOf([entry(FIGHTER, 4)], full, VARIANT_HUMAN), catalog).slice(3)).toEqual([
+      { tab: "SPECIES", featureId: FEATURES.variantScores, text: "Variant Human: Ability Score Increase (0/2)" },
     ]);
   });
 
@@ -534,5 +736,81 @@ describe("proficientSkillIds", () => {
     const draft = draftOf([entry(FIGHTER, 1)], [buildPick(10, { optionIds: [11] })]);
 
     expect(ids(draft, [], undefined, catalogOf([reached, later, style]))).toEqual([SKILLS.athletics, SKILLS.history]);
+  });
+});
+
+// Mirrors the pick cases of the server's ActiveFeatureResolverTest (scoreIncreases).
+describe("abilityPickIncreases", () => {
+  const asi = (level: number, ...picked: Ability[]) =>
+    draftOf([entry(FIGHTER, level)], [asiScores, abilities(FEATURES.asiScoresChoice, ...picked)], CHANGELING);
+  const variant = (...picked: Ability[]) =>
+    draftOf([entry(FIGHTER, 1)], [abilities(FEATURES.variantScores, ...picked)], VARIANT_HUMAN);
+
+  it("abilityPicksOfAnOpenChoiceAreIncreases", () => {
+    expect(abilityPickIncreases(variant("STR", "DEX"), catalog)).toEqual([
+      { ability: "STR", amount: 1, label: "Variant Human" },
+      { ability: "DEX", amount: 1, label: "Variant Human" },
+    ]);
+  });
+
+  it("asiPicksAreIncreasesLabelledByTheTopFeature", () => {
+    expect(abilityPickIncreases(asi(4, "CON", "CON"), catalog)).toEqual([
+      { ability: "CON", amount: 1, label: "Fighter level 4" },
+      { ability: "CON", amount: 1, label: "Fighter level 4" },
+    ]);
+  });
+
+  it("asiPicksWithoutTheirOptionAreIgnored", () => {
+    const picks = [abilities(FEATURES.asiScoresChoice, "CON", "CON")];
+
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], picks, CHANGELING), catalog)).toEqual([]);
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], [asiFeat, ...picks], CHANGELING), catalog)).toEqual([]);
+  });
+
+  it("closedChoiceAbilityPicksAreIgnored", () => {
+    expect(abilityPickIncreases(asi(3, "CON", "CON"), catalog)).toEqual([]);
+  });
+
+  it("surplusAbilityPicksAreIgnored", () => {
+    expect(abilityPickIncreases(variant("STR", "DEX", "CON"), catalog).map((i) => i.ability)).toEqual(["STR", "DEX"]);
+  });
+
+  it("thirdRepeatIsIgnored", () => {
+    const triple = buildScoreChoice(1, "Triple", 1, undefined, true);
+    triple.pickCounts = [{ level: 1, picks: 3 }];
+    const draft = draftOf([entry(FIGHTER, 1)], [abilities(1, "STR", "STR", "STR")]);
+
+    expect(abilityPickIncreases(draft, catalogOf([triple])).map((i) => i.ability)).toEqual(["STR", "STR"]);
+  });
+
+  it("repeatWithoutAllowRepeatCountsOnce", () => {
+    expect(abilityPickIncreases(variant("STR", "STR"), catalog).map((i) => i.ability)).toEqual(["STR"]);
+  });
+
+  it("noPicksNoIncreases", () => {
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], [asiScores], VARIANT_HUMAN), catalog)).toEqual([]);
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], null as unknown as PickDraft[]), catalog)).toEqual([]);
+  });
+
+  it("ignores an unknown ability and picks on a choice of another type", () => {
+    const picks = [
+      abilities(FEATURES.variantScores, "LUCK" as Ability, "WIS"),
+      abilities(FEATURES.fightingStyle, "STR"),
+    ];
+
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 1)], picks, VARIANT_HUMAN), catalog)).toEqual([
+      { ability: "WIS", amount: 1, label: "Variant Human" },
+    ]);
+  });
+
+  it("labels class and subclass picks by the level of their top-level feature", () => {
+    const withSubclass = buildPickCatalog();
+    withSubclass.classes[0].subclasses[0].features.push(buildScoreChoice(300, "Champion's Gift", 3));
+    const picks = [asiScores, abilities(FEATURES.asiScoresChoice, "DEX"), abilities(300, "CHA")];
+
+    expect(abilityPickIncreases(draftOf([entry(FIGHTER, 7, CHAMPION)], picks, CHANGELING), withSubclass)).toEqual([
+      { ability: "DEX", amount: 1, label: "Fighter level 4" },
+      { ability: "CHA", amount: 1, label: "Champion level 3" },
+    ]);
   });
 });

@@ -483,15 +483,16 @@ class ClassEntryAssignmentServiceTest {
 
     // DEX 14 -> derived initiative 2 (+ whatever the linked features add);
     // the imported sheet showed 6. The entry is on the character's list so
-    // the calculator sees it.
-    private Class importedEntry(CharacterClass linked, Subclass subclass, boolean adjusted) {
+    // the calculator sees it. B2a D10: the imported flag is what marks it.
+    private Class importedEntry(CharacterClass linked, Subclass subclass, boolean imported) {
         Character character = characterIn(1L, 7L, "Aria");
+        character.setImported(imported);
         character.setDexterity(14);
         character.setInitiative(6);
         Class entry = new Class(20L, character, "Cleric", linked, 3, new ArrayList<>());
         entry.setLinkedSubclass(subclass);
         character.getClasses().add(entry);
-        if (adjusted) {
+        if (imported) {
             new ImportAdjustmentService(calculator).apply(character, ImportedValues.fromStoredColumns(character));
         }
         when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
@@ -533,7 +534,7 @@ class ClassEntryAssignmentServiceTest {
     }
 
     @Test
-    void linkingAClassLeavesACharacterWithoutAdjustmentsDerived() { // D4
+    void linkingAClassLeavesANativeCharacterDerived() { // D4
         Class entry = importedEntry(null, null, false);
         when(classRepository.findById(10L)).thenReturn(Optional.of(alertClass(10L, "Cleric")));
 

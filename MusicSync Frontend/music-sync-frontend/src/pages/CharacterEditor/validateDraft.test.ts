@@ -6,9 +6,12 @@ import {
   buildChoice,
   buildPick,
   buildPickCatalog,
+  buildScoreChoice,
   buildValidDraft,
   FEATURES,
+  HALF_ELF,
   SKILLS,
+  VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type {
   CharacterCatalog,
@@ -287,6 +290,7 @@ describe("validateDraft picks", () => {
   const CHANGELING_LANGUAGE = 170;
   const DWARF_LANGUAGE = 171;
   const DWARF_LATE_CHOICE = 172;
+  const TRIPLE = 173;
 
   const labels: ProficiencyLabelsDTO = {
     armorProficiencies: {},
@@ -297,10 +301,15 @@ describe("validateDraft picks", () => {
 
   // buildPickCatalog() plus: a Bard (any-skill Skills, Expertise), a Cleric
   // with the Knowledge Domain (an Expertise choice without the requirement),
-  // a language choice on the Hill Dwarf and on the Changeling, and a Hill
-  // Dwarf choice at level 5.
+  // a language choice on the Hill Dwarf and on the Changeling, a Hill
+  // Dwarf choice at level 5, and a Fighter score choice of three picks that
+  // allows a repeat.
   function pickCatalog(): CharacterCatalog {
     const result = buildPickCatalog();
+    result.classes[0].features.push({
+      ...buildScoreChoice(TRIPLE, "Triple", 4, undefined, true),
+      pickCounts: [{ level: 4, picks: 3 }],
+    });
     result.classes.push(
       buildCatalogClass({
         id: BARD,
@@ -350,12 +359,21 @@ describe("validateDraft picks", () => {
   const options = (featureId: number, ...optionIds: number[]) => buildPick(featureId, { optionIds });
   const values = (featureId: number, ...picked: string[]) => buildPick(featureId, { values: picked });
   const skills = (featureId: number, ...skillIds: number[]) => buildPick(featureId, { skillIds });
+  // P5: abilities travel as strings, so an unknown one can arrive.
+  const abilities = (featureId: number, ...picked: string[]) =>
+    buildPick(featureId, { abilities: picked as PickDraft["abilities"] });
+  const asiScores = options(FEATURES.abilityScoreImprovement, FEATURES.asiScores);
 
   // A single class at the given level, plus the Hill Dwarf.
   const single = (classId: number, level: number) => [entry(classId, level)];
 
   function validatePicked(classes: ClassEntryDraft[], picks: PickDraft[], baseline: number[] = []): DraftFieldError[] {
     return validateDraft(buildValidDraft({ classes, picks }), picksCatalog, null, baseline, labels);
+  }
+
+  // A level 1 Fighter of the given species.
+  function validateSpecies(speciesId: number, picks: PickDraft[]): DraftFieldError[] {
+    return validateDraft(buildValidDraft({ classes: single(FIGHTER, 1), speciesId, picks }), picksCatalog, null, [], labels);
   }
 
   function expectSinglePick(errors: DraftFieldError[], tab: string, featureId: number, message: string) {
@@ -422,9 +440,98 @@ describe("validateDraft picks", () => {
   // P4
   it("deferredChoice", () => {
     expectSinglePick(
-      validatePicked(single(FIGHTER, 4), [options(FEATURES.abilityScoreImprovement, FEATURES.asiScores)]),
-      "CLASS", FEATURES.abilityScoreImprovement, "This choice isn't available.",
+      validatePicked(single(FIGHTER, 4), [options(FEATURES.laterChoice, FEATURES.laterFeat)]),
+      "CLASS", FEATURES.laterChoice, "This choice isn't available.",
     );
+  });
+
+  it("asiPlusOnePlusOne", () => {
+    expect(validatePicked(single(FIGHTER, 4), [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "CON")]))
+      .toEqual([]);
+  });
+
+  it("asiPlusTwo", () => {
+    expect(validatePicked(single(FIGHTER, 4), [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "STR")]))
+      .toEqual([]);
+  });
+
+  it("asiThreeTimesTheSame", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 4), [abilities(TRIPLE, "STR", "STR", "STR")]),
+      "CLASS", TRIPLE, "This is already picked.");
+  });
+
+  it("asiTooMany", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 4), [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "CON", "DEX")]),
+      "CLASS", FEATURES.asiScoresChoice, "Pick at most 2.",
+    );
+  });
+
+  it("asiWithoutTheOption", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 4), [abilities(FEATURES.asiScoresChoice, "STR", "CON")]),
+      "CLASS", FEATURES.asiScoresChoice, "This choice isn't available.");
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 4), [
+        options(FEATURES.abilityScoreImprovement, FEATURES.asiFeat),
+        abilities(FEATURES.asiScoresChoice, "STR"),
+      ]),
+      "CLASS", FEATURES.asiScoresChoice, "This choice isn't available.",
+    );
+  });
+
+  it("asiBelowLevel", () => {
+    const message = "This choice isn't available.";
+    expect(validatePicked(single(FIGHTER, 3), [asiScores, abilities(FEATURES.asiScoresChoice, "STR", "CON")]))
+      .toEqual([
+        { tab: "CLASS", field: `picks[${FEATURES.abilityScoreImprovement}]`, message },
+        { tab: "CLASS", field: `picks[${FEATURES.asiScoresChoice}]`, message },
+      ]);
+  });
+
+  it("unknownAbility", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 4), [asiScores, abilities(FEATURES.asiScoresChoice, "LUCK")]),
+      "CLASS", FEATURES.asiScoresChoice, "Unknown ability.");
+  });
+
+  it("otherKindOnAbilityChoice", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 4), [asiScores, skills(FEATURES.asiScoresChoice, SKILLS.athletics)]),
+      "CLASS", FEATURES.asiScoresChoice, "Unknown ability.",
+    );
+  });
+
+  it("abilityOnOptionsChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [abilities(FEATURES.fightingStyle, "STR")]),
+      "CLASS", FEATURES.fightingStyle, "Unknown option.");
+  });
+
+  it("abilityOnSkillChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [abilities(FEATURES.fighterSkills, "STR")]),
+      "CLASS", FEATURES.fighterSkills, "Unknown proficiency.");
+  });
+
+  it("abilityOnValueChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [abilities(FEATURES.toolChoice, "STR")]),
+      "SPECIES", FEATURES.toolChoice, "Unknown proficiency.");
+  });
+
+  it("notAllowedAbility", () => {
+    expectSinglePick(validateSpecies(HALF_ELF, [abilities(FEATURES.halfElfScores, "CHA")]),
+      "SPECIES", FEATURES.halfElfScores, "Not an allowed pick.");
+  });
+
+  it("repeatWithoutAllowRepeat", () => {
+    expectSinglePick(validateSpecies(VARIANT_HUMAN, [abilities(FEATURES.variantScores, "STR", "STR")]),
+      "SPECIES", FEATURES.variantScores, "This is already picked.");
+  });
+
+  it("speciesAbilityPicks", () => {
+    expect(validateSpecies(VARIANT_HUMAN, [abilities(FEATURES.variantScores, "STR", "DEX")])).toEqual([]);
+  });
+
+  it("featOptionCanBePicked", () => {
+    expect(validatePicked(single(FIGHTER, 4), [options(FEATURES.abilityScoreImprovement, FEATURES.asiFeat)]))
+      .toEqual([]);
   });
 
   // B12

@@ -40,8 +40,10 @@ import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
+import org.wolvitor.dtos.CharacterSheet.ModificationDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
@@ -323,6 +325,111 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         assertThat(editor.getPicks()).extracting(PickDraftDTO::getFeatureId).containsExactly(style.getId(), skills.getId());
         assertThat(editor.getPicks().get(0).getOptionIds()).containsExactly(defense.getId());
         assertThat(editor.getPicks().get(1).getSkillIds()).containsExactly(athletics.getId(), history.getId());
+    }
+
+    // B2a: a native character's scores are base + increases, with no
+    // adjustment rows. Hill dwarf CON +2; a fighter's level-4 Ability Score
+    // Improvement spent on STR twice.
+    @Test
+    void nativeHillDwarfFighterFourWithAsi() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-asi.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Asi", "code-native-asi",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Asi", false)));
+        CharacterClass fighter = new CharacterClass(null, null, "Asi Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+        entityManager.persist(fighter);
+        Feature asi = choice(fighter, "Ability Score Improvement", SelectionType.OPTIONS);
+        asi.setLevel(4);
+        asi.getPickCounts().get(0).setLevel(4);
+        Feature increaseScores = option(asi, "Ability Score Increase");
+        increaseScores.setLevel(4);
+        Feature abilities = new Feature();
+        abilities.setName("Abilities");
+        abilities.setLevel(4);
+        abilities.setKind(FeatureKind.CHOICE);
+        abilities.setSelectionType(SelectionType.ABILITY);
+        abilities.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        abilities.setAllowRepeat(true);
+        abilities.getSelectionAbilities().addAll(List.of(Ability.values()));
+        abilities.getPickCounts().add(new FeaturePickCount(null, abilities, 4, 2));
+        abilities.setParentFeature(increaseScores);
+        increaseScores.getOptions().add(abilities);
+        entityManager.persist(asi);
+
+        Species parent = entityManager.persist(new Species(null, null, null, "Asi Dwarf"));
+        Species hillDwarf = new Species(null, null, parent, "Asi Hill Dwarf");
+        hillDwarf.getSizes().add(SizeEnum.MEDIUM);
+        Feature trait = new Feature();
+        trait.setName("Ability Score Increase");
+        trait.setLevel(1);
+        trait.setKind(FeatureKind.GRANTED);
+        Passive conPlusTwo = new Passive(null, trait, "Ability Score Increase", null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        ModificationEffect bonus = new ModificationEffect();
+        bonus.setPassive(conPlusTwo);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValueSource(ValueSource.FLAT);
+        bonus.setFlatValue(2);
+        bonus.setLabel("Ability Score Increase");
+        bonus.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        bonus.setAdjustableValue(AdjustableValue.CONSTITUTION);
+        conPlusTwo.getModificationEffects().add(bonus);
+        trait.setPassives(new ArrayList<>(List.of(conPlusTwo)));
+        hillDwarf.adopt(trait);
+        hillDwarf.getFeatures().add(trait);
+        entityManager.persist(hillDwarf);
+        parent.getSubspecies().add(hillDwarf);
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Thorin");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 4))));
+        draft.setSpeciesId(hillDwarf.getId());
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, 10);
+        }
+        scores.put(Ability.CON, 14);
+        scores.put(Ability.STR, 15);
+        draft.setAbilities(scores);
+        PickDraftDTO asiPick = new PickDraftDTO();
+        asiPick.setFeatureId(asi.getId());
+        asiPick.setOptionIds(List.of(increaseScores.getId()));
+        PickDraftDTO abilityPick = new PickDraftDTO();
+        abilityPick.setFeatureId(abilities.getId());
+        abilityPick.setAbilities(List.of("STR", "STR"));
+        draft.setPicks(List.of(asiPick, abilityPick));
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long id = ((CharacterDTO) response.getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        Character reloaded = characterRepository.findById(id).orElseThrow();
+        CharacterDTO dto = assembler.toDto(reloaded);
+
+        assertThat(dto.getConstitution().getValue()).isEqualTo(16);
+        assertThat(dto.getConstitution().getModifications())
+                .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Asi Hill Dwarf: Ability Score Increase", 2));
+        assertThat(dto.getStrength().getValue()).isEqualTo(17);
+        assertThat(dto.getStrength().getModifications())
+                .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Asi Fighter: Ability Score Improvement", 1),
+                        org.assertj.core.groups.Tuple.tuple("Asi Fighter: Ability Score Improvement", 1));
+        assertThat(dto.getDexterity().getValue()).isEqualTo(10);
+        assertThat(dto.getDexterity().getModifications()).isEmpty();
+        assertThat(reloaded.isImported()).isFalse();
+        assertThat(reloaded.getStrength()).isEqualTo(15);
+        assertThat(reloaded.getConstitution()).isEqualTo(14);
+        assertThat(reloaded.getValueModifications()).isEmpty();
+        assertThat(reloaded.getSavingThrowModifications()).isEmpty();
+        entityManager.clear();
+        CharacterEditorDTO editor = (CharacterEditorDTO) service.getForEdit(campaign.getId(), player.getId(), id).getBody();
+        assertThat(editor.isImported()).isFalse();
+        assertThat(editor.getAdjustments()).isEmpty();
+        assertThat(editor.getAbilities()).containsEntry(Ability.STR, 15).containsEntry(Ability.CON, 14);
     }
 
     private SkillDefinition skill(String name, Ability main) {

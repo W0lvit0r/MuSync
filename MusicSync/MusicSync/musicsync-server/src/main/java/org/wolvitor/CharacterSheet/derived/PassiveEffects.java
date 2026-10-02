@@ -3,6 +3,7 @@ package org.wolvitor.CharacterSheet.derived;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 
@@ -24,16 +25,25 @@ public final class PassiveEffects {
                         SkillDefinition skill, ProficencyLevel level) {
     }
 
-    private final List<Mod> modifications;
-    private final List<Grant> grants;
-
-    private PassiveEffects(List<Mod> modifications, List<Grant> grants) {
-        this.modifications = modifications;
-        this.grants = grants;
+    // B2a: a raise of one ability score from an ability pick or a feat's "+1"
+    // pick (`source` is then the choice itself); `label` names it in the
+    // score's breakdown.
+    public record Increase(ActiveFeature source, Ability ability, int amount, String label) {
     }
 
-    // `pickGrants` (ActiveFeatureResolver.pickGrants) follow the effect grants.
-    public static PassiveEffects of(List<ActiveFeature> active, List<Grant> pickGrants) {
+    private final List<Mod> modifications;
+    private final List<Grant> grants;
+    private final List<Increase> increases;
+
+    private PassiveEffects(List<Mod> modifications, List<Grant> grants, List<Increase> increases) {
+        this.modifications = modifications;
+        this.grants = grants;
+        this.increases = increases;
+    }
+
+    // `pickGrants` (ActiveFeatureResolver.pickGrants) follow the effect grants;
+    // `increases` come from ActiveFeatureResolver.scoreIncreases.
+    public static PassiveEffects of(List<ActiveFeature> active, List<Grant> pickGrants, List<Increase> increases) {
         List<Mod> mods = new ArrayList<>();
         List<Grant> grants = new ArrayList<>();
         for (ActiveFeature source : active) {
@@ -52,7 +62,7 @@ public final class PassiveEffects {
             }
         }
         grants.addAll(pickGrants);
-        return new PassiveEffects(List.copyOf(mods), List.copyOf(grants));
+        return new PassiveEffects(List.copyOf(mods), List.copyOf(grants), List.copyOf(increases));
     }
 
     public List<Mod> modifications() {
@@ -61,5 +71,9 @@ public final class PassiveEffects {
 
     public List<Grant> grants() {
         return grants;
+    }
+
+    public List<Increase> increases() {
+        return increases;
     }
 }

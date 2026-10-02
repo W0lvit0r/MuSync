@@ -12,12 +12,15 @@ import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +44,7 @@ public class CharacterPickValidator {
     private static final String UNKNOWN_PROFICIENCY = "Unknown proficiency.";
     private static final String NOT_ALLOWED = "Not an allowed pick.";
     private static final String ALREADY_PICKED = "This is already picked.";
+    private static final String UNKNOWN_ABILITY = "Unknown ability.";
 
     private final SkillDefinitionRepository skillDefinitionRepository;
 
@@ -61,7 +65,7 @@ public class CharacterPickValidator {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         for (Long featureId : picks.selectionIds()) {
             int count = picks.optionIds(featureId).size() + picks.values(featureId).size()
-                    + picks.skillIds(featureId).size();
+                    + picks.skillIds(featureId).size() + picks.abilities(featureId).size();
             if (count == 0) {
                 continue; // P7
             }
@@ -100,13 +104,34 @@ public class CharacterPickValidator {
         List<Long> optionIds = picks.optionIds(selection.getId());
         List<String> values = picks.values(selection.getId());
         List<Long> skillIds = picks.skillIds(selection.getId());
+        List<String> abilities = picks.abilities(selection.getId());
+        if (FeatureTreeOperations.currentType(selection) == SelectionType.ABILITY) {
+            return abilityProblem(selection, abilities, !optionIds.isEmpty() || !values.isEmpty() || !skillIds.isEmpty());
+        }
         if (FeatureTreeOperations.currentType(selection) == SelectionType.OPTIONS) {
-            return optionsProblem(selection, optionIds, !values.isEmpty() || !skillIds.isEmpty());
+            return optionsProblem(selection, optionIds,
+                    !values.isEmpty() || !skillIds.isEmpty() || !abilities.isEmpty());
         }
         if (selection.getProficiencyCategory() == ProficiencyCategory.SKILL) {
-            return skillProblem(selection, skillIds, !optionIds.isEmpty() || !values.isEmpty(), standardSkills, proficient);
+            return skillProblem(selection, skillIds,
+                    !optionIds.isEmpty() || !values.isEmpty() || !abilities.isEmpty(), standardSkills, proficient);
         }
-        return valueProblem(selection, values, !optionIds.isEmpty() || !skillIds.isEmpty());
+        return valueProblem(selection, values, !optionIds.isEmpty() || !skillIds.isEmpty() || !abilities.isEmpty());
+    }
+
+    // B2a D7: an ability of the choice's list; at most once, or twice with allowRepeat.
+    private static String abilityProblem(Feature selection, List<String> abilities, boolean otherPicks) {
+        Set<String> known = Arrays.stream(Ability.values()).map(Enum::name).collect(Collectors.toSet());
+        if (otherPicks || !known.containsAll(abilities)) {
+            return UNKNOWN_ABILITY;
+        }
+        Set<String> allowed = selection.getSelectionAbilities().stream().map(Enum::name).collect(Collectors.toSet());
+        if (!allowed.containsAll(abilities)) {
+            return NOT_ALLOWED;
+        }
+        int most = selection.isAllowRepeat() ? 2 : 1;
+        boolean tooOften = abilities.stream().anyMatch(a -> Collections.frequency(abilities, a) > most);
+        return tooOften ? ALREADY_PICKED : null;
     }
 
     private static String optionsProblem(Feature selection, List<Long> optionIds, boolean otherPicks) {

@@ -103,7 +103,7 @@ const asi = (classKey, level) => {
       option(`${key}.feat`, "Feat", "Take a feat instead of increasing your ability scores (optional rule).",
         [nested(`${key}.feat.feat`, "Feat", { type: "FEAT", picks: 1 })]),
     ],
-    actions: [], passives: [], curationNote: "Ability score increases are declared, not applied (feats D19).",
+    actions: [], passives: [], curationNote: "Picks are applied (character creation B2a); the Feat option's own pick arrives with part B2b.",
   };
 };
 

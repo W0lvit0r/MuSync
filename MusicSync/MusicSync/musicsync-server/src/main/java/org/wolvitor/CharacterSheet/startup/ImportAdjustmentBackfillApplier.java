@@ -23,10 +23,20 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
-// One-time (seed_state-gated) D4 backfill: every character that exists when
-// this first runs gets "Imported adjustment" rows so its sheet keeps showing
-// its pre-epic stored numbers. Characters created afterwards are derived
-// from the start and never touched.
+// One-time (seed_state-gated) D4 backfill, in two versions.
+// Version 1: every character that existed when it ran got "Imported
+// adjustment" rows so its sheet kept showing its pre-epic stored numbers.
+// Version 2 (character creation B2a D12): imported characters get the rows
+// for their six ability scores, whose stored values are the PDF's final
+// numbers; nothing else is recomputed, so rows a player deleted stay deleted
+// and picks that do not change a score (proficiencies, options) keep their
+// effect. An ability pick would be offset like any other increase, but none
+// exists on the first run: ability picks arrive with the release that runs
+// this. A row the player put on a score slot keeps its effect: the sheet
+// goes on showing the stored score plus that row. On a database that never
+// ran version 1 the full computation runs instead, scores included (P8).
+// Native characters (not imported) are derived from the start and never
+// touched, and so is every character created after this ran.
 //
 // Gated on the catalogue: the SRD seeders (orders 0-7) log and swallow
 // their failures, so running after them proves nothing. The deltas are
@@ -40,7 +50,7 @@ import java.util.Map;
 public class ImportAdjustmentBackfillApplier {
 
     static final String SEED_NAME = "import-adjustments";
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     // seed_state name -> the seed file whose `version` it must have reached.
     private static final Map<String, String> REQUIRED_SEEDS = Map.of(
@@ -63,13 +73,19 @@ public class ImportAdjustmentBackfillApplier {
         if (!catalogueReady()) {
             return;
         }
-        List<Character> characters = characterRepository.findAll();
+        List<Character> characters = characterRepository.findAll().stream().filter(Character::isImported).toList();
         for (Character character : characters) {
-            importAdjustmentService.apply(character, ImportedValues.fromStoredColumns(character));
+            if (applied < 1) {
+                // P8: a database that never ran version 1 gets the full computation, scores included.
+                importAdjustmentService.apply(character, ImportedValues.fromStoredColumns(character));
+            } else {
+                importAdjustmentService.addScoreAdjustments(character);
+            }
         }
         characterRepository.saveAll(characters);
         seedStateRepository.save(new SeedState(SEED_NAME, VERSION));
-        log.info("Import adjustments applied to {} characters.", characters.size());
+        log.info("Import adjustments (version {} -> {}) applied to {} imported characters.",
+                applied, VERSION, characters.size());
     }
 
     private boolean catalogueReady() {

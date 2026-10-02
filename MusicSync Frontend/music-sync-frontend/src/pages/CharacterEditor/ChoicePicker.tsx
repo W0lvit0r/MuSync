@@ -4,7 +4,9 @@ import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
 import { proficiencyLabel } from "@/pages/CharacterSheet/specialProficienciesUtils";
 import { errorFor } from "./validateDraft";
 import { FieldError, type PickContext } from "./editorFields";
-import { pickCount, pickOf, togglePick, type OpenChoice, type PickValue } from "./picks";
+import { pickCount, pickOf, setAbilityPick, togglePick, type OpenChoice, type PickValue } from "./picks";
+import { ABILITY_LABELS } from "./AbilitiesTab";
+import type { Ability } from "@/types/CharacterSheetTypes";
 
 export const LATER_UPDATE_NOTE = "choice — available in a later update";
 
@@ -60,8 +62,42 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
         </div>
       ));
     }
+    if (feature.selectionType === "ABILITY") return feature.allowRepeat ? abilityDropdowns() : abilityRows();
     if (feature.proficiencyCategory === "SKILL") return skillRows();
     return valueRows();
+  }
+
+  const abilityList = (): Ability[] => feature.abilities ?? [];
+
+  // A repeat is allowed (+2 is one ability twice): one dropdown per pick.
+  function abilityDropdowns() {
+    return Array.from({ length: allowed }, (_, i) => {
+      const id = `${errorId}-ability-${i}`;
+      return (
+        <div key={i} className={`${ROW_CLASS} items-center`}>
+          <span aria-hidden="true">+1 to</span>
+          <select
+            id={id}
+            aria-label={`+1 to (pick ${i + 1})`}
+            value={entry.abilities[i] ?? ""}
+            onChange={(e) =>
+              context.onChange(setAbilityPick(context.picks, choice, i, (e.target.value || null) as Ability | null))
+            }
+            className="border border-[#2A2A2A] bg-transparent p-1"
+          >
+            <option value="">—</option>
+            {abilityList().map((ability) => (
+              <option key={ability} value={ability}>{ABILITY_LABELS[ability]}</option>
+            ))}
+          </select>
+        </div>
+      );
+    });
+  }
+
+  function abilityRows() {
+    return abilityList().map((ability) =>
+      row(ability, ABILITY_LABELS[ability], entry.abilities.includes(ability), { ability }));
   }
 
   function nestedChoices(option: FeatureDTO) {

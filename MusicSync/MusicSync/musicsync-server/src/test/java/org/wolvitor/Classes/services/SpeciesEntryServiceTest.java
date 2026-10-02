@@ -163,11 +163,13 @@ class SpeciesEntryServiceTest {
     // ---- D4: a link change re-targets an imported character's adjustments ----
 
     // DEX 14 -> derived initiative 2; the imported sheet showed 6.
-    private Character persistImported(String name, boolean adjusted) {
+    // B2a D10: the imported flag is what marks the character.
+    private Character persistImported(String name, boolean imported) {
         Character character = persistCharacter(campaign.getId(), name);
+        character.setImported(imported);
         character.setDexterity(14);
         character.setInitiative(6);
-        if (adjusted) {
+        if (imported) {
             importAdjustmentService.apply(character, ImportedValues.fromStoredColumns(character));
         }
         entityManager.flush();
@@ -206,7 +208,7 @@ class SpeciesEntryServiceTest {
     }
 
     @Test
-    void linkingASpeciesLeavesACharacterWithoutAdjustmentsDerived() { // D4
+    void linkingASpeciesLeavesANativeCharacterDerived() { // D4
         Character character = persistImported("Derived", false);
         Species alert = persistAlertSpecies("Alert Folk (Nox)");
         assertThat(derivedInitiative(character.getId())).isEqualTo(2);

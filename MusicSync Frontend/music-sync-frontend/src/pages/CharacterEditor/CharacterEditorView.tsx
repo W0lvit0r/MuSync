@@ -12,6 +12,7 @@ import AbilitiesTab from "./AbilitiesTab";
 import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
 import type { PickContext } from "./editorFields";
+import { scorePreviews } from "./scorePreview";
 import { openChoices, proficientSkillIds, trimPicks, unfinishedChoices } from "./picks";
 
 export default function CharacterEditorView() {
@@ -24,7 +25,7 @@ export default function CharacterEditorView() {
   const navigate = useNavigate();
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
-    adjustments, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
+    adjustments, imported, featScoreIncreases, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
     proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices,
   } = useCharacterDraft(Number(campaignId), editId);
 
@@ -166,7 +167,7 @@ export default function CharacterEditorView() {
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
           <AdjustmentList
             adjustments={adjustments}
-            pickNotice={adjustments.length > 0 && openChoices(draft, catalog).length > 0}
+            pickNotice={imported && openChoices(draft, catalog).length > 0}
             onRemove={removeAdjustment}
           />
 
@@ -198,7 +199,14 @@ export default function CharacterEditorView() {
                 onChange={(patch) => update(patch)}
               />
             )}
-            {activeTab === "ABILITIES" && <AbilitiesTab draft={draft} errors={errors} onChange={update} />}
+            {activeTab === "ABILITIES" && (
+              <AbilitiesTab
+                draft={draft}
+                previews={scorePreviews(draft, catalog, featScoreIncreases, adjustments)}
+                errors={errors}
+                onChange={update}
+              />
+            )}
             {activeTab === "BACKGROUND" && <BackgroundTab />}
           </div>
         </>

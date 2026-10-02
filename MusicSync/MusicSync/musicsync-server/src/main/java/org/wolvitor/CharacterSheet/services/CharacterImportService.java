@@ -73,6 +73,7 @@ public class CharacterImportService {
     @Transactional
     public Character importFromPdf(MultipartFile file, Long campaignId, Long ownerId) throws IOException {
         Character character = new Character();
+        character.setImported(true);
         character.setCampaignId(campaignId);
         character.setOwnerId(ownerId);
 

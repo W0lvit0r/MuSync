@@ -1,7 +1,7 @@
 import type { Ability, AlignmentEnum, Die, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
-// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A and B1).
+// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1 and B2a).
 
 export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "BACKGROUND";
 
@@ -18,6 +18,8 @@ export interface PickDraft {
   optionIds: number[];
   values: string[];
   skillIds: number[];
+  // B2a P5: ordered, repeats allowed (+2 is the same ability twice).
+  abilities: Ability[];
 }
 
 export interface CharacterDraft {
@@ -100,6 +102,13 @@ export interface ImportAdjustmentRow {
   value: number;
 }
 
+// B2a P7: one score increase a character's feat gives through a "+1" pick.
+export interface FeatScoreIncrease {
+  featName: string;
+  ability: Ability;
+  amount: number;
+}
+
 export interface CharacterEditorData extends CharacterDraft {
   id: number;
   campaignId: number;
@@ -108,6 +117,10 @@ export interface CharacterEditorData extends CharacterDraft {
   unlinkedClassNames: string[];
   // B1 P3: skills the stored character is proficient in (stored level or feat).
   proficientSkillIds: number[];
+  // B2a D10: created by the PDF import; its stored scores are the PDF's final ones.
+  imported: boolean;
+  // B2a P7: the "+1" picks of the character's linked feats, one row per increase.
+  featScoreIncreases: FeatScoreIncrease[];
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

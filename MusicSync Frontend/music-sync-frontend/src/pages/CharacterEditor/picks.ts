@@ -5,14 +5,14 @@ import type {
   DraftFieldError,
   PickDraft,
 } from "@/types/CharacterEditorTypes";
-import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
 
 // Character creation B4/B12: which choices a draft has and how many picks
 // each allows, and the pick rules of the spec's validation table. Mirrors the
-// server's CharacterChoices (with ActiveFeatureResolver.activeFeatures) and
-// CharacterPickValidator: same function order, same messages. The catalogue
-// stands in for the server's lookups.
+// server's CharacterChoices (with ActiveFeatureResolver.activeFeatures and
+// the pick part of scoreIncreases) and CharacterPickValidator: same function
+// order, same messages. The catalogue stands in for the server's lookups.
 
 // One list of features choices can come from: a class entry's class, its
 // subclass, or the species. levelBasis is the entry's level, or the total
@@ -51,11 +51,12 @@ function currentType(feature: FeatureDTO): SelectionType {
   return feature.selectionType ?? "OPTIONS";
 }
 
-// B1 scope: OPTIONS and PROFICIENCY. P4: an OPTIONS choice whose every
-// option nests a choice of a later part (the ASI features) waits too.
+// B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
+// An OPTIONS choice whose every option nests a choice of a later part waits.
 export function isPickable(feature: FeatureDTO): boolean {
   const type = currentType(feature);
   if (type === "PROFICIENCY") return true;
+  if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE";
   if (type !== "OPTIONS") return false;
   const options = optionsOf(feature);
   return options.length === 0 || !options.every(nestsALaterChoice);
@@ -149,18 +150,19 @@ function openById(sources: ChoiceSource[], picks: PickDraft[]): Map<number, Open
 // The picks of one choice (PickIndex.ofDraft): entries of the same feature
 // are merged in order; an empty entry when there is none. Null-safe.
 export function pickOf(picks: PickDraft[], featureId: number): PickDraft {
-  const result: PickDraft = { featureId, optionIds: [], values: [], skillIds: [] };
+  const result: PickDraft = { featureId, optionIds: [], values: [], skillIds: [], abilities: [] };
   for (const pick of picks ?? []) {
     if (pick == null || pick.featureId !== featureId) continue;
     result.optionIds.push(...(pick.optionIds ?? []));
     result.values.push(...(pick.values ?? []));
     result.skillIds.push(...(pick.skillIds ?? []));
+    result.abilities.push(...(pick.abilities ?? []).filter((ability) => ability != null));
   }
   return result;
 }
 
 export function pickCount(pick: PickDraft): number {
-  return pick.optionIds.length + pick.values.length + pick.skillIds.length;
+  return pick.optionIds.length + pick.values.length + pick.skillIds.length + pick.abilities.length;
 }
 
 // The choice feature ids of the picks, in first-appearance order.
@@ -172,29 +174,57 @@ function selectionIds(picks: PickDraft[]): number[] {
   return [...ids];
 }
 
-export type PickValue = { optionId: number } | { value: string } | { skillId: number };
+export type PickValue = { optionId: number } | { value: string } | { skillId: number } | { ability: Ability };
 
 // Removes the value when it is picked. Otherwise a one-pick choice swaps to
 // it (radio), a full choice stays as it is (the same array is returned) and
 // any other gains it. New entries go last (pick order); empty ones are dropped.
+// An ability choice that allows a repeat uses setAbilityPick instead.
 export function togglePick(picks: PickDraft[], choice: OpenChoice, value: PickValue): PickDraft[] {
   const featureId = choice.feature.id;
   const current = pickOf(picks, featureId);
-  const key = "optionId" in value ? "optionIds" : "value" in value ? "values" : "skillIds";
-  const item = "optionId" in value ? value.optionId : "value" in value ? value.value : value.skillId;
+  const key = "optionId" in value ? "optionIds" : "value" in value ? "values"
+    : "skillId" in value ? "skillIds" : "abilities";
+  const item = "optionId" in value ? value.optionId : "value" in value ? value.value
+    : "skillId" in value ? value.skillId : value.ability;
   const list: (number | string)[] = current[key];
 
   let next: PickDraft;
   if (list.includes(item)) {
     next = { ...current, [key]: list.filter((picked) => picked !== item) };
   } else if (choice.allowed === 1) {
-    next = { featureId, optionIds: [], values: [], skillIds: [], [key]: [item] };
+    next = { featureId, optionIds: [], values: [], skillIds: [], abilities: [], [key]: [item] };
   } else if (pickCount(current) >= choice.allowed) {
     return picks;
   } else {
     next = { ...current, [key]: [...list, item] };
   }
   return replaceEntry(picks, next);
+}
+
+// B2a D7: one dropdown per pick of an ability choice that allows a repeat
+// (+2 is the same ability twice). null clears the pick at `index`; an ability
+// replaces it, or is added when `index` is past the end, unless the choice is
+// full. The same array is returned when nothing changes.
+export function setAbilityPick(
+  picks: PickDraft[],
+  choice: OpenChoice,
+  index: number,
+  ability: Ability | null,
+): PickDraft[] {
+  const current = pickOf(picks, choice.feature.id);
+  const abilities = [...current.abilities];
+  if (ability === null) {
+    if (index >= abilities.length) return picks;
+    abilities.splice(index, 1);
+  } else if (index < abilities.length) {
+    abilities[index] = ability;
+  } else if (pickCount(current) >= choice.allowed) {
+    return picks;
+  } else {
+    abilities.push(ability);
+  }
+  return replaceEntry(picks, { ...current, abilities });
 }
 
 // Puts the entry where the feature's first entry is (last when it has none)
@@ -262,10 +292,13 @@ export function trimPicks(
 }
 
 // The entry without the picks that are no option of the choice, not in its
-// (non-empty) allowed list, or not a catalogue skill.
+// (non-empty) allowed list, not a catalogue skill, or no ability of its list.
 function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Set<number>): PickDraft {
-  const result: PickDraft = { featureId: entry.featureId, optionIds: [], values: [], skillIds: [] };
-  if (currentType(feature) === "OPTIONS") {
+  const result: PickDraft = { featureId: entry.featureId, optionIds: [], values: [], skillIds: [], abilities: [] };
+  if (currentType(feature) === "ABILITY") {
+    const allowed = feature.abilities ?? [];
+    result.abilities = entry.abilities.filter((ability) => allowed.includes(ability));
+  } else if (currentType(feature) === "OPTIONS") {
     const own = new Set(optionsOf(feature).map((option) => option.id));
     result.optionIds = entry.optionIds.filter((id) => own.has(id));
   } else if (feature.proficiencyCategory === "SKILL") {
@@ -288,6 +321,7 @@ function firstPicks(entry: PickDraft, count: number): PickDraft {
     optionIds: entry.optionIds.slice(0, count),
     values: entry.values.slice(0, count),
     skillIds: entry.skillIds.slice(0, count),
+    abilities: entry.abilities.slice(0, count),
   };
 }
 
@@ -312,7 +346,8 @@ function featureNames(catalog: CharacterCatalog): Map<number, string> {
   return names;
 }
 
-// The open choices that still have picks left (B5: never an error).
+// The open choices that still have picks left (B5: never an error). A nested
+// choice goes by its top-level feature: "Fighter: Ability Score Improvement (1/2)".
 export function unfinishedChoices(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -324,7 +359,7 @@ export function unfinishedChoices(
       result.push({
         tab: choice.source.tab,
         featureId: choice.feature.id,
-        text: `${choice.source.label}: ${choice.feature.name} (${picked}/${choice.allowed})`,
+        text: `${choice.source.label}: ${topFeature(choice).name} (${picked}/${choice.allowed})`,
       });
     }
   }
@@ -334,7 +369,7 @@ export function unfinishedChoices(
 // B8 (ActiveFeatureResolver.activeFeatures): the source's GRANTED features up
 // to its level, plus the picked options of its open choices (recursively
 // through picked options), in tree order.
-function activeFeatures(source: ChoiceSource, picks: PickDraft[]): FeatureDTO[] {
+export function activeFeatures(source: ChoiceSource, picks: PickDraft[]): FeatureDTO[] {
   const result: FeatureDTO[] = [];
   for (const feature of source.features) {
     if (feature.level > source.levelBasis) continue;
@@ -356,6 +391,50 @@ function collectPicked(feature: FeatureDTO, source: ChoiceSource, picks: PickDra
       if (nested.kind === "CHOICE") collectPicked(nested, source, picks, result);
     }
   }
+}
+
+export interface ScoreIncrease {
+  ability: Ability;
+  amount: number;
+  label: string;
+}
+
+const ABILITY_NAMES: ReadonlySet<string> = new Set<Ability>(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
+
+// B2a D2 (the pick part of ActiveFeatureResolver.scoreIncreases): +1 per
+// ability pick of an open score-increase choice. Picks of closed choices and
+// surplus picks are ignored (B1 P10); an ability counts at most twice per
+// choice with allowRepeat, once without (D7). The label names where the
+// increase comes from: "Fighter level 4", or the species.
+export function abilityPickIncreases(draft: CharacterDraft, catalog: CharacterCatalog): ScoreIncrease[] {
+  const picks = draft.picks ?? [];
+  const result: ScoreIncrease[] = [];
+  for (const choice of open(choiceSources(draft, catalog), picks)) {
+    const feature = choice.feature;
+    if (currentType(feature) !== "ABILITY") continue;
+    const label = choice.source.tab === "CLASS"
+      ? `${choice.source.label} level ${topFeature(choice).level}`
+      : choice.source.label;
+    const most = feature.allowRepeat ? 2 : 1;
+    const seen = new Map<Ability, number>();
+    for (const ability of pickOf(picks, feature.id).abilities.slice(0, choice.allowed)) {
+      if (!ABILITY_NAMES.has(ability)) continue; // never throws on a bad stored value
+      const count = (seen.get(ability) ?? 0) + 1;
+      seen.set(ability, count);
+      if (count <= most) result.push({ ability, amount: 1, label });
+    }
+  }
+  return result;
+}
+
+// The top-level feature a (possibly nested) choice belongs to: the Ability
+// Score Improvement for an ASI's nested "Abilities" choice.
+function topFeature(choice: OpenChoice): FeatureDTO {
+  return choice.source.features.find((top) => contains(top, choice.feature.id)) ?? choice.feature;
+}
+
+function contains(feature: FeatureDTO, id: number): boolean {
+  return feature.id === id || (feature.options ?? []).some((nested) => contains(nested, id));
 }
 
 // P3: the SKILL grants of the sources' active features.
@@ -426,6 +505,7 @@ const UNKNOWN_OPTION = "Unknown option.";
 const UNKNOWN_PROFICIENCY = "Unknown proficiency.";
 const NOT_ALLOWED = "Not an allowed pick.";
 const ALREADY_PICKED = "This is already picked.";
+const UNKNOWN_ABILITY = "Unknown ability.";
 
 // Character creation B1: the pick rules of the spec's validation table, one
 // error per choice (the first failing rule, P8), in the order of the picks.
@@ -481,14 +561,28 @@ function problem(
 ): string | null {
   if (pickCount(entry) > choice.allowed) return `Pick at most ${choice.allowed}.`;
   const feature = choice.feature;
-  const { optionIds, values, skillIds } = entry;
+  const { optionIds, values, skillIds, abilities } = entry;
+  if (currentType(feature) === "ABILITY") {
+    return abilityProblem(feature, abilities, optionIds.length > 0 || values.length > 0 || skillIds.length > 0);
+  }
   if (currentType(feature) === "OPTIONS") {
-    return optionsProblem(feature, optionIds, values.length > 0 || skillIds.length > 0);
+    return optionsProblem(feature, optionIds, values.length > 0 || skillIds.length > 0 || abilities.length > 0);
   }
   if (feature.proficiencyCategory === "SKILL") {
-    return skillProblem(feature, skillIds, optionIds.length > 0 || values.length > 0, standardSkills, proficientIds);
+    return skillProblem(feature, skillIds, optionIds.length > 0 || values.length > 0 || abilities.length > 0,
+      standardSkills, proficientIds);
   }
-  return valueProblem(feature, values, optionIds.length > 0 || skillIds.length > 0, knownValues);
+  return valueProblem(feature, values, optionIds.length > 0 || skillIds.length > 0 || abilities.length > 0, knownValues);
+}
+
+// B2a D7: an ability of the choice's list; at most once, or twice with allowRepeat.
+function abilityProblem(feature: FeatureDTO, abilities: string[], otherPicks: boolean): string | null {
+  if (otherPicks || !abilities.every((ability) => ABILITY_NAMES.has(ability))) return UNKNOWN_ABILITY;
+  const allowed: string[] = feature.abilities ?? [];
+  if (!abilities.every((ability) => allowed.includes(ability))) return NOT_ALLOWED;
+  const most = feature.allowRepeat ? 2 : 1;
+  const tooOften = abilities.some((ability) => abilities.filter((picked) => picked === ability).length > most);
+  return tooOften ? ALREADY_PICKED : null;
 }
 
 function optionsProblem(feature: FeatureDTO, optionIds: number[], otherPicks: boolean): string | null {

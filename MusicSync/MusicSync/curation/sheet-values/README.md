@@ -20,12 +20,17 @@ then `node build-seed.mjs`, from the build's directory).
 - `addFeatures` (class file only): a whole new class feature, e.g. each class's level-1
   **Proficiencies** feature (armor/weapon/tool grants; `firstClassOnly: true` = not gained
   when multiclassing into the class).
-- `addChoices` (class file only, character creation B1): a whole new PROFICIENCY choice on a
-  class -- its skill, tool and instrument picks (`fighter.skills`, `bard.instruments`,
-  `rogue.multiclass-skill`). `{ classKey, feature: { sourceKey, name, level, description,
-  selection, curationNote } }`; the `selection` needs `type: "PROFICIENCY"`, a
-  `proficiencyCategory` and `pickCounts`, and may carry the five PROFICIENCY choice keys
-  below. The feature is written as a `CHOICE`.
+- `addChoices` (class and species files, character creation B1/B2a): a whole new choice on a
+  class or a species. `{ classKey | speciesKey, feature: { sourceKey, name, level,
+  description, selection, curationNote } }` -- `classKey` in the class file, `speciesKey`
+  (the species entry's `sourceKey`) in the species file. The feature is written as a
+  `CHOICE`. The `selection` needs `pickCounts` and one of two types (anything else fails
+  the build):
+  - `type: "PROFICIENCY"` with a `proficiencyCategory`; may carry the five PROFICIENCY
+    choice keys below (`fighter.skills`, `bard.instruments`, `rogue.multiclass-skill`);
+  - `type: "ABILITY"` with a non-empty `abilities` list (`"STR"` ... `"CHA"`), an
+    `abilityPurpose` and optionally `allowRepeat` (`half-elf.ability-score-choice`: two
+    different scores other than Charisma, `SCORE_INCREASE`).
 - `toChoice` (class file only): turns an existing GRANTED text feature (no uses, actions or
   passives) into a PROFICIENCY choice **in place** -- same source key, so the seeded row keeps
   its id (`rogue.expertise`, `bard.expertise`). `{ selection, curationNote? }`; name, level and
