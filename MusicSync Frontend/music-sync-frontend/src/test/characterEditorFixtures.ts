@@ -625,6 +625,7 @@ export function buildPickContext(
     proficient: (featureId) => proficientSkillIds(draft, catalog, baseline, featureId),
     errors: [],
     onChange: () => {},
+    feats: { draft, catalog, context: buildFeatContext(), onChange: () => {}, onOpenFeatsTab: () => {} },
     ...overrides,
   };
 }

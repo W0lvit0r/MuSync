@@ -13,7 +13,8 @@ import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
 import type { PickContext } from "./editorFields";
 import { scorePreviews } from "./scorePreview";
-import { openChoices, proficientSkillIds, trimPicks, unfinishedChoices } from "./picks";
+import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
+import { trimDraft } from "./feats";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -82,8 +83,9 @@ export default function CharacterEditorView() {
   function update(change: DraftUpdate) {
     const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
     if (catalog) {
-      const trimmed = trimPicks(next, catalog);
-      setDraft({ ...next, picks: trimmed.picks });
+      // Picks and feats: a changed choice takes its feat entry along (F12).
+      const trimmed = trimDraft(next, catalog, featContext);
+      setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {
       setDraft(next);
@@ -131,6 +133,13 @@ export default function CharacterEditorView() {
       proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
       errors,
       onChange: (picks) => update({ picks }),
+      feats: {
+        draft,
+        catalog,
+        context: featContext,
+        onChange: (feats) => update({ feats }),
+        onOpenFeatsTab: () => setActiveTab("FEATS"),
+      },
     }
     : null;
 

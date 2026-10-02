@@ -2,18 +2,26 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ClassTab from "./ClassTab";
 import { emptyDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogClass, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
+import {
+  buildCatalog, buildCatalogClass, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildPick, buildPickCatalog,
+  buildPickContext, buildValidDraft, FEATS, FEATURES,
+} from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
 function setup(draft: CharacterDraft, errors: DraftFieldError[] = [], catalog: CharacterCatalog = buildCatalog()) {
   const onChange = vi.fn();
   const onPicks = vi.fn();
-  const pickContext = buildPickContext(draft, catalog, { onChange: onPicks, errors });
+  const onFeats = vi.fn();
+  const pickContext = buildPickContext(draft, catalog, {
+    onChange: onPicks,
+    errors,
+    feats: { draft, catalog, context: buildFeatContext(), onChange: onFeats, onOpenFeatsTab: vi.fn() },
+  });
   const view = render(
     <ClassTab draft={draft} catalog={catalog} errors={errors} pickContext={pickContext} onChange={onChange} />,
   );
-  return { onChange, onPicks, ...view };
+  return { onChange, onPicks, onFeats, ...view };
 }
 
 const levelsOf = (select: HTMLElement) =>
@@ -181,5 +189,18 @@ describe("ClassTab", () => {
       buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
       buildPick(FEATURES.asiScoresChoice, { abilities: ["DEX"] }),
     ]);
+  });
+
+  it("renders the feat picker of an ASI and passes a Take to the feat context", () => {
+    const catalog = buildFeatCatalog();
+    const draft = buildValidDraft({
+      classes: [{ classId: 1, level: 4, subclassId: null }],
+      picks: [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })],
+    });
+    const { onFeats, onPicks } = setup(draft, [], catalog);
+    expect(screen.getByRole("group", { name: "Feat" })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByText("Alert", { selector: "span" }).closest("li")!).getByRole("button", { name: "Take" }));
+    expect(onFeats).toHaveBeenCalledWith([buildFeatDraft(FEATS.alert, FEATURES.asiFeatChoice)]);
+    expect(onPicks).not.toHaveBeenCalled();
   });
 });

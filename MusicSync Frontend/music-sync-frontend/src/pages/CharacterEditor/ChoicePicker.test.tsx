@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ChoicePicker from "./ChoicePicker";
 import {
-  buildCatalog, buildChoice, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES, HALF_ELF, SKILLS, VARIANT_HUMAN,
+  buildCatalog, buildChoice, buildFeatCatalog, buildFeatDraft, buildPick, buildPickCatalog, buildPickContext, buildValidDraft,
+  FEATS, FEATURES, HALF_ELF, SKILLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, PickDraft } from "@/types/CharacterEditorTypes";
 import type { PickContext } from "./editorFields";
@@ -276,12 +277,38 @@ describe("ChoicePicker", () => {
       expect(within(nested).getAllByRole("combobox")).toHaveLength(2);
     });
 
-    it("asiFeatOptionShowsTheLaterNote", () => {
+    it("asiFeatOptionShowsTheFeatPicker", () => {
       setup(FEATURES.abilityScoreImprovement, [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })], {
-        catalog: buildPickCatalog(), draft: asiDraft,
+        catalog: buildFeatCatalog(), draft: asiDraft,
       });
-      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      const nested = screen.getByRole("group", { name: "Feat" });
+      expect(within(nested).getByLabelText("Search feats")).toBeInTheDocument();
+      expect(within(nested).getByText("(0/1)")).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
       expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    });
+
+    it("featChoiceCountReadsOneOfOneOnceAFeatIsTaken", () => {
+      setup(FEATURES.abilityScoreImprovement, [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })], {
+        catalog: buildFeatCatalog(), draft: { ...asiDraft, feats: [buildFeatDraft(FEATS.alert, FEATURES.asiFeatChoice)] },
+      });
+      expect(screen.getByText("(1/1)")).toBeInTheDocument();
+      expect(screen.getByText("Its choices are in the Feats tab.")).toBeInTheDocument();
+    });
+
+    it("spellChoiceStillShowsTheLaterNote", () => {
+      const catalog = buildFeatCatalog();
+      catalog.classes[0].subclasses[0].features = [
+        buildChoice(160, "Gift", 3, "OPTIONS", { 3: 1 }, {
+          options: [
+            { ...buildChoice(161, "Boon", 3, "OPTIONS", {}), kind: "OPTION", options: [buildChoice(162, "Cantrips", 3, "SPELLS", { 3: 1 })] },
+            { ...buildChoice(163, "Plain", 3, "OPTIONS", {}), kind: "OPTION" },
+          ],
+        }),
+      ];
+      setup(160, [buildPick(160, { optionIds: [161] })], { catalog });
+      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Search feats")).not.toBeInTheDocument();
     });
 
     it("showsTheCountForAbilityPicks", () => {

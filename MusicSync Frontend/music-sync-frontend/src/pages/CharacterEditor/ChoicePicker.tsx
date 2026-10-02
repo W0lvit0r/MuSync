@@ -6,6 +6,7 @@ import { errorFor } from "./validateDraft";
 import { FieldError, type PickContext } from "./editorFields";
 import { pickCount, pickOf, setAbilityPick, togglePick, type OpenChoice, type PickValue } from "./picks";
 import { ABILITY_LABELS } from "./AbilitiesTab";
+import FeatPicker from "./FeatPicker";
 import type { Ability } from "@/types/CharacterSheetTypes";
 
 export const LATER_UPDATE_NOTE = "choice — available in a later update";
@@ -19,7 +20,11 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
   const { feature, allowed } = choice;
   const [expanded, setExpanded] = useState(false);
   const entry = pickOf(context.picks, feature.id);
-  const picked = pickCount(entry);
+  // A FEAT choice is filled by a feat entry of the draft, not by picks.
+  const isFeat = feature.selectionType === "FEAT";
+  const picked = isFeat
+    ? (context.feats.draft.feats ?? []).filter((feat) => feat?.choiceFeatureId === feature.id).length
+    : pickCount(entry);
   const full = picked >= allowed;
   const single = allowed === 1;
   const error = errorFor(context.errors, `picks[${feature.id}]`);
@@ -54,8 +59,7 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
   const options = (feature.options ?? []).filter((option) => option.kind === "OPTION");
 
   function body() {
-    // B2b: FEAT choices are open now; their picker comes with the feat picker.
-    if (feature.selectionType === "FEAT") return <p className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</p>;
+    if (isFeat) return <FeatPicker choice={choice} pickContext={context} />;
     if ((feature.selectionType ?? "OPTIONS") === "OPTIONS") {
       return options.map((option) => (
         <div key={option.id}>
@@ -151,7 +155,7 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
       <legend className="px-1 text-sm text-[#EDEDED]">{feature.name}</legend>
       <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
         <span>
-          pick {allowed} ({picked}/{allowed})
+          {isFeat ? `(${picked}/${allowed})` : `pick ${allowed} (${picked}/${allowed})`}
         </span>
         {feature.description && (
           <button
