@@ -258,7 +258,7 @@ const draft: CharacterDraft = {
   abilities: { STR: 15, DEX: 10, CON: 14, INT: 10, WIS: 12, CHA: null },
   classes: [{ classId: 4, level: 3, subclassId: null }],
   speciesId: 8, size: null,
-  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [] }],
+  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [] }],
 };
 
 describe("character editor service calls", () => {
