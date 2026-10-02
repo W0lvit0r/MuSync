@@ -648,16 +648,22 @@ Request body (`CharacterDraftDTO`):
   "speciesId": 8,
   "size": null,
   "picks": [
-    { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] },
-    { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5] },
-    { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [] }
+    { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] },
+    { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5], "abilities": [] },
+    { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [], "abilities": [] },
+    { "featureId": 52, "optionIds": [], "values": [], "skillIds": [], "abilities": ["STR", "STR"] }
   ]
 }
 ```
 
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
-  language, ...) or skill ids. **P6: `picks: null` (or absent) leaves the
+  language, ...), skill ids or (B2a) abilities. `abilities` are strings
+  (`"STR"`, `"DEX"`, `"CON"`, `"INT"`, `"WIS"`, `"CHA"`) so an unknown value
+  gets the validator's `Unknown ability.` instead of a JSON `400`; the list is
+  ordered and a repeat is allowed where the choice permits it (P5). An ability
+  choice is stored as a whole list: an unchanged list keeps its rows, a changed
+  one is replaced (P9). **P6: `picks: null` (or absent) leaves the
   stored picks alone and skips pick validation; `picks: []` clears them.**
   The sent picks replace the stored ones; a pick that stays keeps its row. A
   removed class takes its picks with it: a draft that drops a class but keeps
@@ -715,7 +721,7 @@ derived values). Only the character's owner or the campaign's DM.
   "speciesId": 8, "size": "MEDIUM",
   "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
   "unlinkedClassNames": [ "Artificer" ],
-  "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] } ],
+  "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] } ],
   "proficientSkillIds": [ 1, 7 ]
 }
 ```
@@ -779,13 +785,14 @@ owns the feature, `CLASS` if unknown).
 
 | Order | Rule | Message |
 |---|---|---|
-| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable in B1) | `This choice isn't available.` |
-| 2 | More picks than the choice allows at that level | `Pick at most N.` |
-| 3 | An option id that is not an option of the choice, or a value/skill sent to an OPTIONS choice | `Unknown option.` |
+| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable: B2a opens ability choices that increase scores, e.g. the nested choice of an Ability Score Improvement's "Ability Score Increase" option) | `This choice isn't available.` |
+| 2 | More picks than the choice allows at that level (ability picks count one each) | `Pick at most N.` |
+| 3 | An option id that is not an option of the choice, or a value/skill/ability sent to an OPTIONS choice | `Unknown option.` |
 | 3 | A repeated option id | `This option is already picked.` |
-| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice | `Unknown proficiency.` |
-| 4 | Not in the choice's allowed list (when it has one) | `Not an allowed pick.` |
-| 5 | A repeated value or skill id | `This is already picked.` |
+| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice (including an ability) | `Unknown proficiency.` |
+| 3 | On an ability choice: a name that is not an ability, or an option/value/skill pick | `Unknown ability.` |
+| 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list | `Not an allowed pick.` |
+| 5 | A repeated value or skill id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
 | 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices; two such Expertise choices do not justify each other) | `You need proficiency in this skill first.` |
 
 **Too few picks is never an error**: a choice may stay partly or fully open

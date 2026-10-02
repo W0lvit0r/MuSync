@@ -16,4 +16,7 @@ public class PickDraftDTO {
     private List<Long> optionIds = new ArrayList<>();
     private List<String> values = new ArrayList<>();
     private List<Long> skillIds = new ArrayList<>();
+    // B2a P5: "STR" ...; ordered, repeats allowed. Strings so an unknown value
+    // reaches the validator instead of failing JSON binding.
+    private List<String> abilities = new ArrayList<>();
 }

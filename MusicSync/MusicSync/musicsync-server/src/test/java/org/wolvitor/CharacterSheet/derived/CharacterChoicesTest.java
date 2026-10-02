@@ -14,6 +14,7 @@ import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SelectionType;
@@ -97,13 +98,64 @@ class CharacterChoicesTest {
     }
 
     @Test
-    void asiIsDeferred() {
+    void choiceOfOnlyLaterOptionsIsDeferred() {
+        Feature later = choice("Later", 1L, 4, SelectionType.OPTIONS);
+        Feature feat = option(later, "Feat", 2L);
+        Feature spells = option(later, "Spells", 3L);
+        feat.getOptions().add(choice("Feat", 4L, 4, SelectionType.FEAT));
+        spells.getOptions().add(choice("Spells", 5L, 4, SelectionType.SPELLS));
+        assertFalse(CharacterChoices.pickable(later));
+    }
+
+    private static Feature abilityChoice(String name, long id, AbilityPurpose purpose) {
+        Feature feature = choice(name, id, 4, SelectionType.ABILITY);
+        feature.setAbilityPurpose(purpose);
+        return feature;
+    }
+
+    @Test
+    void scoreIncreaseAbilityChoiceIsPickable() {
+        assertTrue(CharacterChoices.pickable(abilityChoice("Scores", 1L, AbilityPurpose.SCORE_INCREASE)));
+    }
+
+    @Test
+    void spellcastingAbilityChoiceIsNot() {
+        assertFalse(CharacterChoices.pickable(abilityChoice("Casting", 1L, AbilityPurpose.SPELLCASTING)));
+    }
+
+    // The real Ability Score Improvement shape: "Ability Score Increase" nests
+    // the ability choice, "Feat" nests a feat choice.
+    private static Feature asi() {
         Feature asi = choice("Ability Score Improvement", 1L, 4, SelectionType.OPTIONS);
-        Feature increase = option(asi, "Increase", 2L);
+        pickCount(asi, 4, 1);
+        Feature scores = option(asi, "Ability Score Increase", 2L);
         Feature feat = option(asi, "Feat", 3L);
-        increase.getOptions().add(choice("Abilities", 4L, 4, SelectionType.ABILITY));
-        feat.getOptions().add(choice("Feat", 5L, 4, SelectionType.FEAT));
-        assertFalse(CharacterChoices.pickable(asi));
+        Feature abilities = abilityChoice("Abilities", 4L, AbilityPurpose.SCORE_INCREASE);
+        pickCount(abilities, 4, 2);
+        scores.getOptions().add(abilities);
+        Feature featChoice = choice("Feat", 5L, 4, SelectionType.FEAT);
+        pickCount(featChoice, 4, 1);
+        feat.getOptions().add(featChoice);
+        return asi;
+    }
+
+    @Test
+    void asiIsPickable() {
+        assertTrue(CharacterChoices.pickable(asi()));
+    }
+
+    @Test
+    void asiAbilityChoiceOpensWhenScoresOptionIsPicked() {
+        List<OpenChoice> open = CharacterChoices.open(List.of(classSource(asi(), 4, true)), picksOf(1L, 2L));
+
+        assertEquals(List.of("Ability Score Improvement", "Abilities"), names(open));
+        assertEquals(2, open.get(1).allowed());
+    }
+
+    @Test
+    void asiFeatChoiceStaysClosed() {
+        assertEquals(List.of("Ability Score Improvement"),
+                names(CharacterChoices.open(List.of(classSource(asi(), 4, true)), picksOf(1L, 3L))));
     }
 
     @Test

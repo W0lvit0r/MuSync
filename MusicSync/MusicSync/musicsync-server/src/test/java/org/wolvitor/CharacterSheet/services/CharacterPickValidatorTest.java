@@ -21,6 +21,7 @@ import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.Die;
@@ -63,6 +64,13 @@ class CharacterPickValidatorTest {
     private Feature parry;
     private Feature fighterSkills;
     private Feature abilityScoreImprovement;
+    private Feature asiScoresOption;
+    private Feature asiFeatOption;
+    private Feature asiAbilities;
+    private Feature laterChoice;
+    private Feature tripleChoice;
+    private Feature variantHumanChoice;
+    private Feature halfElfChoice;
 
     private CharacterClass rogue;
     private Feature rogueSkills;
@@ -104,10 +112,18 @@ class CharacterPickValidatorTest {
         parry = option(maneuvers, "Parry");
         option(maneuvers, "Riposte");
         fighterSkills = skillChoice(fighter, "Skills", ClassScope.FIRST_CLASS, Map.of(1, 2), athletics, history, insight);
-        // P4: both options nest a choice of a later part.
+        // B2a: the real Ability Score Improvement shape.
         abilityScoreImprovement = optionsChoice(fighter, "Ability Score Improvement", 4, Map.of(4, 1));
-        nestedChoice(option(abilityScoreImprovement, "Ability Scores"), "Scores", SelectionType.ABILITY, Map.of(4, 2));
-        nestedChoice(option(abilityScoreImprovement, "Feat"), "Feat", SelectionType.FEAT, Map.of(4, 1));
+        asiScoresOption = option(abilityScoreImprovement, "Ability Score Increase");
+        asiAbilities = scoreIncrease(nestedChoice(asiScoresOption, "Scores", SelectionType.ABILITY, Map.of(4, 2)),
+                true, Ability.values());
+        asiFeatOption = option(abilityScoreImprovement, "Feat");
+        nestedChoice(asiFeatOption, "Feat", SelectionType.FEAT, Map.of(4, 1));
+        // P4: every option nests a choice of a later part.
+        laterChoice = optionsChoice(fighter, "Later", 4, Map.of(4, 1));
+        nestedChoice(option(laterChoice, "Feat"), "Feat", SelectionType.FEAT, Map.of(4, 1));
+        nestedChoice(option(laterChoice, "Spells"), "Spells", SelectionType.SPELLS, Map.of(4, 1));
+        tripleChoice = scoreIncrease(abilityChoice(fighter, "Triple", 4, Map.of(4, 3)), true, Ability.values());
         persistTree(fighter);
 
         rogue = persistClass("Rogue");
@@ -136,9 +152,13 @@ class CharacterPickValidatorTest {
         toolChoice = valueChoice(dwarf, "Tool Proficiency", ProficiencyCategory.TOOL, "SMITHS_TOOLS", "MASONS_TOOLS");
         languageChoice = valueChoice(dwarf, "Extra Language", ProficiencyCategory.LANGUAGE);
         grantedSkill(dwarf, "Keen Senses", perception);
+        // Variant-Human-shaped (any two, no repeat) and Half-Elf-shaped (two of five).
+        variantHumanChoice = scoreIncrease(abilityChoice(dwarf, "Variant Scores", 1, Map.of(1, 2)), false, Ability.values());
+        halfElfChoice = scoreIncrease(abilityChoice(dwarf, "Half-Elf Scores", 1, Map.of(1, 2)), false,
+                Ability.STR, Ability.DEX, Ability.CON, Ability.INT, Ability.WIS);
         persistTree(dwarf);
 
-        elf = entityManager.persist(new Species(null, null, null, "Elf"));
+        elf =entityManager.persist(new Species(null, null, null, "Elf"));
         elfChoice = valueChoice(elf, "Extra Language", ProficiencyCategory.LANGUAGE);
         persistTree(elf);
         entityManager.flush();
@@ -191,6 +211,20 @@ class CharacterPickValidatorTest {
         nested.setParentFeature(option);
         option.getOptions().add(nested);
         return nested;
+    }
+
+    private static Feature abilityChoice(FeatureRoot root, String name, int level, Map<Integer, Integer> pickCounts) {
+        Feature feature = choice(name, level, SelectionType.ABILITY, pickCounts);
+        root.adopt(feature);
+        root.getFeatures().add(feature);
+        return feature;
+    }
+
+    private static Feature scoreIncrease(Feature choice, boolean allowRepeat, Ability... allowed) {
+        choice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        choice.setAllowRepeat(allowRepeat);
+        choice.getSelectionAbilities().addAll(List.of(allowed));
+        return choice;
     }
 
     // An empty allowed list means any skill.
@@ -270,6 +304,13 @@ class CharacterPickValidatorTest {
         PickDraftDTO pick = new PickDraftDTO();
         pick.setFeatureId(choice.getId());
         pick.setSkillIds(List.of(skillIds));
+        return pick;
+    }
+
+    private static PickDraftDTO abilities(Feature choice, String... names) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setAbilities(List.of(names));
         return pick;
     }
 
@@ -354,9 +395,109 @@ class CharacterPickValidatorTest {
     // P4
     @Test
     void deferredChoice() {
-        Long firstOption = abilityScoreImprovement.getOptions().get(0).getId();
-        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, firstOption)),
-                "CLASS", abilityScoreImprovement.getId(), "This choice isn't available.");
+        Long firstOption = laterChoice.getOptions().get(0).getId();
+        assertSingle(validate(single(fighter, 4), options(laterChoice, firstOption)),
+                "CLASS", laterChoice.getId(), "This choice isn't available.");
+    }
+
+    // ---- B2a: ability picks ----
+
+    @Test
+    void asiPlusOnePlusOne() {
+        assertThat(validate(single(fighter, 4), options(abilityScoreImprovement, asiScoresOption.getId()),
+                abilities(asiAbilities, "STR", "CON"))).isEmpty();
+    }
+
+    @Test
+    void asiPlusTwo() {
+        assertThat(validate(single(fighter, 4), options(abilityScoreImprovement, asiScoresOption.getId()),
+                abilities(asiAbilities, "STR", "STR"))).isEmpty();
+    }
+
+    @Test
+    void asiThreeTimesTheSame() {
+        assertSingle(validate(single(fighter, 4), abilities(tripleChoice, "STR", "STR", "STR")),
+                "CLASS", tripleChoice.getId(), "This is already picked.");
+    }
+
+    @Test
+    void asiTooMany() {
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiScoresOption.getId()),
+                        abilities(asiAbilities, "STR", "CON", "DEX")),
+                "CLASS", asiAbilities.getId(), "Pick at most 2.");
+    }
+
+    @Test
+    void asiWithoutTheOption() {
+        assertSingle(validate(single(fighter, 4), abilities(asiAbilities, "STR", "CON")),
+                "CLASS", asiAbilities.getId(), "This choice isn't available.");
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiFeatOption.getId()),
+                        abilities(asiAbilities, "STR")),
+                "CLASS", asiAbilities.getId(), "This choice isn't available.");
+    }
+
+    @Test
+    void asiBelowLevel() {
+        List<DraftFieldErrorDTO> errors = validate(single(fighter, 3),
+                options(abilityScoreImprovement, asiScoresOption.getId()), abilities(asiAbilities, "STR", "CON"));
+        assertThat(errors).extracting(DraftFieldErrorDTO::getTab).containsOnly("CLASS");
+        assertThat(errors).extracting(DraftFieldErrorDTO::getField)
+                .containsExactly("picks[" + abilityScoreImprovement.getId() + "]", "picks[" + asiAbilities.getId() + "]");
+        assertThat(errors).extracting(DraftFieldErrorDTO::getMessage).containsOnly("This choice isn't available.");
+    }
+
+    @Test
+    void unknownAbility() {
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiScoresOption.getId()),
+                        abilities(asiAbilities, "LUCK")),
+                "CLASS", asiAbilities.getId(), "Unknown ability.");
+    }
+
+    @Test
+    void otherKindOnAbilityChoice() {
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiScoresOption.getId()),
+                        skills(asiAbilities, athletics.getId())),
+                "CLASS", asiAbilities.getId(), "Unknown ability.");
+    }
+
+    @Test
+    void abilityOnOptionsChoice() {
+        assertSingle(validate(single(fighter, 1), abilities(fightingStyle, "STR")),
+                "CLASS", fightingStyle.getId(), "Unknown option.");
+    }
+
+    @Test
+    void abilityOnSkillChoice() {
+        assertSingle(validate(single(fighter, 1), abilities(fighterSkills, "STR")),
+                "CLASS", fighterSkills.getId(), "Unknown proficiency.");
+    }
+
+    @Test
+    void abilityOnValueChoice() {
+        assertSingle(validate(single(fighter, 1), abilities(toolChoice, "STR")),
+                "SPECIES", toolChoice.getId(), "Unknown proficiency.");
+    }
+
+    @Test
+    void notAllowedAbility() {
+        assertSingle(validate(single(fighter, 1), abilities(halfElfChoice, "CHA")),
+                "SPECIES", halfElfChoice.getId(), "Not an allowed pick.");
+    }
+
+    @Test
+    void repeatWithoutAllowRepeat() {
+        assertSingle(validate(single(fighter, 1), abilities(variantHumanChoice, "STR", "STR")),
+                "SPECIES", variantHumanChoice.getId(), "This is already picked.");
+    }
+
+    @Test
+    void speciesAbilityPicks() {
+        assertThat(validate(single(fighter, 1), abilities(variantHumanChoice, "STR", "DEX"))).isEmpty();
+    }
+
+    @Test
+    void featOptionCanBePicked() {
+        assertThat(validate(single(fighter, 4), options(abilityScoreImprovement, asiFeatOption.getId()))).isEmpty();
     }
 
     // B12

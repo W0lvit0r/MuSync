@@ -66,6 +66,7 @@ import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
@@ -1330,6 +1331,114 @@ class CharacterEditorServiceTest {
         assertThat(load(player.getId(), editorId).getAdjustments().stream()
                 .map(ImportAdjustmentRowDTO::getId).sorted().toList()).isEqualTo(adjustmentIds);
         assertThat(characterRepository.findById(editorId).orElseThrow().getValueModifications()).hasSize(2);
+    }
+
+    // ---- character creation B2a Task 2: ability picks ----
+
+    private Feature asi;
+    private Feature scoresOption;
+    private Feature featOption;
+    private Feature scoresChoice;
+
+    // Fighter level 1 (the level1 helper's level): "Ability Score Increase"
+    // nests a two-pick repeatable ability choice, "Feat" nests a feat choice.
+    private void persistAsi() {
+        persistChoices();
+        asi = choice(fighter, "Ability Score Improvement", SelectionType.OPTIONS, 1);
+        scoresOption = option(asi, "Ability Score Increase");
+        featOption = option(asi, "Feat");
+        scoresChoice = new Feature();
+        scoresChoice.setName("Scores");
+        scoresChoice.setLevel(1);
+        scoresChoice.setKind(FeatureKind.CHOICE);
+        scoresChoice.setSelectionType(SelectionType.ABILITY);
+        scoresChoice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        scoresChoice.setAllowRepeat(true);
+        scoresChoice.getSelectionAbilities().addAll(List.of(Ability.values()));
+        scoresChoice.getPickCounts().add(new FeaturePickCount(null, scoresChoice, 1, 2));
+        scoresChoice.setParentFeature(scoresOption);
+        scoresOption.getOptions().add(scoresChoice);
+        entityManager.persist(asi);
+        entityManager.flush();
+    }
+
+    private static PickDraftDTO abilityPick(Feature choice, String... abilities) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setAbilities(new ArrayList<>(List.of(abilities)));
+        return pick;
+    }
+
+    private List<Ability> storedAbilities(Long id) {
+        return storedPicks(id).stream().filter(p -> p.getAbility() != null)
+                .sorted(java.util.Comparator.comparing(CharacterPick::getId))
+                .map(CharacterPick::getAbility).toList();
+    }
+
+    @Test
+    void abilityPicksAreStoredInOrderWithRepeats() {
+        persistAsi();
+
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "STR")));
+
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.STR);
+        assertThat(storedPicks(saved.getId())).filteredOn(p -> p.getAbility() != null)
+                .allSatisfy(p -> assertThat(p.getSelectionFeature().getId()).isEqualTo(scoresChoice.getId()));
+    }
+
+    @Test
+    void unchangedAbilityPicksKeepTheirRows() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")));
+        List<Long> ids = storedPicks(saved.getId()).stream().map(CharacterPick::getId).sorted().toList();
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).extracting(CharacterPick::getId).containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+    }
+
+    @Test
+    void changedAbilityPicksAreReplaced() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "STR")));
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+        assertThat(storedPicks(saved.getId())).filteredOn(p -> p.getOptionFeature() != null).hasSize(1);
+    }
+
+    @Test
+    void editorDataCarriesAbilityPicks() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "DEX", "DEX")));
+
+        List<PickDraftDTO> picks = load(player.getId(), saved.getId()).getPicks();
+
+        PickDraftDTO abilities = picks.stream().filter(p -> p.getFeatureId().equals(scoresChoice.getId()))
+                .findFirst().orElseThrow();
+        assertThat(abilities.getAbilities()).containsExactly("DEX", "DEX");
+        assertThat(abilities.getOptionIds()).isEmpty();
+        assertThat(picks.stream().filter(p -> p.getFeatureId().equals(asi.getId())).findFirst().orElseThrow()
+                .getAbilities()).isEmpty();
+    }
+
+    @Test
+    void removingTheScoresOptionIsRejectedWhileItsPicksStay() {
+        persistAsi();
+        Character saved = created(level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "STR", "CON")));
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, featOption), abilityPick(scoresChoice, "STR", "CON")))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.STR, Ability.CON);
+
+        assertThat(update(saved.getId(), level1(optionPick(asi, featOption))).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storedAbilities(saved.getId())).isEmpty();
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(featOption.getId()));
     }
 
     @Test

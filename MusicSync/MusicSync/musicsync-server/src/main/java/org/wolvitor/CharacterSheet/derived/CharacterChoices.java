@@ -13,6 +13,7 @@ import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
@@ -68,12 +69,15 @@ public final class CharacterChoices {
         return (scope == ClassScope.FIRST_CLASS) == source.firstClass();
     }
 
-    // B1 scope: OPTIONS and PROFICIENCY. P4: an OPTIONS choice whose every
-    // option nests a choice of a later part (the ASI features) waits too.
+    // B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
+    // An OPTIONS choice whose every option nests a choice of a later part waits.
     public static boolean pickable(Feature selection) {
         SelectionType type = FeatureTreeOperations.currentType(selection);
         if (type == SelectionType.PROFICIENCY) {
             return true;
+        }
+        if (type == SelectionType.ABILITY) {
+            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
         }
         if (type != SelectionType.OPTIONS) {
             return false;
