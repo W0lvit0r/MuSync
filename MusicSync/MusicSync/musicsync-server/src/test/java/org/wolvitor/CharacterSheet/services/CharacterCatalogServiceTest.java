@@ -20,14 +20,25 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.CatalogClassDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSpeciesDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterCatalogDTO;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
+import org.wolvitor.dtos.CharacterSheet.CatalogSkillDTO;
+import org.wolvitor.dtos.Classes.FeatureDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CharacterSheetView;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -231,6 +242,60 @@ class CharacterCatalogServiceTest {
             assertThat(f.getName()).isEqualTo("Second Wind");
             assertThat(f.getLevel()).isEqualTo(1);
             assertThat(f.getKind()).isEqualTo(FeatureKind.GRANTED);
+        });
+    }
+
+    private SkillDefinition persistSkill(String name, Set<CharacterSheetView> views) {
+        SkillDefinition def = new SkillDefinition();
+        def.setName(name);
+        def.setMainAbility(Ability.STR);
+        def.getViews().addAll(views);
+        return entityManager.persist(def);
+    }
+
+    @Test
+    void skillsAreTheStandardOnes() {
+        SkillDefinition stealth = persistSkill("Stealth", Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition athletics = persistSkill("Athletics", Set.of(CharacterSheetView.COMBAT));
+        persistSkill("Basket Weaving", Set.of());
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(dto.getSkills()).extracting(CatalogSkillDTO::getName).containsExactly("Athletics", "Stealth");
+        assertThat(dto.getSkills()).extracting(CatalogSkillDTO::getId)
+                .containsExactly(athletics.getId(), stealth.getId());
+    }
+
+    @Test
+    void proficiencyChoiceFieldsAreMapped() {
+        SkillDefinition athletics = persistSkill("Athletics", Set.of(CharacterSheetView.COMBAT));
+        CharacterClass rogue = persistClass(null, "Rogue", null);
+        Feature expertise = persistFeature(rogue, "Expertise", 1, FeatureKind.CHOICE);
+        expertise.setSelectionType(SelectionType.PROFICIENCY);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setClassScope(ClassScope.FIRST_CLASS);
+        expertise.setRequiresProficiency(true);
+        expertise.getAllowedValues().add(FeatureSelectionValue.skill(expertise, athletics));
+        Feature tools = persistFeature(rogue, "Tools", 2, FeatureKind.CHOICE);
+        tools.setSelectionType(SelectionType.PROFICIENCY);
+        tools.setProficiencyCategory(ProficiencyCategory.TOOL);
+        tools.getAllowedValues().add(FeatureSelectionValue.value(tools, "THIEVES_TOOLS"));
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        List<FeatureDTO> features = named(dto, "Rogue").getFeatures();
+        assertThat(features.get(0)).satisfies(f -> {
+            assertThat(f.getProficiencyLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+            assertThat(f.getClassScope()).isEqualTo(ClassScope.FIRST_CLASS);
+            assertThat(f.isRequiresProficiency()).isTrue();
+            assertThat(f.getAllowedSkillIds()).containsExactly(athletics.getId());
+            assertThat(f.getAllowedValues()).isEmpty();
+        });
+        assertThat(features.get(1)).satisfies(f -> {
+            assertThat(f.getAllowedValues()).containsExactly("THIEVES_TOOLS");
+            assertThat(f.getAllowedSkillIds()).isEmpty();
+            assertThat(f.isRequiresProficiency()).isFalse();
         });
     }
 }

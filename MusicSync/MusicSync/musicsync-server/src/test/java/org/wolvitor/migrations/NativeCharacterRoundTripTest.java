@@ -33,9 +33,26 @@ import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
+import org.wolvitor.Classes.entities.ModificationEffect;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
+import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -222,6 +239,120 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
 
         assertThat(entityManager.find(CharacterSpell.class, rowId)).isNull();
         assertThat(characterRepository.findById(id).orElseThrow().getClasses()).hasSize(1);
+    }
+
+    // Fighting Style: Defense and two skills survive the real schema and a
+    // fresh persistence context: sheet AC +1, both skills proficient, picks
+    // returned by the editor route.
+    @Test
+    void picksSurviveAReloadOnPostgres() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-picks.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Picks", "code-native-pk",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Picks", false)));
+        SkillDefinition athletics = skill("Picks Athletics", Ability.STR);
+        SkillDefinition history = skill("Picks History", Ability.INT);
+        SkillDefinition insight = skill("Picks Insight", Ability.WIS);
+        CharacterClass fighter = new CharacterClass(null, null, "Picks Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+        entityManager.persist(fighter);
+
+        Feature style = choice(fighter, "Fighting Style", SelectionType.OPTIONS);
+        option(style, "Archery");
+        Feature defense = option(style, "Defense");
+        Passive plusOne = new Passive(null, defense, "Defense", null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        ModificationEffect bonus = new ModificationEffect();
+        bonus.setPassive(plusOne);
+        bonus.setType(ModificationType.BONUS);
+        bonus.setValueSource(ValueSource.FLAT);
+        bonus.setFlatValue(1);
+        bonus.setLabel("Defense");
+        bonus.setTargetType(ModificationTargetType.ADJUSTABLE_VALUE);
+        bonus.setAdjustableValue(AdjustableValue.ARMOR_CLASS);
+        plusOne.getModificationEffects().add(bonus);
+        defense.setPassives(new ArrayList<>(List.of(plusOne)));
+        Feature skills = choice(fighter, "Skills", SelectionType.PROFICIENCY);
+        skills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skills.getPickCounts().clear();
+        skills.getPickCounts().add(new FeaturePickCount(null, skills, 1, 2));
+        for (SkillDefinition def : List.of(athletics, history, insight)) {
+            skills.getAllowedValues().add(FeatureSelectionValue.skill(skills, def));
+        }
+        entityManager.persist(style);
+        entityManager.persist(skills);
+
+        Species parent = entityManager.persist(new Species(null, null, null, "Picks Parent"));
+        Species dwarf = new Species(null, null, parent, "Picks Dwarf");
+        dwarf.getSizes().add(SizeEnum.MEDIUM);
+        entityManager.persist(dwarf);
+        parent.getSubspecies().add(dwarf);
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Thorin");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 1))));
+        draft.setSpeciesId(dwarf.getId());
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, 10);
+        }
+        draft.setAbilities(scores);
+        int plainAc = ((CharacterDTO) service.create(campaign.getId(), player.getId(), draft).getBody())
+                .getArmorClass().getValue();
+        PickDraftDTO stylePick = new PickDraftDTO();
+        stylePick.setFeatureId(style.getId());
+        stylePick.setOptionIds(List.of(defense.getId()));
+        PickDraftDTO skillPick = new PickDraftDTO();
+        skillPick.setFeatureId(skills.getId());
+        skillPick.setSkillIds(List.of(athletics.getId(), history.getId()));
+        draft.setPicks(List.of(stylePick, skillPick));
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long id = ((CharacterDTO) response.getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterDTO dto = assembler.toDto(characterRepository.findById(id).orElseThrow());
+
+        assertThat(dto.getArmorClass().getValue()).isEqualTo(plainAc + 1);
+        assertThat(dto.getSkills()).filteredOn(s -> s.getProficiency() == ProficencyLevel.FULL)
+                .extracting(CharacterSkillDTO::getSkillName)
+                .containsExactlyInAnyOrder("Picks Athletics", "Picks History");
+        entityManager.clear();
+        CharacterEditorDTO editor = (CharacterEditorDTO) service.getForEdit(campaign.getId(), player.getId(), id).getBody();
+        assertThat(editor.getPicks()).extracting(PickDraftDTO::getFeatureId).containsExactly(style.getId(), skills.getId());
+        assertThat(editor.getPicks().get(0).getOptionIds()).containsExactly(defense.getId());
+        assertThat(editor.getPicks().get(1).getSkillIds()).containsExactly(athletics.getId(), history.getId());
+    }
+
+    private SkillDefinition skill(String name, Ability main) {
+        SkillDefinition def = new SkillDefinition();
+        def.setName(name);
+        def.setMainAbility(main);
+        def.getViews().add(CharacterSheetView.EXPLORATION);
+        return entityManager.persist(def);
+    }
+
+    private static Feature choice(CharacterClass cls, String name, SelectionType type) {
+        Feature feature = new Feature();
+        feature.setName(name);
+        feature.setLevel(1);
+        feature.setKind(FeatureKind.CHOICE);
+        feature.setSelectionType(type);
+        feature.getPickCounts().add(new FeaturePickCount(null, feature, 1, 1));
+        cls.adopt(feature);
+        cls.getFeatures().add(feature);
+        return feature;
+    }
+
+    private static Feature option(Feature choice, String name) {
+        Feature option = new Feature();
+        option.setName(name);
+        option.setLevel(1);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(choice);
+        choice.getOptions().add(option);
+        return option;
     }
 
     private static ClassEntryDraftDTO classEntry(Long classId, int level) {

@@ -33,4 +33,10 @@ public class SkillDefinition {
     @Enumerated(EnumType.STRING)
     @Column(name = "view")
     private Set<CharacterSheetView> views = new HashSet<>();
+
+    // Part A P3: the standard skills are those with at least one sheet view.
+    // Static so the entity's JSON shape stays as it was.
+    public static boolean isStandard(SkillDefinition definition) {
+        return definition.getViews() != null && !definition.getViews().isEmpty();
+    }
 }

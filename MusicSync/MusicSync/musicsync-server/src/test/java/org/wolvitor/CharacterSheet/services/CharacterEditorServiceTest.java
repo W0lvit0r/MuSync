@@ -9,8 +9,21 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.derived.SheetFixtures;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureRoot;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.enums.AreaOfEffectShape;
@@ -968,5 +981,330 @@ class CharacterEditorServiceTest {
         assertThat(badKind.getBody()).isEqualTo(Map.of("message", "kind must be one of VALUE, SAVE, SKILL, SPEED, SENSE"));
         assertThat(service.deleteAdjustment(campaign.getId(), player.getId(), editorId, "VALUE", 999_999L).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // ---- character creation B1 Task 7: picks ----
+
+    private SkillDefinition athletics;
+    private SkillDefinition history;
+    private SkillDefinition insight;
+    private Feature fightingStyle;
+    private Feature archery;
+    private Feature defense;
+    private Feature fighterSkills;
+    private Feature fighterExpertise;
+    private Feature toolChoice;
+
+    // Fighter: Fighting Style (Archery / Defense, Defense gives +1 AC), two
+    // skills of three, a one-skill Expertise; hill dwarf: one tool.
+    private void persistChoices() {
+        athletics = persistSkill("Athletics", Ability.STR, Set.of(CharacterSheetView.COMBAT));
+        history = persistSkill("History", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.SOCIAL));
+        fightingStyle = choice(fighter, "Fighting Style", SelectionType.OPTIONS, 1);
+        archery = option(fightingStyle, "Archery");
+        defense = option(fightingStyle, "Defense");
+        Passive plusOne = SheetFixtures.passive("Defense",
+                SheetFixtures.onValue(AdjustableValue.ARMOR_CLASS, SheetFixtures.flat(ModificationType.BONUS, 1)));
+        plusOne.setFeature(defense);
+        defense.setPassives(new ArrayList<>(List.of(plusOne)));
+        fighterSkills = choice(fighter, "Skills", SelectionType.PROFICIENCY, 2);
+        fighterSkills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        for (SkillDefinition skill : List.of(athletics, history, insight)) {
+            fighterSkills.getAllowedValues().add(FeatureSelectionValue.skill(fighterSkills, skill));
+        }
+        fighterExpertise = choice(fighter, "Expertise", SelectionType.PROFICIENCY, 1);
+        fighterExpertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        fighterExpertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        fighterExpertise.setRequiresProficiency(true);
+        toolChoice = choice(hillDwarf, "Tool Proficiency", SelectionType.PROFICIENCY, 1);
+        toolChoice.setProficiencyCategory(ProficiencyCategory.TOOL);
+        toolChoice.getAllowedValues().add(FeatureSelectionValue.value(toolChoice, "SMITHS_TOOLS"));
+        toolChoice.getAllowedValues().add(FeatureSelectionValue.value(toolChoice, "MASONS_TOOLS"));
+        List.of(fightingStyle, fighterSkills, fighterExpertise, toolChoice).forEach(entityManager::persist);
+        entityManager.flush();
+    }
+
+    private static Feature choice(FeatureRoot root, String name, SelectionType type, int picks) {
+        Feature feature = new Feature();
+        feature.setName(name);
+        feature.setLevel(1);
+        feature.setKind(FeatureKind.CHOICE);
+        feature.setSelectionType(type);
+        feature.getPickCounts().add(new FeaturePickCount(null, feature, 1, picks));
+        root.adopt(feature);
+        root.getFeatures().add(feature);
+        return feature;
+    }
+
+    private static Feature option(Feature choice, String name) {
+        Feature option = new Feature();
+        option.setName(name);
+        option.setLevel(1);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(choice);
+        choice.getOptions().add(option);
+        return option;
+    }
+
+    private static PickDraftDTO pick(Feature choice, List<Long> optionIds, List<String> values, List<Long> skillIds) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setOptionIds(new ArrayList<>(optionIds));
+        pick.setValues(new ArrayList<>(values));
+        pick.setSkillIds(new ArrayList<>(skillIds));
+        return pick;
+    }
+
+    private static PickDraftDTO optionPick(Feature choice, Feature... options) {
+        return pick(choice, java.util.Arrays.stream(options).map(Feature::getId).toList(), List.of(), List.of());
+    }
+
+    private static PickDraftDTO skillPick(Feature choice, SkillDefinition... skills) {
+        return pick(choice, List.of(), List.of(), java.util.Arrays.stream(skills).map(SkillDefinition::getId).toList());
+    }
+
+    // Fighter level 1, no subclass.
+    private CharacterDraftDTO level1(PickDraftDTO... picks) {
+        CharacterDraftDTO draft = valid();
+        draft.getClasses().set(0, entry(fighter.getId(), 1, null));
+        draft.setPicks(new ArrayList<>(List.of(picks)));
+        return draft;
+    }
+
+    private ResponseEntity<?> update(Long id, CharacterDraftDTO draft) {
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), id, draft);
+        entityManager.flush();
+        entityManager.clear();
+        return response;
+    }
+
+    private List<CharacterPick> storedPicks(Long id) {
+        return characterRepository.findById(id).orElseThrow().getPicks();
+    }
+
+    @Test
+    void createStoresPicks() {
+        persistChoices();
+
+        Character saved = created(level1(
+                optionPick(fightingStyle, defense),
+                skillPick(fighterSkills, athletics, history),
+                pick(toolChoice, List.of(), List.of("SMITHS_TOOLS"), List.of())));
+
+        List<CharacterPick> picks = saved.getPicks();
+        assertThat(picks).hasSize(4);
+        assertThat(picks.stream().filter(p -> p.getOptionFeature() != null)).singleElement()
+                .satisfies(p -> {
+                    assertThat(p.getSelectionFeature().getId()).isEqualTo(fightingStyle.getId());
+                    assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId());
+                });
+        assertThat(picks.stream().filter(p -> p.getSkillDefinition() != null))
+                .extracting(p -> p.getSkillDefinition().getId())
+                .containsExactly(athletics.getId(), history.getId());
+        assertThat(picks.stream().filter(p -> p.getProficiencyValue() != null)).singleElement()
+                .satisfies(p -> {
+                    assertThat(p.getProficiencyValue()).isEqualTo("SMITHS_TOOLS");
+                    assertThat(p.getSelectionFeature().getId()).isEqualTo(toolChoice.getId());
+                });
+    }
+
+    @Test
+    void updateReplacesPicks() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, archery)));
+
+        assertThat(update(saved.getId(), level1(optionPick(fightingStyle, defense))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId()));
+    }
+
+    @Test
+    void unchangedPicksKeepTheirRows() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, defense), skillPick(fighterSkills, athletics)));
+        List<Long> ids = storedPicks(saved.getId()).stream().map(CharacterPick::getId).toList();
+
+        assertThat(update(saved.getId(), level1(optionPick(fightingStyle, defense), skillPick(fighterSkills, athletics)))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).extracting(CharacterPick::getId).containsExactlyElementsOf(ids);
+    }
+
+    @Test
+    void nullPicksLeaveStoredPicksAlone() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, defense)));
+        CharacterDraftDTO draft = level1();
+        draft.setPicks(null);
+
+        assertThat(update(saved.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId()));
+    }
+
+    @Test
+    void emptyPicksClearThem() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, defense)));
+
+        assertThat(update(saved.getId(), level1()).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).isEmpty();
+    }
+
+    @Test
+    void removedClassDropsItsPicks() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, defense)));
+        CharacterDraftDTO draft = level1();
+        draft.getClasses().set(0, entry(wizard.getId(), 1, null));
+
+        assertThat(update(saved.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).isEmpty();
+    }
+
+    @Test
+    void invalidPicksAre400() {
+        persistChoices();
+        Character saved = created(level1(optionPick(fightingStyle, defense)));
+        CharacterDraftDTO draft = level1(optionPick(fightingStyle, defense));
+        draft.getClasses().set(0, entry(wizard.getId(), 1, null));
+
+        ResponseEntity<?> response = update(saved.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(storedPicks(saved.getId())).hasSize(1);
+    }
+
+    @Test
+    void pickedSkillGetsASkillRow() {
+        persistChoices();
+        Character saved = created(level1());
+        Character c = characterRepository.findById(saved.getId()).orElseThrow();
+        c.getSkills().removeIf(row -> row.getSkillDefinition().getId().equals(history.getId()));
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), level1(skillPick(fighterSkills, history))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        CharacterSkill row = characterRepository.findById(saved.getId()).orElseThrow().getSkills().stream()
+                .filter(s -> s.getSkillDefinition().getId().equals(history.getId())).findFirst().orElseThrow();
+        assertThat(row.getProficiency()).isEqualTo(ProficencyLevel.NONE);
+        assertThat(row.getGoverningAbility()).isEqualTo(Ability.INT);
+        assertThat(row.isDisadvantage()).isFalse();
+    }
+
+    @Test
+    void editorDataCarriesPicks() {
+        persistChoices();
+        Character saved = created(level1(
+                skillPick(fighterSkills, athletics, history),
+                optionPick(fightingStyle, defense),
+                pick(toolChoice, List.of(), List.of("MASONS_TOOLS"), List.of())));
+
+        List<PickDraftDTO> picks = load(player.getId(), saved.getId()).getPicks();
+
+        assertThat(picks).extracting(PickDraftDTO::getFeatureId)
+                .containsExactly(fighterSkills.getId(), fightingStyle.getId(), toolChoice.getId());
+        assertThat(picks.get(0).getSkillIds()).containsExactly(athletics.getId(), history.getId());
+        assertThat(picks.get(0).getOptionIds()).isEmpty();
+        assertThat(picks.get(1).getOptionIds()).containsExactly(defense.getId());
+        assertThat(picks.get(2).getValues()).containsExactly("MASONS_TOOLS");
+    }
+
+    @Test
+    void editorDataCarriesProficientSkills() {
+        persistChoices();
+        // A stored FULL skill, a feat-granted one, and one a class grants.
+        Character saved = created(level1());
+        Character c = characterRepository.findById(saved.getId()).orElseThrow();
+        c.getSkills().stream().filter(s -> s.getSkillDefinition().getId().equals(athletics.getId()))
+                .forEach(s -> s.setProficiency(ProficencyLevel.FULL));
+        Feat feat = new Feat(null, null, "Skilled");
+        Passive grant = SheetFixtures.grants("Skilled", skillGrant(history));
+        Feature featFeature = SheetFixtures.feature("Skilled", 1);
+        grant.setFeature(featFeature);
+        featFeature.getPassives().add(grant);
+        feat.adopt(featFeature);
+        feat.getFeatures().add(featFeature);
+        entityManager.persist(feat);
+        c.getFeats().add(new CharacterFeat(null, c, "Skilled", feat, 0));
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), saved.getId());
+
+        assertThat(dto.getProficientSkillIds()).containsExactlyInAnyOrder(athletics.getId(), history.getId());
+        assertThat(dto.getProficientSkillIds()).doesNotContain(insight.getId());
+    }
+
+    private static ProficiencyEffect skillGrant(SkillDefinition skill) {
+        ProficiencyEffect effect = new ProficiencyEffect();
+        effect.setCategory(ProficiencyCategory.SKILL);
+        effect.setSkillDefinition(skill);
+        effect.setLevel(ProficencyLevel.FULL);
+        return effect;
+    }
+
+    @Test
+    void expertiseUsesTheStoredProficiency() {
+        persistChoices();
+        Character saved = created(level1());
+        Character c = characterRepository.findById(saved.getId()).orElseThrow();
+        c.getSkills().stream().filter(s -> s.getSkillDefinition().getId().equals(athletics.getId()))
+                .forEach(s -> s.setProficiency(ProficencyLevel.FULL));
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), level1(skillPick(fighterExpertise, athletics))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(update(saved.getId(), level1(skillPick(fighterExpertise, history))).getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void importedCharacterKeepsItsAdjustments() {
+        persistChoices();
+        importedCharacter();
+        Character before = characterRepository.findById(editorId).orElseThrow();
+        List<Long> adjustmentIds = load(player.getId(), editorId).getAdjustments().stream()
+                .map(ImportAdjustmentRowDTO::getId).sorted().toList();
+        CharacterDraftDTO draft = level1(optionPick(fightingStyle, defense));
+        draft.setName(before.getName());
+        int acBefore = ((CharacterDTO) service.update(campaign.getId(), player.getId(), editorId,
+                level1()).getBody()).getArmorClass().getValue();
+
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), editorId, draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((CharacterDTO) response.getBody()).getArmorClass().getValue()).isEqualTo(acBefore + 1);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(load(player.getId(), editorId).getAdjustments().stream()
+                .map(ImportAdjustmentRowDTO::getId).sorted().toList()).isEqualTo(adjustmentIds);
+        assertThat(characterRepository.findById(editorId).orElseThrow().getValueModifications()).hasSize(2);
+    }
+
+    @Test
+    void responseShowsThePick() {
+        persistChoices();
+        CharacterDTO without = (CharacterDTO) service.create(campaign.getId(), player.getId(), level1()).getBody();
+
+        CharacterDTO with = (CharacterDTO) service.create(campaign.getId(), player.getId(),
+                level1(optionPick(fightingStyle, defense), skillPick(fighterSkills, history))).getBody();
+
+        assertThat(with.getArmorClass().getValue()).isEqualTo(without.getArmorClass().getValue() + 1);
+        assertThat(with.getSkills().stream().filter(s -> s.getSkillDefinitionId().equals(history.getId())))
+                .singleElement().satisfies(s -> assertThat(s.getProficiency()).isEqualTo(ProficencyLevel.FULL));
+        assertThat(without.getSkills()).allSatisfy(s -> assertThat(s.getProficiency()).isEqualTo(ProficencyLevel.NONE));
     }
 }
