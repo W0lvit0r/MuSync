@@ -1,10 +1,13 @@
 package org.wolvitor.Classes.startup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
@@ -18,6 +21,7 @@ import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
 import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
@@ -25,6 +29,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,6 +81,11 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
     private SrdFeatSeedApplier applier() {
         return new SrdFeatSeedApplier(featRepository, classRepository,
                 new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
+    }
+
+    private SrdFeatSeedApplier applier(Supplier<Resource> file) {
+        return new SrdFeatSeedApplier(featRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository, file);
     }
 
     // ANALYZE after the flush: every row here was inserted inside the test's
@@ -187,6 +197,82 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
         Feature reloaded = feat("magic-initiate").getFeatures().get(0);
         assertThat(reloaded.getPickCounts()).hasSize(1);
         assertThat(feat("grappler").getPrerequisites()).hasSize(1);
+    }
+
+    // B2b: the two new Selection properties reach the feature rows.
+    @Test
+    void newPropertiesAreSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Feature resilient = featureOf("resilient", "resilient.ability-score-increase");
+        assertThat(resilient.isGrantsSavingThrow()).isTrue();
+        assertThat(resilient.getSecondProficiencyCategory()).isNull();
+        Feature skilled = featureOf("skilled", "skilled.proficiencies");
+        assertThat(skilled.getProficiencyCategory()).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(skilled.getSecondProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(skilled.isGrantsSavingThrow()).isFalse();
+        assertThat(featureOf("actor", "actor.ability-score-increase").isGrantsSavingThrow()).isFalse();
+    }
+
+    // character_feat_picks points at the Selection rows with ON DELETE RESTRICT:
+    // a newer version must keep them, and the proficiency and ability picks on them.
+    @Test
+    void featPicksSurviveAReseed() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+        Feature skilled = featureOf("skilled", "skilled.proficiencies");
+        Feature resilient = featureOf("resilient", "resilient.ability-score-increase");
+        long characterId = jdbc.queryForObject("""
+                INSERT INTO characters (campaign_id, owner_id, name, heroic_inspiration, manual_review,
+                    saving_throw_strength_proficient, saving_throw_dexterity_proficient,
+                    saving_throw_constitution_proficient, saving_throw_intelligence_proficient,
+                    saving_throw_wisdom_proficient, saving_throw_charisma_proficient)
+                VALUES (1, 5, 'Feat Seed Pip', false, false, false, false, false, false, false, false)
+                RETURNING id
+                """, Long.class);
+        long skilledFeatId = jdbc.queryForObject(
+                "INSERT INTO character_feats (character_id, feat_name, feat_id, position) VALUES (?, 'Skilled', ?, 0) RETURNING id",
+                Long.class, characterId, feat("skilled").getId());
+        long resilientFeatId = jdbc.queryForObject(
+                "INSERT INTO character_feats (character_id, feat_name, feat_id, position) VALUES (?, 'Resilient', ?, 1) RETURNING id",
+                Long.class, characterId, feat("resilient").getId());
+        long proficiencyPick = jdbc.queryForObject(
+                "INSERT INTO character_feat_picks (character_feat_id, selection_feature_id, proficiency_value) VALUES (?, ?, 'THIEVES_TOOLS') RETURNING id",
+                Long.class, skilledFeatId, skilled.getId());
+        long abilityPick = jdbc.queryForObject(
+                "INSERT INTO character_feat_picks (character_feat_id, selection_feature_id, ability) VALUES (?, ?, 'WIS') RETURNING id",
+                Long.class, resilientFeatId, resilient.getId());
+        flushAndClear();
+
+        applier(nextVersionOfTheRealFile()).apply();
+        flushAndClear();
+
+        assertThat(jdbc.queryForMap("SELECT selection_feature_id, proficiency_value FROM character_feat_picks WHERE id = ?",
+                proficiencyPick)).containsEntry("selection_feature_id", skilled.getId())
+                .containsEntry("proficiency_value", "THIEVES_TOOLS");
+        assertThat(jdbc.queryForMap("SELECT selection_feature_id, ability FROM character_feat_picks WHERE id = ?",
+                abilityPick)).containsEntry("selection_feature_id", resilient.getId()).containsEntry("ability", "WIS");
+        assertThat(featureOf("skilled", "skilled.proficiencies").getId()).isEqualTo(skilled.getId());
+        assertThat(featureOf("resilient", "resilient.ability-score-increase").getId()).isEqualTo(resilient.getId());
+    }
+
+    private Feature featureOf(String featKey, String partKey) {
+        return feat(featKey).getFeatures().stream().filter(f -> partKey.equals(f.getSourceKey())).findFirst().orElseThrow();
+    }
+
+    // The real file with its version raised by one: a re-seed.
+    private static Supplier<Resource> nextVersionOfTheRealFile() {
+        try (var in = new ClassPathResource("seed/srd-feats.json").getInputStream()) {
+            ObjectNode root = (ObjectNode) MAPPER.readTree(in);
+            root.put("version", root.get("version").asInt() + 1);
+            byte[] bytes = MAPPER.writeValueAsBytes(root);
+            return () -> new ByteArrayResource(bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test

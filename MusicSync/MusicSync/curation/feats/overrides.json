@@ -1,1 +1,28 @@
-{}
+{
+  "skilled.proficiencies": {
+    "selection": {
+      "type": "PROFICIENCY",
+      "proficiencyCategory": "SKILL",
+      "secondProficiencyCategory": "TOOL",
+      "abilities": [],
+      "abilityPurpose": null,
+      "allowRepeat": false,
+      "spellLevel": null,
+      "spellClass": null,
+      "picks": 3
+    }
+  },
+  "resilient.ability-score-increase": {
+    "selection": {
+      "type": "ABILITY",
+      "proficiencyCategory": null,
+      "abilities": ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
+      "abilityPurpose": "SCORE_INCREASE",
+      "allowRepeat": false,
+      "spellLevel": null,
+      "spellClass": null,
+      "picks": 1,
+      "grantsSavingThrow": true
+    }
+  }
+}

@@ -42,9 +42,13 @@ public record SeedFeatFile(int version, String generatedAt, String source, List<
     }
 
     // `spellClass` is a global class source key ("wizard"), or null (D7).
+    // `secondProficiencyCategory` makes a proficiency pick skill-or-tool
+    // (Skilled); `grantsSavingThrow` makes an ability pick also grant that
+    // saving throw (Resilient) -- both B2b.
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
                             AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
-                            String spellClass, int picks) {
+                            String spellClass, int picks, ProficiencyCategory secondProficiencyCategory,
+                            boolean grantsSavingThrow) {
     }
 
     // An OPTION; `selections` are its nested Selections (CHOICE parts).

@@ -15,8 +15,10 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.enums.ToolProficiency;
@@ -285,6 +287,57 @@ class SrdFeatSeedFileTest {
         assertThat(magicInitiate.options()).hasSize(6).allSatisfy(o ->
                 assertThat(o.selections()).extracting(p -> p.selection().type())
                         .contains(SelectionType.SPELLS, SelectionType.ABILITY));
+    }
+
+    // B2b: seed version 4 -- Resilient's pick also grants the saving throw,
+    // Skilled's three picks are skills or tools.
+    @Test
+    void fileVersionIs4() {
+        assertThat(file.version()).isEqualTo(4);
+        assertThat(file.entries()).hasSize(42);
+    }
+
+    @Test
+    void resilientGrantsTheSavingThrow() {
+        Selection s = selectionOf("resilient.ability-score-increase");
+        assertThat(s.type()).isEqualTo(SelectionType.ABILITY);
+        assertThat(s.abilityPurpose()).isEqualTo(AbilityPurpose.SCORE_INCREASE);
+        assertThat(s.abilities()).hasSize(6);
+        assertThat(s.picks()).isEqualTo(1);
+        assertThat(s.grantsSavingThrow()).isTrue();
+    }
+
+    @Test
+    void skilledOffersSkillsAndTools() {
+        Selection s = selectionOf("skilled.proficiencies");
+        assertThat(s.type()).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(s.proficiencyCategory()).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(s.secondProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(s.picks()).isEqualTo(3);
+    }
+
+    @Test
+    void onlyThoseTwoCarryTheNewProperties() {
+        allParts().filter(p -> p.selection() != null
+                        && !p.sourceKey().equals("resilient.ability-score-increase")
+                        && !p.sourceKey().equals("skilled.proficiencies"))
+                .forEach(p -> {
+                    assertThat(p.selection().secondProficiencyCategory()).as(p.sourceKey()).isNull();
+                    assertThat(p.selection().grantsSavingThrow()).as(p.sourceKey()).isFalse();
+                });
+    }
+
+    @Test
+    void noNoteSaysDeclaredOnly() {
+        Stream<String> notes = Stream.concat(file.entries().stream().map(Entry::curationNote),
+                allParts().map(Part::curationNote));
+        assertThat(notes.filter(Objects::nonNull))
+                .noneMatch(n -> n.contains("declared, not applied") || n.contains("Declared only")
+                        || n.contains("never applied") || n.contains("declared only"));
+    }
+
+    private static Selection selectionOf(String partKey) {
+        return allParts().filter(p -> p.sourceKey().equals(partKey)).findFirst().orElseThrow().selection();
     }
 
     private static Entry entry(String key) {

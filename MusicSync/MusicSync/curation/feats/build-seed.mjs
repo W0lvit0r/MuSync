@@ -57,7 +57,8 @@ function part(p) {
   return {
     sourceKey: x.sourceKey, name: x.name, kind: x.kind, description: x.description, uses: uses(x.uses),
     selection: s ? { type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: arr(s.abilities), abilityPurpose: s.abilityPurpose ?? null,
-      allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null, spellClass: s.spellClass ?? null, picks: s.picks } : null,
+      allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null, spellClass: s.spellClass ?? null, picks: s.picks,
+      secondProficiencyCategory: s.secondProficiencyCategory ?? null, grantsSavingThrow: !!s.grantsSavingThrow } : null,
     options: arr(x.options).map((o0) => {
       const o = withOverride(o0.sourceKey, o0);
       return { sourceKey: o.sourceKey, name: o.name, description: o.description, uses: uses(o.uses), actions: arr(o.actions).map(action),
