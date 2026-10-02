@@ -1,21 +1,31 @@
 package org.wolvitor.CharacterSheet.derived;
 
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 // Character creation B4/B12: which choices a character has and how many
 // picks each allows. Pure rules over the catalogue trees, shared by the
@@ -152,5 +162,52 @@ public final class CharacterChoices {
         return picks.optionIds(choice.selection().getId()).stream().distinct()
                 .map(byId::get).filter(Objects::nonNull)
                 .limit(choice.allowed()).toList();
+    }
+
+    // P3: skills the stored character is proficient in whatever the draft says:
+    // its stored level, or a SKILL grant of one of its feats.
+    public static Set<Long> proficientBaseline(Character character) {
+        Set<Long> ids = new HashSet<>();
+        if (character.getSkills() != null) {
+            for (CharacterSkill skill : character.getSkills()) {
+                ProficencyLevel level = skill.getProficiency();
+                if ((level == ProficencyLevel.FULL || level == ProficencyLevel.EXPERTISE) && skill.getSkillDefinition() != null) {
+                    ids.add(skill.getSkillDefinition().getId());
+                }
+            }
+        }
+        if (character.getFeats() != null) {
+            for (CharacterFeat row : character.getFeats()) {
+                FeatFeatures.grantedFeatures(row).forEach(feature -> addSkillGrants(feature, true, ids));
+            }
+        }
+        return ids;
+    }
+
+    // P3: the SKILL grants of the sources' active features.
+    public static Set<Long> grantedSkillIds(List<Source> sources, PickIndex picks) {
+        Set<Long> ids = new HashSet<>();
+        for (Source source : sources) {
+            ActiveFeatureResolver.activeFeatures(source, picks)
+                    .forEach(feature -> addSkillGrants(feature, source.firstClass(), ids));
+        }
+        return ids;
+    }
+
+    private static void addSkillGrants(Feature feature, boolean firstClass, Set<Long> ids) {
+        if (feature.getPassives() == null) {
+            return;
+        }
+        for (Passive passive : feature.getPassives()) {
+            if (passive.getProficiencyEffects() == null) {
+                continue;
+            }
+            for (ProficiencyEffect effect : passive.getProficiencyEffects()) {
+                if (effect.getCategory() == ProficiencyCategory.SKILL && effect.getSkillDefinition() != null
+                        && (!effect.isFirstClassOnly() || firstClass)) {
+                    ids.add(effect.getSkillDefinition().getId());
+                }
+            }
+        }
     }
 }

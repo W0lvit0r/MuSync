@@ -11,10 +11,15 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.ClassScope;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,8 +27,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grants;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skill;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillDefinition;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillGrant;
 
 class CharacterChoicesTest {
 
@@ -217,5 +228,50 @@ class CharacterChoicesTest {
         Class levelless = entry(c, characterClass("Fighter"), null, false);
 
         assertTrue(CharacterChoices.sources(List.of(unlinked, levelless), null, 3).isEmpty());
+    }
+
+    private static SkillDefinition skillWithId(long id, String name) {
+        SkillDefinition def = skillDefinition(name, Ability.DEX);
+        def.setId(id);
+        return def;
+    }
+
+    // P3
+    @Test
+    void proficientBaselineIsStoredProficiencyPlusFeatGrants() {
+        Character c = new Character();
+        skill(c, skillWithId(1L, "Athletics"), ProficencyLevel.FULL);
+        skill(c, skillWithId(2L, "Stealth"), ProficencyLevel.EXPERTISE);
+        skill(c, skillWithId(3L, "History"), ProficencyLevel.HALF);
+        skill(c, skillWithId(4L, "Insight"), ProficencyLevel.NONE);
+        feat(c, "Skilled", feature("Skilled", 1,
+                grants("Skilled", skillGrant(skillWithId(5L, "Arcana"), ProficencyLevel.FULL))));
+
+        assertEquals(Set.of(1L, 2L, 5L), CharacterChoices.proficientBaseline(c));
+    }
+
+    @Test
+    void grantedSkillIdsCoverTheActiveFeatures() {
+        Feature reached = feature("Reached", 1, grants("Reached", skillGrant(skillWithId(1L, "Athletics"), ProficencyLevel.FULL)));
+        Feature later = feature("Later", 5, grants("Later", skillGrant(skillWithId(2L, "Stealth"), ProficencyLevel.FULL)));
+        Feature selection = choice("Style", 10L, 1, SelectionType.OPTIONS);
+        pickCount(selection, 1, 1);
+        Feature picked = option(selection, "Picked", 11L);
+        picked.setPassives(List.of(grants("Picked", skillGrant(skillWithId(3L, "History"), ProficencyLevel.FULL))));
+        Feature unpicked = option(selection, "Unpicked", 12L);
+        unpicked.setPassives(List.of(grants("Unpicked", skillGrant(skillWithId(4L, "Insight"), ProficencyLevel.FULL))));
+        Source source = new Source(Owner.CLASS, "Class", List.of(reached, later, selection), 1, true);
+
+        assertEquals(Set.of(1L, 3L), CharacterChoices.grantedSkillIds(List.of(source), picksOf(10L, 11L)));
+    }
+
+    @Test
+    void firstClassOnlySkillGrantsNeedTheFirstClass() {
+        ProficiencyEffect grant = skillGrant(skillWithId(1L, "Athletics"), ProficencyLevel.FULL);
+        grant.setFirstClassOnly(true);
+        Feature feature = feature("Proficiencies", 1, grants("Proficiencies", grant));
+
+        assertEquals(Set.of(1L), CharacterChoices.grantedSkillIds(List.of(classSource(feature, 1, true)), PickIndex.EMPTY));
+        assertTrue(CharacterChoices.grantedSkillIds(List.of(classSource(feature, 1, false)), PickIndex.EMPTY).isEmpty());
     }
 }

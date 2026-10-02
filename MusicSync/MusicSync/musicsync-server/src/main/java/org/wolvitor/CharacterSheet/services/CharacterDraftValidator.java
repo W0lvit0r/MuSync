@@ -4,11 +4,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.services.SpeciesCatalog;
+import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
@@ -43,6 +45,7 @@ public class CharacterDraftValidator {
     private final CharacterClassRepository characterClassRepository;
     private final SubclassCatalog subclassCatalog;
     private final SpeciesCatalog speciesCatalog;
+    private final CharacterPickValidator pickValidator;
 
     // Create: every score must be 1 to 20.
     @Transactional(readOnly = true)
@@ -55,12 +58,67 @@ public class CharacterDraftValidator {
     // unchanged; any other score must still be 1 to 20.
     @Transactional(readOnly = true)
     public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft, Map<Ability, Integer> storedScores) {
+        return validate(campaignId, draft, storedScores, Set.of());
+    }
+
+    // proficientBaseline (P3): the skills the stored character is proficient
+    // in whatever the draft says; empty on create.
+    @Transactional(readOnly = true)
+    public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft,
+                                             Map<Ability, Integer> storedScores, Set<Long> proficientBaseline) {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         validateGeneral(draft, errors);
         validateClasses(campaignId, draft, errors);
         validateSpecies(campaignId, draft, errors);
         validateAbilities(draft, storedScores == null ? Map.of() : storedScores, errors);
+        // P6/P7: picks are checked only when sent and only once the sources are valid.
+        if (draft.getPicks() != null && errors.stream().noneMatch(e -> CLASS.equals(e.getTab()) || SPECIES.equals(e.getTab()))) {
+            Species species = speciesCatalog.findVisible(campaignId, draft.getSpeciesId()).orElseThrow();
+            errors.addAll(pickValidator.validate(sources(campaignId, draft, species),
+                    features(species.getFeatures()), draft.getPicks(), proficientBaseline));
+        }
         return errors;
+    }
+
+    // The draft's choice sources, in the order of CharacterChoices.sources:
+    // every entry's class and subclass, then the species at the total level.
+    // Only called for a draft whose classes and species passed validation.
+    private List<CharacterChoices.Source> sources(Long campaignId, CharacterDraftDTO draft, Species species) {
+        List<CharacterChoices.Source> result = new ArrayList<>();
+        long levelSum = 0;
+        List<ClassEntryDraftDTO> entries = draft.getClasses();
+        for (int i = 0; i < entries.size(); i++) {
+            ClassEntryDraftDTO entry = entries.get(i);
+            CharacterClass cls = findClass(campaignId, entry.getClassId());
+            int level = entry.getLevel();
+            boolean firstClass = i == 0;
+            levelSum += level;
+            result.add(new CharacterChoices.Source(CharacterChoices.Owner.CLASS, cls.getName(),
+                    features(cls.getFeatures()), level, firstClass));
+            if (entry.getSubclassId() != null) {
+                subclassCatalog.effectiveSet(cls, campaignId).stream()
+                        .map(SubclassCatalog.EffectiveSubclass::subclass)
+                        .filter(subclass -> entry.getSubclassId().equals(subclass.getId()))
+                        .findFirst()
+                        .ifPresent(subclass -> result.add(new CharacterChoices.Source(CharacterChoices.Owner.CLASS,
+                                subclass.getName(), features(subclass.getFeatures()), level, firstClass)));
+            }
+        }
+        result.add(new CharacterChoices.Source(CharacterChoices.Owner.SPECIES, species.getName(),
+                features(species.getFeatures()), SpeciesFeatures.totalLevel(levelSum), false));
+        return result;
+    }
+
+    private static List<Feature> features(List<Feature> features) {
+        return features == null ? List.of() : features;
+    }
+
+    // A class the campaign can use: global or its own.
+    private CharacterClass findClass(Long campaignId, Long classId) {
+        return classId == null ? null
+                : characterClassRepository.findById(classId)
+                        .filter(c -> c.getCampaignId() == null || c.getCampaignId().equals(campaignId))
+                        .orElse(null);
     }
 
     public static ResponseEntity<?> invalid(List<DraftFieldErrorDTO> errors) {
@@ -110,10 +168,7 @@ public class CharacterDraftValidator {
                 continue;
             }
 
-            CharacterClass cls = entry.getClassId() == null ? null
-                    : characterClassRepository.findById(entry.getClassId())
-                            .filter(c -> c.getCampaignId() == null || c.getCampaignId().equals(campaignId))
-                            .orElse(null);
+            CharacterClass cls = findClass(campaignId, entry.getClassId());
             if (cls == null) {
                 errors.add(new DraftFieldErrorDTO(CLASS, prefix + "classId", "Unknown class."));
             } else if (!seenClassIds.add(cls.getId())) {

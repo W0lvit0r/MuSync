@@ -19,6 +19,7 @@ import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.services.CharacterDraftValidator;
 import org.wolvitor.CharacterSheet.services.CharacterEditorService;
+import org.wolvitor.CharacterSheet.services.CharacterPickValidator;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Species;
@@ -46,7 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // A native character stores inputs only; the sheet is derived on read. This
 // runs the real schema: create, flush, reload from the database, derive.
-@Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, SubclassCatalog.class,
+@Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
         SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
