@@ -1,0 +1,101 @@
+package org.wolvitor.CharacterSheet.derived;
+
+import org.junit.jupiter.api.Test;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.SelectionType;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillDefinition;
+
+class PickIndexTest {
+
+    private static CharacterPick saved(CharacterPick pick, Long id) {
+        pick.setId(id);
+        return pick;
+    }
+
+    private static PickDraftDTO draft(Long featureId, List<Long> optionIds, List<String> values, List<Long> skillIds) {
+        PickDraftDTO dto = new PickDraftDTO();
+        dto.setFeatureId(featureId);
+        dto.setOptionIds(optionIds);
+        dto.setValues(values);
+        dto.setSkillIds(skillIds);
+        return dto;
+    }
+
+    @Test
+    void entityPicksComeOutInIdOrder() {
+        Character c = new Character();
+        Feature selection = choice("Style", 1L, 1, SelectionType.OPTIONS);
+        Feature a = option(selection, "A", 2L);
+        Feature b = option(selection, "B", 3L);
+        Feature other = choice("Skills", 4L, 1, SelectionType.PROFICIENCY);
+        SkillDefinition stealth = skillDefinition("Stealth", Ability.DEX);
+        stealth.setId(9L);
+
+        List<CharacterPick> picks = new ArrayList<>(List.of(
+                saved(CharacterPick.option(c, selection, b), 30L),
+                saved(CharacterPick.value(c, other, "Longsword"), 20L),
+                saved(CharacterPick.option(c, selection, a), 10L),
+                CharacterPick.skill(c, other, stealth)));
+        PickIndex index = PickIndex.of(picks);
+
+        assertEquals(List.of(2L, 3L), index.optionIds(1L));
+        assertEquals(List.of("Longsword"), index.values(4L));
+        assertEquals(List.of(9L), index.skillIds(4L));
+        assertEquals(stealth, index.skill(9L));
+        assertEquals(List.of(1L, 4L), List.copyOf(index.selectionIds()));
+        assertTrue(index.hasOptions(1L));
+        assertFalse(index.hasOptions(4L));
+        assertTrue(index.hasProficiencies());
+    }
+
+    @Test
+    void draftEntriesOfTheSameFeatureMergeInOrder() {
+        PickIndex index = PickIndex.ofDraft(List.of(
+                draft(1L, List.of(5L), List.of("a"), List.of(7L)),
+                draft(2L, List.of(6L), List.of(), List.of()),
+                draft(1L, List.of(8L), List.of("b"), List.of(9L))));
+
+        assertEquals(List.of(5L, 8L), index.optionIds(1L));
+        assertEquals(List.of("a", "b"), index.values(1L));
+        assertEquals(List.of(7L, 9L), index.skillIds(1L));
+        assertEquals(List.of(6L), index.optionIds(2L));
+        assertEquals(List.of(1L, 2L), List.copyOf(index.selectionIds()));
+        assertNull(index.skill(7L));
+    }
+
+    @Test
+    void nullListsAreEmpty() {
+        assertTrue(PickIndex.ofDraft(null).selectionIds().isEmpty());
+        PickIndex index = PickIndex.ofDraft(List.of(draft(1L, null, null, null)));
+        assertEquals(List.of(), index.optionIds(1L));
+        assertEquals(List.of(), index.values(1L));
+        assertEquals(List.of(), index.skillIds(1L));
+        assertFalse(index.hasProficiencies());
+    }
+
+    @Test
+    void emptyAnswersEmptyLists() {
+        assertEquals(List.of(), PickIndex.EMPTY.optionIds(1L));
+        assertEquals(List.of(), PickIndex.EMPTY.values(1L));
+        assertEquals(List.of(), PickIndex.EMPTY.skillIds(1L));
+        assertFalse(PickIndex.EMPTY.hasOptions(1L));
+        assertFalse(PickIndex.EMPTY.hasProficiencies());
+        assertEquals(Set.of(), PickIndex.EMPTY.selectionIds());
+    }
+}
