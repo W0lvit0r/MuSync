@@ -4,7 +4,7 @@ import { abilityModifier, formatModifier } from "@/pages/CharacterSheet/abilitie
 import { ABILITIES, errorFor } from "./validateDraft";
 import { EditorTabProps, FieldError, inputClass, invalidProps, LABEL_CLASS } from "./editorFields";
 
-const ABILITY_LABELS: Record<Ability, string> = {
+export const ABILITY_LABELS: Record<Ability, string> = {
   STR: "Strength",
   DEX: "Dexterity",
   CON: "Constitution",

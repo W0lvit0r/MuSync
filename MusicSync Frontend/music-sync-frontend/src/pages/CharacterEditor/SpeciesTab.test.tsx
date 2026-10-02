@@ -1,8 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import SpeciesTab from "./SpeciesTab";
 import { emptyDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogSpecies, buildPick, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
+import {
+  buildCatalog, buildCatalogSpecies, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES,
+  VARIANT_HUMAN,
+} from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
@@ -95,5 +98,15 @@ describe("SpeciesTab", () => {
     expect(screen.getByRole("group", { name: "Tool Proficiency" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Smith/i }));
     expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.toolChoice, { values: ["SMITHS_TOOLS"] })]);
+  });
+
+  it("renders the Variant Human score choice as checkboxes", () => {
+    const { onPicks } = setup(
+      buildValidDraft({ speciesId: VARIANT_HUMAN, size: "MEDIUM" }), [], buildPickCatalog(),
+    );
+    const group = screen.getByRole("group", { name: "Ability Score Increase" });
+    expect(within(group).getAllByRole("checkbox")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Strength" }));
+    expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.variantScores, { abilities: ["STR"] })]);
   });
 });
