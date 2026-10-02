@@ -7,13 +7,17 @@ import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
 import org.wolvitor.Classes.services.SpeciesFeatures;
+import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -149,6 +153,102 @@ public final class ActiveFeatureResolver {
                         .forEach(value -> result.add(new PassiveEffects.Grant(
                                 source, selection.getProficiencyCategory(), value, null, null)));
             }
+        }
+    }
+
+    // B2a D2: +1 per ability pick of an open score-increase choice, and +1 per
+    // "+1" pick of the character's linked feats. Picks of closed choices and
+    // surplus picks are ignored (B1 P10); an ability counts at most twice per
+    // choice with allowRepeat, once without (D7).
+    public static List<PassiveEffects.Increase> scoreIncreases(List<Class> entries, Species species, int totalLevel,
+                                                              PickIndex picks, List<CharacterFeat> feats) {
+        List<PassiveEffects.Increase> result = new ArrayList<>();
+        if (picks.hasAbilities()) {
+            for (Class entry : entries) {
+                List<CharacterChoices.Source> sources = CharacterChoices.entrySources(entry);
+                if (!sources.isEmpty()) {
+                    addPickIncreases(CharacterChoices.open(sources, picks), picks,
+                            entry.getLinkedClass().getName(), result);
+                }
+            }
+            if (species != null) {
+                addPickIncreases(CharacterChoices.open(CharacterChoices.sources(List.of(), species, totalLevel), picks),
+                        picks, species.getName(), result);
+            }
+        }
+        result.addAll(featScoreIncreases(feats));
+        return result;
+    }
+
+    private static void addPickIncreases(List<CharacterChoices.OpenChoice> open, PickIndex picks, String sourceName,
+                                         List<PassiveEffects.Increase> result) {
+        for (CharacterChoices.OpenChoice choice : open) {
+            Feature selection = choice.selection();
+            if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY) {
+                continue;
+            }
+            ActiveFeature source = new ActiveFeature(selection, sourceName, choice.source().levelBasis(),
+                    choice.source().firstClass());
+            int most = selection.isAllowRepeat() ? 2 : 1;
+            Map<Ability, Integer> seen = new EnumMap<>(Ability.class);
+            picks.abilities(selection.getId()).stream().limit(choice.allowed()).forEach(name -> {
+                Ability ability = parse(name);
+                if (ability != null && seen.merge(ability, 1, Integer::sum) <= most) {
+                    result.add(new PassiveEffects.Increase(source, ability, 1, topFeatureName(selection)));
+                }
+            });
+        }
+    }
+
+    // The "+1" picks of the linked feats' active score-increase Selections, up
+    // to each Selection's pick count. A feat without such a pick loads nothing
+    // beyond what its granted features already did.
+    public static List<PassiveEffects.Increase> featScoreIncreases(List<CharacterFeat> feats) {
+        List<PassiveEffects.Increase> result = new ArrayList<>();
+        for (CharacterFeat row : feats) {
+            if (row.getFeat() == null || row.getPicks().stream().noneMatch(pick -> pick.getAbility() != null)) {
+                continue;
+            }
+            for (Feature selection : FeatFeatures.activeSelections(row)) {
+                if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY
+                        || selection.getAbilityPurpose() != AbilityPurpose.SCORE_INCREASE) {
+                    continue;
+                }
+                ActiveFeature source = new ActiveFeature(selection, row.getFeat().getName(), 0, false);
+                row.getPicks().stream()
+                        .filter(pick -> pick.getAbility() != null
+                                && sameFeature(pick.getSelectionFeature(), selection))
+                        .limit(FeatFeatures.picksNeeded(selection))
+                        .forEach(pick -> result.add(new PassiveEffects.Increase(source, pick.getAbility(), 1,
+                                row.getFeat().getName())));
+            }
+        }
+        return result;
+    }
+
+    // Ids when both are persisted, identity otherwise (in-memory fixtures).
+    private static boolean sameFeature(Feature a, Feature b) {
+        if (a.getId() != null && b.getId() != null) {
+            return a.getId().equals(b.getId());
+        }
+        return a == b;
+    }
+
+    // The name of the top-level feature a (possibly nested) choice belongs to:
+    // "Ability Score Improvement" for an ASI's nested "Abilities" choice.
+    private static String topFeatureName(Feature feature) {
+        Feature top = feature;
+        while (top.getParentFeature() != null) {
+            top = top.getParentFeature();
+        }
+        return top.getName();
+    }
+
+    private static Ability parse(String name) {
+        try {
+            return Ability.valueOf(name);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return null;   // the read path never throws on a bad stored value
         }
     }
 }

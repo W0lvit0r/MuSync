@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.derived;
 
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -19,6 +20,7 @@ import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationOrigin;
@@ -132,6 +134,20 @@ public final class SheetFixtures {
         return selection;
     }
 
+    // An ABILITY choice that raises scores (B2a), allowing `picks` picks from `level` on.
+    public static Feature scoreChoice(String name, long id, int level, int picks) {
+        Feature choice = pickCount(choice(name, id, level, SelectionType.ABILITY), level, picks);
+        choice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        return choice;
+    }
+
+    // Nests `selection` under `option`, as an ASI's "Abilities" choice sits under its option.
+    public static Feature nest(Feature option, Feature selection) {
+        selection.setParentFeature(option);
+        option.getOptions().add(selection);
+        return selection;
+    }
+
     // ---- species / feats -------------------------------------------------
 
     public static Species species(Character c, String name, Feature... features) {
@@ -152,6 +168,13 @@ public final class SheetFixtures {
         row.setFeat(feat);
         c.getFeats().add(row);
         return row;
+    }
+
+    // A stored ability pick of the feat row for one of its Selections.
+    public static CharacterFeatPick featAbilityPick(CharacterFeat row, Feature selection, Ability ability) {
+        CharacterFeatPick pick = CharacterFeatPick.ability(row, selection, ability);
+        row.getPicks().add(pick);
+        return pick;
     }
 
     // ---- passives --------------------------------------------------------

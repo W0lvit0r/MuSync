@@ -53,6 +53,8 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.labelled;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualSaveMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualSkillMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.nest;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.scoreChoice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grant;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
@@ -322,7 +324,7 @@ class SheetCalculatorTest {
     }
 
     @Test
-    void abilityModifierSourceUsesTheStoredScore() {
+    void abilityModifierSourceUsesTheDerivedScore() {
         Character c = character(10, 14, 16, 10, 10, 10);
         CharacterClass barbarian = barbarianWithUnarmoredDefense();
         classFeature(barbarian, "Nimble", 1, passive("Nimble",
@@ -334,9 +336,9 @@ class SheetCalculatorTest {
         assertEquals(16, sheet.abilityScores().get(Ability.DEX).value());
         Modification dexTerm = sheet.armorClass().modifications().stream()
                 .filter(m -> m.getLabel().contains("DEX")).findFirst().orElseThrow();
-        assertEquals(2, dexTerm.getValue());
-        assertEquals(10 + 2 + 3, sheet.armorClass().value());
-        // Initiative itself reads the resolved score.
+        // B2a P1: the effect reads the resolved score, as initiative does.
+        assertEquals(3, dexTerm.getValue());
+        assertEquals(10 + 3 + 3, sheet.armorClass().value());
         assertEquals(3, sheet.initiative().value());
     }
 
@@ -760,5 +762,248 @@ class SheetCalculatorTest {
         c.getPicks().add(CharacterPick.value(c, instruments, "LUTE"));
 
         assertEquals(EnumSet.of(ToolProficiency.LUTE), calculator.derive(c).toolProficiencies());
+    }
+
+    // ---- score increases (character creation B2a) ---------------------------
+
+    // A transient +amount on the score: a feat part's flat BONUS.
+    private static void raise(Character c, AdjustableValue slot, int amount) {
+        feat(c, "Boost", feature("Boost", 1, passive("Boost", onValue(slot, flat(ModificationType.BONUS, amount)))));
+    }
+
+    // A Fighter 4 whose Ability Score Improvement has its "scores" option
+    // picked; returns the nested Abilities choice (two picks, repeats allowed).
+    private static Feature asi(Character c) {
+        CharacterClass fighter = characterClass("Fighter");
+        Feature asi = pickCount(choice("Ability Score Improvement", 1L, 4, SelectionType.OPTIONS), 4, 1);
+        Feature scores = option(asi, "Increase scores", 2L);
+        Feature abilities = nest(scores, scoreChoice("Abilities", 3L, 4, 2));
+        abilities.setAllowRepeat(true);
+        fighter.getFeatures().add(asi);
+        entry(c, fighter, 4, true);
+        c.getPicks().add(CharacterPick.option(c, asi, scores));
+        return abilities;
+    }
+
+    private static Modification capLine(Derived score) {
+        return score.modifications().stream()
+                .filter(m -> "Maximum 20".equals(m.getLabel())).findFirst().orElse(null);
+    }
+
+    @Test
+    void speciesBonusRaisesTheScore() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        species(c, "Dwarf", feature("Ability Score Increase", 1, passive("Ability Score Increase",
+                onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, 2)))));
+
+        Derived con = calculator.derive(c).abilityScores().get(Ability.CON);
+
+        assertEquals(16, con.value());
+        assertEquals(1, con.modifications().size());
+        assertEquals(2, con.modifications().get(0).getValue());
+        assertEquals(ModificationOrigin.PASSIVE, con.modifications().get(0).getOrigin());
+    }
+
+    @Test
+    void asiPlusOnePlusOne() {
+        Character c = character(15, 14, 10, 10, 10, 10);
+        Feature abilities = asi(c);
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.DEX));
+
+        DerivedSheet sheet = calculator.derive(c);
+        Derived str = sheet.abilityScores().get(Ability.STR);
+
+        assertEquals(16, str.value());
+        assertEquals(15, sheet.abilityScores().get(Ability.DEX).value());
+        assertEquals(1, str.modifications().size());
+        Modification mod = str.modifications().get(0);
+        assertEquals(ModificationType.BONUS, mod.getType());
+        assertEquals(ModificationOrigin.PASSIVE, mod.getOrigin());
+        assertEquals(1, mod.getValue());
+        assertEquals("Ability Score Improvement", mod.getLabel());
+        assertSame(abilities, mod.getSourceFeature());
+        assertTrue(sheet.abilityScores().get(Ability.CON).modifications().isEmpty());
+    }
+
+    @Test
+    void asiPlusTwo() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        Feature abilities = asi(c);
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.CON));
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.CON));
+
+        Derived con = calculator.derive(c).abilityScores().get(Ability.CON);
+
+        assertEquals(16, con.value());
+        assertEquals(List.of(1, 1), con.modifications().stream().map(Modification::getValue).toList());
+    }
+
+    @Test
+    void featPlusOne() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        Feature ability = scoreChoice("Ability", 5L, 1, 1);
+        SheetFixtures.featAbilityPick(feat(c, "Resilient", ability), ability, Ability.CON);
+
+        Derived con = calculator.derive(c).abilityScores().get(Ability.CON);
+
+        assertEquals(15, con.value());
+        assertEquals(1, con.modifications().size());
+        assertEquals("Resilient", con.modifications().get(0).getLabel());
+        assertEquals(1, con.modifications().get(0).getValue());
+    }
+
+    @Test
+    void capAtTwenty() {
+        Character c = character(19, 10, 10, 10, 10, 10);
+        Feature abilities = asi(c);
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(20, str.value());
+        Modification cap = capLine(str);
+        assertEquals(-1, cap.getValue());
+        assertEquals(ModificationType.BONUS, cap.getType());
+        assertEquals(ModificationOrigin.PASSIVE, cap.getOrigin());
+        assertSame(cap, str.modifications().get(str.modifications().size() - 1));
+    }
+
+    @Test
+    void baseAtTwentyOrAboveIgnoresIncreases() {
+        Character c = character(22, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(22, str.value());
+        assertEquals(-2, capLine(str).getValue());
+    }
+
+    @Test
+    void manualModificationIsOutsideTheCap() {
+        Character c = character(19, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, 2);
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(22, str.value());
+        assertEquals(-1, capLine(str).getValue());
+    }
+
+    @Test
+    void importAdjustmentOffsetsAnIncrease() {
+        Character c = character(16, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, -2).setLabel("Imported adjustment");
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(16, str.value());
+        assertNull(capLine(str));
+    }
+
+    @Test
+    void negativePassiveIsNotCapped() {
+        Character c = character(20, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, -2);
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(18, str.value());
+        assertNull(capLine(str));
+    }
+
+    @Test
+    void overrideWins() {
+        Character c = character(15, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        feat(c, "Giant's Belt", feature("Giant's Belt", 1, passive("Giant's Belt",
+                onValue(AdjustableValue.STRENGTH, flat(ModificationType.OVERRIDE, 25)))));
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(25, str.value());
+        assertNull(capLine(str));
+    }
+
+    @Test
+    void setBaseReplacesTheBaseBeforeIncreases() {
+        Character c = character(10, 10, 10, 10, 10, 10);
+        feat(c, "Gauntlets", feature("Gauntlets", 1, passive("Gauntlets",
+                onValue(AdjustableValue.STRENGTH, flat(ModificationType.SET_BASE, 19)))));
+        raise(c, AdjustableValue.STRENGTH, 2);
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(20, str.value());
+        assertEquals(-1, capLine(str).getValue());
+    }
+
+    @Test
+    void increasedScoreFeedsEverything() {
+        Character c = character(10, 14, 14, 10, 10, 10);
+        entry(c, withHitDie("Fighter", Die.D10), 1, true);
+        raise(c, AdjustableValue.CONSTITUTION, 2);
+        raise(c, AdjustableValue.DEXTERITY, 2);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(10 + 3, sheet.maxHp().value());
+        assertEquals(3, sheet.savingThrows().get(Ability.CON).value());
+        assertEquals(10 + 3, sheet.armorClass().value());
+        assertEquals(3, sheet.initiative().value());
+    }
+
+    // P1: every value other than a score reads the derived score.
+    @Test
+    void abilityModifierEffectsReadTheDerivedScore() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        raise(c, AdjustableValue.WISDOM, 2);
+        feat(c, "Wise Guard", feature("Wise Guard", 1, passive("Wise Guard",
+                onValue(AdjustableValue.ARMOR_CLASS, abilityModifier(ModificationType.BONUS, Ability.WIS)))));
+
+        Derived ac = calculator.derive(c).armorClass();
+
+        assertEquals(1, ac.modifications().size());
+        assertEquals(3, ac.modifications().get(0).getValue());
+        assertEquals(10 + 3, ac.value());
+    }
+
+    // P2: while the scores are being derived only the stored ones exist.
+    @Test
+    void scoreEffectsReadStoredScores() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        raise(c, AdjustableValue.CONSTITUTION, 2);
+        feat(c, "Hardy Strength", feature("Hardy Strength", 1, passive("Hardy Strength",
+                onValue(AdjustableValue.STRENGTH, abilityModifier(ModificationType.BONUS, Ability.CON)))));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(16, sheet.abilityScores().get(Ability.CON).value());
+        Derived str = sheet.abilityScores().get(Ability.STR);
+        assertEquals(1, str.modifications().size());
+        assertEquals(2, str.modifications().get(0).getValue());
+        assertEquals(12, str.value());
+    }
+
+    @Test
+    void characterWithoutIncreasesIsUnchanged() {
+        Character c = character(8, 12, 15, 10, 13, 20);
+        entry(c, characterClass("Fighter", Ability.STR, Ability.CON), 5, true);
+        CharacterValueModification manual = manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, 2);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        int[] expected = {10, 12, 15, 10, 13, 20};
+        for (Ability a : Ability.values()) {
+            Derived score = sheet.abilityScores().get(a);
+            assertEquals(expected[a.ordinal()], score.value(), a.name());
+            assertNull(capLine(score), a.name());
+        }
+        assertEquals(List.of(manual), sheet.abilityScores().get(Ability.STR).modifications());
+        assertTrue(sheet.abilityScores().get(Ability.CHA).modifications().isEmpty());
     }
 }

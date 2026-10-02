@@ -11,6 +11,7 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
@@ -26,8 +27,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featAbilityPick;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.nest;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.scoreChoice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillDefinition;
 
 class ActiveFeatureResolverTest {
@@ -325,5 +329,189 @@ class ActiveFeatureResolverTest {
         // A SKILL choice without a level grants plain proficiency.
         assertEquals(List.of(ProficencyLevel.FULL, ProficencyLevel.FULL),
                 grants.stream().map(PassiveEffects.Grant::level).toList());
+    }
+
+    // ---- score increases (character creation B2a) ---------------------------
+
+    private static CharacterPick abilityPick(long id, Feature selection, Ability ability) {
+        return withId(id, CharacterPick.ability(null, selection, ability));
+    }
+
+    private static Species speciesWith(String name, Feature... features) {
+        Species species = new Species();
+        species.setName(name);
+        species.setFeatures(new ArrayList<>(List.of(features)));
+        return species;
+    }
+
+    private static CharacterFeat featRow(String name, Feature... features) {
+        Feat feat = new Feat();
+        feat.setName(name);
+        feat.setFeatures(new ArrayList<>(List.of(features)));
+        CharacterFeat row = new CharacterFeat();
+        row.setFeatName(name);
+        row.setFeat(feat);
+        return row;
+    }
+
+    private static List<Ability> abilities(List<PassiveEffects.Increase> increases) {
+        return increases.stream().map(PassiveEffects.Increase::ability).toList();
+    }
+
+    // The nested "Abilities" choice (ids 1-3) of an ASI at Fighter 4: two picks, repeats allowed.
+    private static Feature asiAbilities(Feature asi) {
+        Feature abilities = nest(option(asi, "Increase scores", 2L), scoreChoice("Abilities", 3L, 4, 2));
+        abilities.setAllowRepeat(true);
+        return abilities;
+    }
+
+    @Test
+    void abilityPicksOfAnOpenChoiceAreIncreases() {
+        Feature increase = scoreChoice("Ability Score Increase", 1L, 1, 2);
+        Species human = speciesWith("Variant Human", increase);
+
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(), human, 1,
+                picks(abilityPick(10L, increase, Ability.STR), abilityPick(11L, increase, Ability.DEX)), List.of());
+
+        assertEquals(List.of(Ability.STR, Ability.DEX), abilities(increases));
+        for (PassiveEffects.Increase one : increases) {
+            assertEquals(1, one.amount());
+            assertEquals("Variant Human", one.source().sourceName());
+            assertEquals("Ability Score Increase", one.label());
+            assertSame(increase, one.source().feature());
+        }
+    }
+
+    @Test
+    void asiPicksAreIncreasesLabelledByTheTopFeature() {
+        Feature asi = options("Ability Score Improvement", 1L, 4, 1);
+        Feature abilities = asiAbilities(asi);
+        Class entry = entry(classWith("Fighter", asi), null, 4, true);
+
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(entry), null, 4,
+                picks(optionPick(10L, asi, asi.getOptions().get(0)),
+                        abilityPick(11L, abilities, Ability.CON), abilityPick(12L, abilities, Ability.CON)),
+                List.of());
+
+        assertEquals(List.of(Ability.CON, Ability.CON), abilities(increases));
+        for (PassiveEffects.Increase one : increases) {
+            assertEquals(1, one.amount());
+            assertEquals("Ability Score Improvement", one.label());
+            assertEquals("Fighter", one.source().sourceName());
+            assertEquals(4, one.source().levelBasis());
+        }
+    }
+
+    @Test
+    void asiPicksWithoutTheirOptionAreIgnored() {
+        Feature asi = options("Ability Score Improvement", 1L, 4, 1);
+        Feature abilities = asiAbilities(asi);
+        Class entry = entry(classWith("Fighter", asi), null, 4, true);
+
+        assertTrue(ActiveFeatureResolver.scoreIncreases(List.of(entry), null, 4,
+                picks(abilityPick(11L, abilities, Ability.CON), abilityPick(12L, abilities, Ability.CON)),
+                List.of()).isEmpty());
+    }
+
+    @Test
+    void closedChoiceAbilityPicksAreIgnored() {
+        Feature asi = options("Ability Score Improvement", 1L, 4, 1);
+        Feature abilities = asiAbilities(asi);
+        Class entry = entry(classWith("Fighter", asi), null, 3, true);
+
+        assertTrue(ActiveFeatureResolver.scoreIncreases(List.of(entry), null, 3,
+                picks(optionPick(10L, asi, asi.getOptions().get(0)),
+                        abilityPick(11L, abilities, Ability.CON), abilityPick(12L, abilities, Ability.CON)),
+                List.of()).isEmpty());
+    }
+
+    @Test
+    void surplusAbilityPicksAreIgnored() {
+        Feature increase = scoreChoice("Ability Score Increase", 1L, 1, 2);
+
+        // Handed over out of order: the pick's id decides.
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(),
+                speciesWith("Variant Human", increase), 1,
+                picks(abilityPick(12L, increase, Ability.CON), abilityPick(10L, increase, Ability.STR),
+                        abilityPick(11L, increase, Ability.DEX)),
+                List.of());
+
+        assertEquals(List.of(Ability.STR, Ability.DEX), abilities(increases));
+    }
+
+    @Test
+    void thirdRepeatIsIgnored() {
+        Feature increase = scoreChoice("Ability Score Increase", 1L, 1, 3);
+        increase.setAllowRepeat(true);
+
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(),
+                speciesWith("Odd", increase), 1,
+                picks(abilityPick(10L, increase, Ability.STR), abilityPick(11L, increase, Ability.STR),
+                        abilityPick(12L, increase, Ability.STR)),
+                List.of());
+
+        assertEquals(List.of(Ability.STR, Ability.STR), abilities(increases));
+    }
+
+    @Test
+    void repeatWithoutAllowRepeatCountsOnce() {
+        Feature increase = scoreChoice("Ability Score Increase", 1L, 1, 2);
+
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(),
+                speciesWith("Variant Human", increase), 1,
+                picks(abilityPick(10L, increase, Ability.STR), abilityPick(11L, increase, Ability.STR)), List.of());
+
+        assertEquals(List.of(Ability.STR), abilities(increases));
+    }
+
+    @Test
+    void featPlusOnePicksAreIncreases() {
+        Feature ability = scoreChoice("Ability", 1L, 1, 1);
+        CharacterFeat row = featRow("Resilient", ability);
+        featAbilityPick(row, ability, Ability.CON);
+
+        List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(List.of(), null, 1,
+                PickIndex.EMPTY, List.of(row));
+
+        assertEquals(1, increases.size());
+        PassiveEffects.Increase one = increases.get(0);
+        assertEquals(Ability.CON, one.ability());
+        assertEquals(1, one.amount());
+        assertEquals("Resilient", one.source().sourceName());
+        assertEquals("Resilient", one.label());
+        assertSame(ability, one.source().feature());
+        assertEquals(increases.size(), ActiveFeatureResolver.featScoreIncreases(List.of(row)).size());
+    }
+
+    @Test
+    void featPicksBeyondTheCountAndUnlinkedRowsAreIgnored() {
+        Feature ability = scoreChoice("Ability", 1L, 1, 1);
+        CharacterFeat row = featRow("Resilient", ability);
+        featAbilityPick(row, ability, Ability.CON);
+        featAbilityPick(row, ability, Ability.WIS);
+        CharacterFeat unlinked = new CharacterFeat();
+        unlinked.setFeatName("Homebrew");
+
+        assertEquals(List.of(Ability.CON),
+                abilities(ActiveFeatureResolver.featScoreIncreases(List.of(unlinked, row))));
+    }
+
+    @Test
+    void spellcastingAbilityPicksOfFeatsAreNot() {
+        Feature ability = pickCount(choice("Spellcasting Ability", 1L, 1, SelectionType.ABILITY), 1, 1);
+        ability.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        CharacterFeat row = featRow("Magic Initiate", ability);
+        featAbilityPick(row, ability, Ability.WIS);
+
+        assertTrue(ActiveFeatureResolver.featScoreIncreases(List.of(row)).isEmpty());
+    }
+
+    @Test
+    void noPicksNoIncreases() {
+        Feature increase = scoreChoice("Ability Score Increase", 1L, 1, 2);
+        Class entry = entry(classWith("Fighter", options("Ability Score Improvement", 2L, 4, 1)), null, 4, true);
+
+        assertTrue(ActiveFeatureResolver.scoreIncreases(List.of(entry), speciesWith("Variant Human", increase), 4,
+                PickIndex.EMPTY, List.of()).isEmpty());
     }
 }

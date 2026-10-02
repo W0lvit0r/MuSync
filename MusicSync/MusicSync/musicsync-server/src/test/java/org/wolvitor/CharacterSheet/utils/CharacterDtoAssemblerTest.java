@@ -558,8 +558,12 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getFeats().get(1).getPicks())
                 .extracting(CharacterFeatPickDTO::getValue).containsExactly("CON");
         assertThat(dto.getFeats().get(2).getPicks()).isEmpty();
-        // D19: a SCORE_INCREASE pick is shown, never applied.
-        assertThat(dto.getConstitution().getValue()).isEqualTo(14);
+        // Character creation B2a D2 (replaces feats D19): a SCORE_INCREASE pick
+        // raises the score; a SPELLCASTING pick doesn't.
+        assertThat(dto.getConstitution().getValue()).isEqualTo(15);
+        assertThat(dto.getConstitution().getModifications())
+                .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
+                .containsExactly(tuple("Resilient", 1));
     }
 
     @Test

@@ -9,6 +9,7 @@ import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatPrerequisites;
@@ -25,6 +26,7 @@ import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationTargetType;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.ValueSource;
@@ -44,6 +46,11 @@ import java.util.function.Function;
 @Service
 public class SheetCalculator {
 
+    // B2a D3/P4: increases raise a score to at most 20; what the cap removes
+    // shows as one breakdown line with this label.
+    static final String CAP_LABEL = "Maximum 20";
+    static final int SCORE_CAP = 20;
+
     public DerivedSheet derive(Character character) {
         return new Run(SheetContext.of(character)).derive();
     }
@@ -56,6 +63,8 @@ public class SheetCalculator {
         private final Character c;
         private int pb;
         private Map<Ability, Derived> scores;
+        // B2a P2: false while PB and the scores themselves are derived.
+        private boolean scoresReady;
 
         Run(SheetContext ctx) {
             this.ctx = ctx;
@@ -70,8 +79,9 @@ public class SheetCalculator {
             scores = new EnumMap<>(Ability.class);
             for (Ability a : Ability.values()) {
                 Integer raw = storedScore(a);
-                if (raw != null) scores.put(a, value(scoreSlot(a), raw));
+                if (raw != null) scores.put(a, score(a, raw));
             }
+            scoresReady = true;
 
             Map<Ability, Derived> saves = new EnumMap<>(Ability.class);
             Map<Ability, Boolean> saveProficient = new EnumMap<>(Ability.class);
@@ -257,6 +267,62 @@ public class SheetCalculator {
             return resolved(base, mods);
         }
 
+        // B2a D2-D4: stored rows (manual, incl. import adjustments) stay outside the
+        // cap; the transient increases -- passive effects on the slot, ability picks,
+        // feat "+1" picks -- raise the score to at most 20.
+        private Derived score(Ability ability, int base) {
+            AdjustableValue slot = scoreSlot(ability);
+            List<Modification> mods = new ArrayList<>();
+            c.getValueModifications().stream().filter(m -> m.getSlot() == slot).forEach(mods::add);
+            List<Modification> increases = new ArrayList<>();
+            ctx.passives().modifications().stream()
+                    .filter(m -> m.effect().getTargetType() == ModificationTargetType.ADJUSTABLE_VALUE
+                            && m.effect().getAdjustableValue() == slot)
+                    .map(this::toModification)
+                    .forEach(increases::add);
+            ctx.passives().increases().stream()
+                    .filter(i -> i.ability() == ability)
+                    .map(Run::toModification)
+                    .forEach(increases::add);
+            mods.addAll(increases);
+            int cut = capCut(base, mods, increases);
+            if (cut > 0) {
+                mods.add(transientBonus(-cut, CAP_LABEL, null));
+            }
+            return resolved(base, mods);
+        }
+
+        // P3/P4: how much of the increases the cap removes. Nothing with an OVERRIDE
+        // or when the increases don't add up to a raise.
+        private static int capCut(int base, List<Modification> all, List<Modification> increases) {
+            if (all.stream().anyMatch(m -> m.getType() == ModificationType.OVERRIDE)) {
+                return 0;
+            }
+            int effectiveBase = all.stream().filter(m -> m.getType() == ModificationType.SET_BASE)
+                    .mapToInt(Modification::getValue).max().orElse(base);
+            int sum = increases.stream().filter(m -> m.getType() == ModificationType.BONUS)
+                    .mapToInt(Modification::getValue).sum();
+            if (sum <= 0) {
+                return 0;
+            }
+            int capped = effectiveBase >= SCORE_CAP ? effectiveBase : Math.min(SCORE_CAP, effectiveBase + sum);
+            return effectiveBase + sum - capped;
+        }
+
+        private static Modification toModification(PassiveEffects.Increase increase) {
+            return transientBonus(increase.amount(), increase.label(), increase.source().feature());
+        }
+
+        private static Modification transientBonus(int value, String label, Feature source) {
+            Modification m = new Modification();
+            m.setType(ModificationType.BONUS);
+            m.setOrigin(ModificationOrigin.PASSIVE);
+            m.setValue(value);
+            m.setLabel(label);
+            m.setSourceFeature(source);
+            return m;
+        }
+
         private Derived savingThrow(Ability ability, int base) {
             List<Modification> mods = new ArrayList<>();
             c.getSavingThrowModifications().stream().filter(m -> m.getAbility() == ability).forEach(mods::add);
@@ -333,8 +399,11 @@ public class SheetCalculator {
             int amount = e.getValueSource() == null ? 0 : switch (e.getValueSource()) {
                 case FLAT -> e.getFlatValue() == null ? 0 : e.getFlatValue();
                 case ABILITY_MODIFIER -> {
-                    Integer raw = e.getSourceAbility() == null ? null : storedScore(e.getSourceAbility());
-                    yield raw == null ? 0 : CharacterMath.abilityModifier(raw);
+                    Ability source = e.getSourceAbility();
+                    // B2a P1/P2: the derived score; while the scores themselves
+                    // are derived, only stored scores exist.
+                    Integer score = source == null ? null : scoresReady ? derivedScore(source) : storedScore(source);
+                    yield score == null ? 0 : CharacterMath.abilityModifier(score);
                 }
                 case PROFICIENCY_BONUS -> pb;
                 case LEVEL -> mod.source().levelBasis();
@@ -346,6 +415,11 @@ public class SheetCalculator {
             m.setLabel(e.getLabel());
             m.setSourceFeature(mod.source().feature());
             return m;
+        }
+
+        private Integer derivedScore(Ability a) {
+            Derived score = scores.get(a);
+            return score == null ? null : score.value();
         }
 
         private Integer storedScore(Ability a) {
