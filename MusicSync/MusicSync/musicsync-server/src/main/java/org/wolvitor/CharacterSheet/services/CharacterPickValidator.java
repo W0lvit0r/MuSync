@@ -166,8 +166,10 @@ public class CharacterPickValidator {
         return new HashSet<>(picked).size() != picked.size();
     }
 
-    // P3: the baseline, the SKILL grants of the draft's active features and
-    // the skills picked in every other open SKILL choice.
+    // P3/B10: the baseline, the SKILL grants of the draft's active features and
+    // the skills picked in every other open SKILL choice that grants the
+    // proficiency itself. An Expertise choice that requires proficiency does
+    // not: two of them must not justify each other.
     private static Set<Long> proficient(Long featureId, Map<Long, CharacterChoices.OpenChoice> open, PickIndex picks,
                                         Set<Long> proficientBaseline, Set<Long> granted) {
         Set<Long> ids = new HashSet<>(granted);
@@ -178,7 +180,8 @@ public class CharacterPickValidator {
             Feature selection = choice.selection();
             if (!id.equals(featureId)
                     && FeatureTreeOperations.currentType(selection) == SelectionType.PROFICIENCY
-                    && selection.getProficiencyCategory() == ProficiencyCategory.SKILL) {
+                    && selection.getProficiencyCategory() == ProficiencyCategory.SKILL
+                    && !(selection.getProficiencyLevel() == ProficencyLevel.EXPERTISE && selection.isRequiresProficiency())) {
                 ids.addAll(picks.skillIds(id));
             }
         });

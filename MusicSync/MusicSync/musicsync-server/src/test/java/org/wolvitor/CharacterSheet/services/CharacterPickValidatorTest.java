@@ -71,6 +71,7 @@ class CharacterPickValidatorTest {
 
     private CharacterClass bard;
     private Feature bardSkills;
+    private Feature bardExpertise;
 
     private Subclass knowledgeDomain;
     private Feature blessings;
@@ -120,6 +121,9 @@ class CharacterPickValidatorTest {
 
         bard = persistClass("Bard");
         bardSkills = skillChoice(bard, "Skills", ClassScope.FIRST_CLASS, Map.of(1, 3));
+        bardExpertise = skillChoice(bard, "Expertise", null, Map.of(1, 2));
+        bardExpertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        bardExpertise.setRequiresProficiency(true);
         persistTree(bard);
 
         CharacterClass cleric = persistClass("Cleric");
@@ -476,6 +480,29 @@ class CharacterPickValidatorTest {
                 new Source(Owner.CLASS, knowledgeDomain.getName(), knowledgeDomain.getFeatures(), 1, true),
                 dwarfSource(1));
         assertThat(validate(sources, skills(blessings, arcana.getId()))).isEmpty();
+    }
+
+    // B10: a requiring Expertise pick is no proficiency for another one.
+    @Test
+    void expertiseChoicesDoNotJustifyEachOther() {
+        List<Source> sources = List.of(source(rogue, 1, true), source(bard, 1, false), dwarfSource(2));
+        List<DraftFieldErrorDTO> errors = validate(sources,
+                skills(expertise, arcana.getId()), skills(bardExpertise, arcana.getId()));
+        assertThat(errors).extracting(DraftFieldErrorDTO::getTab).containsExactly("CLASS", "CLASS");
+        assertThat(errors).extracting(DraftFieldErrorDTO::getField)
+                .containsExactly("picks[" + expertise.getId() + "]", "picks[" + bardExpertise.getId() + "]");
+        assertThat(errors).extracting(DraftFieldErrorDTO::getMessage)
+                .containsOnly("You need proficiency in this skill first.");
+    }
+
+    // An Expertise choice without the requirement grants the proficiency itself.
+    @Test
+    void expertiseFromANonRequiringExpertisePick() {
+        List<Source> sources = List.of(source(rogue, 1, true),
+                new Source(Owner.CLASS, knowledgeDomain.getName(), knowledgeDomain.getFeatures(), 1, false),
+                dwarfSource(2));
+        assertThat(validate(sources,
+                skills(blessings, arcana.getId()), skills(expertise, arcana.getId()))).isEmpty();
     }
 
     // P8: the count rule comes before the foreign option.
