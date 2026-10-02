@@ -88,7 +88,7 @@ class DamageScalingValidationTest {
     void setUp() {
         rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository);
     }
 
     private static void assertBadRequest(ResponseEntity<?> response, String message) {

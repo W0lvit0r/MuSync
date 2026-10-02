@@ -47,12 +47,14 @@ class FeatureUsesValidationTest {
     private ActionPassiveRules actionPassiveRules;
     @Mock
     private SubclassCatalog catalog;
+    @Mock
+    private org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository skillDefinitionRepository;
 
     private FeatureTreeOperations ops;
 
     @BeforeEach
     void setUp() {
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, actionPassiveRules, catalog);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, actionPassiveRules, catalog, skillDefinitionRepository);
     }
 
     private static FeatureRequestDTO base() {
