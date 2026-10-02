@@ -8,6 +8,7 @@ import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.DamageScalingRow;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
@@ -65,6 +66,14 @@ public class ClassCopier {
         copy.setUsesPerLevelMultiplier(source.getUsesPerLevelMultiplier());
         copy.setUseRows(copyAll(source.getUseRows(), r -> new FeatureUseRow(null, copy, r.getLevel(), r.getMaxUses())));
         copy.setProficiencyCategory(source.getProficiencyCategory());
+        // B2 choice properties; the allowed list is rebuilt as new rows owned
+        // by the copy (the skills they point at are catalogue rows, shared).
+        copy.setProficiencyLevel(source.getProficiencyLevel());
+        copy.setClassScope(source.getClassScope());
+        copy.setRequiresProficiency(source.isRequiresProficiency());
+        copy.setAllowedValues(copyAll(source.getAllowedValues(), v -> v.getSkillDefinition() != null
+                ? FeatureSelectionValue.skill(copy, v.getSkillDefinition())
+                : FeatureSelectionValue.value(copy, v.getProficiencyValue())));
         // sourceKey stays null: a copy is homebrew, not the seeded global (D13).
         copy.setRegainAt(source.getRegainAt());
 

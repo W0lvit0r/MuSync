@@ -96,8 +96,7 @@ public class CharacterEditorService {
         character.setOwnerId(userId);
         // P3: native characters get every standard skill, unproficient. Before
         // applyDraft, which adds a row for a picked skill only when it is missing.
-        skillDefinitionRepository.findAll().stream()
-                .filter(SkillDefinition::isStandard)
+        skillDefinitionRepository.findStandard().stream()
                 .forEach(def -> addSkillRow(character, def));
         applyDraft(character, draft, campaignId);
         Character saved = characterRepository.save(character);

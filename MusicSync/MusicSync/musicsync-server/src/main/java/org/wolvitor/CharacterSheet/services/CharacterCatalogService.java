@@ -70,8 +70,7 @@ public class CharacterCatalogService {
             return classDto;
         }).toList());
         dto.setSpecies(speciesCatalog.visible(campaignId).stream().map(this::toDto).toList());
-        dto.setSkills(skillDefinitionRepository.findAll().stream()
-                .filter(SkillDefinition::isStandard)
+        dto.setSkills(skillDefinitionRepository.findStandard().stream()
                 .sorted(Comparator.comparing(SkillDefinition::getName))
                 .map(def -> new CatalogSkillDTO(def.getId(), def.getName()))
                 .toList());

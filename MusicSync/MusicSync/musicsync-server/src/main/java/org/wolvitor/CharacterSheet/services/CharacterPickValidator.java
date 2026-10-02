@@ -52,8 +52,7 @@ public class CharacterPickValidator {
         Map<Long, CharacterChoices.OpenChoice> open = new LinkedHashMap<>();
         CharacterChoices.open(sources, picks).forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice));
         // P2: the standard skills are those with a sheet view.
-        Set<Long> standardSkills = skillDefinitionRepository.findAll().stream()
-                .filter(SkillDefinition::isStandard)
+        Set<Long> standardSkills = skillDefinitionRepository.findStandard().stream()
                 .map(SkillDefinition::getId).collect(Collectors.toSet());
         Set<Long> speciesFeatureIds = new HashSet<>();
         collectIds(speciesFeatures, speciesFeatureIds);
