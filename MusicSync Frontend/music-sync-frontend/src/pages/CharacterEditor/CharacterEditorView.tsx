@@ -11,6 +11,8 @@ import SpeciesTab from "./SpeciesTab";
 import AbilitiesTab from "./AbilitiesTab";
 import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
+import type { PickContext } from "./editorFields";
+import { openChoices, proficientSkillIds, trimPicks, unfinishedChoices } from "./picks";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -23,6 +25,7 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -31,9 +34,13 @@ export default function CharacterEditorView() {
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<DraftFieldError[] | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  // B6: what the last change trimmed; null until a change replaces the
+  // notices of the load.
+  const [changeNotices, setChangeNotices] = useState<string[] | null>(null);
+  const notices = changeNotices ?? loadNotices;
 
   const errors: DraftFieldError[] =
-    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities) : []);
+    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels) : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
   // the browser back button isn't -- HashRouter has no useBlocker.
@@ -70,7 +77,14 @@ export default function CharacterEditorView() {
   }
 
   function update(change: DraftUpdate) {
-    setDraft(change);
+    const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
+    if (catalog) {
+      const trimmed = trimPicks(next, catalog);
+      setDraft({ ...next, picks: trimmed.picks });
+      setChangeNotices(trimmed.notices);
+    } else {
+      setDraft(next);
+    }
     setServerErrors(null);
     setSaveMessage(null);
   }
@@ -86,7 +100,7 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog, originalAbilities);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -104,6 +118,18 @@ export default function CharacterEditorView() {
     (sum, c) => sum + (c && Number.isFinite(c.level) ? c.level : 0),
     0,
   );
+
+  const pickContext: PickContext | null = catalog
+    ? {
+      open: openChoices(draft, catalog),
+      picks: draft.picks ?? [],
+      skills: catalog.skills ?? [],
+      labels: proficiencyLabels,
+      proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
+      errors,
+      onChange: (picks) => update({ picks }),
+    }
+    : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
@@ -130,15 +156,23 @@ export default function CharacterEditorView() {
             activeTab={activeTab}
             errors={errors}
             saving={saving}
+            unfinished={unfinishedChoices(draft, catalog)}
             onSelect={setActiveTab}
             onFinish={finish}
           />
+          {notices.map((notice, index) => (
+            <p key={`${index}-${notice}`} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
+          ))}
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
-          <AdjustmentList adjustments={adjustments} onRemove={removeAdjustment} />
+          <AdjustmentList
+            adjustments={adjustments}
+            pickNotice={adjustments.length > 0 && openChoices(draft, catalog).length > 0}
+            onRemove={removeAdjustment}
+          />
 
           <div className="px-8 py-6">
             {activeTab === "GENERAL" && <GeneralTab draft={draft} errors={errors} onChange={update} />}
-            {activeTab === "CLASS" && (
+            {activeTab === "CLASS" && pickContext && (
               <>
                 {unlinkedClassNames.length > 0 && (
                   <p className="mb-3 text-xs text-gray-500">
@@ -149,16 +183,18 @@ export default function CharacterEditorView() {
                   draft={draft}
                   catalog={catalog}
                   errors={errors}
+                  pickContext={pickContext}
                   onChange={(classes) => update({ classes })}
                 />
               </>
             )}
-            {activeTab === "SPECIES" && (
+            {activeTab === "SPECIES" && pickContext && (
               <SpeciesTab
                 draft={draft}
                 catalog={catalog}
                 errors={errors}
-                totalLevel={totalLevel}
+                totalLevel={Math.max(1, totalLevel)}
+                pickContext={pickContext}
                 onChange={(patch) => update(patch)}
               />
             )}

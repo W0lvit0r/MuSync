@@ -1,6 +1,8 @@
 package org.wolvitor.Classes.services;
 
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.dtos.Classes.ActionDTO;
 import org.wolvitor.dtos.Classes.FeatureDTO;
 import org.wolvitor.dtos.Classes.PassiveDTO;
@@ -10,6 +12,7 @@ import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.UsesSource;
 
 import java.util.List;
+import java.util.Objects;
 
 // Feature -> FeatureDTO, shared by the class and subclass DTOs.
 public final class FeatureDtoMapper {
@@ -57,6 +60,17 @@ public final class FeatureDtoMapper {
         // LAZY: the proxy answers getId() without a query.
         dto.setSpellClassId(entity.getSpellClass() == null ? null : entity.getSpellClass().getId());
         dto.setProficiencyCategory(entity.getProficiencyCategory());
+        dto.setProficiencyLevel(entity.getProficiencyLevel());
+        dto.setClassScope(entity.getClassScope());
+        dto.setRequiresProficiency(entity.isRequiresProficiency());
+        // Read only on a Proficiency Selection, so other trees never load the collection.
+        if (entity.getSelectionType() == SelectionType.PROFICIENCY) {
+            dto.setAllowedValues(entity.getAllowedValues().stream()
+                    .map(FeatureSelectionValue::getProficiencyValue).filter(Objects::nonNull).toList());
+            dto.setAllowedSkillIds(entity.getAllowedValues().stream()
+                    .map(FeatureSelectionValue::getSkillDefinition).filter(Objects::nonNull)
+                    .map(SkillDefinition::getId).toList());
+        }
         dto.setUsesSource(entity.getUsesSource());
         dto.setUsesFlat(entity.getUsesFlat());
         dto.setUsesAbility(entity.getUsesAbility());

@@ -98,7 +98,7 @@ class ProficiencyEffectRulesTest {
         return new ClassManagementService(characterClassRepository, featureRepository, actionRepository,
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
-                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog),
+                new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository),
                 subclassRepository, catalog,
                 new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
                         new org.wolvitor.CharacterSheet.derived.SheetCalculator()));

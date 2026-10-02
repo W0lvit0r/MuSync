@@ -1,12 +1,13 @@
 import type { CatalogSpecies, CharacterCatalog } from "@/types/CharacterEditorTypes";
 import type { SizeEnum } from "@/types/CharacterSheetTypes";
 import { errorFor } from "./validateDraft";
-import { FieldError, EditorTabProps, inputClass, invalidProps, LABEL_CLASS, SpeciesPatch } from "./editorFields";
+import { FieldError, EditorTabProps, PickContext, inputClass, invalidProps, LABEL_CLASS, SpeciesPatch } from "./editorFields";
 import FeatureList from "./FeatureList";
 
 export interface SpeciesTabProps extends EditorTabProps<SpeciesPatch> {
   catalog: CharacterCatalog;
   totalLevel: number;
+  pickContext: PickContext;
 }
 
 const BUTTON_CLASS = "border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-sm text-[#EDEDED] hover:bg-[#1A1A1A]";
@@ -29,7 +30,7 @@ function SpeciesButton({ species, onPick }: { species: CatalogSpecies; onPick: (
   );
 }
 
-export default function SpeciesTab({ draft, catalog, errors, totalLevel, onChange }: SpeciesTabProps) {
+export default function SpeciesTab({ draft, catalog, errors, totalLevel, pickContext, onChange }: SpeciesTabProps) {
   const speciesError = errorFor(errors, "speciesId");
   const sizeError = errorFor(errors, "size");
   const chosen = draft.speciesId != null ? catalog.species.find((s) => s.id === draft.speciesId) : undefined;
@@ -77,7 +78,7 @@ export default function SpeciesTab({ draft, catalog, errors, totalLevel, onChang
         )}
         <FieldError id={sizeId} error={sizeError} />
 
-        <FeatureList features={chosen.features} upToLevel={totalLevel} />
+        <FeatureList features={chosen.features} upToLevel={totalLevel} pickContext={pickContext} />
       </div>
     );
   }

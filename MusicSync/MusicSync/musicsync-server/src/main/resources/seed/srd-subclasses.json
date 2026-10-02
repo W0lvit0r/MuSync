@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "generatedAt": "2026-09-30T22:25:28.448Z",
+  "version": 4,
+  "generatedAt": "2026-10-02T10:03:02.535Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -119,7 +119,12 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -170,7 +175,12 @@
                 "level": 6,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -234,7 +244,12 @@
                 "level": 14,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -296,7 +311,12 @@
                 "level": 3,
                 "picks": 3
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -760,7 +780,12 @@
                 "level": 1,
                 "picks": 2
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -786,12 +811,22 @@
                 "level": 1,
                 "picks": 2
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "History",
+              "Nature",
+              "Religion"
+            ],
+            "proficiencyLevel": "EXPERTISE",
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Allowed skills: Arcana, History, Nature, Religion (the selection can't be narrowed). Doubled proficiency bonus (expertise) on the chosen skills is not expressible; text only. Second half of the split Blessings of Knowledge feature."
+          "curationNote": "Two of Arcana, History, Nature or Religion (allowed list), granted with expertise. Second half of the split Blessings of Knowledge feature."
         },
         {
           "sourceKey": "knowledge-domain.knowledge-domain-spells-table-1",
@@ -1503,7 +1538,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -1529,12 +1569,21 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Animal Handling",
+              "Nature",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Allowed skills: Animal Handling, Nature, Survival (the selection can't be narrowed). Second half of the split Acolyte of Nature feature."
+          "curationNote": "One of Animal Handling, Nature or Survival (allowed list). Second half of the split Acolyte of Nature feature."
         },
         {
           "sourceKey": "nature-domain.bonus-proficiency",
@@ -2711,7 +2760,12 @@
                 "level": 2,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -2757,7 +2811,12 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2994,7 +3053,12 @@
                 "level": 5,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3244,7 +3308,12 @@
                 "level": 7,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3481,7 +3550,12 @@
                 "level": 9,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3900,7 +3974,12 @@
                 "level": 10,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4053,7 +4132,12 @@
                 "level": 15,
                 "picks": 9
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4208,12 +4292,35 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [
+              "ALCHEMISTS_SUPPLIES",
+              "BREWERS_SUPPLIES",
+              "CALLIGRAPHERS_SUPPLIES",
+              "CARPENTERS_TOOLS",
+              "CARTOGRAPHERS_TOOLS",
+              "COBBLERS_TOOLS",
+              "COOKS_UTENSILS",
+              "GLASSBLOWERS_TOOLS",
+              "JEWELERS_TOOLS",
+              "LEATHERWORKERS_TOOLS",
+              "MASONS_TOOLS",
+              "PAINTERS_SUPPLIES",
+              "POTTERS_TOOLS",
+              "SMITHS_TOOLS",
+              "TINKERS_TOOLS",
+              "WEAVERS_TOOLS",
+              "WOODCARVERS_TOOLS"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "The pick is limited to artisan's tools, which the model can't narrow."
+          "curationNote": "The pick is limited to artisan's tools (allowed list)."
         },
         {
           "sourceKey": "battle-master.know-your-enemy",
@@ -4742,7 +4849,12 @@
                 "level": 17,
                 "picks": 4
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5839,7 +5951,12 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5890,7 +6007,12 @@
                 "level": 7,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5955,7 +6077,12 @@
                 "level": 11,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6024,7 +6151,12 @@
                 "level": 15,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6603,7 +6735,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8456,7 +8593,12 @@
                 "level": 6,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9239,7 +9381,12 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {

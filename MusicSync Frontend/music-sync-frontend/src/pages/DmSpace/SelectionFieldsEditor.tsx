@@ -2,7 +2,12 @@ import {
   ABILITY_PURPOSES,
   ABILITY_PURPOSE_LABELS,
   AbilityPurpose,
+  ClassScope,
   MAIN_ABILITIES,
+  PROFICIENCY_GRANT_LEVELS,
+  PROFICIENCY_GRANT_LEVEL_LABELS,
+  ProficiencyGrantLevel,
+  SkillDefinitionDTO,
   SELECTION_TYPES,
   SELECTION_TYPE_LABELS,
   SelectionType,
@@ -14,7 +19,17 @@ import {
   SelectionClassOption,
   toggleInOrder,
 } from "@/types/FeatsTypes";
+import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import { proficiencyLabel } from "@/pages/CharacterSheet/specialProficienciesUtils";
+import { proficiencyLabelsFor } from "./effectUtils";
 import { SelectionFieldsValue } from "./selectionFields";
+
+const CLASS_SCOPES: ClassScope[] = ["ANY", "FIRST_CLASS", "MULTICLASS"];
+const CLASS_SCOPE_LABELS: Record<ClassScope, string> = {
+  ANY: "Any class entry",
+  FIRST_CLASS: "First class only",
+  MULTICLASS: "Multiclass only",
+};
 
 export interface SelectionFieldsEditorProps {
   value: SelectionFieldsValue;
@@ -27,9 +42,22 @@ export interface SelectionFieldsEditorProps {
   // non-feat SPELLS Selection (once one exists) still gets the spell-level
   // input, just not the class picker.
   featMode: boolean;
+  // The allowed-list toggles of a PROFICIENCY Selection: skills by name for
+  // SKILL, the category's labels otherwise.
+  skills: SkillDefinitionDTO[];
+  proficiencyLabels: ProficiencyLabelsDTO | null;
+  // The class scope is offered on class features only.
+  classFeature: boolean;
 }
 
 const FIELD = "mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none";
+
+const toggleClass = (on: boolean) =>
+  `border px-2 py-0.5 text-xs tracking-wide transition ${
+    on
+      ? "border-[#EDEDED] bg-[#1E1E1E] text-[#EDEDED]"
+      : "border-[#2A2A2A] bg-[#111111] text-gray-500 hover:text-[#EDEDED]"
+  }`;
 
 export default function SelectionFieldsEditor({
   value,
@@ -37,7 +65,19 @@ export default function SelectionFieldsEditor({
   typeLocked,
   classes,
   featMode,
+  skills,
+  proficiencyLabels,
+  classFeature,
 }: SelectionFieldsEditorProps) {
+  const isSkill = value.proficiencyCategory === "SKILL";
+  const skillOptions = [...skills].sort((a, b) => a.name.localeCompare(b.name));
+  const labelMap =
+    value.proficiencyCategory === null || isSkill
+      ? undefined
+      : proficiencyLabelsFor(proficiencyLabels, value.proficiencyCategory);
+  const valueOptions = Object.keys(labelMap ?? {})
+    .map((constant) => ({ constant, label: proficiencyLabel(constant, labelMap) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   const missingClass = value.spellClassId !== null && !classes.some((c) => c.id === value.spellClassId);
 
   return (
@@ -163,24 +203,145 @@ export default function SelectionFieldsEditor({
       )}
 
       {value.selectionType === "PROFICIENCY" && (
-        <label className="text-xs tracking-wide text-gray-500">
-          Category
-          <select
-            aria-label="Category"
-            value={value.proficiencyCategory ?? ""}
-            onChange={(e) => onChange({ ...value, proficiencyCategory: e.target.value as ProficiencyCategory })}
-            className={FIELD}
-          >
-            <option value="" disabled>
-              Select a category
-            </option>
-            {PROFICIENCY_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {PROFICIENCY_CATEGORY_LABELS[c]}
+        <>
+          <label className="text-xs tracking-wide text-gray-500">
+            Category
+            <select
+              aria-label="Category"
+              value={value.proficiencyCategory ?? ""}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  proficiencyCategory: e.target.value as ProficiencyCategory,
+                  allowedValues: [],
+                  allowedSkillIds: [],
+                })
+              }
+              className={FIELD}
+            >
+              <option value="" disabled>
+                Select a category
               </option>
-            ))}
-          </select>
-        </label>
+              {PROFICIENCY_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {PROFICIENCY_CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {value.proficiencyCategory !== null && (
+            <div className="text-xs tracking-wide text-gray-500">
+              Allowed
+              <div className="mt-1 flex flex-wrap gap-2">
+                {isSkill
+                  ? skillOptions.map((skill) => {
+                      const on = value.allowedSkillIds.includes(skill.id);
+                      return (
+                        <button
+                          key={skill.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            onChange({
+                              ...value,
+                              allowedSkillIds: toggleInOrder(
+                                skillOptions.map((s) => s.id),
+                                value.allowedSkillIds,
+                                skill.id,
+                              ),
+                            })
+                          }
+                          className={toggleClass(on)}
+                        >
+                          {skill.name}
+                        </button>
+                      );
+                    })
+                  : valueOptions.map((option) => {
+                      const on = value.allowedValues.includes(option.constant);
+                      return (
+                        <button
+                          key={option.constant}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            onChange({
+                              ...value,
+                              allowedValues: toggleInOrder(
+                                valueOptions.map((o) => o.constant),
+                                value.allowedValues,
+                                option.constant,
+                              ),
+                            })
+                          }
+                          className={toggleClass(on)}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+              </div>
+              <p className="mt-1 text-gray-500">
+                None selected: any {PROFICIENCY_CATEGORY_LABELS[value.proficiencyCategory]} may be picked.
+              </p>
+            </div>
+          )}
+
+          {isSkill && (
+            <label className="text-xs tracking-wide text-gray-500">
+              Grants
+              <select
+                aria-label="Grants"
+                value={value.proficiencyLevel}
+                onChange={(e) => {
+                  const level = e.target.value as ProficiencyGrantLevel;
+                  onChange({
+                    ...value,
+                    proficiencyLevel: level,
+                    requiresProficiency: level === "EXPERTISE" ? value.requiresProficiency : false,
+                  });
+                }}
+                className={FIELD}
+              >
+                {PROFICIENCY_GRANT_LEVELS.map((l) => (
+                  <option key={l} value={l}>
+                    {PROFICIENCY_GRANT_LEVEL_LABELS[l]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {isSkill && value.proficiencyLevel === "EXPERTISE" && (
+            <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+              <input
+                type="checkbox"
+                checked={value.requiresProficiency}
+                onChange={(e) => onChange({ ...value, requiresProficiency: e.target.checked })}
+              />
+              Only skills the character is proficient in
+            </label>
+          )}
+
+          {classFeature && (
+            <label className="text-xs tracking-wide text-gray-500">
+              Class scope
+              <select
+                aria-label="Class scope"
+                value={value.classScope}
+                onChange={(e) => onChange({ ...value, classScope: e.target.value as ClassScope })}
+                className={FIELD}
+              >
+                {CLASS_SCOPES.map((c) => (
+                  <option key={c} value={c}>
+                    {CLASS_SCOPE_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </>
       )}
 
       {value.selectionType === "FEAT" && <p className="text-xs text-gray-500">The player picks a feat.</p>}

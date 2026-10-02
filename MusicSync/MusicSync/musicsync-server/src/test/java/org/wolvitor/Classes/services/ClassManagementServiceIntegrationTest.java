@@ -87,7 +87,7 @@ class ClassManagementServiceIntegrationTest {
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
-                        catalog),
+                        catalog, skillDefinitionRepository),
                 subclassRepository, catalog,
                 new org.wolvitor.CharacterSheet.services.ImportAdjustmentService(
                         new org.wolvitor.CharacterSheet.derived.SheetCalculator()));

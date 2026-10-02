@@ -17,6 +17,7 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Selection;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
 
@@ -75,6 +76,48 @@ class SrdSpeciesSeedFileTest {
     @Test
     void versionIsAtLeastOne() {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
+    }
+
+    // Character creation B1: the build that added the five PROFICIENCY
+    // choice keys and the dwarves' tool lists.
+    @Test
+    void fileVersionIs4() {
+        assertThat(file.version()).isEqualTo(4);
+    }
+
+    // Character creation B2, on every Selection.
+    @Test
+    void selectionsFollowTheProficiencyChoiceRules() {
+        features().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.check(f.sourceKey(), s.type(), s.proficiencyCategory(), s.allowedValues(),
+                    s.allowedSkills(), s.proficiencyLevel(), s.classScope(), s.requiresProficiency(),
+                    s.pickCounts().stream().map(PickCount::picks).toList(), false);
+        });
+    }
+
+    private static Selection selection(String key) {
+        return features().filter(f -> key.equals(f.sourceKey())).findFirst()
+                .orElseThrow(() -> new AssertionError("no feature " + key)).selection();
+    }
+
+    // Character creation B1, pinned from the plan: the dwarves choose among
+    // three artisan's tools; every other species PROFICIENCY choice is open.
+    @Test
+    void speciesAllowedLists() {
+        for (String key : List.of("hill-dwarf.tool-proficiency", "mountain-dwarf.tool-proficiency")) {
+            assertThat(selection(key).proficiencyCategory()).as(key).isEqualTo(ProficiencyCategory.TOOL);
+            assertThat(selection(key).allowedValues()).as(key)
+                    .containsExactly("SMITHS_TOOLS", "BREWERS_SUPPLIES", "MASONS_TOOLS");
+        }
+        for (String key : List.of("half-elf.skill-versatility", "variant-human.skills", "half-elf.languages",
+                "high-elf.extra-language", "human.languages", "variant-human.languages")) {
+            assertThat(selection(key).type()).as(key).isEqualTo(SelectionType.PROFICIENCY);
+            assertThat(selection(key).allowedValues()).as(key).isEmpty();
+            assertThat(selection(key).allowedSkills()).as(key).isEmpty();
+        }
+        assertThat(features().filter(f -> f.selection() != null))
+                .allSatisfy(f -> assertThat(f.selection().proficiencyLevel()).as(f.sourceKey()).isNull());
     }
 
     // Umbrella spec inventory: 4 parents + 15 leaves (9 SRD, 6 authored).

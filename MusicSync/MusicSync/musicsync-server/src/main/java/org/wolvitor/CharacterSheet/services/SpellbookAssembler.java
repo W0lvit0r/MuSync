@@ -2,7 +2,10 @@ package org.wolvitor.CharacterSheet.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.DerivedSheet;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.Character;
@@ -39,7 +42,6 @@ import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
 import org.wolvitor.enums.CasterProgression;
-import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.SpellAccessType;
 
 import java.util.ArrayList;
@@ -480,16 +482,19 @@ public class SpellbookAssembler {
     // CharacterActionService's feature-action walk reaches -- class entries'
     // linked class + linked subclass GRANTED features gated by the entry's
     // level, the linked species leaf's GRANTED features gated by total
-    // level, each CharacterFeat's GRANTED/picked-option features (per copy),
-    // and an ATTUNED item's passives. Mirrors that walk's four sources
-    // exactly, one row per SpellEffect found rather than per Action.
+    // level (both with the picked options of their open choices, B8), each
+    // CharacterFeat's GRANTED/picked-option features (per copy), and an
+    // ATTUNED item's passives. Mirrors that walk's four sources exactly, one
+    // row per SpellEffect found rather than per Action.
     private List<GrantedSpellDTO> grantedSpells(Character character, List<Class> classEntries, int characterLevel) {
         Map<SpellUseKey, Integer> usedByKey = usedBySpellEffectKey(character.getId());
+        // Already loaded by the sheet derivation in assemble(): no statement here.
+        PickIndex picks = PickIndex.of(character.getPicks());
         List<GrantedSpellDTO> rows = new ArrayList<>();
         for (Class entry : classEntries) {
-            addClassEntryGrantedSpells(rows, entry, usedByKey);
+            addClassEntryGrantedSpells(rows, entry, picks, usedByKey);
         }
-        addSpeciesGrantedSpells(rows, character, characterLevel, usedByKey);
+        addSpeciesGrantedSpells(rows, character, characterLevel, picks, usedByKey);
         addFeatGrantedSpells(rows, character.getId(), usedByKey);
         addItemGrantedSpells(rows, character.getId(), usedByKey);
         rows.sort(GRANTED_ORDER);
@@ -512,46 +517,34 @@ public class SpellbookAssembler {
         return usedByKey;
     }
 
-    // D17 mirrored exactly (ActiveFeatureResolver.grantedClassFeatures): the
-    // class's and the linked subclass's GRANTED features up to the entry's
-    // level. Kept as two separate loops, not one concatenated stream, so
-    // each side can carry its OWN sourceName -- a subclass-owned feature's
-    // spells are sourced to the subclass, not the class.
-    private void addClassEntryGrantedSpells(List<GrantedSpellDTO> rows, Class entry,
+    // The class's and the linked subclass's active features (D17 + B8), one
+    // source each so that each side carries its OWN sourceName -- a
+    // subclass-owned feature's spells are sourced to the subclass, not the
+    // class.
+    private void addClassEntryGrantedSpells(List<GrantedSpellDTO> rows, Class entry, PickIndex picks,
                                             Map<SpellUseKey, Integer> usedByKey) {
-        if (entry.getLinkedClass() == null || entry.getLevel() == null) {
-            return;
-        }
-        String className = nameOf(entry);
-        for (Feature feature : entry.getLinkedClass().getFeatures()) {
-            if (feature.getKind() == FeatureKind.GRANTED && feature.getLevel() <= entry.getLevel()) {
-                addFeatureGrantedSpells(rows, feature, className, null, usedByKey);
-            }
-        }
-        if (entry.getLinkedSubclass() != null) {
-            String subclassName = entry.getLinkedSubclass().getName();
-            for (Feature feature : entry.getLinkedSubclass().getFeatures()) {
-                if (feature.getKind() == FeatureKind.GRANTED && feature.getLevel() <= entry.getLevel()) {
-                    addFeatureGrantedSpells(rows, feature, subclassName, null, usedByKey);
-                }
-            }
+        for (CharacterChoices.Source source : CharacterChoices.entrySources(entry)) {
+            // The source's name is the class's or the subclass's, as before.
+            ActiveFeatureResolver.activeFeatures(source, picks)
+                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, source.name(), null, usedByKey));
         }
     }
 
-    // Species D13/A3, same gate SpeciesFeatures.grantedFeatures already
-    // enforces for the actions payload: GRANTED features at/below total
-    // level. `characterLevel` is the SAME sum SpellbookAssembler already
-    // computed for cantrip scaling (every class entry, linked or not, ONLY
-    // in memory) -- equal to CharacterActionService's query-based
-    // sumLevelsByCharacterId, so reusing it here costs no extra statement.
+    // Species D13/A3, same gate ActiveFeatureResolver.speciesFeatures
+    // enforces for the actions payload: GRANTED features and picked options
+    // at/below total level. `characterLevel` is the SAME sum
+    // SpellbookAssembler already computed for cantrip scaling (every class
+    // entry, linked or not, ONLY in memory) -- equal to
+    // CharacterActionService's query-based sumLevelsByCharacterId, so
+    // reusing it here costs no extra statement.
     private void addSpeciesGrantedSpells(List<GrantedSpellDTO> rows, Character character, int characterLevel,
-                                         Map<SpellUseKey, Integer> usedByKey) {
+                                         PickIndex picks, Map<SpellUseKey, Integer> usedByKey) {
         Species species = character.getLinkedSpecies();
         if (species == null) {
             return;
         }
         int totalLevel = SpeciesFeatures.totalLevel(characterLevel);
-        SpeciesFeatures.grantedFeatures(species, totalLevel)
+        ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
                 .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, usedByKey));
     }
 

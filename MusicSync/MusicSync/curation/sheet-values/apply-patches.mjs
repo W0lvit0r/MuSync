@@ -3,8 +3,10 @@
 // before a build-seed.mjs writes it. Every build calls it, so a rebuild
 // never loses the grants. Also guarantees the keys the Java seeders now
 // require: `proficiencies` on every passive, `spellcastingAbility` on every
-// subclass entry. A patch that targets a key the file doesn't have FAILS
-// the build -- never guess (same rule as every other curation step).
+// subclass entry, and (character creation B1) the five PROFICIENCY choice
+// keys on every class / species / subclass Selection. A patch that targets a
+// key the file doesn't have FAILS the build -- never guess (same rule as
+// every other curation step).
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,6 +49,32 @@ function ensurePassiveKeys(entries) {
   walk(entries);
 }
 
+// Character creation B2: keys every class / species / subclass seed
+// Selection carries (the feat file has its own Selection shape).
+const SELECTION_DEFAULTS = { allowedValues: [], allowedSkills: [], proficiencyLevel: null, classScope: null, requiresProficiency: false };
+const PROFICIENCY_FIELDS = Object.keys(SELECTION_DEFAULTS);
+
+const ensureKeys = (selection) => {
+  for (const [k, v] of Object.entries(SELECTION_DEFAULTS)) if (!(k in selection)) selection[k] = Array.isArray(v) ? [] : v;
+};
+
+function ensureSelectionKeys(entries) {
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== "object") return;
+    if (node.selection && typeof node.selection === "object") ensureKeys(node.selection);
+    for (const v of Object.values(node)) walk(v);
+  };
+  walk(entries);
+}
+
+// A class-file Selection (the only file with addChoices / toChoice).
+const classSelection = (s) => ({ type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: [],
+  abilityPurpose: null, allowRepeat: false, spellLevel: null, spellClass: null,
+  pickCounts: s.pickCounts.map((r) => ({ level: r.level, picks: r.picks })),
+  allowedValues: s.allowedValues ?? [], allowedSkills: s.allowedSkills ?? [],
+  proficiencyLevel: s.proficiencyLevel ?? null, classScope: s.classScope ?? null, requiresProficiency: !!s.requiresProficiency });
+
 export function applySheetPatches(fileName, entries) {
   const patch = patches[fileName] ?? {};
   const problems = [];
@@ -60,7 +88,45 @@ export function applySheetPatches(fileName, entries) {
     cls.features.sort((a, b) => a.level - b.level);
   }
 
+  // B1: a whole new PROFICIENCY choice on a class (its skill, tool and
+  // instrument picks).
+  for (const { classKey, feature } of patch.addChoices ?? []) {
+    const cls = entries.find((e) => e.classKey === classKey);
+    if (!cls) { problems.push(`addChoices: no class ${classKey}`); continue; }
+    if (cls.features.some((f) => f.sourceKey === feature.sourceKey)) { problems.push(`addChoices: ${feature.sourceKey} exists`); continue; }
+    if (feature.selection?.type !== "PROFICIENCY" || !feature.selection.pickCounts?.length) {
+      problems.push(`addChoices: ${feature.sourceKey} needs a PROFICIENCY selection with pickCounts`); continue;
+    }
+    cls.features.push({ sourceKey: feature.sourceKey, name: feature.name, level: feature.level, kind: "CHOICE",
+      description: feature.description, uses: null, selection: classSelection(feature.selection), options: [],
+      actions: [], passives: [], curationNote: feature.curationNote ?? null });
+    cls.features.sort((a, b) => a.level - b.level);
+  }
+
   const byKey = indexFeatures(entries);
+
+  // B1: a GRANTED text feature becomes a PROFICIENCY choice in place (same
+  // source key, so the seeded row keeps its id).
+  for (const [key, change] of Object.entries(patch.toChoice ?? {})) {
+    const f = byKey.get(key);
+    if (!f) { problems.push(`toChoice: no feature ${key}`); continue; }
+    if (f.kind !== "GRANTED" || f.uses || f.actions.length || f.passives.length) {
+      problems.push(`toChoice: ${key} must be a GRANTED feature without uses, actions or passives`); continue;
+    }
+    f.kind = "CHOICE";
+    f.selection = classSelection(change.selection);
+    if (change.curationNote !== undefined) f.curationNote = change.curationNote;
+  }
+
+  for (const [key, fields] of Object.entries(patch.selectionFields ?? {})) {
+    const f = byKey.get(key);
+    if (!f) { problems.push(`selectionFields: no feature ${key}`); continue; }
+    if (f.kind !== "CHOICE" || f.selection?.type !== "PROFICIENCY") { problems.push(`selectionFields: ${key} is not a PROFICIENCY choice`); continue; }
+    for (const k of Object.keys(fields)) if (!PROFICIENCY_FIELDS.includes(k)) problems.push(`selectionFields: ${key} has unknown field ${k}`);
+    ensureKeys(f.selection); // first, so the five keys keep one order in the file
+    Object.assign(f.selection, fields);
+  }
+
   for (const [key, passives] of Object.entries(patch.addPassives ?? {})) {
     const f = byKey.get(key);
     if (!f) { problems.push(`addPassives: no feature ${key}`); continue; }
@@ -109,5 +175,6 @@ export function applySheetPatches(fileName, entries) {
   }
 
   ensurePassiveKeys(entries);
+  if (fileName !== "srd-feats.json") ensureSelectionKeys(entries);
   return problems;
 }

@@ -13,13 +13,14 @@ export interface EditorTabBarProps {
   activeTab: DraftTab;
   errors: DraftFieldError[];
   saving: boolean;
+  unfinished: { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[];
   onSelect: (tab: DraftTab) => void;
   onFinish: () => void;
 }
 
 // DmSpaceSpellsView's tab markup plus a red dot on every tab with an error,
 // and the Finish button to the right of the tabs.
-export default function EditorTabBar({ activeTab, errors, saving, onSelect, onFinish }: EditorTabBarProps) {
+export default function EditorTabBar({ activeTab, errors, saving, unfinished, onSelect, onFinish }: EditorTabBarProps) {
   return (
     <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8">
       <div role="tablist" className="flex gap-6">
@@ -53,13 +54,29 @@ export default function EditorTabBar({ activeTab, errors, saving, onSelect, onFi
           );
         })}
       </div>
-      <button
-        onClick={onFinish}
-        disabled={saving}
-        className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        {saving ? "Saving…" : "Finish"}
-      </button>
+      <div className="flex items-center gap-4">
+        {unfinished.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+            <span>Unfinished choices</span>
+            {unfinished.map((entry) => (
+              <button
+                key={entry.featureId}
+                onClick={() => onSelect(entry.tab)}
+                className="border border-[#2A2A2A] px-2 py-1 text-gray-400 transition hover:text-[#EDEDED]"
+              >
+                {entry.text}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          onClick={onFinish}
+          disabled={saving}
+          className="border border-[#2A2A2A] bg-[#151515] px-4 py-2 text-sm text-[#EDEDED] transition hover:bg-[#1E1E1E] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {saving ? "Saving…" : "Finish"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -12,4 +12,6 @@ import java.util.List;
 public class CharacterCatalogDTO {
     private List<CatalogClassDTO> classes;
     private List<CatalogSpeciesDTO> species;
+    // Part A P2 / B1 P2: the standard skills, by name.
+    private List<CatalogSkillDTO> skills;
 }

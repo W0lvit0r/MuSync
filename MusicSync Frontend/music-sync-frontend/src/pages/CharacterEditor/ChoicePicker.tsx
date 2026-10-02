@@ -1,0 +1,134 @@
+import { useState } from "react";
+import type { FeatureDTO } from "@/types/ClassesTypes";
+import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
+import { proficiencyLabel } from "@/pages/CharacterSheet/specialProficienciesUtils";
+import { errorFor } from "./validateDraft";
+import { FieldError, type PickContext } from "./editorFields";
+import { pickCount, pickOf, togglePick, type OpenChoice, type PickValue } from "./picks";
+
+export const LATER_UPDATE_NOTE = "choice — available in a later update";
+
+const ROW_CLASS = "flex items-start gap-2 text-sm text-[#EDEDED]";
+
+// One pick block: an OPTIONS choice (radios for one pick, checkboxes for
+// several) or a PROFICIENCY choice (skills, or the values of a category).
+// Every toggle hands the new picks to context.onChange.
+export default function ChoicePicker({ choice, context }: { choice: OpenChoice; context: PickContext }) {
+  const { feature, allowed } = choice;
+  const [expanded, setExpanded] = useState(false);
+  const entry = pickOf(context.picks, feature.id);
+  const picked = pickCount(entry);
+  const full = picked >= allowed;
+  const single = allowed === 1;
+  const error = errorFor(context.errors, `picks[${feature.id}]`);
+  const errorId = `pick-${feature.id}`;
+  const inputType = single ? "radio" : "checkbox";
+
+  const toggle = (value: PickValue) => context.onChange(togglePick(context.picks, choice, value));
+
+  function row(key: string | number, label: string, checked: boolean, value: PickValue, description?: string) {
+    return (
+      <div key={key} className={ROW_CLASS}>
+        <input
+          id={`${errorId}-${key}`}
+          type={inputType}
+          name={single ? `pick-${feature.id}` : undefined}
+          checked={checked}
+          disabled={!checked && !single && full}
+          onChange={() => toggle(value)}
+          // A radio fires no change on the checked item (click or Space), so
+          // a single-pick choice clears through click instead.
+          onClick={single && checked ? () => toggle(value) : undefined}
+          className="mt-1"
+        />
+        <div>
+          <label htmlFor={`${errorId}-${key}`}>{label}</label>
+          {description && <p className="whitespace-pre-wrap text-xs text-gray-400">{description}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  const options = (feature.options ?? []).filter((option) => option.kind === "OPTION");
+
+  function body() {
+    if ((feature.selectionType ?? "OPTIONS") === "OPTIONS") {
+      return options.map((option) => (
+        <div key={option.id}>
+          {row(option.id, option.name, entry.optionIds.includes(option.id), { optionId: option.id }, option.description)}
+          {entry.optionIds.includes(option.id) && nestedChoices(option)}
+        </div>
+      ));
+    }
+    if (feature.proficiencyCategory === "SKILL") return skillRows();
+    return valueRows();
+  }
+
+  function nestedChoices(option: FeatureDTO) {
+    const nested = (option.options ?? []).filter((n) => n.kind === "CHOICE");
+    if (nested.length === 0) return null;
+    return (
+      <div className="ml-6 mt-1 space-y-2">
+        {nested.map((n) => {
+          const open = context.open.find((c) => c.feature.id === n.id);
+          return open ? (
+            <ChoicePicker key={n.id} choice={open} context={context} />
+          ) : (
+            <p key={n.id} className="text-sm text-[#EDEDED]">
+              {n.name} <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
+            </p>
+          );
+        })}
+      </div>
+    );
+  }
+
+  function skillRows() {
+    const allowedIds = feature.allowedSkillIds ?? [];
+    let skills = context.skills.filter((skill) => allowedIds.length === 0 || allowedIds.includes(skill.id));
+    if (feature.proficiencyLevel === "EXPERTISE" && feature.requiresProficiency) {
+      const proficient = context.proficient(feature.id);
+      skills = skills.filter((skill) => proficient.has(skill.id) || entry.skillIds.includes(skill.id));
+      if (skills.length === 0) return <p className="text-xs text-gray-500">No proficient skill to pick yet.</p>;
+    }
+    return skills.map((skill) => row(skill.id, skill.name, entry.skillIds.includes(skill.id), { skillId: skill.id }));
+  }
+
+  function valueRows() {
+    const category = feature.proficiencyCategory;
+    const labelMap = category ? proficiencyLabelsFor(context.labels, category) : undefined;
+    const allowedValues = feature.allowedValues ?? [];
+    const values = allowedValues.length > 0 ? allowedValues : Object.keys(labelMap ?? {});
+    if (values.length === 0) {
+      return context.labels === null ? <p className="text-xs text-gray-500">Loading…</p> : null;
+    }
+    return values
+      .map((value) => ({ value, label: proficiencyLabel(value, labelMap) }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+      .map(({ value, label }) => row(value, label, entry.values.includes(value), { value }));
+  }
+
+  return (
+    <fieldset className="border border-[#2A2A2A] p-2" aria-describedby={error ? `${errorId}-error` : undefined}>
+      <legend className="px-1 text-sm text-[#EDEDED]">{feature.name}</legend>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+        <span>
+          pick {allowed} ({picked}/{allowed})
+        </span>
+        {feature.description && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            className="hover:text-white"
+          >
+            Description
+          </button>
+        )}
+      </div>
+      {expanded && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-400">{feature.description}</p>}
+      <FieldError id={errorId} error={error} />
+      <div className="mt-2 space-y-1">{body()}</div>
+    </fieldset>
+  );
+}

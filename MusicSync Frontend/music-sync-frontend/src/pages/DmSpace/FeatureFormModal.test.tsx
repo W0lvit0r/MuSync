@@ -871,4 +871,72 @@ describe("FeatureFormModal in feat mode", () => {
       }),
     );
   });
+
+  describe("proficiency choice fields", () => {
+    const SKILLS = [
+      { id: 1, name: "Arcana", mainAbility: "INT" as const },
+      { id: 2, name: "Stealth", mainAbility: "DEX" as const },
+    ];
+
+    it("submitsTheProficiencyChoiceFields", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      render(
+        <FeatureFormModal
+          allowedKinds={["CHOICE"]}
+          skills={SKILLS}
+          proficiencyLabels={null}
+          classFeature
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Expertise" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Double your bonus." } });
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "SKILL" } });
+      fireEvent.click(screen.getByRole("button", { name: "Stealth" }));
+      fireEvent.click(screen.getByRole("button", { name: "Arcana" }));
+      fireEvent.change(screen.getByLabelText("Grants"), { target: { value: "EXPERTISE" } });
+      fireEvent.click(screen.getByLabelText("Only skills the character is proficient in"));
+      fireEvent.change(screen.getByLabelText("Class scope"), { target: { value: "FIRST_CLASS" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          kind: "CHOICE",
+          selectionType: "PROFICIENCY",
+          proficiencyCategory: "SKILL",
+          allowedSkillIds: [1, 2],
+          proficiencyLevel: "EXPERTISE",
+          requiresProficiency: true,
+          classScope: "FIRST_CLASS",
+        }),
+      );
+    });
+
+    it("editLoadsThem", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const feature: FeatureDTO = {
+        id: 30, kind: "CHOICE", name: "Expertise", level: 3, description: "Double.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 3, picks: 1 }],
+        selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", allowedSkillIds: [2],
+        proficiencyLevel: "EXPERTISE", requiresProficiency: true, classScope: "MULTICLASS",
+      };
+      render(
+        <FeatureFormModal initial={feature} skills={SKILLS} classFeature onClose={vi.fn()} onSubmit={onSubmit} />,
+      );
+      expect(screen.getByRole("button", { name: "Stealth" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Arcana" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByLabelText("Grants")).toHaveValue("EXPERTISE");
+      expect(screen.getByLabelText("Class scope")).toHaveValue("MULTICLASS");
+
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          allowedSkillIds: [2], proficiencyLevel: "EXPERTISE", requiresProficiency: true, classScope: "MULTICLASS",
+        }),
+      );
+    });
+  });
 });

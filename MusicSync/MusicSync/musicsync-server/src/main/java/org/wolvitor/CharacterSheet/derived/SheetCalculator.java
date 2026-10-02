@@ -10,7 +10,6 @@ import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ModificationEffect;
-import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Modifications.engine.ModificationCalculator;
@@ -126,20 +125,20 @@ public class SheetCalculator {
             if (c.getToolProficiencies() != null) tools.addAll(c.getToolProficiencies());
             if (c.getLanguages() != null) languages.addAll(c.getLanguages());
             for (PassiveEffects.Grant grant : ctx.passives().grants()) {
-                ProficiencyEffect e = grant.effect();
                 // SKILL grants were consumed above; the rest carry an enum constant name.
-                if (e.getCategory() == null || e.getCategory() == ProficiencyCategory.SKILL || e.getValue() == null) {
+                if (grant.category() == null || grant.category() == ProficiencyCategory.SKILL
+                        || grant.value() == null) {
                     continue;
                 }
                 // Read path: an unknown value must never throw (a 500 for every linked character).
-                if (!FeatPrerequisites.isProficiency(e.getCategory(), e.getValue())) {
+                if (!FeatPrerequisites.isProficiency(grant.category(), grant.value())) {
                     continue;
                 }
-                switch (e.getCategory()) {
-                    case ARMOR -> armor.add(ArmorProficiency.valueOf(e.getValue()));
-                    case WEAPON -> weapons.add(WeaponProficiency.valueOf(e.getValue()));
-                    case TOOL -> tools.add(ToolProficiency.valueOf(e.getValue()));
-                    case LANGUAGE -> languages.add(Language.valueOf(e.getValue()));
+                switch (grant.category()) {
+                    case ARMOR -> armor.add(ArmorProficiency.valueOf(grant.value()));
+                    case WEAPON -> weapons.add(WeaponProficiency.valueOf(grant.value()));
+                    case TOOL -> tools.add(ToolProficiency.valueOf(grant.value()));
+                    case LANGUAGE -> languages.add(Language.valueOf(grant.value()));
                     case SKILL -> { }
                 }
             }
@@ -298,12 +297,11 @@ public class SheetCalculator {
         private ProficencyLevel skillLevel(CharacterSkill skill) {
             ProficencyLevel level = skill.getProficiency() == null ? ProficencyLevel.NONE : skill.getProficiency();
             for (PassiveEffects.Grant grant : ctx.passives().grants()) {
-                if (grant.effect().getCategory() != ProficiencyCategory.SKILL
-                        || !sameSkill(grant.effect().getSkillDefinition(), skill.getSkillDefinition())) {
+                if (grant.category() != ProficiencyCategory.SKILL
+                        || !sameSkill(grant.skill(), skill.getSkillDefinition())) {
                     continue;
                 }
-                ProficencyLevel granted = grant.effect().getLevel() == null
-                        ? ProficencyLevel.FULL : grant.effect().getLevel();
+                ProficencyLevel granted = grant.level() == null ? ProficencyLevel.FULL : grant.level();
                 if (granted.ordinal() > level.ordinal()) level = granted;
             }
             return level;

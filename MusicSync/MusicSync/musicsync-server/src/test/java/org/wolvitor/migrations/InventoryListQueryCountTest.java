@@ -81,9 +81,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class InventoryListQueryCountTest extends PostgresMigrationTestBase {
 
-    // A little above today's highest count (15); a query per entry would
-    // exceed it at 30 entries anyway.
-    private static final long MAX_STATEMENTS = 20;
+    // Measured highest count of the pinned calls: 21 when the class runs
+    // alone, 22 in full-suite runs (the species actions call), plus 3 of
+    // headroom; the equality assertions between the small and the large
+    // fixture are the real N+1 guard, this is only a sanity ceiling.
+    // Character creation B1: 21 rather than 20 -- the actions and the conditions
+    // calls each load the character's picks (Character.picks, one statement,
+    // also for a character without picks). Measured: every actions and
+    // conditions count below rose by exactly that one (the species actions
+    // call 20 -> 21, the feat actions call 29 -> 30); the inventory lists and
+    // the add stayed where they were.
+    private static final long MAX_STATEMENTS = 25;
 
     @Autowired
     private CharacterInventoryService inventoryService;

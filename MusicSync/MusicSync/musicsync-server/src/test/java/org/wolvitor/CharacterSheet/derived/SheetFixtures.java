@@ -10,6 +10,7 @@ import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
@@ -25,6 +26,7 @@ import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SpeedType;
 import org.wolvitor.enums.ValueSource;
@@ -97,6 +99,37 @@ public final class SheetFixtures {
             feature.getPassives().add(passive);
         }
         return feature;
+    }
+
+    // ---- choices (ids set: picks match by id) -----------------------------
+
+    // A CHOICE feature of the given selection type at `level`, with an id.
+    public static Feature choice(String name, long id, int level, SelectionType type) {
+        Feature choice = feature(name, level);
+        choice.setId(id);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(type);
+        return choice;
+    }
+
+    // An OPTION feature under `selection`, with an id.
+    public static Feature option(Feature selection, String name, long id) {
+        Feature option = feature(name, selection.getLevel());
+        option.setId(id);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(selection);
+        selection.getOptions().add(option);
+        return option;
+    }
+
+    // One step-table row: from `level` on, `picks` picks.
+    public static Feature pickCount(Feature selection, int level, int picks) {
+        FeaturePickCount row = new FeaturePickCount();
+        row.setFeature(selection);
+        row.setLevel(level);
+        row.setPicks(picks);
+        selection.getPickCounts().add(row);
+        return selection;
     }
 
     // ---- species / feats -------------------------------------------------

@@ -6,16 +6,21 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
 import org.wolvitor.Classes.services.SpeciesLinker;
@@ -39,15 +44,20 @@ import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
+import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 // Creates and updates a native character from a validated
 // draft. Only inputs are stored; every sheet value is derived at read time.
@@ -66,6 +76,7 @@ public class CharacterEditorService {
     private final CharacterDtoAssembler characterDtoAssembler;
     private final CharacterInventoryService characterInventoryService;
     private final CharacterSpellRepository characterSpellRepository;
+    private final FeatureRepository featureRepository;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -83,19 +94,11 @@ public class CharacterEditorService {
         Character character = new Character();
         character.setCampaignId(campaignId);
         character.setOwnerId(userId);
+        // P3: native characters get every standard skill, unproficient. Before
+        // applyDraft, which adds a row for a picked skill only when it is missing.
+        skillDefinitionRepository.findStandard().stream()
+                .forEach(def -> addSkillRow(character, def));
         applyDraft(character, draft, campaignId);
-        // P3: native characters get every standard skill, unproficient.
-        skillDefinitionRepository.findAll().stream()
-                .filter(def -> def.getViews() != null && !def.getViews().isEmpty())
-                .forEach(def -> {
-                    CharacterSkill skill = new CharacterSkill();
-                    skill.setCharacter(character);
-                    skill.setSkillDefinition(def);
-                    skill.setGoverningAbility(def.getMainAbility());
-                    skill.setProficiency(ProficencyLevel.NONE);
-                    skill.setDisadvantage(false);
-                    character.getSkills().add(skill);
-                });
         Character saved = characterRepository.save(character);
         return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
     }
@@ -133,7 +136,8 @@ public class CharacterEditorService {
         }
         Character character = access.character();
         // An imported score above 20 stays saveable while unchanged.
-        List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft, baseScores(character));
+        List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft, baseScores(character),
+                CharacterChoices.proficientBaseline(character));
         if (!errors.isEmpty()) {
             return CharacterDraftValidator.invalid(errors);
         }
@@ -224,7 +228,29 @@ public class CharacterEditorService {
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
         dto.setSize(c.getSize());
         dto.setAdjustments(adjustmentRows(c));
+        dto.setPicks(pickDrafts(c));
+        dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());
         return dto;
+    }
+
+    // One entry per choice feature, in the order its first pick was stored.
+    private static List<PickDraftDTO> pickDrafts(Character c) {
+        Map<Long, PickDraftDTO> byFeature = new LinkedHashMap<>();
+        for (CharacterPick pick : c.getPicks()) {
+            PickDraftDTO draft = byFeature.computeIfAbsent(pick.getSelectionFeature().getId(), id -> {
+                PickDraftDTO created = new PickDraftDTO();
+                created.setFeatureId(id);
+                return created;
+            });
+            if (pick.getOptionFeature() != null) {
+                draft.getOptionIds().add(pick.getOptionFeature().getId());
+            } else if (pick.getProficiencyValue() != null) {
+                draft.getValues().add(pick.getProficiencyValue());
+            } else if (pick.getSkillDefinition() != null) {
+                draft.getSkillIds().add(pick.getSkillDefinition().getId());
+            }
+        }
+        return new ArrayList<>(byFeature.values());
     }
 
     private static Map<Ability, Integer> baseScores(Character c) {
@@ -305,6 +331,71 @@ public class CharacterEditorService {
             speciesLinker.link(character, species);
         }
         character.setSpecies(species.getName());
+        applyPicks(character, draft.getPicks());
+    }
+
+    private record PickKey(Long selectionId, Long optionId, String value, Long skillId) {
+        static PickKey of(CharacterPick pick) {
+            return new PickKey(pick.getSelectionFeature().getId(),
+                    pick.getOptionFeature() == null ? null : pick.getOptionFeature().getId(),
+                    pick.getProficiencyValue(),
+                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId());
+        }
+    }
+
+    // B3/B11: the draft's picks replace the stored ones. Rows that stay keep
+    // their id (pick order = id order); P6: null leaves them alone.
+    private void applyPicks(Character character, List<PickDraftDTO> drafts) {
+        if (drafts == null) {
+            return;
+        }
+        Set<PickKey> wanted = new LinkedHashSet<>();
+        for (PickDraftDTO draft : drafts) {
+            if (draft == null || draft.getFeatureId() == null) {
+                continue;   // the validator ignores these too (PickIndex)
+            }
+            nullSafe(draft.getOptionIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), id, null, null)));
+            nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
+            nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
+        }
+        character.getPicks().removeIf(pick -> !wanted.contains(PickKey.of(pick)));
+        Set<PickKey> stored = new HashSet<>();
+        character.getPicks().forEach(pick -> stored.add(PickKey.of(pick)));
+        for (PickKey key : wanted) {
+            if (stored.contains(key)) {
+                continue;
+            }
+            Feature selection = featureRepository.getReferenceById(key.selectionId());
+            if (key.optionId() != null) {
+                character.getPicks().add(CharacterPick.option(character, selection,
+                        featureRepository.getReferenceById(key.optionId())));
+            } else if (key.value() != null) {
+                character.getPicks().add(CharacterPick.value(character, selection, key.value()));
+            } else {
+                SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
+                character.getPicks().add(CharacterPick.skill(character, selection, skill));
+                if (character.getSkills().stream()
+                        .noneMatch(row -> row.getSkillDefinition() != null
+                                && skill.getId().equals(row.getSkillDefinition().getId()))) {
+                    addSkillRow(character, skill);   // P9
+                }
+            }
+        }
+    }
+
+    private static <T> List<T> nullSafe(List<T> list) {
+        return list == null ? List.of() : list;
+    }
+
+    // An unproficient row governed by the skill's main ability.
+    private static void addSkillRow(Character character, SkillDefinition def) {
+        CharacterSkill skill = new CharacterSkill();
+        skill.setCharacter(character);
+        skill.setSkillDefinition(def);
+        skill.setGoverningAbility(def.getMainAbility());
+        skill.setProficiency(ProficencyLevel.NONE);
+        skill.setDisadvantage(false);
+        character.getSkills().add(skill);
     }
 
     // Keeps the existing entry row of a class that stays (its spell rows

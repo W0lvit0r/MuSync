@@ -590,7 +590,8 @@ under `/classes` and `/species` stay DM-only). Read-only.
       "selectable": false, "sizes": [], "features": [] },
     { "id": 8, "name": "Hill Dwarf", "homebrew": false, "parentId": 7,
       "selectable": true, "sizes": ["MEDIUM"], "features": [] }
-  ]
+  ],
+  "skills": [ { "id": 1, "name": "Athletics" }, { "id": 5, "name": "Stealth" } ]
 }
 ```
 
@@ -618,6 +619,11 @@ Rules:
   subspecies); a parent such as Dwarf is listed for grouping but cannot be
   picked. `parentId` is null on a top-level species. `sizes` is sorted.
 - Features are ordered by level, then id.
+- **Skills** (B1 P2) are the standard skills: the skill definitions with at
+  least one sheet view, sorted by name. "Any skill" and "unknown skill" in a
+  skill choice mean this list. `features[]` entries also carry the choice
+  fields `allowedValues` (tool/language/... values), `allowedSkillIds`,
+  `proficiencyLevel`, `classScope` and `requiresProficiency`.
 
 ### 5b. Create a character
 
@@ -640,10 +646,25 @@ Request body (`CharacterDraftDTO`):
   "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
   "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
   "speciesId": 8,
-  "size": null
+  "size": null,
+  "picks": [
+    { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] },
+    { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5] },
+    { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [] }
+  ]
 }
 ```
 
+- `picks` (B1): the choices of the draft's class, subclass and species features,
+  one entry per choice feature, with option ids, proficiency values (tool,
+  language, ...) or skill ids. **P6: `picks: null` (or absent) leaves the
+  stored picks alone and skips pick validation; `picks: []` clears them.**
+  The sent picks replace the stored ones; a pick that stays keeps its row. A
+  removed class takes its picks with it: a draft that drops a class but keeps
+  that class's picks is rejected (see "Pick validation" below). On create,
+  absent and `[]` both mean no picks. Entries without any value are ignored.
+- Saving a skill pick ensures the character has a skill row for that skill
+  (unproficient, governed by the skill's main ability), so the grant lands.
 - `classes[0]` is the first class (it grants the saving-throw proficiencies);
   the order of the rest is not stored.
 - `size` is required only when the species allows several sizes; a species
@@ -665,7 +686,8 @@ Responses:
 }
 ```
 
-  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`. General text
+  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`. Pick
+  errors are described under "Pick validation" below. General text
   fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
   limited to 255 characters (`Max 255 characters.`); a missing class entry
   in the list is reported as `Unknown class.`.
@@ -692,10 +714,20 @@ derived values). Only the character's owner or the campaign's DM.
   "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
   "speciesId": 8, "size": "MEDIUM",
   "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
-  "unlinkedClassNames": [ "Artificer" ]
+  "unlinkedClassNames": [ "Artificer" ],
+  "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [] } ],
+  "proficientSkillIds": [ 1, 7 ]
 }
 ```
 
+- `picks` are the stored picks grouped by choice feature, in pick order (the
+  order of the first stored pick of each feature).
+- `proficientSkillIds` (B1 P3) are the skills the stored character is
+  proficient in by its stored level (FULL or EXPERTISE) or by a feat grant,
+  ids ascending. Class, subclass and species grants are not included; the
+  client adds those of the draft itself. The server computes the same set on
+  update (empty on create), so an Expertise pick on a skill the character is
+  already proficient in is accepted.
 - `classes` holds linked entries only: first class first, then by entry id.
   `unlinkedClassNames` lists imported entries with no matching class; they are
   shown read-only and an update never removes them.
@@ -735,6 +767,31 @@ character unchanged. `200` returns the derived sheet (`CharacterDTO`).
   "Imported adjustment" rows, so after a level change an imported character's
   numbers move by the derived change while its deltas stay as they were. The
   owner removes a delta explicitly with 5e.
+
+### Pick validation (create and update)
+
+Runs only when `picks` is sent, and only when the draft has no `CLASS` or
+`SPECIES` errors (P7); pick errors come last in `fieldErrors`. One error per
+choice (P8: the first failing rule below). `field` is `picks[<featureId>]`;
+`tab` is `CLASS` for a class or subclass choice and `SPECIES` for a species
+choice (a pick on a choice that is not open takes the tab of the tree that
+owns the feature, `CLASS` if unknown).
+
+| Order | Rule | Message |
+|---|---|---|
+| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable in B1) | `This choice isn't available.` |
+| 2 | More picks than the choice allows at that level | `Pick at most N.` |
+| 3 | An option id that is not an option of the choice, or a value/skill sent to an OPTIONS choice | `Unknown option.` |
+| 3 | A repeated option id | `This option is already picked.` |
+| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice | `Unknown proficiency.` |
+| 4 | Not in the choice's allowed list (when it has one) | `Not an allowed pick.` |
+| 5 | A repeated value or skill id | `This is already picked.` |
+| 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices; two such Expertise choices do not justify each other) | `You need proficiency in this skill first.` |
+
+**Too few picks is never an error**: a choice may stay partly or fully open
+and the character is still saved; only surplus picks are rejected, and the
+sheet derivation ignores picks beyond the allowed count or of closed choices
+(P10).
 
 ### 5e. Delete an import adjustment
 

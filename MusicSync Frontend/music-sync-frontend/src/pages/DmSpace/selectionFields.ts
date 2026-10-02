@@ -1,9 +1,11 @@
 import {
   ABILITY_PURPOSE_LABELS,
   AbilityPurpose,
+  ClassScope,
   FeatureDTO,
   FeatureRequestDTO,
   MainAbility,
+  ProficiencyGrantLevel,
   SelectionType,
 } from "@/types/ClassesTypes";
 import { PROFICIENCY_CATEGORY_LABELS, ProficiencyCategory } from "@/types/FeatsTypes";
@@ -19,6 +21,13 @@ export interface SelectionFieldsValue {
   spellLevel: number;
   spellClassId: number | null;
   proficiencyCategory: ProficiencyCategory | null;
+  // Character creation B2, a PROFICIENCY Selection: empty lists = anything of
+  // the category. allowedSkillIds is used for SKILL, allowedValues otherwise.
+  allowedValues: string[];
+  allowedSkillIds: number[];
+  proficiencyLevel: ProficiencyGrantLevel;
+  classScope: ClassScope;
+  requiresProficiency: boolean;
 }
 
 export function defaultSelectionFields(): SelectionFieldsValue {
@@ -30,6 +39,11 @@ export function defaultSelectionFields(): SelectionFieldsValue {
     spellLevel: 0,
     spellClassId: null,
     proficiencyCategory: null,
+    allowedValues: [],
+    allowedSkillIds: [],
+    proficiencyLevel: "FULL",
+    classScope: "ANY",
+    requiresProficiency: false,
   };
 }
 
@@ -43,6 +57,11 @@ export function selectionFieldsOf(feature: FeatureDTO): SelectionFieldsValue {
     spellLevel: feature.spellLevel ?? defaults.spellLevel,
     spellClassId: feature.spellClassId ?? defaults.spellClassId,
     proficiencyCategory: feature.proficiencyCategory ?? defaults.proficiencyCategory,
+    allowedValues: feature.allowedValues ?? defaults.allowedValues,
+    allowedSkillIds: feature.allowedSkillIds ?? defaults.allowedSkillIds,
+    proficiencyLevel: feature.proficiencyLevel ?? defaults.proficiencyLevel,
+    classScope: feature.classScope ?? defaults.classScope,
+    requiresProficiency: feature.requiresProficiency ?? defaults.requiresProficiency,
   };
 }
 
@@ -55,13 +74,23 @@ export type SelectionRequestFields = Pick<
   | "spellLevel"
   | "spellClassId"
   | "proficiencyCategory"
+  | "allowedValues"
+  | "allowedSkillIds"
+  | "proficiencyLevel"
+  | "classScope"
+  | "requiresProficiency"
 >;
 
 // Only the chosen type's fields; the others are omitted, not sent as null.
 // featMode: the E1 ruling -- the backend 400s "spellClassId is only
 // supported on feats for now" -- so a non-feat SPELLS Selection never sends
 // the key at all, not even as null.
-export function selectionRequestFields(value: SelectionFieldsValue, featMode: boolean): SelectionRequestFields {
+// classFeature: the class scope is offered (and sent) on class features only.
+export function selectionRequestFields(
+  value: SelectionFieldsValue,
+  featMode: boolean,
+  classFeature = false,
+): SelectionRequestFields {
   switch (value.selectionType) {
     case "OPTIONS":
       return { selectionType: "OPTIONS" };
@@ -76,8 +105,19 @@ export function selectionRequestFields(value: SelectionFieldsValue, featMode: bo
       return featMode
         ? { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId }
         : { selectionType: "SPELLS", spellLevel: value.spellLevel };
-    case "PROFICIENCY":
-      return { selectionType: "PROFICIENCY", proficiencyCategory: value.proficiencyCategory };
+    case "PROFICIENCY": {
+      const skill = value.proficiencyCategory === "SKILL";
+      const expertise = skill && value.proficiencyLevel === "EXPERTISE";
+      const list = skill ? value.allowedSkillIds : value.allowedValues;
+      return {
+        selectionType: "PROFICIENCY",
+        proficiencyCategory: value.proficiencyCategory,
+        ...(list.length === 0 ? {} : skill ? { allowedSkillIds: value.allowedSkillIds } : { allowedValues: value.allowedValues }),
+        ...(expertise ? { proficiencyLevel: "EXPERTISE" as const } : {}),
+        ...(expertise && value.requiresProficiency ? { requiresProficiency: true } : {}),
+        ...(classFeature && value.classScope !== "ANY" ? { classScope: value.classScope } : {}),
+      };
+    }
     case "FEAT":
       return { selectionType: "FEAT" };
   }
@@ -106,6 +146,10 @@ export function validateSelection(value: SelectionFieldsValue, picks: number): s
   if (value.selectionType === "PROFICIENCY" && value.proficiencyCategory === null) {
     return "a Proficiency Selection needs a proficiencyCategory";
   }
+  if (value.selectionType === "PROFICIENCY") {
+    const allowed = value.proficiencyCategory === "SKILL" ? value.allowedSkillIds.length : value.allowedValues.length;
+    if (allowed > 0 && picks > allowed) return "picks can't exceed the number of allowed values";
+  }
   return null;
 }
 
@@ -132,7 +176,12 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
     case "PROFICIENCY": {
       const noun = `proficienc${picks === 1 ? "y" : "ies"}`;
       const category = v.proficiencyCategory === null ? "" : ` · ${PROFICIENCY_CATEGORY_LABELS[v.proficiencyCategory]}`;
-      return `Pick ${picks} ${noun}${category}`;
+      const skill = v.proficiencyCategory === "SKILL";
+      const expertise = skill && v.proficiencyLevel === "EXPERTISE" ? " · Expertise" : "";
+      const scope = v.classScope === "FIRST_CLASS" ? " · first class" : v.classScope === "MULTICLASS" ? " · multiclass" : "";
+      const allowed = skill ? v.allowedSkillIds.length : v.allowedValues.length;
+      const count = allowed > 0 ? ` · ${allowed} allowed` : "";
+      return `Pick ${picks} ${noun}${category}${expertise}${scope}${count}`;
     }
     case "FEAT":
       return `Pick ${picks} feat${plural}`;

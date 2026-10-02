@@ -5,7 +5,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
@@ -69,6 +71,16 @@ public class FeatureRequestDTO {
     // Seeding spec D4: a Proficiency Selection's category (SKILL or
     // LANGUAGE). Ignored for every other selectionType.
     private ProficiencyCategory proficiencyCategory;
+
+    // Character creation B2: the allowed list, grant level, class scope and
+    // Expertise precondition of a Proficiency Selection. Like the other
+    // Selection fields, a create/update body replaces all of them (absent =
+    // cleared).
+    private List<String> allowedValues;
+    private List<Long> allowedSkillIds;
+    private ProficencyLevel proficiencyLevel;
+    private ClassScope classScope;
+    private Boolean requiresProficiency;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

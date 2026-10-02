@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "generatedAt": "2026-09-30T22:25:28.296Z",
+  "version": 4,
+  "generatedAt": "2026-10-02T10:03:02.631Z",
   "source": "open5e srd-2014 (12 SRD classes, pinned 4b314ad) + authored TCE Artificer, curated (two passes + owner review)",
   "entries": [
     {
@@ -105,11 +105,101 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (artificer.skills, artificer.tool).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "artificer.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Arcana, History, Investigation, Medicine, Nature, Perception and Sleight of Hand.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "History",
+              "Investigation",
+              "Medicine",
+              "Nature",
+              "Perception",
+              "Sleight of Hand"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "artificer.tool",
+          "name": "Tool",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose one type of artisan's tools.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [
+              "ALCHEMISTS_SUPPLIES",
+              "BREWERS_SUPPLIES",
+              "CALLIGRAPHERS_SUPPLIES",
+              "CARPENTERS_TOOLS",
+              "CARTOGRAPHERS_TOOLS",
+              "COBBLERS_TOOLS",
+              "COOKS_UTENSILS",
+              "GLASSBLOWERS_TOOLS",
+              "JEWELERS_TOOLS",
+              "LEATHERWORKERS_TOOLS",
+              "MASONS_TOOLS",
+              "PAINTERS_SUPPLIES",
+              "POTTERS_TOOLS",
+              "SMITHS_TOOLS",
+              "TINKERS_TOOLS",
+              "WEAVERS_TOOLS",
+              "WOODCARVERS_TOOLS"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "artificer.infuse-item",
@@ -147,7 +237,12 @@
                 "level": 18,
                 "picks": 12
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -332,7 +427,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -370,7 +470,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -407,7 +512,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -487,7 +597,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -525,7 +640,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -562,7 +682,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -622,7 +747,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -660,7 +790,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -697,7 +832,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -744,7 +884,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -782,7 +927,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -819,7 +969,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -866,7 +1021,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -904,7 +1064,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -941,7 +1106,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1138,11 +1308,50 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (barbarian.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "barbarian.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Animal Handling, Athletics, Intimidation, Nature, Perception and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Intimidation",
+              "Nature",
+              "Perception",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "barbarian.danger-sense",
@@ -1190,7 +1399,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -1228,7 +1442,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1265,7 +1484,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1338,7 +1562,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -1376,7 +1605,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1413,7 +1647,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1473,7 +1712,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -1511,7 +1755,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1548,7 +1797,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1595,7 +1849,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -1633,7 +1892,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1670,7 +1934,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1717,7 +1986,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -1755,7 +2029,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1792,7 +2071,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -1930,11 +2214,161 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (bard.skills, bard.multiclass-skill, bard.instruments, bard.multiclass-instrument).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "bard.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose any three skills.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "bard.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "When you multiclass into this class: choose any one skill.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "MULTICLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "bard.instruments",
+          "name": "Musical Instruments",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose three musical instruments.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ],
+            "allowedValues": [
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "bard.multiclass-instrument",
+          "name": "Musical Instrument (multiclass)",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "When you multiclass into this class: choose one musical instrument.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "MULTICLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "bard.jack-of-all-trades",
@@ -1966,14 +2400,37 @@
           "sourceKey": "bard.expertise",
           "name": "Expertise",
           "level": 3,
-          "kind": "GRANTED",
+          "kind": "CHOICE",
           "description": "At 3rd level, choose two of your skill proficiencies. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\r\n\r\nAt 10th level, you can choose another two skill proficiencies to gain this benefit.",
           "uses": null,
-          "selection": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 3,
+                "picks": 2
+              },
+              {
+                "level": 10,
+                "picks": 4
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": "EXPERTISE",
+            "classScope": null,
+            "requiresProficiency": true
+          },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Expertise (double proficiency bonus on two chosen skill proficiencies at 3, two more at 10) can't be expressed; text only, not a PROFICIENCY selection."
+          "curationNote": null
         },
         {
           "sourceKey": "bard.asi-4",
@@ -1995,7 +2452,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2033,7 +2495,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2070,7 +2537,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2143,7 +2615,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2181,7 +2658,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2218,7 +2700,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2265,7 +2752,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2303,7 +2795,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2340,7 +2837,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2374,7 +2876,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2412,7 +2919,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2449,7 +2961,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2483,7 +3000,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2521,7 +3043,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2558,7 +3085,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2649,11 +3181,49 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (cleric.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "cleric.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from History, Insight, Medicine, Persuasion and Religion.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "History",
+              "Insight",
+              "Medicine",
+              "Persuasion",
+              "Religion"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "cleric.channel-divinity",
@@ -2717,7 +3287,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2755,7 +3330,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2792,7 +3372,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2839,7 +3424,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -2877,7 +3467,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2914,7 +3509,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -2981,7 +3581,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3019,7 +3624,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3056,7 +3666,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3090,7 +3705,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3128,7 +3748,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3165,7 +3790,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3199,7 +3829,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3237,7 +3872,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3274,7 +3914,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3452,11 +4097,52 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (druid.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "druid.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "Animal Handling",
+              "Insight",
+              "Medicine",
+              "Nature",
+              "Perception",
+              "Religion",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "druid.wild-shape",
@@ -3511,7 +4197,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3549,7 +4240,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3586,7 +4282,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3620,7 +4321,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3658,7 +4364,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3695,7 +4406,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3729,7 +4445,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3767,7 +4488,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3804,7 +4530,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3838,7 +4569,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -3876,7 +4612,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3913,7 +4654,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -3973,7 +4719,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4011,7 +4762,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4048,7 +4804,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4101,7 +4862,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4255,11 +5021,52 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (fighter.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "fighter.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Acrobatics",
+              "Animal Handling",
+              "Athletics",
+              "History",
+              "Insight",
+              "Intimidation",
+              "Perception",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "fighter.action-surge",
@@ -4319,7 +5126,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4357,7 +5169,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4394,7 +5211,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4441,7 +5263,12 @@
                 "level": 6,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4479,7 +5306,12 @@
                         "level": 6,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4516,7 +5348,12 @@
                         "level": 6,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4550,7 +5387,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4588,7 +5430,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4625,7 +5472,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4701,7 +5553,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4739,7 +5596,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4776,7 +5638,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4810,7 +5677,12 @@
                 "level": 14,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4848,7 +5720,12 @@
                         "level": 14,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4885,7 +5762,12 @@
                         "level": 14,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4919,7 +5801,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -4957,7 +5844,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -4994,7 +5886,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5028,7 +5925,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5066,7 +5968,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5103,7 +6010,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5229,11 +6141,110 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (monk.skills, monk.tool).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "monk.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Acrobatics, Athletics, History, Insight, Religion and Stealth.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "History",
+              "Insight",
+              "Religion",
+              "Stealth"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "monk.tool",
+          "name": "Tool",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose one type of artisan's tools or one musical instrument.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [
+              "ALCHEMISTS_SUPPLIES",
+              "BREWERS_SUPPLIES",
+              "CALLIGRAPHERS_SUPPLIES",
+              "CARPENTERS_TOOLS",
+              "CARTOGRAPHERS_TOOLS",
+              "COBBLERS_TOOLS",
+              "COOKS_UTENSILS",
+              "GLASSBLOWERS_TOOLS",
+              "JEWELERS_TOOLS",
+              "LEATHERWORKERS_TOOLS",
+              "MASONS_TOOLS",
+              "PAINTERS_SUPPLIES",
+              "POTTERS_TOOLS",
+              "SMITHS_TOOLS",
+              "TINKERS_TOOLS",
+              "WEAVERS_TOOLS",
+              "WOODCARVERS_TOOLS",
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "monk.ki",
@@ -5351,7 +6362,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5389,7 +6405,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5426,7 +6447,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5538,7 +6564,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5576,7 +6607,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5613,7 +6649,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5674,7 +6715,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5712,7 +6758,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5749,7 +6800,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5884,7 +6940,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -5922,7 +6983,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -5959,7 +7025,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6006,7 +7077,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6044,7 +7120,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6081,7 +7162,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6251,11 +7337,50 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (paladin.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "paladin.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Athletics, Insight, Intimidation, Medicine, Persuasion and Religion.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Athletics",
+              "Insight",
+              "Intimidation",
+              "Medicine",
+              "Persuasion",
+              "Religion"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "paladin.divine-smite",
@@ -6290,7 +7415,12 @@
                 "level": 2,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6380,7 +7510,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6418,7 +7553,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6455,7 +7595,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6603,7 +7748,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6641,7 +7791,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6678,7 +7833,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6752,7 +7912,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6790,7 +7955,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6827,7 +7997,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6894,7 +8069,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -6932,7 +8112,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -6969,7 +8154,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7003,7 +8193,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7041,7 +8236,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7078,7 +8278,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7126,7 +8331,12 @@
                 "level": 14,
                 "picks": 3
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7288,7 +8498,12 @@
                 "level": 10,
                 "picks": 3
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7411,11 +8626,93 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (ranger.skills, ranger.multiclass-skill).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "ranger.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose three skills from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Insight",
+              "Investigation",
+              "Nature",
+              "Perception",
+              "Stealth",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "ranger.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "When you multiclass into this class: choose one skill from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth and Survival.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Insight",
+              "Investigation",
+              "Nature",
+              "Perception",
+              "Stealth",
+              "Survival"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "MULTICLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "ranger.fighting-style",
@@ -7437,7 +8734,12 @@
                 "level": 2,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7527,7 +8829,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7565,7 +8872,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7602,7 +8914,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7662,7 +8979,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7700,7 +9022,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7737,7 +9064,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7784,7 +9116,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7822,7 +9159,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7859,7 +9201,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7919,7 +9266,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -7957,7 +9309,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -7994,7 +9351,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8041,7 +9403,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8079,7 +9446,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8116,7 +9488,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8153,14 +9530,37 @@
           "sourceKey": "rogue.expertise",
           "name": "Expertise",
           "level": 1,
-          "kind": "GRANTED",
+          "kind": "CHOICE",
           "description": "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with thieves' tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.\r\n\r\nAt 6th level, you can choose two more of your proficiencies (in skills or with thieves' tools) to gain this benefit.",
           "uses": null,
-          "selection": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              },
+              {
+                "level": 6,
+                "picks": 4
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": "EXPERTISE",
+            "classScope": null,
+            "requiresProficiency": true
+          },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Expertise (doubling the proficiency bonus for chosen skills or thieves' tools) can't be expressed in the model; text only. Two picks at 1st level, two more at 6th. Not modelled as a PROFICIENCY selection per the brief."
+          "curationNote": "Expertise in thieves' tools stays text: the model has expertise for skills only."
         },
         {
           "sourceKey": "rogue.sneak-attack",
@@ -8271,11 +9671,99 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (rogue.skills, rogue.multiclass-skill).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "rogue.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose four skills from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand and Stealth.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 4
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Investigation",
+              "Perception",
+              "Performance",
+              "Persuasion",
+              "Sleight of Hand",
+              "Stealth"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
+        },
+        {
+          "sourceKey": "rogue.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "When you multiclass into this class: choose one skill from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand and Stealth.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Investigation",
+              "Perception",
+              "Performance",
+              "Persuasion",
+              "Sleight of Hand",
+              "Stealth"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "MULTICLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "rogue.cunning-action",
@@ -8347,7 +9835,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8385,7 +9878,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8422,7 +9920,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8482,7 +9985,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8520,7 +10028,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8557,7 +10070,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8591,7 +10109,12 @@
                 "level": 10,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8629,7 +10152,12 @@
                         "level": 10,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8666,7 +10194,12 @@
                         "level": 10,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8713,7 +10246,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8751,7 +10289,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8788,7 +10331,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8871,7 +10419,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -8909,7 +10462,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8946,7 +10504,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -8993,7 +10556,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9031,7 +10599,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9068,7 +10641,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9186,11 +10764,50 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (sorcerer.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "sorcerer.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Arcana, Deception, Insight, Intimidation, Persuasion and Religion.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Persuasion",
+              "Religion"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "sorcerer.font-of-magic",
@@ -9301,7 +10918,12 @@
                 "level": 17,
                 "picks": 4
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9401,7 +11023,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9439,7 +11066,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9476,7 +11108,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9510,7 +11147,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9548,7 +11190,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9585,7 +11232,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9619,7 +11271,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9657,7 +11314,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9694,7 +11356,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9728,7 +11395,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9766,7 +11438,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9803,7 +11480,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9837,7 +11519,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -9875,7 +11562,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9912,7 +11604,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -9989,11 +11686,51 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (warlock.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "warlock.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Arcana, Deception, History, Intimidation, Investigation, Nature and Religion.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "Deception",
+              "History",
+              "Intimidation",
+              "Investigation",
+              "Nature",
+              "Religion"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "warlock.eldritch-invocations",
@@ -10039,7 +11776,12 @@
                 "level": 18,
                 "picks": 8
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -10224,7 +11966,12 @@
                         "level": 2,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -10749,7 +12496,12 @@
                 "level": 3,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -10827,7 +12579,12 @@
                         "level": 3,
                         "picks": 3
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -10861,7 +12618,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -10899,7 +12661,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -10936,7 +12703,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -10970,7 +12742,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11008,7 +12785,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11045,7 +12827,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11079,7 +12866,12 @@
                 "level": 11,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -11106,7 +12898,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11144,7 +12941,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11181,7 +12983,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11215,7 +13022,12 @@
                 "level": 13,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -11242,7 +13054,12 @@
                 "level": 15,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -11269,7 +13086,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11307,7 +13129,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11344,7 +13171,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11378,7 +13210,12 @@
                 "level": 17,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -11405,7 +13242,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11443,7 +13285,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11480,7 +13327,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11605,11 +13457,50 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks.",
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (wizard.skills).",
           "uses": null,
           "selection": null,
           "options": [],
           "actions": []
+        },
+        {
+          "sourceKey": "wizard.skills",
+          "name": "Skills",
+          "level": 1,
+          "kind": "CHOICE",
+          "description": "Choose two skills from Arcana, History, Insight, Investigation, Medicine and Religion.",
+          "uses": null,
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "abilities": [],
+            "abilityPurpose": null,
+            "allowRepeat": false,
+            "spellLevel": null,
+            "spellClass": null,
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ],
+            "allowedValues": [],
+            "allowedSkills": [
+              "Arcana",
+              "History",
+              "Insight",
+              "Investigation",
+              "Medicine",
+              "Religion"
+            ],
+            "proficiencyLevel": null,
+            "classScope": "FIRST_CLASS",
+            "requiresProficiency": false
+          },
+          "options": [],
+          "actions": [],
+          "passives": [],
+          "curationNote": null
         },
         {
           "sourceKey": "wizard.asi-4",
@@ -11631,7 +13522,12 @@
                 "level": 4,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11669,7 +13565,12 @@
                         "level": 4,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11706,7 +13607,12 @@
                         "level": 4,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11740,7 +13646,12 @@
                 "level": 8,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11778,7 +13689,12 @@
                         "level": 8,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11815,7 +13731,12 @@
                         "level": 8,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11849,7 +13770,12 @@
                 "level": 12,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11887,7 +13813,12 @@
                         "level": 12,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11924,7 +13855,12 @@
                         "level": 12,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -11958,7 +13894,12 @@
                 "level": 16,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -11996,7 +13937,12 @@
                         "level": 16,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12033,7 +13979,12 @@
                         "level": 16,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12067,7 +14018,12 @@
                 "level": 18,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -12098,7 +14054,12 @@
                         "level": 18,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12125,7 +14086,12 @@
                         "level": 18,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12159,7 +14125,12 @@
                 "level": 19,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -12197,7 +14168,12 @@
                         "level": 19,
                         "picks": 2
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12234,7 +14210,12 @@
                         "level": 19,
                         "picks": 1
                       }
-                    ]
+                    ],
+                    "allowedValues": [],
+                    "allowedSkills": [],
+                    "proficiencyLevel": null,
+                    "classScope": null,
+                    "requiresProficiency": false
                   },
                   "options": [],
                   "actions": [],
@@ -12268,7 +14249,12 @@
                 "level": 20,
                 "picks": 2
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],

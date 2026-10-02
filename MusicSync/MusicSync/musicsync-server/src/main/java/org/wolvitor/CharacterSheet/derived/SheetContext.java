@@ -15,8 +15,11 @@ public record SheetContext(Character character, List<Class> entries, Class first
         List<Class> entries = character.getClasses() == null ? List.of() : character.getClasses();
         Class first = entries.stream().filter(Class::isFirstClass).findFirst().orElse(null);
         List<CharacterFeat> feats = character.getFeats() == null ? List.of() : character.getFeats();
-        List<ActiveFeature> active = ActiveFeatureResolver.resolve(entries, character.getLinkedSpecies(), feats);
-        return new SheetContext(character, entries, first, ActiveFeatureResolver.totalLevel(entries),
-                active, PassiveEffects.of(active));
+        PickIndex picks = PickIndex.of(character.getPicks() == null ? List.of() : character.getPicks());
+        int total = ActiveFeatureResolver.totalLevel(entries);
+        List<ActiveFeature> active = ActiveFeatureResolver.resolve(entries, character.getLinkedSpecies(), feats, picks);
+        List<PassiveEffects.Grant> pickGrants = ActiveFeatureResolver.pickGrants(entries, character.getLinkedSpecies(),
+                total, picks);
+        return new SheetContext(character, entries, first, total, active, PassiveEffects.of(active, pickGrants));
     }
 }

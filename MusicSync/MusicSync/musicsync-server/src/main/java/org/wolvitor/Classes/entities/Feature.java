@@ -8,7 +8,9 @@ import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
@@ -82,6 +84,26 @@ public class Feature implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(name = "proficiency_category", length = 16)
     private ProficiencyCategory proficiencyCategory;
+
+    // Character creation B2: PROFICIENCY Selections only. null = FULL.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "proficiency_level", length = 16)
+    private ProficencyLevel proficiencyLevel;
+
+    // B2: class features only. null = ANY.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "class_scope", length = 16)
+    private ClassScope classScope;
+
+    // B10: an EXPERTISE choice that only offers skills the character is proficient in.
+    @Column(name = "requires_proficiency", nullable = false)
+    private boolean requiresProficiency;
+
+    // B2: the allowed list; empty = any value of the category.
+    @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
+    @OrderBy("id ASC")
+    private List<FeatureSelectionValue> allowedValues = new ArrayList<>();
 
     // Seeding spec D13: stable seed identity ("barbarian.rage"); null on
     // everything the seeders don't own. Never exposed for writing.

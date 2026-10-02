@@ -5,7 +5,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
@@ -60,6 +62,16 @@ public class FeatureDTO {
 
     // Seeding spec D4: a Proficiency Selection's category (null elsewhere).
     private ProficiencyCategory proficiencyCategory;
+
+    // Character creation B2: a Proficiency Selection's allowed list (constant
+    // names, or skill ids on a Skill Selection; both empty = anything of the
+    // category), grant level (raw: null = FULL), class scope (raw: null = ANY)
+    // and Expertise precondition.
+    private List<String> allowedValues = new ArrayList<>();
+    private List<Long> allowedSkillIds = new ArrayList<>();
+    private ProficencyLevel proficiencyLevel;
+    private ClassScope classScope;
+    private boolean requiresProficiency;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

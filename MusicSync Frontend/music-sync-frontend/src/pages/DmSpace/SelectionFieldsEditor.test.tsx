@@ -5,7 +5,18 @@ import { SelectionFieldsValue, defaultSelectionFields } from "./selectionFields"
 
 const CLASSES = [{ id: 4, name: "Wizard" }];
 
-function renderEditor(value: SelectionFieldsValue, typeLocked = false, featMode = true) {
+const SKILLS = [
+  { id: 2, name: "Stealth", mainAbility: "DEX" as const },
+  { id: 1, name: "Arcana", mainAbility: "INT" as const },
+];
+const LABELS = {
+  armorProficiencies: {},
+  weaponProficiencies: {},
+  toolProficiencies: { THIEVES_TOOLS: "Thieves' Tools", ALCHEMISTS_SUPPLIES: "Alchemist's Supplies" },
+  languages: {},
+};
+
+function renderEditor(value: SelectionFieldsValue, typeLocked = false, featMode = true, classFeature = false) {
   const onChange = vi.fn();
   render(
     <SelectionFieldsEditor
@@ -14,6 +25,9 @@ function renderEditor(value: SelectionFieldsValue, typeLocked = false, featMode 
       typeLocked={typeLocked}
       classes={CLASSES}
       featMode={featMode}
+      skills={SKILLS}
+      proficiencyLabels={LABELS}
+      classFeature={classFeature}
     />,
   );
   return onChange;
@@ -63,7 +77,9 @@ describe("SelectionFieldsEditor", () => {
     const onChange = renderEditor(v);
 
     fireEvent.change(screen.getByLabelText("Category"), { target: { value: "SKILL" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...v, proficiencyCategory: "SKILL" });
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...v, proficiencyCategory: "SKILL", allowedValues: [], allowedSkillIds: [],
+    });
   });
 
   it("shows a one-line hint for FEAT", () => {
@@ -75,5 +91,84 @@ describe("SelectionFieldsEditor", () => {
     renderEditor({ ...defaultSelectionFields(), selectionType: "ABILITY" }, true);
     expect(screen.queryByLabelText("Selection type")).toBeNull();
     expect(screen.getByText("Ability")).toBeInTheDocument();
+  });
+
+  describe("proficiency choice fields", () => {
+    const skill: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "PROFICIENCY", proficiencyCategory: "SKILL",
+    };
+    const tool: SelectionFieldsValue = { ...skill, proficiencyCategory: "TOOL" };
+
+    it("skillCategoryListsSkills", () => {
+      renderEditor(skill);
+      const names = screen.getAllByRole("button").map((b) => b.textContent);
+      expect(names).toEqual(["Arcana", "Stealth"]);
+      expect(screen.getByText("None selected: any Skill may be picked.")).toBeInTheDocument();
+    });
+
+    it("toolCategoryListsLabels", () => {
+      renderEditor(tool);
+      const names = screen.getAllByRole("button").map((b) => b.textContent);
+      expect(names).toEqual(["Alchemist's Supplies", "Thieves' Tools"]);
+    });
+
+    it("togglingBuildsTheAllowedList", () => {
+      const onChange = renderEditor(skill);
+      fireEvent.click(screen.getByRole("button", { name: "Stealth" }));
+      expect(onChange).toHaveBeenLastCalledWith({ ...skill, allowedSkillIds: [2] });
+
+      const toolChange = renderEditor({ ...tool, allowedValues: ["THIEVES_TOOLS"] });
+      fireEvent.click(screen.getAllByRole("button", { name: "Alchemist's Supplies" })[0]);
+      expect(toolChange).toHaveBeenLastCalledWith({
+        ...tool, allowedValues: ["ALCHEMISTS_SUPPLIES", "THIEVES_TOOLS"],
+      });
+    });
+
+    it("changingTheCategoryClearsTheList", () => {
+      const v = { ...skill, allowedSkillIds: [1], allowedValues: ["X"] };
+      const onChange = renderEditor(v);
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "TOOL" } });
+      expect(onChange).toHaveBeenLastCalledWith({
+        ...v, proficiencyCategory: "TOOL", allowedSkillIds: [], allowedValues: [],
+      });
+    });
+
+    it("grantsSelectOnlyForSkills", () => {
+      const onChange = renderEditor(skill);
+      fireEvent.change(screen.getByLabelText("Grants"), { target: { value: "EXPERTISE" } });
+      expect(onChange).toHaveBeenLastCalledWith({ ...skill, proficiencyLevel: "EXPERTISE" });
+    });
+
+    it("grantsSelectIsHiddenForOtherCategories", () => {
+      renderEditor(tool);
+      expect(screen.queryByLabelText("Grants")).toBeNull();
+    });
+
+    it("proficiencyCheckboxOnlyWithExpertise", () => {
+      renderEditor(skill);
+      expect(screen.queryByLabelText("Only skills the character is proficient in")).toBeNull();
+    });
+
+    it("proficiencyCheckboxAppearsWithExpertiseAndClearsOnSwitchBack", () => {
+      const v = { ...skill, proficiencyLevel: "EXPERTISE" as const, requiresProficiency: true };
+      const onChange = renderEditor(v);
+      const box = screen.getByLabelText("Only skills the character is proficient in");
+      expect(box).toBeChecked();
+      fireEvent.click(box);
+      expect(onChange).toHaveBeenLastCalledWith({ ...v, requiresProficiency: false });
+      fireEvent.change(screen.getByLabelText("Grants"), { target: { value: "FULL" } });
+      expect(onChange).toHaveBeenLastCalledWith({ ...v, proficiencyLevel: "FULL", requiresProficiency: false });
+    });
+
+    it("classScopeOnlyOnClassFeatures", () => {
+      renderEditor(skill, false, false, false);
+      expect(screen.queryByLabelText("Class scope")).toBeNull();
+    });
+
+    it("classScopeIsOfferedOnClassFeatures", () => {
+      const onChange = renderEditor(skill, false, false, true);
+      fireEvent.change(screen.getByLabelText("Class scope"), { target: { value: "FIRST_CLASS" } });
+      expect(onChange).toHaveBeenLastCalledWith({ ...skill, classScope: "FIRST_CLASS" });
+    });
   });
 });

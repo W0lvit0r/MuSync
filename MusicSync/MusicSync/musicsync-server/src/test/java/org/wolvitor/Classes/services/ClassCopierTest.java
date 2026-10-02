@@ -13,6 +13,7 @@ import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
@@ -26,6 +27,7 @@ import org.wolvitor.enums.ActionType;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.AreaOfEffectShape;
 import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.ConditionEffectMode;
 import org.wolvitor.enums.Conditions;
@@ -82,6 +84,8 @@ class ClassCopierTest {
                 false, null, false, false, 0, DurationUnit.INSTANTANEOUS, "Radiant flame.", ""));
         SkillDefinition religion = skillDefinitionRepository.save(
                 new SkillDefinition(null, "Religion", Ability.INT, Set.of()));
+        SkillDefinition medicine = skillDefinitionRepository.save(
+                new SkillDefinition(null, "Medicine", Ability.WIS, Set.of()));
 
         CharacterClass cleric = new CharacterClass(null, null, "Cleric", new ArrayList<>());
         cleric.setSourceKey("cleric");
@@ -171,7 +175,48 @@ class ClassCopierTest {
         passive.getProficiencyEffects().add(proficiency);
         feature.getPassives().add(passive);
 
+        cleric.getFeatures().add(expertiseChoice(cleric, religion, medicine));
+        cleric.getFeatures().add(toolChoice(cleric));
+
         return characterClassRepository.save(cleric);
+    }
+
+    // B2 choice properties, all off their defaults (ClassCopier must carry them).
+    private Feature expertiseChoice(CharacterClass owner, SkillDefinition first, SkillDefinition second) {
+        Feature choice = new Feature();
+        choice.setCharacterClass(owner);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Expertise");
+        choice.setLevel(1);
+        choice.setDescription("Double your proficiency.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.setSelectionType(SelectionType.PROFICIENCY);
+        choice.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.SKILL);
+        choice.setProficiencyLevel(org.wolvitor.enums.ProficencyLevel.EXPERTISE);
+        choice.setRequiresProficiency(true);
+        choice.setClassScope(ClassScope.FIRST_CLASS);
+        choice.getAllowedValues().add(FeatureSelectionValue.skill(choice, first));
+        choice.getAllowedValues().add(FeatureSelectionValue.skill(choice, second));
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 2));
+        return choice;
+    }
+
+    private Feature toolChoice(CharacterClass owner) {
+        Feature choice = new Feature();
+        choice.setCharacterClass(owner);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Tool Training");
+        choice.setLevel(1);
+        choice.setDescription("Pick a tool.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.setSelectionType(SelectionType.PROFICIENCY);
+        choice.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.TOOL);
+        choice.getAllowedValues().add(FeatureSelectionValue.value(choice, "SMITHS_TOOLS"));
+        choice.getAllowedValues().add(FeatureSelectionValue.value(choice, "ALCHEMISTS_SUPPLIES"));
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 1));
+        return choice;
     }
 
     private Action action(Feature feature, String name, ActionType type) {
@@ -257,12 +302,12 @@ class ClassCopierTest {
         // Compared per feature, not as a list, so a failure names the
         // differing field instead of just "element not matched".
         assertThat(copy.getFeatures()).hasSameSizeAs(reloadedOriginal.getFeatures());
-        assertThat(copy.getFeatures().get(0))
+        assertThat(copy.getFeatures())
                 .usingRecursiveComparison()
                 .ignoringCollectionOrder()
                 .ignoringFieldsMatchingRegexes("(.*\\.)?id", "(.*\\.)?characterClass", "(.*\\.)?feature",
                         "(.*\\.)?action", "(.*\\.)?passive", "(.*\\.)?parentAction")
-                .isEqualTo(reloadedOriginal.getFeatures().get(0));
+                .isEqualTo(reloadedOriginal.getFeatures());
     }
 
     // Subclasses D1/D2/D4: a CHOICE's options and step table and a

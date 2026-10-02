@@ -2,14 +2,18 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ClassTab from "./ClassTab";
 import { emptyDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogClass, buildValidDraft } from "@/test/characterEditorFixtures";
+import { buildCatalog, buildCatalogClass, buildPick, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
 function setup(draft: CharacterDraft, errors: DraftFieldError[] = [], catalog: CharacterCatalog = buildCatalog()) {
   const onChange = vi.fn();
-  const view = render(<ClassTab draft={draft} catalog={catalog} errors={errors} onChange={onChange} />);
-  return { onChange, ...view };
+  const onPicks = vi.fn();
+  const pickContext = buildPickContext(draft, catalog, { onChange: onPicks, errors });
+  const view = render(
+    <ClassTab draft={draft} catalog={catalog} errors={errors} pickContext={pickContext} onChange={onChange} />,
+  );
+  return { onChange, onPicks, ...view };
 }
 
 const levelsOf = (select: HTMLElement) =>
@@ -67,7 +71,7 @@ describe("ClassTab", () => {
     rerender(
       <ClassTab
         draft={buildValidDraft({ classes: [{ classId: 2, level: 2, subclassId: null }] })}
-        catalog={catalog} errors={[]} onChange={vi.fn()}
+        catalog={catalog} errors={[]} pickContext={buildPickContext(buildValidDraft(), catalog)} onChange={vi.fn()}
       />,
     );
     expect(screen.getByText("first class").closest("li")).toHaveTextContent("Wizard");
@@ -129,7 +133,7 @@ describe("ClassTab", () => {
   it("shows class and subclass features up to the level, with the choice note", () => {
     const catalog = buildCatalog();
     catalog.classes[0] = buildCatalogClass({
-      features: [feat(1, "Second Wind", 1), feat(2, "Fighting Style", 1, "CHOICE"), feat(3, "Extra Attack", 5)],
+      features: [feat(1, "Second Wind", 1), { ...feat(2, "Fighting Style", 1, "CHOICE"), selectionType: "ABILITY" }, feat(3, "Extra Attack", 5)],
       subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [feat(4, "Improved Critical", 3)] }],
     });
     setup(buildValidDraft({ classes: [{ classId: 1, level: 3, subclassId: 11 }] }), [], catalog);
@@ -153,5 +157,12 @@ describe("ClassTab", () => {
     expect(screen.getByLabelText("Wizard level")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Level must be between 1 and 20.")).toBeInTheDocument();
     expect(screen.getByLabelText("Fighter level")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("renders the Fighting Style picker and passes a click to the pick context", () => {
+    const { onPicks } = setup(buildValidDraft());
+    expect(screen.getByRole("group", { name: "Fighting Style" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Archery" }));
+    expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.archery] })]);
   });
 });

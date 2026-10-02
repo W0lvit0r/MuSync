@@ -128,7 +128,7 @@ class ClassManagementServiceTest {
                 campaignRepository, spellListRepository, passiveRepository, characterClassEntryRepository,
                 classSpellBudgetRepository, rules, new ClassCopier(),
                 new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules,
-                        catalog),
+                        catalog, skillDefinitionRepository),
                 subclassRepository, catalog, importAdjustmentService);
     }
 

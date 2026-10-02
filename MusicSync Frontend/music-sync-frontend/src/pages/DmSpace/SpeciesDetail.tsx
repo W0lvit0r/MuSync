@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
 import { SpeciesDTO, SpeciesRequestDTO, isReadOnlySpecies } from "@/types/SpeciesTypes";
 import type { SpeciesTreeApi } from "@/hooks/useSpeciesData";
+import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
 import FeatureFormModal from "./FeatureFormModal";
 import FeatureTree from "./FeatureTree";
 import SpeciesFieldsEditor, { SpeciesFieldsValue } from "./SpeciesFieldsEditor";
@@ -41,6 +42,7 @@ export default function SpeciesDetail({
   spells,
   referenceError,
 }: SpeciesDetailProps) {
+  const { labels: proficiencyLabels } = useProficiencyLabels();
   const readOnly = isReadOnlySpecies(species);
   const [name, setName] = useState(species.name);
   const [fields, setFields] = useState<SpeciesFieldsValue>(fieldsOf(species));
@@ -197,6 +199,8 @@ export default function SpeciesDetail({
 
       {showCreateModal && (
         <FeatureFormModal
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
           allowedKinds={["GRANTED", "CHOICE"]}
           levelLabel="Character level"
           onClose={() => setShowCreateModal(false)}

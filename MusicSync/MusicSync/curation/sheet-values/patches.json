@@ -47,7 +47,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (artificer.skills, artificer.tool)."
         }
       },
       {
@@ -91,7 +91,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (barbarian.skills)."
         }
       },
       {
@@ -140,7 +140,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (bard.skills, bard.multiclass-skill, bard.instruments, bard.multiclass-instrument)."
         }
       },
       {
@@ -179,7 +179,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (cleric.skills)."
         }
       },
       {
@@ -268,7 +268,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (druid.skills)."
         }
       },
       {
@@ -317,7 +317,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (fighter.skills)."
         }
       },
       {
@@ -346,7 +346,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (monk.skills, monk.tool)."
         }
       },
       {
@@ -395,7 +395,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (paladin.skills)."
         }
       },
       {
@@ -439,7 +439,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (ranger.skills, ranger.multiclass-skill)."
         }
       },
       {
@@ -493,7 +493,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (rogue.skills, rogue.multiclass-skill)."
         }
       },
       {
@@ -537,7 +537,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (sorcerer.skills)."
         }
       },
       {
@@ -566,7 +566,7 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (warlock.skills)."
         }
       },
       {
@@ -610,10 +610,677 @@
               ]
             }
           ],
-          "curationNote": "Derived-sheet-values A7: skill and tool choices are Character Creation picks."
+          "curationNote": "Derived-sheet-values A7: armor, weapon and fixed tool grants only. The skill and tool choices are separate CHOICE features (wizard.skills)."
         }
       }
     ],
+    "addChoices": [
+      {
+        "classKey": "artificer",
+        "feature": {
+          "sourceKey": "artificer.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Arcana, History, Investigation, Medicine, Nature, Perception and Sleight of Hand.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Arcana",
+              "History",
+              "Investigation",
+              "Medicine",
+              "Nature",
+              "Perception",
+              "Sleight of Hand"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "barbarian",
+        "feature": {
+          "sourceKey": "barbarian.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Animal Handling, Athletics, Intimidation, Nature, Perception and Survival.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Intimidation",
+              "Nature",
+              "Perception",
+              "Survival"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "bard",
+        "feature": {
+          "sourceKey": "bard.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose any three skills.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "cleric",
+        "feature": {
+          "sourceKey": "cleric.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from History, Insight, Medicine, Persuasion and Religion.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "History",
+              "Insight",
+              "Medicine",
+              "Persuasion",
+              "Religion"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "druid",
+        "feature": {
+          "sourceKey": "druid.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Arcana, Animal Handling, Insight, Medicine, Nature, Perception, Religion and Survival.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Arcana",
+              "Animal Handling",
+              "Insight",
+              "Medicine",
+              "Nature",
+              "Perception",
+              "Religion",
+              "Survival"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "fighter",
+        "feature": {
+          "sourceKey": "fighter.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Acrobatics, Animal Handling, Athletics, History, Insight, Intimidation, Perception and Survival.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Acrobatics",
+              "Animal Handling",
+              "Athletics",
+              "History",
+              "Insight",
+              "Intimidation",
+              "Perception",
+              "Survival"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "monk",
+        "feature": {
+          "sourceKey": "monk.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Acrobatics, Athletics, History, Insight, Religion and Stealth.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "History",
+              "Insight",
+              "Religion",
+              "Stealth"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "paladin",
+        "feature": {
+          "sourceKey": "paladin.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Athletics, Insight, Intimidation, Medicine, Persuasion and Religion.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Athletics",
+              "Insight",
+              "Intimidation",
+              "Medicine",
+              "Persuasion",
+              "Religion"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "ranger",
+        "feature": {
+          "sourceKey": "ranger.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose three skills from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth and Survival.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Insight",
+              "Investigation",
+              "Nature",
+              "Perception",
+              "Stealth",
+              "Survival"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "rogue",
+        "feature": {
+          "sourceKey": "rogue.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose four skills from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand and Stealth.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Investigation",
+              "Perception",
+              "Performance",
+              "Persuasion",
+              "Sleight of Hand",
+              "Stealth"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 4
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "sorcerer",
+        "feature": {
+          "sourceKey": "sorcerer.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Arcana, Deception, Insight, Intimidation, Persuasion and Religion.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Arcana",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Persuasion",
+              "Religion"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "warlock",
+        "feature": {
+          "sourceKey": "warlock.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Arcana, Deception, History, Intimidation, Investigation, Nature and Religion.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Arcana",
+              "Deception",
+              "History",
+              "Intimidation",
+              "Investigation",
+              "Nature",
+              "Religion"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "wizard",
+        "feature": {
+          "sourceKey": "wizard.skills",
+          "name": "Skills",
+          "level": 1,
+          "description": "Choose two skills from Arcana, History, Insight, Investigation, Medicine and Religion.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "FIRST_CLASS",
+            "allowedSkills": [
+              "Arcana",
+              "History",
+              "Insight",
+              "Investigation",
+              "Medicine",
+              "Religion"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 2
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "bard",
+        "feature": {
+          "sourceKey": "bard.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "description": "When you multiclass into this class: choose any one skill.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "MULTICLASS",
+            "allowedSkills": [],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "ranger",
+        "feature": {
+          "sourceKey": "ranger.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "description": "When you multiclass into this class: choose one skill from Animal Handling, Athletics, Insight, Investigation, Nature, Perception, Stealth and Survival.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "MULTICLASS",
+            "allowedSkills": [
+              "Animal Handling",
+              "Athletics",
+              "Insight",
+              "Investigation",
+              "Nature",
+              "Perception",
+              "Stealth",
+              "Survival"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "rogue",
+        "feature": {
+          "sourceKey": "rogue.multiclass-skill",
+          "name": "Skills (multiclass)",
+          "level": 1,
+          "description": "When you multiclass into this class: choose one skill from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand and Stealth.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "SKILL",
+            "classScope": "MULTICLASS",
+            "allowedSkills": [
+              "Acrobatics",
+              "Athletics",
+              "Deception",
+              "Insight",
+              "Intimidation",
+              "Investigation",
+              "Perception",
+              "Performance",
+              "Persuasion",
+              "Sleight of Hand",
+              "Stealth"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "bard",
+        "feature": {
+          "sourceKey": "bard.instruments",
+          "name": "Musical Instruments",
+          "level": 1,
+          "description": "Choose three musical instruments.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "classScope": "FIRST_CLASS",
+            "allowedValues": [
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 3
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "bard",
+        "feature": {
+          "sourceKey": "bard.multiclass-instrument",
+          "name": "Musical Instrument (multiclass)",
+          "level": 1,
+          "description": "When you multiclass into this class: choose one musical instrument.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "classScope": "MULTICLASS",
+            "allowedValues": [
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "monk",
+        "feature": {
+          "sourceKey": "monk.tool",
+          "name": "Tool",
+          "level": 1,
+          "description": "Choose one type of artisan's tools or one musical instrument.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "classScope": "FIRST_CLASS",
+            "allowedValues": [
+              "ALCHEMISTS_SUPPLIES",
+              "BREWERS_SUPPLIES",
+              "CALLIGRAPHERS_SUPPLIES",
+              "CARPENTERS_TOOLS",
+              "CARTOGRAPHERS_TOOLS",
+              "COBBLERS_TOOLS",
+              "COOKS_UTENSILS",
+              "GLASSBLOWERS_TOOLS",
+              "JEWELERS_TOOLS",
+              "LEATHERWORKERS_TOOLS",
+              "MASONS_TOOLS",
+              "PAINTERS_SUPPLIES",
+              "POTTERS_TOOLS",
+              "SMITHS_TOOLS",
+              "TINKERS_TOOLS",
+              "WEAVERS_TOOLS",
+              "WOODCARVERS_TOOLS",
+              "BAGPIPES",
+              "DRUM",
+              "DULCIMER",
+              "FLUTE",
+              "LUTE",
+              "LYRE",
+              "HORN",
+              "PAN_FLUTE",
+              "SHAWM",
+              "VIOL"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      },
+      {
+        "classKey": "artificer",
+        "feature": {
+          "sourceKey": "artificer.tool",
+          "name": "Tool",
+          "level": 1,
+          "description": "Choose one type of artisan's tools.",
+          "selection": {
+            "type": "PROFICIENCY",
+            "proficiencyCategory": "TOOL",
+            "classScope": "FIRST_CLASS",
+            "allowedValues": [
+              "ALCHEMISTS_SUPPLIES",
+              "BREWERS_SUPPLIES",
+              "CALLIGRAPHERS_SUPPLIES",
+              "CARPENTERS_TOOLS",
+              "CARTOGRAPHERS_TOOLS",
+              "COBBLERS_TOOLS",
+              "COOKS_UTENSILS",
+              "GLASSBLOWERS_TOOLS",
+              "JEWELERS_TOOLS",
+              "LEATHERWORKERS_TOOLS",
+              "MASONS_TOOLS",
+              "PAINTERS_SUPPLIES",
+              "POTTERS_TOOLS",
+              "SMITHS_TOOLS",
+              "TINKERS_TOOLS",
+              "WEAVERS_TOOLS",
+              "WOODCARVERS_TOOLS"
+            ],
+            "pickCounts": [
+              {
+                "level": 1,
+                "picks": 1
+              }
+            ]
+          },
+          "curationNote": null
+        }
+      }
+    ],
+    "toChoice": {
+      "rogue.expertise": {
+        "selection": {
+          "type": "PROFICIENCY",
+          "proficiencyCategory": "SKILL",
+          "proficiencyLevel": "EXPERTISE",
+          "requiresProficiency": true,
+          "pickCounts": [
+            {
+              "level": 1,
+              "picks": 2
+            },
+            {
+              "level": 6,
+              "picks": 4
+            }
+          ]
+        },
+        "curationNote": "Expertise in thieves' tools stays text: the model has expertise for skills only."
+      },
+      "bard.expertise": {
+        "selection": {
+          "type": "PROFICIENCY",
+          "proficiencyCategory": "SKILL",
+          "proficiencyLevel": "EXPERTISE",
+          "requiresProficiency": true,
+          "pickCounts": [
+            {
+              "level": 3,
+              "picks": 2
+            },
+            {
+              "level": 10,
+              "picks": 4
+            }
+          ]
+        },
+        "curationNote": null
+      }
+    },
     "addPassives": {
       "druid.druidic": [
         {
@@ -850,7 +1517,50 @@
       "armorer.tools-of-the-trade": "Heavy armor and smith's tools granted by PROFICIENCY effects (derived-sheet-values D10).",
       "artillerist.tool-proficiency": "Woodcarver's tools granted by a PROFICIENCY effect (derived-sheet-values D10). The fallback choice of another artisan's tool if already proficient stays text.",
       "battle-smith.tool-proficiency": "Smith's tools granted by a PROFICIENCY effect (derived-sheet-values D10); the martial-weapon grant from Battle Ready (same level) is also held here. The fallback choice of another artisan's tool if already proficient stays text.",
-      "battle-smith.battle-ready": "Martial weapon proficiency is granted by the PROFICIENCY effect on Tool Proficiency (same level) (derived-sheet-values D10). The conditional Intelligence substitution for magic weapons stays text (S0/D16)."
+      "battle-smith.battle-ready": "Martial weapon proficiency is granted by the PROFICIENCY effect on Tool Proficiency (same level) (derived-sheet-values D10). The conditional Intelligence substitution for magic weapons stays text (S0/D16).",
+      "nature-domain.acolyte-of-nature-skill": "One of Animal Handling, Nature or Survival (allowed list). Second half of the split Acolyte of Nature feature.",
+      "battle-master.student-of-war": "The pick is limited to artisan's tools (allowed list).",
+      "knowledge-domain.blessings-of-knowledge-skills": "Two of Arcana, History, Nature or Religion (allowed list), granted with expertise. Second half of the split Blessings of Knowledge feature."
+    },
+    "selectionFields": {
+      "nature-domain.acolyte-of-nature-skill": {
+        "allowedSkills": [
+          "Animal Handling",
+          "Nature",
+          "Survival"
+        ]
+      },
+      "battle-master.student-of-war": {
+        "allowedValues": [
+          "ALCHEMISTS_SUPPLIES",
+          "BREWERS_SUPPLIES",
+          "CALLIGRAPHERS_SUPPLIES",
+          "CARPENTERS_TOOLS",
+          "CARTOGRAPHERS_TOOLS",
+          "COBBLERS_TOOLS",
+          "COOKS_UTENSILS",
+          "GLASSBLOWERS_TOOLS",
+          "JEWELERS_TOOLS",
+          "LEATHERWORKERS_TOOLS",
+          "MASONS_TOOLS",
+          "PAINTERS_SUPPLIES",
+          "POTTERS_TOOLS",
+          "SMITHS_TOOLS",
+          "TINKERS_TOOLS",
+          "WEAVERS_TOOLS",
+          "WOODCARVERS_TOOLS"
+        ]
+      },
+      "knowledge-domain.blessings-of-knowledge-skills": {
+        "proficiencyLevel": "EXPERTISE",
+        "requiresProficiency": false,
+        "allowedSkills": [
+          "Arcana",
+          "History",
+          "Nature",
+          "Religion"
+        ]
+      }
     }
   },
   "srd-species.json": {
@@ -1283,7 +1993,25 @@
       "high-elf.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
       "wood-elf.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
       "drow.keen-senses": "Perception proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
-      "half-orc.menacing": "Intimidation proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue')."
+      "half-orc.menacing": "Intimidation proficiency is a SKILL PROFICIENCY grant (derived-sheet-values, spec 'Known data issue').",
+      "hill-dwarf.tool-proficiency": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list).",
+      "mountain-dwarf.tool-proficiency": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list)."
+    },
+    "selectionFields": {
+      "hill-dwarf.tool-proficiency": {
+        "allowedValues": [
+          "SMITHS_TOOLS",
+          "BREWERS_SUPPLIES",
+          "MASONS_TOOLS"
+        ]
+      },
+      "mountain-dwarf.tool-proficiency": {
+        "allowedValues": [
+          "SMITHS_TOOLS",
+          "BREWERS_SUPPLIES",
+          "MASONS_TOOLS"
+        ]
+      }
     }
   },
   "srd-feats.json": {

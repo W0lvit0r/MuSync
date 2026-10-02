@@ -5,7 +5,9 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
@@ -35,10 +37,16 @@ public record SeedClassFeatureFile(int version, String generatedAt, String sourc
                               List<SeedPassive> passives, String curationNote) {
     }
 
-    // `spellClass` is a global class source key, or null.
+    // `spellClass` is a global class source key, or null. The last five are
+    // the PROFICIENCY choice properties (character creation B2):
+    // `allowedValues` holds enum constant names of the category,
+    // `allowedSkills` skill names; both empty = any. `proficiencyLevel` null
+    // = FULL, `classScope` null = ANY.
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
                             AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
-                            String spellClass, List<PickCount> pickCounts) {
+                            String spellClass, List<PickCount> pickCounts, List<String> allowedValues,
+                            List<String> allowedSkills, ProficencyLevel proficiencyLevel, ClassScope classScope,
+                            boolean requiresProficiency) {
     }
 
     public record PickCount(int level, int picks) {

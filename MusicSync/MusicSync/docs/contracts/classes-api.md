@@ -652,6 +652,46 @@ Body (POST and PUT, same shape):
   the feature doesn't exist under it.
 - Deleting a Feature deletes every Action/Damage beneath it.
 
+### Proficiency choices (`kind: "CHOICE"`, `selectionType: "PROFICIENCY"`)
+
+A Proficiency Selection (`proficiencyCategory` ARMOR, WEAPON, TOOL, SKILL or
+LANGUAGE) takes five more body fields, and the feature response carries the
+same five. Like every other Selection field, **a create/update body replaces
+all of them: an absent field is cleared** (level `null`, scope `null`, flag
+`false`, list empty), so an update must resend what it keeps.
+
+| Request field | Response field | Meaning |
+|---|---|---|
+| `allowedValues: string[]` | `allowedValues: string[]` | The constants the character may pick from (the category's enum names, e.g. `"LUTE"`). Not used on a Skill Selection. Empty = any constant of the category. |
+| `allowedSkillIds: number[]` | `allowedSkillIds: number[]` | The same for a Skill Selection, as skill definition ids. Empty = any skill. Listed in storage (id) order. |
+| `proficiencyLevel: "FULL" \| "EXPERTISE"` | `proficiencyLevel` (raw) | The level a picked skill is granted at. `null` means `FULL`. Skill Selections only. |
+| `classScope: "ANY" \| "FIRST_CLASS" \| "MULTICLASS"` | `classScope` (raw) | Whether the choice applies only to a character's first class, only to a multiclass entry, or either. `null` means `ANY`. Class features only. |
+| `requiresProficiency: boolean` | `requiresProficiency: boolean` | An Expertise choice that only offers skills the character is already proficient in. Needs `proficiencyLevel: "EXPERTISE"`. |
+
+`allowedValues` / `allowedSkillIds` are read from the response only on a
+Proficiency Selection; every other feature answers empty lists, `null` level
+and scope, and `requiresProficiency: false`.
+
+`400 {"message": ...}` rules (checked after the Selection rules above, first
+failure wins):
+
+| Condition | Message |
+|---|---|
+| any of the five fields set on a Selection that isn't PROFICIENCY | allowedValues, allowedSkillIds, proficiencyLevel, classScope and requiresProficiency belong to a Proficiency Selection |
+| `allowedValues` on a SKILL Selection | a Skill Selection's allowed list uses allowedSkillIds |
+| `allowedSkillIds` on a non-SKILL Selection | allowedSkillIds belong to a Skill Selection |
+| a value that isn't a constant of the category | allowedValues must be `<CATEGORY>` constants |
+| an id that isn't a skill definition | unknown skill in allowedSkillIds |
+| a repeated value or id | allowed values must be unique |
+| `proficiencyLevel` other than FULL or EXPERTISE | proficiencyLevel must be FULL or EXPERTISE |
+| `proficiencyLevel` on a non-SKILL Selection | proficiencyLevel is only allowed on a Skill Selection |
+| `requiresProficiency: true` without `proficiencyLevel: "EXPERTISE"` | requiresProficiency needs proficiencyLevel EXPERTISE |
+| `classScope` FIRST_CLASS or MULTICLASS on a species, subclass or feat feature (`ANY` is accepted anywhere) | classScope is only allowed on class features |
+| a non-empty allowed list shorter than a `pickCounts` row's `picks` | picks can't exceed the number of allowed values |
+
+Editing the allowed list never fails because of characters' stored picks and
+never deletes any; the character editor drops picks that are no longer allowed.
+
 ## 10. Add / edit / remove an Action
 
 ```

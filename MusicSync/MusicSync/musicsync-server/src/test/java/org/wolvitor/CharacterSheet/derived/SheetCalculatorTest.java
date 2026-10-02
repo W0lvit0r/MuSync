@@ -2,10 +2,12 @@ package org.wolvitor.CharacterSheet.derived;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
@@ -22,9 +24,11 @@ import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpeedType;
+import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.ValueSource;
 
 import java.util.EnumSet;
@@ -38,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.abilityModifier;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.character;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.classFeature;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feat;
@@ -56,7 +61,9 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.speedEntry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSave;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSkill;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skill;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillDefinition;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.skillGrant;
@@ -636,5 +643,122 @@ class SheetCalculatorTest {
         entry(c, withHitDie("Wizard", Die.D6), 1, true); // a second entry wrongly flagged
         // SheetContext picks the first flagged entry: d10 full + d6 average (4)
         assertEquals(10 + 4, calculator.derive(c).maxHp().value());
+    }
+
+    // ---- picks (character creation B8/B9) -----------------------------------
+
+    // A level-1 first class to hang choices on.
+    private static CharacterClass firstClass(Character c) {
+        CharacterClass cls = characterClass("Bard");
+        entry(c, cls, 1, true);
+        return cls;
+    }
+
+    // A PROFICIENCY choice of the category, allowing `picks` picks from level 1.
+    private static Feature proficiencyChoice(CharacterClass cls, long id, ProficiencyCategory category, int picks) {
+        Feature selection = pickCount(choice("Choice " + id, id, 1, SelectionType.PROFICIENCY), 1, picks);
+        selection.setProficiencyCategory(category);
+        cls.getFeatures().add(selection);
+        return selection;
+    }
+
+    private static SkillDefinition persistedSkill(long id, String name, Ability ability) {
+        SkillDefinition def = skillDefinition(name, ability);
+        def.setId(id);
+        return def;
+    }
+
+    @Test
+    void fightingStyleDefenseRaisesAc() {
+        Character c = character(10, 14, 10, 10, 10, 10);
+        CharacterClass fighter = characterClass("Fighter");
+        Feature style = pickCount(choice("Fighting Style", 1L, 1, SelectionType.OPTIONS), 1, 1);
+        Feature defense = option(style, "Defense", 2L);
+        Passive plusOne = passive("Defense", onValue(AdjustableValue.ARMOR_CLASS, flat(ModificationType.BONUS, 1)));
+        plusOne.setFeature(defense);
+        defense.getPassives().add(plusOne);
+        fighter.getFeatures().add(style);
+        entry(c, fighter, 1, true);
+
+        assertEquals(12, calculator.derive(c).armorClass().value());
+
+        c.getPicks().add(CharacterPick.option(c, style, defense));
+        Derived ac = calculator.derive(c).armorClass();
+
+        assertEquals(13, ac.value());
+        assertSame(defense, ac.modifications().get(0).getSourceFeature());
+    }
+
+    @Test
+    void skillPickGivesProficiency() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        SkillDefinition perceptionDef = persistedSkill(7L, "Perception", Ability.WIS);
+        CharacterSkill perception = skill(c, perceptionDef, ProficencyLevel.NONE);
+        Feature skills = proficiencyChoice(firstClass(c), 1L, ProficiencyCategory.SKILL, 2);
+        c.getPicks().add(CharacterPick.skill(c, skills, perceptionDef));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(2 + 2, sheet.skills().get(perception).value());
+        assertEquals(ProficencyLevel.FULL, sheet.skillProficiency().get(perception));
+    }
+
+    @Test
+    void expertisePickDoublesIt() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        SkillDefinition perceptionDef = persistedSkill(7L, "Perception", Ability.WIS);
+        CharacterSkill perception = skill(c, perceptionDef, ProficencyLevel.FULL);
+        Feature expertise = proficiencyChoice(firstClass(c), 1L, ProficiencyCategory.SKILL, 1);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        c.getPicks().add(CharacterPick.skill(c, expertise, perceptionDef));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(2 + 2 * 2, sheet.skills().get(perception).value());
+        assertEquals(ProficencyLevel.EXPERTISE, sheet.skillProficiency().get(perception));
+    }
+
+    @Test
+    void skillPickWithoutASkillRowIsIgnored() {
+        Character c = tens();
+        CharacterSkill stealth = skill(c, persistedSkill(8L, "Stealth", Ability.DEX), ProficencyLevel.NONE);
+        Feature skills = proficiencyChoice(firstClass(c), 1L, ProficiencyCategory.SKILL, 2);
+        c.getPicks().add(CharacterPick.skill(c, skills, persistedSkill(7L, "Perception", Ability.WIS)));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(1, sheet.skills().size());
+        assertEquals(0, sheet.skills().get(stealth).value());
+        assertEquals(ProficencyLevel.NONE, sheet.skillProficiency().get(stealth));
+    }
+
+    @Test
+    void toolAndLanguagePicksJoinTheSets() {
+        Character c = tens();
+        c.getToolProficiencies().add(ToolProficiency.THIEVES_TOOLS);
+        c.getLanguages().add(Language.COMMON);
+        c.getLanguages().add(Language.ELVISH);
+        CharacterClass bard = firstClass(c);
+        Feature instrument = proficiencyChoice(bard, 1L, ProficiencyCategory.TOOL, 1);
+        Feature languages = proficiencyChoice(bard, 2L, ProficiencyCategory.LANGUAGE, 2);
+        c.getPicks().add(CharacterPick.value(c, instrument, "LUTE"));
+        c.getPicks().add(CharacterPick.value(c, languages, Language.DWARVISH.name()));
+        // Already stored: the set holds it once.
+        c.getPicks().add(CharacterPick.value(c, languages, Language.ELVISH.name()));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(EnumSet.of(ToolProficiency.THIEVES_TOOLS, ToolProficiency.LUTE), sheet.toolProficiencies());
+        assertEquals(EnumSet.of(Language.COMMON, Language.ELVISH, Language.DWARVISH), sheet.languages());
+    }
+
+    @Test
+    void unknownPickedValueNeverThrows() {
+        Character c = tens();
+        Feature instruments = proficiencyChoice(firstClass(c), 1L, ProficiencyCategory.TOOL, 2);
+        c.getPicks().add(CharacterPick.value(c, instruments, "BANJO"));
+        c.getPicks().add(CharacterPick.value(c, instruments, "LUTE"));
+
+        assertEquals(EnumSet.of(ToolProficiency.LUTE), calculator.derive(c).toolProficiencies());
     }
 }

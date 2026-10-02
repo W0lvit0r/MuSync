@@ -1,4 +1,4 @@
-import type { Ability } from "@/types/CharacterSheetTypes";
+import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type {
   CatalogClass,
   CharacterCatalog,
@@ -7,10 +7,12 @@ import type {
   DraftFieldError,
   DraftTab,
 } from "@/types/CharacterEditorTypes";
+import { validatePicks } from "./picks";
 
 // Mirrors the server's CharacterDraftValidator: same tabs, field paths,
 // messages and order, so a client check and a server rejection look alike.
-// The catalogue stands in for the server's visibility lookups.
+// The catalogue stands in for the server's visibility lookups. The pick
+// rules (CharacterPickValidator) are in picks.ts.
 
 export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES"];
 
@@ -38,22 +40,32 @@ export function emptyDraft(): CharacterDraft {
     classes: [],
     speciesId: null,
     size: null,
+    picks: [],
   };
 }
 
 // originalAbilities: the character's stored base scores when editing (null
 // or omitted when creating). An imported score of 21-30 stays valid while it
 // is unchanged; every other score must be 1 to 20.
+// proficientBaseline (P3): the skills the stored character is proficient in
+// whatever the draft says; omitted when creating. labels: the proficiency
+// constants a value pick is checked against, when they are loaded.
 export function validateDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   originalAbilities?: CharacterDraft["abilities"] | null,
+  proficientBaseline?: number[],
+  labels?: ProficiencyLabelsDTO | null,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
   validateClasses(draft, catalog, errors);
   validateSpecies(draft, catalog, errors);
   validateAbilities(draft, originalAbilities ?? null, errors);
+  // P6/P7: picks are checked only when sent and only once the sources are valid.
+  if (draft.picks != null && !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES")) {
+    errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels));
+  }
   return errors;
 }
 

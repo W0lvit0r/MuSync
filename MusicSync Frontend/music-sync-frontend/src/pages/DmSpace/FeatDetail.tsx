@@ -205,6 +205,8 @@ export default function FeatDetail({
 
       {showCreateModal && (
         <FeatureFormModal
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
           allowedKinds={["GRANTED", "CHOICE"]}
           featMode={featMode}
           onClose={() => setShowCreateModal(false)}

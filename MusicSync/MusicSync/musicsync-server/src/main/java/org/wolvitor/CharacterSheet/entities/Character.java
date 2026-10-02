@@ -126,6 +126,11 @@ public class Character {
     @OrderBy("position ASC")
     private List<CharacterFeat> feats = new ArrayList<>();
 
+    // Character creation B1: picks of class / subclass / species choices.
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<CharacterPick> picks = new ArrayList<>();
+
     // --- Battle ---
     private Integer maxHp;
     private Integer currentHp;

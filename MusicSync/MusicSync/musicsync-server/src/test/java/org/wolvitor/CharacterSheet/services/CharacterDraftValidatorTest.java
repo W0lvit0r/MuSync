@@ -8,8 +8,12 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.FeatureRoot;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.SpeciesCatalog;
@@ -20,9 +24,14 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
@@ -30,11 +39,12 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({CharacterDraftValidator.class, SubclassCatalog.class, SpeciesCatalog.class})
+@Import({CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class, SpeciesCatalog.class})
 class CharacterDraftValidatorTest {
 
     @Autowired
@@ -384,5 +394,135 @@ class CharacterDraftValidatorTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isInstanceOf(Map.class);
         assertThat(((Map<?, ?>) response.getBody()).get("message")).isEqualTo("The character has 1 problem(s).");
+    }
+
+    // ---- picks (character creation B1) -------------------------------------
+
+    // A CHOICE with one pick from its own level on.
+    private Feature persistChoice(FeatureRoot root, String name, int level, SelectionType type) {
+        Feature choice = new Feature();
+        choice.setName(name);
+        choice.setLevel(level);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(type);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, level, 1));
+        root.adopt(choice);
+        root.getFeatures().add(choice);
+        entityManager.persist(choice);
+        return choice;
+    }
+
+    private Feature persistOption(Feature choice, String name) {
+        Feature option = new Feature();
+        option.setName(name);
+        option.setLevel(choice.getLevel());
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(choice);
+        choice.getOptions().add(option);
+        entityManager.persist(option);
+        return option;
+    }
+
+    private static PickDraftDTO pick(Long featureId, List<Long> optionIds, List<String> values, List<Long> skillIds) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(featureId);
+        pick.setOptionIds(optionIds);
+        pick.setValues(values);
+        pick.setSkillIds(skillIds);
+        return pick;
+    }
+
+    private static PickDraftDTO unknownChoicePick() {
+        return pick(999_999L, List.of(1L), List.of(), List.of());
+    }
+
+    @Test
+    void pickErrorsComeLast() {
+        CharacterDraftDTO d = valid();
+        d.setName(" ");
+        d.setPicks(List.of(unknownChoicePick()));
+        List<DraftFieldErrorDTO> errors = validate(d);
+        assertThat(errors).extracting(DraftFieldErrorDTO::getTab).containsExactly("GENERAL", "CLASS");
+        assertThat(errors.get(1).getField()).isEqualTo("picks[999999]");
+        assertThat(errors.get(1).getMessage()).isEqualTo("This choice isn't available.");
+    }
+
+    // P7
+    @Test
+    void picksAreSkippedWhileClassesAreInvalid() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(999_999L, 3, null));
+        d.setPicks(List.of(unknownChoicePick()));
+        assertSingle(d, "CLASS", "classes[0].classId", "Unknown class.");
+    }
+
+    // P7
+    @Test
+    void picksAreSkippedWhileTheSpeciesIsInvalid() {
+        CharacterDraftDTO d = valid();
+        d.setSpeciesId(null);
+        d.setPicks(List.of(unknownChoicePick()));
+        assertSingle(d, "SPECIES", "speciesId", "Choose a species.");
+    }
+
+    // P6
+    @Test
+    void nullPicksAreNotValidated() {
+        CharacterDraftDTO d = valid();
+        d.setPicks(null);
+        assertThat(validate(d)).isEmpty();
+    }
+
+    @Test
+    void picksOfTheClassItsSubclassAndTheSpeciesAreOpen() {
+        Feature style = persistChoice(fighter, "Fighting Style", 1, SelectionType.OPTIONS);
+        Feature defense = persistOption(style, "Defense");
+        Feature stance = persistChoice(champion, "Stance", 3, SelectionType.OPTIONS);
+        Feature bold = persistOption(stance, "Bold");
+        Feature tool = persistChoice(hillDwarf, "Tool Proficiency", 1, SelectionType.PROFICIENCY);
+        tool.setProficiencyCategory(ProficiencyCategory.TOOL);
+        tool.getAllowedValues().add(FeatureSelectionValue.value(tool, "SMITHS_TOOLS"));
+
+        CharacterDraftDTO d = valid();
+        d.setPicks(List.of(
+                pick(style.getId(), List.of(defense.getId()), List.of(), List.of()),
+                pick(stance.getId(), List.of(bold.getId()), List.of(), List.of()),
+                pick(tool.getId(), List.of(), List.of("SMITHS_TOOLS"), List.of())));
+        assertThat(validate(d)).isEmpty();
+
+        d.setPicks(List.of(pick(tool.getId(), List.of(), List.of("LUTE"), List.of())));
+        assertSingle(d, "SPECIES", "picks[" + tool.getId() + "]", "Not an allowed pick.");
+    }
+
+    // The subclass counts with its entry's level, like the class.
+    @Test
+    void aSubclassChoiceAboveTheEntryLevelIsClosed() {
+        Feature later = persistChoice(champion, "Additional Fighting Style", 10, SelectionType.OPTIONS);
+        Feature option = persistOption(later, "Dueling");
+        CharacterDraftDTO d = valid();
+        d.setPicks(List.of(pick(later.getId(), List.of(option.getId()), List.of(), List.of())));
+        assertSingle(d, "CLASS", "picks[" + later.getId() + "]", "This choice isn't available.");
+    }
+
+    // P3: the baseline is empty on create and the stored character's on update.
+    @Test
+    void proficientBaselineReachesThePickRules() {
+        SkillDefinition arcana = new SkillDefinition();
+        arcana.setName("Arcana");
+        arcana.setMainAbility(Ability.INT);
+        arcana.getViews().add(CharacterSheetView.EXPLORATION);
+        entityManager.persist(arcana);
+        Feature expertise = persistChoice(fighter, "Expertise", 1, SelectionType.PROFICIENCY);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+
+        CharacterDraftDTO d = valid();
+        d.setPicks(List.of(pick(expertise.getId(), List.of(), List.of(), List.of(arcana.getId()))));
+        assertSingle(d, "CLASS", "picks[" + expertise.getId() + "]", "You need proficiency in this skill first.");
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of(arcana.getId()))).isEmpty();
     }
 }

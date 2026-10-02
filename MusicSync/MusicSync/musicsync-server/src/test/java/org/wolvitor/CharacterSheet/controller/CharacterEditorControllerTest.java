@@ -145,6 +145,57 @@ class CharacterEditorControllerTest {
     }
 
     @Test
+    void catalogCarriesSkills() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        CharacterCatalogDTO dto = new CharacterCatalogDTO();
+        dto.setClasses(List.of());
+        dto.setSpecies(List.of());
+        dto.setSkills(List.of(new org.wolvitor.dtos.CharacterSheet.CatalogSkillDTO(7L, "Athletics")));
+        doReturn(ResponseEntity.ok(dto)).when(characterCatalogService).catalog(4L, 9L);
+
+        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+                .andExpect(jsonPath("$.skills[0].id").value(7))
+                .andExpect(jsonPath("$.skills[0].name").value("Athletics"));
+    }
+
+    @Test
+    void editorLoadCarriesPicksAndProficientSkills() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO dto = new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO();
+        org.wolvitor.dtos.CharacterSheet.PickDraftDTO pick = new org.wolvitor.dtos.CharacterSheet.PickDraftDTO();
+        pick.setFeatureId(21L);
+        pick.setOptionIds(List.of(22L));
+        pick.setValues(List.of("LUTE"));
+        pick.setSkillIds(List.of(7L));
+        dto.setPicks(List.of(pick));
+        dto.setProficientSkillIds(List.of(7L, 9L));
+        doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
+
+        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+                .andExpect(jsonPath("$.picks[0].featureId").value(21))
+                .andExpect(jsonPath("$.picks[0].optionIds[0]").value(22))
+                .andExpect(jsonPath("$.picks[0].values[0]").value("LUTE"))
+                .andExpect(jsonPath("$.picks[0].skillIds[0]").value(7))
+                .andExpect(jsonPath("$.proficientSkillIds[1]").value(9));
+    }
+
+    @Test
+    void updateReadsPicksFromTheBody() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new CharacterDTO())).when(characterEditorService)
+                .update(org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(9L),
+                        org.mockito.ArgumentMatchers.eq(12L),
+                        org.mockito.ArgumentMatchers.argThat(d -> d != null && d.getPicks() != null
+                                && d.getPicks().size() == 1 && d.getPicks().get(0).getFeatureId() == 21L
+                                && d.getPicks().get(0).getOptionIds().equals(List.of(22L))));
+
+        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"picks\":[{\"featureId\":21,\"optionIds\":[22]}]}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void deleteAdjustmentPassesKindAndIdThrough() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO()))

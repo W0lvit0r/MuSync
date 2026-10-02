@@ -13,6 +13,7 @@ import {
 } from "@/types/ClassesTypes";
 import type { SubclassTreeApi } from "@/hooks/useSubclassesData";
 import ClassBudgetsEditor from "./ClassBudgetsEditor";
+import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
 import FeatureFormModal from "./FeatureFormModal";
 import FeatureTree from "./FeatureTree";
 
@@ -78,6 +79,7 @@ export default function SubclassDetail({
   onRetryLoadBudgets,
   onSaveBudgets,
 }: SubclassDetailProps) {
+  const { labels: proficiencyLabels } = useProficiencyLabels();
   const readOnly = isReadOnlySubclass(subclass);
   const [nameValue, setNameValue] = useState(subclass.name);
   const [saving, setSaving] = useState(false);
@@ -298,6 +300,8 @@ export default function SubclassDetail({
 
       {showCreateModal && (
         <FeatureFormModal
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
           allowedKinds={["GRANTED", "CHOICE"]}
           minLevel={selectionLevel}
           onClose={() => setShowCreateModal(false)}

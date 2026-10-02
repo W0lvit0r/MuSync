@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
@@ -17,6 +19,7 @@ import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.CharacterSheet.CatalogClassDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogSkillDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSpeciesDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSubclassDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterCatalogDTO;
@@ -37,6 +40,7 @@ public class CharacterCatalogService {
     private final CharacterClassRepository characterClassRepository;
     private final SubclassCatalog subclassCatalog;
     private final SpeciesCatalog speciesCatalog;
+    private final SkillDefinitionRepository skillDefinitionRepository;
 
     // Part A C10: what the editor needs, readable by every campaign member
     // (the DM-space list routes stay DM-only).
@@ -66,6 +70,10 @@ public class CharacterCatalogService {
             return classDto;
         }).toList());
         dto.setSpecies(speciesCatalog.visible(campaignId).stream().map(this::toDto).toList());
+        dto.setSkills(skillDefinitionRepository.findStandard().stream()
+                .sorted(Comparator.comparing(SkillDefinition::getName))
+                .map(def -> new CatalogSkillDTO(def.getId(), def.getName()))
+                .toList());
         return ResponseEntity.ok(dto);
     }
 

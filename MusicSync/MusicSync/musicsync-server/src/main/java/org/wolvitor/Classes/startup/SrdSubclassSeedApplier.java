@@ -241,21 +241,24 @@ public class SrdSubclassSeedApplier {
         return option;
     }
 
-    private static void applySelectionScalars(Feature feature, Selection s) {
+    private void applySelectionScalars(Feature feature, Selection s) {
         feature.setSelectionType(s == null ? null : s.type());
         feature.setProficiencyCategory(s == null ? null : s.proficiencyCategory());
         feature.setAbilityPurpose(s == null ? null : s.abilityPurpose());
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
         feature.setSpellClass(null);
+        writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
+                s == null ? null : s.classScope(), s != null && s.requiresProficiency());
     }
 
-    private static void addSelectionChildren(Feature feature, Selection selection) {
+    private void addSelectionChildren(Feature feature, Selection selection) {
         if (selection == null) return;
         feature.getSelectionAbilities().addAll(selection.abilities());
         for (SeedSubclassFile.PickCount row : selection.pickCounts()) {
             feature.getPickCounts().add(new FeaturePickCount(null, feature, row.level(), row.picks()));
         }
+        writer.addAllowedValues(feature, selection.allowedValues(), selection.allowedSkills());
     }
 
     private void replaceBudgets(Subclass subclass, List<Budget> seeds) {

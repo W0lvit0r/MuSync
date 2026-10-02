@@ -7,6 +7,7 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.SizeEnum;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -39,4 +40,8 @@ public class CharacterEditorDTO {
     private List<ImportAdjustmentRowDTO> adjustments;
     // Imported entries with no linked class; shown read-only.
     private List<String> unlinkedClassNames;
+    // B1: the stored picks, one entry per choice feature in pick order.
+    private List<PickDraftDTO> picks = new ArrayList<>();
+    // B1 P3: skills the stored character is proficient in (stored level or feat).
+    private List<Long> proficientSkillIds = new ArrayList<>();
 }

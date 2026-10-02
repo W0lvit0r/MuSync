@@ -47,7 +47,9 @@ class EnumCheckConstraintDriftTest extends PostgresMigrationTestBase {
             // Derived-sheet-values D10: a proficiency grant is FULL or
             // EXPERTISE; HALF belongs to features like Jack of All Trades and
             // NONE is not a grant. ActionPassiveRules enforces the same rule.
-            "proficiency_effects.proficiency_effects_level_check", Set.of("FULL", "EXPERTISE")
+            "proficiency_effects.proficiency_effects_level_check", Set.of("FULL", "EXPERTISE"),
+            // Character creation B2: a PROFICIENCY choice grants FULL or EXPERTISE, as a proficiency grant does.
+            "features.features_proficiency_level_check", Set.of("FULL", "EXPERTISE")
     );
 
     private static final Path HIBERNATE_CREATE_SCRIPT = createTempFile();

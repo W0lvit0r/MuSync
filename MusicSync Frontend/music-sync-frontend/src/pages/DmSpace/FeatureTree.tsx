@@ -11,6 +11,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
+import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
 import type { FeatTreeContext } from "@/types/FeatsTypes";
 import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
@@ -83,6 +84,7 @@ export default function FeatureTree({
   featMode,
   allowFirstClassOnly = false,
 }: FeatureTreeProps) {
+  const { labels: proficiencyLabels } = useProficiencyLabels();
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editingFeature, setEditingFeature] = useState<FeatureDTO | null>(null);
   const [choiceForNewOption, setChoiceForNewOption] = useState<FeatureDTO | null>(null);
@@ -163,6 +165,9 @@ export default function FeatureTree({
           minLevel={editingFeature.kind === "OPTION" ? undefined : minLevel}
           levelLabel={levelLabel}
           featMode={featMode}
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
+          classFeature={allowFirstClassOnly}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
         />
@@ -199,6 +204,8 @@ export default function FeatureTree({
         <FeatureFormModal
           allowedKinds={["CHOICE"]}
           featMode={featMode}
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
           onClose={() => setOptionForNewSelection(null)}
           onSubmit={(dto) => api.createSelection!(optionForNewSelection.id, dto)}
         />

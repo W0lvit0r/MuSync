@@ -1,7 +1,7 @@
 import type { Ability, AlignmentEnum, Die, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
-// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Part A).
+// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A and B1).
 
 export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "BACKGROUND";
 
@@ -10,6 +10,14 @@ export interface ClassEntryDraft {
   classId: number;
   level: number;
   subclassId: number | null;
+}
+
+// B1: the picks a draft makes for one choice feature, each list in pick order.
+export interface PickDraft {
+  featureId: number;
+  optionIds: number[];
+  values: string[];
+  skillIds: number[];
 }
 
 export interface CharacterDraft {
@@ -27,9 +35,12 @@ export interface CharacterDraft {
   classes: ClassEntryDraft[];
   speciesId: number | null;
   size: SizeEnum | null;
+  // B1 (P6): the client always sends an array; [] clears the stored picks.
+  picks: PickDraft[];
 }
 
-// field is e.g. "name", "classes[1].level", "abilities.STR".
+// field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
+// (the choice feature's id).
 export interface DraftFieldError {
   tab: Exclude<DraftTab, "BACKGROUND">;
   field: string;
@@ -67,9 +78,17 @@ export interface CatalogSpecies {
   features: FeatureDTO[];
 }
 
+// A standard skill the editor can offer in a skill choice.
+export interface CatalogSkill {
+  id: number;
+  name: string;
+}
+
 export interface CharacterCatalog {
   classes: CatalogClass[];
   species: CatalogSpecies[];
+  // B1 P2: the standard skills, by name.
+  skills: CatalogSkill[];
 }
 
 export type AdjustmentKind = "VALUE" | "SAVE" | "SKILL" | "SPEED" | "SENSE";
@@ -87,6 +106,8 @@ export interface CharacterEditorData extends CharacterDraft {
   ownerId: number;
   adjustments: ImportAdjustmentRow[];
   unlinkedClassNames: string[];
+  // B1 P3: skills the stored character is proficient in (stored level or feat).
+  proficientSkillIds: number[];
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

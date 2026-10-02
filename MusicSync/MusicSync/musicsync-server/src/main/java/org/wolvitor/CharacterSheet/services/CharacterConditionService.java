@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
@@ -167,13 +168,15 @@ public class CharacterConditionService {
                 .findLinkedEntriesWithConditionEffects(character.getId());
         Species species = character.getLinkedSpecies();
         List<FeatureGrant> featGrants = featGrants(character);
-        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species, featGrants);
-        List<FeatureGrant> grants = Stream.concat(Stream.concat(
-                                linkedEntries.stream().flatMap(CharacterConditionService::featuresOf),
-                                speciesGrants(character, species)),
+        // Character creation B8: built once, shared by the class and species walks.
+        PickIndex picks = PickIndex.of(character.getPicks());
+        List<FeatureGrant> unsorted = Stream.concat(Stream.concat(
+                                linkedEntries.stream().flatMap(classEntry -> featuresOf(classEntry, picks)),
+                                speciesGrants(character, species, picks)),
                         featGrants.stream())
-                .sorted(GRANT_ORDER)
                 .toList();
+        Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species, unsorted);
+        List<FeatureGrant> grants = unsorted.stream().sorted(GRANT_ORDER).toList();
         Map<Conditions, FeatureGrant> granted =
                 grantsByCondition(grants, passivesByFeatureId, ConditionEffectMode.APPLY);
         Map<Conditions, FeatureGrant> immunities =
@@ -194,14 +197,15 @@ public class CharacterConditionService {
                 .toList();
     }
 
-    // Species D13: the linked species' GRANTED features up to the total level.
-    private Stream<FeatureGrant> speciesGrants(Character character, Species species) {
+    // Species D13: the linked species' GRANTED features and picked options
+    // (B8) up to the total level.
+    private Stream<FeatureGrant> speciesGrants(Character character, Species species, PickIndex picks) {
         if (species == null) {
             return Stream.empty();
         }
         int totalLevel = SpeciesFeatures.totalLevel(
                 characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
-        return SpeciesFeatures.grantedFeatures(species, totalLevel)
+        return ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
                 .map(feature -> new FeatureGrant(species.getName(), feature));
     }
 
@@ -214,16 +218,17 @@ public class CharacterConditionService {
     // regardless of whether any of those features actually has a passive --
     // keying by passive id would make a feature with no passives cheaper than
     // one with passives instead of costing the same. See
-    // InventoryListQueryCountTest. Feat grants' ids join the same single
-    // query (feats D18).
+    // InventoryListQueryCountTest. The grants' own ids join the same single
+    // query: a feat's parts (feats D18) and picked options (B8) are not
+    // top-level features of a class, subclass or species.
     private Map<Long, List<Passive>> passivesByFeatureId(List<Class> linkedEntries, Species species,
-                                                         List<FeatureGrant> featGrants) {
+                                                         List<FeatureGrant> grants) {
         Stream<Feature> speciesFeatures = species == null || species.getFeatures() == null
                 ? Stream.empty() : species.getFeatures().stream();
         List<Long> featureIds = Stream.concat(Stream.concat(
                                 linkedEntries.stream().flatMap(CharacterConditionService::allFeaturesOf),
                                 speciesFeatures),
-                        featGrants.stream().map(FeatureGrant::feature))
+                        grants.stream().map(FeatureGrant::feature))
                 .map(Feature::getId)
                 .distinct()
                 .toList();
@@ -269,12 +274,13 @@ public class CharacterConditionService {
     // text won't parse, and guessing 1 would silently grant conditions the
     // character may not have.
     //
-    // D17: the class's and the linked subclass's GRANTED features only --
-    // CHOICE/OPTION/SUBCLASS_SELECTION are Character Creation picks and never
-    // reach the sheet. ActiveFeatureResolver keeps the null guards: no linked
-    // class, or a class whose features are null, yields nothing.
-    private static Stream<FeatureGrant> featuresOf(Class classEntry) {
-        return ActiveFeatureResolver.grantedClassFeatures(classEntry)
+    // D17 + B8: the class's and the linked subclass's GRANTED features and
+    // the picked options of their open choices -- an unpicked CHOICE/OPTION
+    // and SUBCLASS_SELECTION never reach the sheet. ActiveFeatureResolver
+    // keeps the null guards: no linked class, or a class whose features are
+    // null, yields nothing.
+    private static Stream<FeatureGrant> featuresOf(Class classEntry, PickIndex picks) {
+        return ActiveFeatureResolver.grantedClassFeatures(classEntry, picks)
                 .map(feature -> new FeatureGrant(classEntry.getLinkedClass().getName(), feature));
     }
 

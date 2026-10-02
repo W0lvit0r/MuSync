@@ -1,0 +1,543 @@
+import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
+import type {
+  CharacterCatalog,
+  CharacterDraft,
+  DraftFieldError,
+  PickDraft,
+} from "@/types/CharacterEditorTypes";
+import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
+
+// Character creation B4/B12: which choices a draft has and how many picks
+// each allows, and the pick rules of the spec's validation table. Mirrors the
+// server's CharacterChoices (with ActiveFeatureResolver.activeFeatures) and
+// CharacterPickValidator: same function order, same messages. The catalogue
+// stands in for the server's lookups.
+
+// One list of features choices can come from: a class entry's class, its
+// subclass, or the species. levelBasis is the entry's level, or the total
+// level for the species.
+export interface ChoiceSource {
+  tab: "CLASS" | "SPECIES";
+  label: string;
+  features: FeatureDTO[];
+  levelBasis: number;
+  firstClass: boolean;
+}
+
+export interface OpenChoice {
+  feature: FeatureDTO;
+  source: ChoiceSource;
+  allowed: number;
+}
+
+// B4: the pick-count row for the highest level reached; 0 before the first row.
+export function picksAt(feature: FeatureDTO, levelBasis: number): number {
+  let picks = 0;
+  for (const row of feature.pickCounts ?? []) {
+    if (row.level <= levelBasis) picks = Math.max(picks, row.picks);
+  }
+  return picks;
+}
+
+export function scopeMatches(feature: FeatureDTO, source: ChoiceSource): boolean {
+  const scope = feature.classScope;
+  if (scope == null || scope === "ANY" || source.tab !== "CLASS") return true;
+  return (scope === "FIRST_CLASS") === source.firstClass;
+}
+
+// A missing selectionType on a CHOICE means OPTIONS (feats D22).
+function currentType(feature: FeatureDTO): SelectionType {
+  return feature.selectionType ?? "OPTIONS";
+}
+
+// B1 scope: OPTIONS and PROFICIENCY. P4: an OPTIONS choice whose every
+// option nests a choice of a later part (the ASI features) waits too.
+export function isPickable(feature: FeatureDTO): boolean {
+  const type = currentType(feature);
+  if (type === "PROFICIENCY") return true;
+  if (type !== "OPTIONS") return false;
+  const options = optionsOf(feature);
+  return options.length === 0 || !options.every(nestsALaterChoice);
+}
+
+function nestsALaterChoice(option: FeatureDTO): boolean {
+  return (option.options ?? []).some((nested) => nested.kind === "CHOICE" && !isPickable(nested));
+}
+
+function optionsOf(feature: FeatureDTO): FeatureDTO[] {
+  return (feature.options ?? []).filter((option) => option.kind === "OPTION");
+}
+
+// Per class entry the class, then its subclass; then the species at the total
+// level. Entries without a level and unknown ids are skipped.
+export function choiceSources(draft: CharacterDraft, catalog: CharacterCatalog): ChoiceSource[] {
+  const result: ChoiceSource[] = [];
+  let levelSum = 0;
+  (draft.classes ?? []).forEach((entry, i) => {
+    if (entry == null || typeof entry.level !== "number" || !Number.isFinite(entry.level)) return;
+    if (entry.level > 0) levelSum += entry.level;
+    const cls = catalog.classes.find((c) => c.id === entry.classId);
+    if (!cls) return;
+    const firstClass = i === 0;
+    result.push({ tab: "CLASS", label: cls.name, features: cls.features ?? [], levelBasis: entry.level, firstClass });
+    const subclass = entry.subclassId == null ? undefined : cls.subclasses.find((s) => s.id === entry.subclassId);
+    if (subclass) {
+      result.push({
+        tab: "CLASS", label: subclass.name, features: subclass.features ?? [], levelBasis: entry.level, firstClass,
+      });
+    }
+  });
+  const species = draft.speciesId == null ? undefined : catalog.species.find((s) => s.id === draft.speciesId);
+  if (species) {
+    result.push({
+      tab: "SPECIES", label: species.name, features: species.features ?? [], levelBasis: Math.max(1, levelSum),
+      firstClass: false,
+    });
+  }
+  return result;
+}
+
+// Top-level choices that are reached and in scope, each followed by the
+// nested choices of its picked options (B12), depth first.
+export function openChoices(draft: CharacterDraft, catalog: CharacterCatalog): OpenChoice[] {
+  return open(choiceSources(draft, catalog), draft.picks);
+}
+
+function open(sources: ChoiceSource[], picks: PickDraft[]): OpenChoice[] {
+  const result: OpenChoice[] = [];
+  for (const source of sources) {
+    for (const feature of source.features) {
+      if (feature.kind === "CHOICE" && feature.level <= source.levelBasis && scopeMatches(feature, source)) {
+        collect(feature, source, picks, result);
+      }
+    }
+  }
+  return result;
+}
+
+function collect(feature: FeatureDTO, source: ChoiceSource, picks: PickDraft[], result: OpenChoice[]) {
+  if (!isPickable(feature)) return;
+  const choice: OpenChoice = { feature, source, allowed: picksAt(feature, source.levelBasis) };
+  result.push(choice);
+  for (const option of pickedOptions(choice, picks)) {
+    for (const nested of option.options ?? []) {
+      if (nested.kind === "CHOICE") collect(nested, source, picks, result);
+    }
+  }
+}
+
+// P10: the first `allowed` distinct picked options, in pick order.
+function pickedOptions(choice: OpenChoice, picks: PickDraft[]): FeatureDTO[] {
+  if (currentType(choice.feature) !== "OPTIONS") return [];
+  const byId = new Map(optionsOf(choice.feature).map((option) => [option.id, option]));
+  return [...new Set(pickOf(picks, choice.feature.id).optionIds)]
+    .map((id) => byId.get(id))
+    .filter((option): option is FeatureDTO => option !== undefined)
+    .slice(0, choice.allowed);
+}
+
+// The open choices by feature id, the first one winning (as on the server).
+function openById(sources: ChoiceSource[], picks: PickDraft[]): Map<number, OpenChoice> {
+  const result = new Map<number, OpenChoice>();
+  for (const choice of open(sources, picks)) {
+    if (!result.has(choice.feature.id)) result.set(choice.feature.id, choice);
+  }
+  return result;
+}
+
+// The picks of one choice (PickIndex.ofDraft): entries of the same feature
+// are merged in order; an empty entry when there is none. Null-safe.
+export function pickOf(picks: PickDraft[], featureId: number): PickDraft {
+  const result: PickDraft = { featureId, optionIds: [], values: [], skillIds: [] };
+  for (const pick of picks ?? []) {
+    if (pick == null || pick.featureId !== featureId) continue;
+    result.optionIds.push(...(pick.optionIds ?? []));
+    result.values.push(...(pick.values ?? []));
+    result.skillIds.push(...(pick.skillIds ?? []));
+  }
+  return result;
+}
+
+export function pickCount(pick: PickDraft): number {
+  return pick.optionIds.length + pick.values.length + pick.skillIds.length;
+}
+
+// The choice feature ids of the picks, in first-appearance order.
+function selectionIds(picks: PickDraft[]): number[] {
+  const ids = new Set<number>();
+  for (const pick of picks ?? []) {
+    if (pick != null && pick.featureId != null) ids.add(pick.featureId);
+  }
+  return [...ids];
+}
+
+export type PickValue = { optionId: number } | { value: string } | { skillId: number };
+
+// Removes the value when it is picked. Otherwise a one-pick choice swaps to
+// it (radio), a full choice stays as it is (the same array is returned) and
+// any other gains it. New entries go last (pick order); empty ones are dropped.
+export function togglePick(picks: PickDraft[], choice: OpenChoice, value: PickValue): PickDraft[] {
+  const featureId = choice.feature.id;
+  const current = pickOf(picks, featureId);
+  const key = "optionId" in value ? "optionIds" : "value" in value ? "values" : "skillIds";
+  const item = "optionId" in value ? value.optionId : "value" in value ? value.value : value.skillId;
+  const list: (number | string)[] = current[key];
+
+  let next: PickDraft;
+  if (list.includes(item)) {
+    next = { ...current, [key]: list.filter((picked) => picked !== item) };
+  } else if (choice.allowed === 1) {
+    next = { featureId, optionIds: [], values: [], skillIds: [], [key]: [item] };
+  } else if (pickCount(current) >= choice.allowed) {
+    return picks;
+  } else {
+    next = { ...current, [key]: [...list, item] };
+  }
+  return replaceEntry(picks, next);
+}
+
+// Puts the entry where the feature's first entry is (last when it has none)
+// and drops the feature's other entries; an empty entry is left out.
+function replaceEntry(picks: PickDraft[], entry: PickDraft): PickDraft[] {
+  const result: PickDraft[] = [];
+  let placed = pickCount(entry) === 0;
+  for (const pick of picks) {
+    if (pick.featureId !== entry.featureId) {
+      result.push(pick);
+    } else if (!placed) {
+      result.push(entry);
+      placed = true;
+    }
+  }
+  if (!placed) result.push(entry);
+  return result;
+}
+
+// B6/P12: drops the picks the draft's classes, levels and species no longer
+// allow, with one notice per choice and reason. Repeated until nothing
+// changes, since a dropped option closes its nested choices. Returns the
+// same array when there is nothing to drop.
+export function trimPicks(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+): { picks: PickDraft[]; notices: string[] } {
+  const sources = choiceSources(draft, catalog);
+  const skillIds = new Set((catalog.skills ?? []).map((skill) => skill.id));
+  const notices: string[] = [];
+  let names: Map<number, string> | null = null;
+  let picks = draft.picks ?? [];
+  for (;;) {
+    const openChoicesById = openById(sources, picks);
+    const next: PickDraft[] = [];
+    let changed = false;
+    for (const featureId of selectionIds(picks)) {
+      const entry = pickOf(picks, featureId);
+      const choice = openChoicesById.get(featureId);
+      if (!choice) {
+        changed = true;
+        if (pickCount(entry) > 0) {
+          names ??= featureNames(catalog);
+          notices.push(`Removed the picks of ${names.get(featureId) ?? "a choice"}: the choice is no longer available.`);
+        }
+        continue;
+      }
+      const allowed = allowedPicks(choice.feature, entry, skillIds);
+      const disallowed = pickCount(entry) - pickCount(allowed);
+      if (disallowed > 0) {
+        notices.push(`Removed ${countText(disallowed)} from ${choice.feature.name}: no longer allowed.`);
+      }
+      const kept = firstPicks(allowed, choice.allowed);
+      const surplus = pickCount(allowed) - pickCount(kept);
+      if (surplus > 0) {
+        notices.push(`Removed ${countText(surplus)} from ${choice.feature.name}: the level allows ${choice.allowed}.`);
+      }
+      changed ||= disallowed > 0 || surplus > 0;
+      if (pickCount(kept) > 0) next.push(kept);
+    }
+    // A different length: empty, keyless or repeated entries of one feature went.
+    if (!changed && next.length === picks.length) return { picks, notices };
+    picks = next;
+  }
+}
+
+// The entry without the picks that are no option of the choice, not in its
+// (non-empty) allowed list, or not a catalogue skill.
+function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Set<number>): PickDraft {
+  const result: PickDraft = { featureId: entry.featureId, optionIds: [], values: [], skillIds: [] };
+  if (currentType(feature) === "OPTIONS") {
+    const own = new Set(optionsOf(feature).map((option) => option.id));
+    result.optionIds = entry.optionIds.filter((id) => own.has(id));
+  } else if (feature.proficiencyCategory === "SKILL") {
+    const allowed = feature.allowedSkillIds ?? [];
+    result.skillIds = entry.skillIds.filter(
+      (id) => catalogSkillIds.has(id) && (allowed.length === 0 || allowed.includes(id)),
+    );
+  } else {
+    const allowed = feature.allowedValues ?? [];
+    result.values = entry.values.filter((value) => allowed.length === 0 || allowed.includes(value));
+  }
+  return result;
+}
+
+// The oldest `count` picks of an entry.
+function firstPicks(entry: PickDraft, count: number): PickDraft {
+  if (pickCount(entry) <= count) return entry;
+  return {
+    featureId: entry.featureId,
+    optionIds: entry.optionIds.slice(0, count),
+    values: entry.values.slice(0, count),
+    skillIds: entry.skillIds.slice(0, count),
+  };
+}
+
+function countText(count: number): string {
+  return count === 1 ? "1 pick" : `${count} picks`;
+}
+
+// The name of every feature in the catalogue, for the notice of a closed choice.
+function featureNames(catalog: CharacterCatalog): Map<number, string> {
+  const names = new Map<number, string>();
+  const walk = (features: FeatureDTO[] | undefined) => {
+    for (const feature of features ?? []) {
+      if (!names.has(feature.id)) names.set(feature.id, feature.name);
+      walk(feature.options);
+    }
+  };
+  for (const cls of catalog.classes) {
+    walk(cls.features);
+    for (const subclass of cls.subclasses ?? []) walk(subclass.features);
+  }
+  for (const species of catalog.species) walk(species.features);
+  return names;
+}
+
+// The open choices that still have picks left (B5: never an error).
+export function unfinishedChoices(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+): { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] {
+  const result: { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] = [];
+  for (const choice of openChoices(draft, catalog)) {
+    const picked = pickCount(pickOf(draft.picks, choice.feature.id));
+    if (choice.allowed > 0 && picked < choice.allowed) {
+      result.push({
+        tab: choice.source.tab,
+        featureId: choice.feature.id,
+        text: `${choice.source.label}: ${choice.feature.name} (${picked}/${choice.allowed})`,
+      });
+    }
+  }
+  return result;
+}
+
+// B8 (ActiveFeatureResolver.activeFeatures): the source's GRANTED features up
+// to its level, plus the picked options of its open choices (recursively
+// through picked options), in tree order.
+function activeFeatures(source: ChoiceSource, picks: PickDraft[]): FeatureDTO[] {
+  const result: FeatureDTO[] = [];
+  for (const feature of source.features) {
+    if (feature.level > source.levelBasis) continue;
+    if (feature.kind === "GRANTED") {
+      result.push(feature);
+    } else if (feature.kind === "CHOICE" && scopeMatches(feature, source)) {
+      collectPicked(feature, source, picks, result);
+    }
+  }
+  return result;
+}
+
+function collectPicked(feature: FeatureDTO, source: ChoiceSource, picks: PickDraft[], result: FeatureDTO[]) {
+  if (!isPickable(feature)) return;
+  const choice: OpenChoice = { feature, source, allowed: picksAt(feature, source.levelBasis) };
+  for (const option of pickedOptions(choice, picks)) {
+    result.push(option);
+    for (const nested of option.options ?? []) {
+      if (nested.kind === "CHOICE") collectPicked(nested, source, picks, result);
+    }
+  }
+}
+
+// P3: the SKILL grants of the sources' active features.
+function grantedSkillIds(sources: ChoiceSource[], picks: PickDraft[]): Set<number> {
+  const ids = new Set<number>();
+  for (const source of sources) {
+    for (const feature of activeFeatures(source, picks)) addSkillGrants(feature, source.firstClass, ids);
+  }
+  return ids;
+}
+
+function addSkillGrants(feature: FeatureDTO, firstClass: boolean, ids: Set<number>) {
+  for (const passive of feature.passives ?? []) {
+    for (const effect of passive.effects ?? []) {
+      if (effect.effectType === "PROFICIENCY" && effect.category === "SKILL" && effect.skillDefinitionId != null
+        && (!effect.firstClassOnly || firstClass)) {
+        ids.add(effect.skillDefinitionId);
+      }
+    }
+  }
+}
+
+// A SKILL choice whose picks grant the proficiency itself. An Expertise
+// choice that requires proficiency does not: two of them must not justify
+// each other (P3).
+function grantsSkillProficiency(feature: FeatureDTO): boolean {
+  return currentType(feature) === "PROFICIENCY" && feature.proficiencyCategory === "SKILL" && !requiresProficiency(feature);
+}
+
+function requiresProficiency(feature: FeatureDTO): boolean {
+  return feature.proficiencyLevel === "EXPERTISE" && feature.requiresProficiency === true;
+}
+
+// P3/B10: the skills the draft's character is proficient in, as an Expertise
+// choice sees them: the baseline (the stored character's own proficiencies),
+// the SKILL grants of the draft's active features and the skills picked in
+// every open SKILL choice that grants the proficiency itself, except the
+// choice asking.
+export function proficientSkillIds(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+  baseline: number[],
+  exceptFeatureId?: number,
+): Set<number> {
+  const sources = choiceSources(draft, catalog);
+  return proficient(exceptFeatureId, openById(sources, draft.picks), draft.picks, baseline, grantedSkillIds(sources, draft.picks));
+}
+
+function proficient(
+  featureId: number | undefined,
+  openChoicesById: Map<number, OpenChoice>,
+  picks: PickDraft[],
+  baseline: number[],
+  granted: Set<number>,
+): Set<number> {
+  const ids = new Set(granted);
+  for (const id of baseline ?? []) ids.add(id);
+  openChoicesById.forEach((choice, id) => {
+    if (id !== featureId && grantsSkillProficiency(choice.feature)) {
+      for (const skillId of pickOf(picks, id).skillIds) ids.add(skillId);
+    }
+  });
+  return ids;
+}
+
+const UNAVAILABLE = "This choice isn't available.";
+const UNKNOWN_OPTION = "Unknown option.";
+const UNKNOWN_PROFICIENCY = "Unknown proficiency.";
+const NOT_ALLOWED = "Not an allowed pick.";
+const ALREADY_PICKED = "This is already picked.";
+
+// Character creation B1: the pick rules of the spec's validation table, one
+// error per choice (the first failing rule, P8), in the order of the picks.
+// Entries without picks are ignored (P7). knownValues: the proficiency
+// constants by category; without them an unknown constant is left to the
+// server.
+export function validatePicks(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+  baseline: number[],
+  knownValues?: ProficiencyLabelsDTO | null,
+): DraftFieldError[] {
+  const picks = draft.picks ?? [];
+  const sources = choiceSources(draft, catalog);
+  const openChoicesById = openById(sources, picks);
+  // P2: the standard skills are the catalogue's.
+  const standardSkills = new Set((catalog.skills ?? []).map((skill) => skill.id));
+  // Only decides the tab of a pick on a choice that isn't open.
+  const speciesFeatureIds = new Set<number>();
+  collectIds(catalog.species.find((s) => s.id === draft.speciesId)?.features, speciesFeatureIds);
+  const granted = grantedSkillIds(sources, picks);
+
+  const errors: DraftFieldError[] = [];
+  for (const featureId of selectionIds(picks)) {
+    const entry = pickOf(picks, featureId);
+    if (pickCount(entry) === 0) continue; // P7
+    const choice = openChoicesById.get(featureId);
+    const tab = choice ? choice.source.tab : speciesFeatureIds.has(featureId) ? "SPECIES" : "CLASS";
+    const message = choice
+      ? problem(choice, entry, standardSkills, knownValues ?? null,
+        () => proficient(featureId, openChoicesById, picks, baseline, granted))
+      : UNAVAILABLE;
+    if (message !== null) errors.push({ tab, field: `picks[${featureId}]`, message });
+  }
+  return errors;
+}
+
+function collectIds(features: FeatureDTO[] | undefined, ids: Set<number>) {
+  for (const feature of features ?? []) {
+    ids.add(feature.id);
+    collectIds(feature.options, ids);
+  }
+}
+
+// The first failing rule of an open choice, or null. Each rule is checked
+// for all of the choice's picks before the next rule.
+function problem(
+  choice: OpenChoice,
+  entry: PickDraft,
+  standardSkills: Set<number>,
+  knownValues: ProficiencyLabelsDTO | null,
+  proficientIds: () => Set<number>,
+): string | null {
+  if (pickCount(entry) > choice.allowed) return `Pick at most ${choice.allowed}.`;
+  const feature = choice.feature;
+  const { optionIds, values, skillIds } = entry;
+  if (currentType(feature) === "OPTIONS") {
+    return optionsProblem(feature, optionIds, values.length > 0 || skillIds.length > 0);
+  }
+  if (feature.proficiencyCategory === "SKILL") {
+    return skillProblem(feature, skillIds, optionIds.length > 0 || values.length > 0, standardSkills, proficientIds);
+  }
+  return valueProblem(feature, values, optionIds.length > 0 || skillIds.length > 0, knownValues);
+}
+
+function optionsProblem(feature: FeatureDTO, optionIds: number[], otherPicks: boolean): string | null {
+  const own = new Set(optionsOf(feature).map((option) => option.id));
+  if (otherPicks || !optionIds.every((id) => own.has(id))) return UNKNOWN_OPTION;
+  return hasRepeat(optionIds) ? "This option is already picked." : null;
+}
+
+function skillProblem(
+  feature: FeatureDTO,
+  skillIds: number[],
+  otherPicks: boolean,
+  standardSkills: Set<number>,
+  proficientIds: () => Set<number>,
+): string | null {
+  if (otherPicks || !skillIds.every((id) => standardSkills.has(id))) return UNKNOWN_PROFICIENCY;
+  const allowed = feature.allowedSkillIds ?? [];
+  if (allowed.length > 0 && !skillIds.every((id) => allowed.includes(id))) return NOT_ALLOWED;
+  if (hasRepeat(skillIds)) return ALREADY_PICKED;
+  // B10
+  if (requiresProficiency(feature)) {
+    const ids = proficientIds();
+    if (!skillIds.every((id) => ids.has(id))) return "You need proficiency in this skill first.";
+  }
+  return null;
+}
+
+function valueProblem(
+  feature: FeatureDTO,
+  values: string[],
+  otherPicks: boolean,
+  knownValues: ProficiencyLabelsDTO | null,
+): string | null {
+  if (otherPicks || (knownValues !== null && !values.every((value) => isProficiency(feature, value, knownValues)))) {
+    return UNKNOWN_PROFICIENCY;
+  }
+  const allowed = feature.allowedValues ?? [];
+  if (allowed.length > 0 && !values.every((value) => allowed.includes(value))) return NOT_ALLOWED;
+  return hasRepeat(values) ? ALREADY_PICKED : null;
+}
+
+// FeatPrerequisites.isProficiency: a constant of the choice's category.
+function isProficiency(feature: FeatureDTO, value: string, knownValues: ProficiencyLabelsDTO): boolean {
+  const known = feature.proficiencyCategory == null
+    ? undefined
+    : proficiencyLabelsFor(knownValues, feature.proficiencyCategory);
+  return known != null && Object.prototype.hasOwnProperty.call(known, value);
+}
+
+function hasRepeat(picked: (number | string)[]): boolean {
+  return new Set(picked).size !== picked.length;
+}

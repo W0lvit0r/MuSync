@@ -5,12 +5,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
@@ -25,8 +27,11 @@ import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.UsesSource;
@@ -36,6 +41,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 // The post-lookup half of every feature/action/passive/effect mutation on a
@@ -58,6 +64,7 @@ public class FeatureTreeOperations {
     private final PassiveRepository passiveRepository;
     private final ActionPassiveRules actionPassiveRules;
     private final SubclassCatalog catalog;
+    private final SkillDefinitionRepository skillDefinitionRepository;
 
     // Every feature of the tree: top-level features, their options, and on a
     // feat (D6) the Selections under an option and their options.
@@ -345,6 +352,20 @@ public class FeatureTreeOperations {
         if (type == SelectionType.PROFICIENCY && request.getProficiencyCategory() == null) {
             return badRequest("a Proficiency Selection needs a proficiencyCategory");
         }
+        boolean pickFields = (request.getAllowedValues() != null && !request.getAllowedValues().isEmpty())
+                || (request.getAllowedSkillIds() != null && !request.getAllowedSkillIds().isEmpty())
+                || request.getProficiencyLevel() != null || request.getClassScope() != null
+                || Boolean.TRUE.equals(request.getRequiresProficiency());
+        if (type != SelectionType.PROFICIENCY && pickFields) {
+            return badRequest("allowedValues, allowedSkillIds, proficiencyLevel, classScope and requiresProficiency"
+                    + " belong to a Proficiency Selection");
+        }
+        if (type == SelectionType.PROFICIENCY) {
+            ResponseEntity<?> problem = proficiencySelectionProblem(root, request);
+            if (problem != null) {
+                return problem;
+            }
+        }
         List<PickCountRowDTO> rows = request.getPickCounts() == null ? List.of() : request.getPickCounts();
         // D8.
         if (feat && rows.size() != 1) {
@@ -383,6 +404,54 @@ public class FeatureTreeOperations {
         return null;
     }
 
+    // Character creation B2: the allowed list, grant level, class scope and
+    // Expertise precondition of a Proficiency Selection.
+    private ResponseEntity<?> proficiencySelectionProblem(FeatureRoot root, FeatureRequestDTO request) {
+        ProficiencyCategory category = request.getProficiencyCategory();
+        List<String> values = request.getAllowedValues() == null ? List.of() : request.getAllowedValues();
+        List<Long> skillIds = request.getAllowedSkillIds() == null ? List.of() : request.getAllowedSkillIds();
+        boolean skill = category == ProficiencyCategory.SKILL;
+        if (skill && !values.isEmpty()) {
+            return badRequest("a Skill Selection's allowed list uses allowedSkillIds");
+        }
+        if (!skill && !skillIds.isEmpty()) {
+            return badRequest("allowedSkillIds belong to a Skill Selection");
+        }
+        for (String value : values) {
+            if (!FeatPrerequisites.isProficiency(category, value)) {
+                return badRequest("allowedValues must be " + category.name() + " constants");
+            }
+        }
+        if (skillIds.stream().anyMatch(Objects::isNull)
+                || skillDefinitionRepository.findAllById(skillIds).size() != new HashSet<>(skillIds).size()) {
+            return badRequest("unknown skill in allowedSkillIds");
+        }
+        if (new HashSet<>(values).size() != values.size() || new HashSet<>(skillIds).size() != skillIds.size()) {
+            return badRequest("allowed values must be unique");
+        }
+        ProficencyLevel level = request.getProficiencyLevel();
+        if (level != null && level != ProficencyLevel.FULL && level != ProficencyLevel.EXPERTISE) {
+            return badRequest("proficiencyLevel must be FULL or EXPERTISE");
+        }
+        if (level != null && !skill) {
+            return badRequest("proficiencyLevel is only allowed on a Skill Selection");
+        }
+        if (Boolean.TRUE.equals(request.getRequiresProficiency()) && level != ProficencyLevel.EXPERTISE) {
+            return badRequest("requiresProficiency needs proficiencyLevel EXPERTISE");
+        }
+        ClassScope scope = request.getClassScope();
+        if (scope != null && scope != ClassScope.ANY && !(root instanceof CharacterClass)) {
+            return badRequest("classScope is only allowed on class features");
+        }
+        int allowed = values.size() + skillIds.size();
+        if (allowed > 0 && request.getPickCounts() != null
+                && request.getPickCounts().stream()
+                        .anyMatch(row -> row != null && row.getPicks() != null && row.getPicks() > allowed)) {
+            return badRequest("picks can't exceed the number of allowed values");
+        }
+        return null;
+    }
+
     // D22: an absent selectionType means OPTIONS.
     public static SelectionType requestedType(FeatureRequestDTO request) {
         return request.getSelectionType() == null ? SelectionType.OPTIONS : request.getSelectionType();
@@ -412,7 +481,7 @@ public class FeatureTreeOperations {
     }
 
     // Sets exactly the fields of the feature's type and clears the rest.
-    private static void applySelection(Feature feature, FeatureRequestDTO request, CharacterClass spellClass) {
+    private void applySelection(Feature feature, FeatureRequestDTO request, CharacterClass spellClass) {
         SelectionType type = feature.getSelectionType();
         feature.setAbilityPurpose(type == SelectionType.ABILITY ? request.getAbilityPurpose() : null);
         feature.setAllowRepeat(type == SelectionType.ABILITY && Boolean.TRUE.equals(request.getAllowRepeat()));
@@ -423,6 +492,21 @@ public class FeatureTreeOperations {
         feature.setSpellLevel(type == SelectionType.SPELLS ? request.getSpellLevel() : null);
         feature.setSpellClass(type == SelectionType.SPELLS ? spellClass : null);
         feature.setProficiencyCategory(type == SelectionType.PROFICIENCY ? request.getProficiencyCategory() : null);
+        boolean proficiency = type == SelectionType.PROFICIENCY;
+        feature.setProficiencyLevel(proficiency ? request.getProficiencyLevel() : null);
+        feature.setClassScope(proficiency ? request.getClassScope() : null);
+        feature.setRequiresProficiency(proficiency && Boolean.TRUE.equals(request.getRequiresProficiency()));
+        feature.getAllowedValues().clear();
+        if (proficiency) {
+            if (request.getAllowedValues() != null) {
+                request.getAllowedValues()
+                        .forEach(v -> feature.getAllowedValues().add(FeatureSelectionValue.value(feature, v)));
+            }
+            if (request.getAllowedSkillIds() != null) {
+                skillDefinitionRepository.findAllById(request.getAllowedSkillIds())
+                        .forEach(s -> feature.getAllowedValues().add(FeatureSelectionValue.skill(feature, s)));
+            }
+        }
     }
 
     // The rows passed validatePickCounts, so they are already in level order.

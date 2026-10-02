@@ -7,11 +7,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeatureRoot;
+import org.wolvitor.Classes.entities.FeatureSelectionValue;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.repos.ActionRepository;
 import org.wolvitor.Classes.repos.ConditionEffectRepository;
@@ -25,7 +28,9 @@ import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
@@ -76,7 +81,7 @@ class SelectionTypesTest {
         nextId = 100L;
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository);
     }
 
     private void stubFeatureSave() {
@@ -319,5 +324,250 @@ class SelectionTypesTest {
         assertThat(ops.addFeature(optionsRoot, options)).isNull();
 
         assertThat(optionsRoot.getFeatures().get(0).getProficiencyCategory()).isNull();
+    }
+
+    // --- B2: allowed list, grant level, class scope, Expertise precondition ---
+
+    private static final String NEW_FIELDS_MESSAGE =
+            "allowedValues, allowedSkillIds, proficiencyLevel, classScope and requiresProficiency"
+                    + " belong to a Proficiency Selection";
+
+    private static FeatureRequestDTO proficiency(ProficiencyCategory category) {
+        FeatureRequestDTO r = request(1, List.of(row(1, 1)));
+        r.setSelectionType(SelectionType.PROFICIENCY);
+        r.setProficiencyCategory(category);
+        return r;
+    }
+
+    private static SkillDefinition skill(long id, String name) {
+        SkillDefinition s = new SkillDefinition();
+        s.setId(id);
+        s.setName(name);
+        return s;
+    }
+
+    @Test
+    void newFieldsNeedProficiency() {
+        FeatureRequestDTO level = request(1, List.of(row(1, 1)));
+        level.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), level), NEW_FIELDS_MESSAGE);
+
+        FeatureRequestDTO values = request(1, List.of(row(1, 1)));
+        values.setAllowedValues(List.of("LUTE"));
+        assertBadRequest(ops.selectionProblem(homebrewClass(), values), NEW_FIELDS_MESSAGE);
+
+        FeatureRequestDTO skills = request(1, List.of(row(1, 1)));
+        skills.setAllowedSkillIds(List.of(1L));
+        assertBadRequest(ops.selectionProblem(homebrewClass(), skills), NEW_FIELDS_MESSAGE);
+
+        FeatureRequestDTO scope = request(1, List.of(row(1, 1)));
+        scope.setClassScope(ClassScope.FIRST_CLASS);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), scope), NEW_FIELDS_MESSAGE);
+
+        FeatureRequestDTO requires = request(1, List.of(row(1, 1)));
+        requires.setRequiresProficiency(true);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), requires), NEW_FIELDS_MESSAGE);
+    }
+
+    @Test
+    void skillListUsesSkillIds() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setAllowedValues(List.of("LUTE"));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "a Skill Selection's allowed list uses allowedSkillIds");
+    }
+
+    @Test
+    void skillIdsOnlyOnSkill() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setAllowedSkillIds(List.of(1L));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "allowedSkillIds belong to a Skill Selection");
+    }
+
+    @Test
+    void unknownConstant() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setAllowedValues(List.of("BANJO"));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request), "allowedValues must be TOOL constants");
+    }
+
+    @Test
+    void unknownSkill() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setAllowedSkillIds(List.of(999999L));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request), "unknown skill in allowedSkillIds");
+    }
+
+    @Test
+    void duplicateAllowed() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setAllowedValues(List.of("LUTE", "LUTE"));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request), "allowed values must be unique");
+    }
+
+    @Test
+    void levelRange() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setProficiencyLevel(ProficencyLevel.HALF);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "proficiencyLevel must be FULL or EXPERTISE");
+    }
+
+    @Test
+    void levelOnlyOnSkill() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "proficiencyLevel is only allowed on a Skill Selection");
+    }
+
+    @Test
+    void requiresNeedsExpertise() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setRequiresProficiency(true);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "requiresProficiency needs proficiencyLevel EXPERTISE");
+    }
+
+    @Test
+    void scopeOnlyOnClasses() {
+        for (FeatureRoot root : List.of(homebrewSpecies(), new Subclass(40L, homebrewClass(), null, "Champion (Homebrew)"),
+                homebrewFeat())) {
+            FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+            request.setClassScope(ClassScope.MULTICLASS);
+
+            assertBadRequest(ops.selectionProblem(root, request), "classScope is only allowed on class features");
+        }
+    }
+
+    @Test
+    void picksWithinAllowedList() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setAllowedValues(List.of("LUTE", "FLUTE"));
+        request.setPickCounts(List.of(row(1, 3)));
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "picks can't exceed the number of allowed values");
+    }
+
+    @Test
+    void validProficiencyChoice() {
+        when(skillDefinitionRepository.findAllById(List.of(1L, 2L)))
+                .thenReturn(List.of(skill(1L, "Stealth"), skill(2L, "Arcana")));
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setAllowedSkillIds(List.of(1L, 2L));
+        request.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        request.setRequiresProficiency(false);
+        request.setClassScope(ClassScope.FIRST_CLASS);
+        request.setPickCounts(List.of(row(1, 2)));
+
+        assertThat(ops.selectionProblem(homebrewClass(), request)).isNull();
+    }
+
+    @Test
+    void scopeAnyIsFineAnywhere() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setClassScope(ClassScope.ANY);
+
+        assertThat(ops.selectionProblem(homebrewSpecies(), request)).isNull();
+    }
+
+    @Test
+    void addFeatureStoresTheProficiencyChoiceFields() {
+        stubFeatureSave();
+        SkillDefinition stealth = skill(1L, "Stealth");
+        SkillDefinition arcana = skill(2L, "Arcana");
+        when(skillDefinitionRepository.findAllById(List.of(1L, 2L))).thenReturn(List.of(stealth, arcana));
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setAllowedSkillIds(List.of(1L, 2L));
+        request.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        request.setRequiresProficiency(true);
+        request.setClassScope(ClassScope.MULTICLASS);
+
+        assertThat(ops.addFeature(root, request)).isNull();
+
+        Feature stored = root.getFeatures().get(0);
+        assertThat(stored.getProficiencyLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(stored.getClassScope()).isEqualTo(ClassScope.MULTICLASS);
+        assertThat(stored.isRequiresProficiency()).isTrue();
+        assertThat(stored.getAllowedValues()).extracting(FeatureSelectionValue::getSkillDefinition)
+                .containsExactly(stealth, arcana);
+        assertThat(stored.getAllowedValues()).allSatisfy(v -> assertThat(v.getFeature()).isSameAs(stored));
+    }
+
+    @Test
+    void addFeatureStoresAllowedConstants() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.TOOL);
+        request.setAllowedValues(List.of("LUTE", "FLUTE"));
+
+        assertThat(ops.addFeature(root, request)).isNull();
+
+        assertThat(root.getFeatures().get(0).getAllowedValues())
+                .extracting(FeatureSelectionValue::getProficiencyValue).containsExactly("LUTE", "FLUTE");
+    }
+
+    @Test
+    void editFeatureWithoutTheFieldsClearsThem() {
+        stubFeatureSave();
+        SkillDefinition stealth = skill(1L, "Stealth");
+        when(skillDefinitionRepository.findAllById(List.of(1L))).thenReturn(List.of(stealth));
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO create = proficiency(ProficiencyCategory.SKILL);
+        create.setAllowedSkillIds(List.of(1L));
+        create.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        create.setRequiresProficiency(true);
+        create.setClassScope(ClassScope.FIRST_CLASS);
+        assertThat(ops.addFeature(root, create)).isNull();
+        Feature stored = root.getFeatures().get(0);
+
+        assertThat(ops.editFeature(root, stored.getId(), proficiency(ProficiencyCategory.SKILL))).isNull();
+
+        assertThat(stored.getProficiencyLevel()).isNull();
+        assertThat(stored.getClassScope()).isNull();
+        assertThat(stored.isRequiresProficiency()).isFalse();
+        assertThat(stored.getAllowedValues()).isEmpty();
+    }
+
+    @Test
+    void editFeatureSwapsTheAllowedList() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO create = proficiency(ProficiencyCategory.TOOL);
+        create.setAllowedValues(List.of("LUTE", "FLUTE"));
+        assertThat(ops.addFeature(root, create)).isNull();
+        Feature stored = root.getFeatures().get(0);
+
+        FeatureRequestDTO edit = proficiency(ProficiencyCategory.TOOL);
+        edit.setAllowedValues(List.of("DRUM"));
+        assertThat(ops.editFeature(root, stored.getId(), edit)).isNull();
+
+        assertThat(stored.getAllowedValues()).extracting(FeatureSelectionValue::getProficiencyValue)
+                .containsExactly("DRUM");
+    }
+
+    @Test
+    void anotherTypeStoresNoProficiencyChoiceFields() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+
+        assertThat(ops.addFeature(root, request(1, List.of(row(1, 1))))).isNull();
+
+        Feature stored = root.getFeatures().get(0);
+        assertThat(stored.getProficiencyLevel()).isNull();
+        assertThat(stored.getClassScope()).isNull();
+        assertThat(stored.isRequiresProficiency()).isFalse();
+        assertThat(stored.getAllowedValues()).isEmpty();
     }
 }
