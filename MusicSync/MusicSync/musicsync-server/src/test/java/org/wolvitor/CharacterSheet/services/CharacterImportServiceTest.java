@@ -135,6 +135,7 @@ class CharacterImportServiceTest {
         assertThat(character.getId()).isNotNull();
         assertThat(character.getCampaignId()).isEqualTo(1L);
         assertThat(character.getOwnerId()).isEqualTo(5L);
+        assertThat(character.isImported()).isTrue();
         assertThat(character.getName()).isEqualTo("Gordon Tumbleweed");
         assertThat(character.getSpecies()).isEqualTo("Lightfoot Halfling");
         assertThat(character.getMaxHp()).isEqualTo(83);

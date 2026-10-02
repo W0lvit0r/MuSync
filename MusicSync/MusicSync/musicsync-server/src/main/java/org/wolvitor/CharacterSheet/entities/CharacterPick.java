@@ -5,10 +5,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.enums.Ability;
 
 // Character creation B1: one value a character picked for one choice of its
 // class, subclass or species -- exactly one of optionFeature,
-// proficiencyValue, skillDefinition (V37 CHECK). The feature references are
+// proficiencyValue, skillDefinition, ability (V37/V38 CHECK). The feature references are
 // LAZY: readers match them by id against the trees they already loaded.
 @Entity
 @Getter
@@ -40,6 +41,10 @@ public class CharacterPick {
     @JoinColumn(name = "skill_definition_id")
     private SkillDefinition skillDefinition;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private Ability ability;
+
     private CharacterPick(Character character, Feature selectionFeature) {
         this.character = character;
         this.selectionFeature = selectionFeature;
@@ -60,6 +65,12 @@ public class CharacterPick {
     public static CharacterPick skill(Character character, Feature selection, SkillDefinition skill) {
         CharacterPick pick = new CharacterPick(character, selection);
         pick.setSkillDefinition(skill);
+        return pick;
+    }
+
+    public static CharacterPick ability(Character character, Feature selection, Ability ability) {
+        CharacterPick pick = new CharacterPick(character, selection);
+        pick.setAbility(ability);
         return pick;
     }
 }
