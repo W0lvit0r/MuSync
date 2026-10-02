@@ -195,9 +195,10 @@ export function validateDamageScalingRows(rows: DamageScalingRowDTO[]): string |
   return null;
 }
 
-// Feats D7: a CHOICE's Selection type, fixed at creation. ABILITY and SPELLS
-// exist on feats only; a class, subclass or species CHOICE is always OPTIONS,
-// which is also the backend default when the field is absent (D22).
+// Feats D7: a CHOICE's Selection type, fixed at creation. OPTIONS is the
+// backend default when the field is absent (D22). Class, subclass and species
+// trees carry every type; the character editor lets a player pick OPTIONS and
+// PROFICIENCY choices (character creation B1).
 export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS" | "PROFICIENCY" | "FEAT";
 export type AbilityPurpose = "SPELLCASTING" | "SCORE_INCREASE";
 
@@ -209,6 +210,10 @@ export const SELECTION_TYPE_LABELS: Record<SelectionType, string> = {
   PROFICIENCY: "Proficiency",
   FEAT: "Feat",
 };
+// Character creation B2: which class entry a class CHOICE applies to (raw:
+// null = ANY). Ignored on a species.
+export type ClassScope = "ANY" | "FIRST_CLASS" | "MULTICLASS";
+
 export const ABILITY_PURPOSES: AbilityPurpose[] = ["SPELLCASTING", "SCORE_INCREASE"];
 export const ABILITY_PURPOSE_LABELS: Record<AbilityPurpose, string> = {
   SPELLCASTING: "Spellcasting ability",
@@ -246,6 +251,15 @@ export interface FeatureDTO {
   usesPerLevelMultiplier?: number | null;
   useRows?: UseRowDTO[];
   proficiencyCategory?: ProficiencyCategory | null;
+  // Character creation B2: a Proficiency Selection's allowed list (constant
+  // names, or skill ids on a Skill Selection; both empty = anything of the
+  // category), grant level (raw: null = FULL), class scope (raw: null = ANY)
+  // and Expertise precondition.
+  allowedValues?: string[];
+  allowedSkillIds?: number[];
+  proficiencyLevel?: ProficiencyGrantLevel | null;
+  classScope?: ClassScope | null;
+  requiresProficiency?: boolean;
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -417,6 +431,14 @@ export interface FeatureRequestDTO {
   usesPerLevelMultiplier?: number | null;
   useRows?: UseRowDTO[];
   proficiencyCategory?: ProficiencyCategory | null;
+  // Character creation B2, a Proficiency Selection only. Like the other
+  // Selection fields, a create/update body replaces all of them (absent =
+  // cleared).
+  allowedValues?: string[];
+  allowedSkillIds?: number[];
+  proficiencyLevel?: ProficiencyGrantLevel | null;
+  classScope?: ClassScope | null;
+  requiresProficiency?: boolean;
   // Edit only: explicitly removes the feature's uses. Needed because the
   // backend rejects an edit of a formula-based feature that sends no uses
   // fields (I3); must never be sent together with any uses field.

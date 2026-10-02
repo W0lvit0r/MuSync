@@ -6,6 +6,7 @@ import {
   getCharacterForEdit,
   getDraftFieldErrors,
   getErrorMessage,
+  getProficiencyLabels,
   updateCharacter,
 } from "@/services/characterSheetService";
 import type {
@@ -15,6 +16,8 @@ import type {
   DraftFieldError,
   ImportAdjustmentRow,
 } from "@/types/CharacterEditorTypes";
+import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import { trimPicks } from "@/pages/CharacterEditor/picks";
 import { ABILITIES, emptyDraft, validateDraft } from "@/pages/CharacterEditor/validateDraft";
 import { loadAuthData } from "@/utils/storage";
 
@@ -47,7 +50,24 @@ function draftFromEditor(data: CharacterEditorData): CharacterDraft {
     classes: (data.classes ?? []).map((c) => ({ classId: c.classId, level: c.level, subclassId: c.subclassId ?? null })),
     speciesId: data.speciesId ?? null,
     size: data.size ?? null,
+    picks: (data.picks ?? []).map((p) => ({
+      featureId: p.featureId,
+      optionIds: p.optionIds ?? [],
+      values: p.values ?? [],
+      skillIds: p.skillIds ?? [],
+    })),
   };
+}
+
+// The labels only sharpen the client-side pick check; without them the
+// server stays the judge of an unknown constant.
+async function loadProficiencyLabels(): Promise<ProficiencyLabelsDTO | null> {
+  try {
+    return (await getProficiencyLabels()) ?? null;
+  } catch (err) {
+    console.error("Failed to load the proficiency labels:", err);
+    return null;
+  }
 }
 
 // Holds the whole character as a browser-side draft (C1); `save` validates
@@ -64,6 +84,11 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   // The stored base scores in edit mode (null when creating): an imported
   // score above 20 stays valid while unchanged.
   const [originalAbilities, setOriginalAbilities] = useState<CharacterDraft["abilities"] | null>(null);
+  // B1 P3: the skills the stored character is proficient in ([] when creating).
+  const [proficientSkillIds, setProficientSkillIds] = useState<number[]>([]);
+  const [proficiencyLabels, setProficiencyLabels] = useState<ProficiencyLabelsDTO | null>(null);
+  // B6: what trimPicks dropped from the stored picks when the editor loaded.
+  const [loadNotices, setLoadNotices] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -84,16 +109,23 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       }
       setUserId(auth.id);
       try {
-        const [loadedCatalog, editorData] = await Promise.all([
+        const [loadedCatalog, editorData, labels] = await Promise.all([
           getCharacterCatalog(campaignId, auth.id),
           characterId === null ? Promise.resolve(null) : getCharacterForEdit(campaignId, characterId, auth.id),
+          loadProficiencyLabels(),
         ]);
         if (cancelled) return;
         setCatalog(loadedCatalog);
+        setProficiencyLabels(labels);
         if (editorData) {
           const loaded = draftFromEditor(editorData);
-          setDraftState(loaded);
+          // B6/P12: stored picks the catalogue no longer allows are dropped
+          // once, here; the draft stays clean.
+          const trimmed = trimPicks(loaded, loadedCatalog);
+          setDraftState({ ...loaded, picks: trimmed.picks });
+          setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
+          setProficientSkillIds(editorData.proficientSkillIds ?? []);
           setAdjustments(editorData.adjustments ?? []);
           setUnlinkedClassNames(editorData.unlinkedClassNames ?? []);
         }
@@ -120,7 +152,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     if (catalog === null || userId === null) {
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
-    const errors = validateDraft(draft, catalog, originalAbilities);
+    const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
@@ -138,7 +170,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     } finally {
       setSaving(false);
     }
-  }, [campaignId, characterId, catalog, draft, originalAbilities, userId]);
+  }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -158,6 +190,9 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     adjustments,
     unlinkedClassNames,
     originalAbilities,
+    proficientSkillIds,
+    proficiencyLabels,
+    loadNotices,
     removeAdjustment,
     saving,
     save,

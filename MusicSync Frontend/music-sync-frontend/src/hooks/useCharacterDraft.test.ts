@@ -4,9 +4,10 @@ import { useCharacterDraft } from "./useCharacterDraft";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
-import { buildCatalog, buildEditorData, buildValidDraft } from "@/test/characterEditorFixtures";
+import { buildCatalog, buildEditorData, buildPick, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
-import type { CharacterEditorData } from "@/types/CharacterEditorTypes";
+import type { CharacterEditorData, PickDraft } from "@/types/CharacterEditorTypes";
+import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 
 vi.mock("@/services/characterSheetService", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/characterSheetService")>();
@@ -17,14 +18,23 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
     getCharacterForEdit: vi.fn(),
     updateCharacter: vi.fn(),
     deleteImportAdjustment: vi.fn(),
+    getProficiencyLabels: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
+
+const labels: ProficiencyLabelsDTO = {
+  armorProficiencies: {},
+  weaponProficiencies: {},
+  toolProficiencies: { SMITHS_TOOLS: "Smith's tools" },
+  languages: {},
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "player", jwt: "token" });
   vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCatalog());
+  vi.mocked(service.getProficiencyLabels).mockResolvedValue(labels);
 });
 
 async function renderLoaded(characterId: number | null) {
@@ -43,6 +53,86 @@ describe("useCharacterDraft", () => {
     expect(result.current.draft).toEqual(emptyDraft());
     expect(result.current.dirty).toBe(false);
     expect(result.current.loadError).toBeNull();
+    expect(result.current.proficientSkillIds).toEqual([]);
+    expect(result.current.proficiencyLabels).toEqual(labels);
+    expect(result.current.loadNotices).toEqual([]);
+  });
+
+  it("a failed label load leaves the labels null and the editor usable", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(service.getProficiencyLabels).mockRejectedValue(new Error("down"));
+    const { result } = await renderLoaded(null);
+
+    expect(result.current.proficiencyLabels).toBeNull();
+    expect(result.current.loadError).toBeNull();
+    expect(result.current.catalog).toEqual(buildCatalog());
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("edit mode loads the picks and the proficiency baseline", async () => {
+    const picks = [buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })];
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ picks, proficientSkillIds: [3, 5] }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual(picks);
+    expect(result.current.proficientSkillIds).toEqual([3, 5]);
+    expect(result.current.loadNotices).toEqual([]);
+  });
+
+  it("edit mode defaults missing picks and baseline to empty", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      picks: undefined as unknown as PickDraft[],
+      proficientSkillIds: undefined as unknown as number[],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual([]);
+    expect(result.current.proficientSkillIds).toEqual([]);
+  });
+
+  it("edit mode drops stored picks that no longer fit, without becoming dirty", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      classes: [{ classId: 1, level: 2, subclassId: null }],
+      picks: [
+        buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }),
+        buildPick(FEATURES.maneuvers, { optionIds: [FEATURES.parry] }),
+      ],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })]);
+    expect(result.current.loadNotices).toEqual([
+      "Removed the picks of Maneuvers: the choice is no longer available.",
+    ]);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("save checks an Expertise pick against the stored proficiencies", async () => {
+    const catalog = buildCatalog();
+    catalog.classes[0].features.push({
+      ...catalog.classes[0].features[2],
+      id: 500,
+      name: "Expertise",
+      classScope: null,
+      allowedSkillIds: [],
+      proficiencyLevel: "EXPERTISE",
+      requiresProficiency: true,
+    });
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(catalog);
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      picks: [buildPick(500, { skillIds: [2] })],
+      proficientSkillIds: [2],
+    }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
   it("edit mode prefills the draft from the editor data", async () => {

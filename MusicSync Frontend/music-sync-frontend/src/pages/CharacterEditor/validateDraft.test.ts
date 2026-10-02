@@ -1,7 +1,23 @@
 import { describe, it, expect } from "vitest";
 import { emptyDraft, errorFor, firstErrorTab, TAB_ORDER, validateDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogClass, buildValidDraft } from "@/test/characterEditorFixtures";
-import type { CharacterDraft, ClassEntryDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
+import {
+  buildCatalog,
+  buildCatalogClass,
+  buildChoice,
+  buildPick,
+  buildPickCatalog,
+  buildValidDraft,
+  FEATURES,
+  SKILLS,
+} from "@/test/characterEditorFixtures";
+import type {
+  CharacterCatalog,
+  CharacterDraft,
+  ClassEntryDraft,
+  DraftFieldError,
+  PickDraft,
+} from "@/types/CharacterEditorTypes";
+import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 
 const catalog = buildCatalog();
 
@@ -251,7 +267,382 @@ describe("emptyDraft", () => {
       classes: [],
       speciesId: null,
       size: null,
+      picks: [],
     });
+  });
+});
+
+// Mirrors the server's CharacterPickValidatorTest, test for test.
+describe("validateDraft picks", () => {
+  const FIGHTER = 1;
+  const ROGUE = 5;
+  const BARD = 6;
+  const CLERIC = 7;
+  const CHAMPION = 11;
+  const KNOWLEDGE_DOMAIN = 71;
+  const CUSTOM_SKILL = 77;
+  const BARD_SKILLS = 150;
+  const BARD_EXPERTISE = 151;
+  const BLESSINGS = 160;
+  const CHANGELING_LANGUAGE = 170;
+  const DWARF_LANGUAGE = 171;
+  const DWARF_LATE_CHOICE = 172;
+
+  const labels: ProficiencyLabelsDTO = {
+    armorProficiencies: {},
+    weaponProficiencies: {},
+    toolProficiencies: { SMITHS_TOOLS: "Smith's tools", MASONS_TOOLS: "Mason's tools", LUTE: "Lute" },
+    languages: { ELVISH: "Elvish" },
+  };
+
+  // buildPickCatalog() plus: a Bard (any-skill Skills, Expertise), a Cleric
+  // with the Knowledge Domain (an Expertise choice without the requirement),
+  // a language choice on the Hill Dwarf and on the Changeling, and a Hill
+  // Dwarf choice at level 5.
+  function pickCatalog(): CharacterCatalog {
+    const result = buildPickCatalog();
+    result.classes.push(
+      buildCatalogClass({
+        id: BARD,
+        name: "Bard",
+        subclasses: [],
+        features: [
+          buildChoice(BARD_SKILLS, "Skills", 1, "PROFICIENCY", { 1: 3 }, {
+            proficiencyCategory: "SKILL",
+            classScope: "FIRST_CLASS",
+          }),
+          buildChoice(BARD_EXPERTISE, "Expertise", 1, "PROFICIENCY", { 1: 2 }, {
+            proficiencyCategory: "SKILL",
+            proficiencyLevel: "EXPERTISE",
+            requiresProficiency: true,
+          }),
+        ],
+      }),
+      buildCatalogClass({
+        id: CLERIC,
+        name: "Cleric",
+        subclassChoiceLevel: 1,
+        subclasses: [{
+          id: KNOWLEDGE_DOMAIN,
+          name: "Knowledge Domain",
+          homebrew: false,
+          features: [
+            buildChoice(BLESSINGS, "Blessings of Knowledge", 1, "PROFICIENCY", { 1: 2 }, {
+              proficiencyCategory: "SKILL",
+              proficiencyLevel: "EXPERTISE",
+              allowedSkillIds: [SKILLS.arcana, SKILLS.history],
+            }),
+          ],
+        }],
+      }),
+    );
+    const language = (id: number, level: number) =>
+      buildChoice(id, "Extra Language", level, "PROFICIENCY", { [level]: 1 }, { proficiencyCategory: "LANGUAGE" });
+    result.species[1].features.push(language(DWARF_LANGUAGE, 1), language(DWARF_LATE_CHOICE, 5));
+    result.species[2].features.push(language(CHANGELING_LANGUAGE, 1));
+    return result;
+  }
+
+  const picksCatalog = pickCatalog();
+
+  const entry = (classId: number, level: number, subclassId: number | null = null): ClassEntryDraft =>
+    ({ classId, level, subclassId });
+  const options = (featureId: number, ...optionIds: number[]) => buildPick(featureId, { optionIds });
+  const values = (featureId: number, ...picked: string[]) => buildPick(featureId, { values: picked });
+  const skills = (featureId: number, ...skillIds: number[]) => buildPick(featureId, { skillIds });
+
+  // A single class at the given level, plus the Hill Dwarf.
+  const single = (classId: number, level: number) => [entry(classId, level)];
+
+  function validatePicked(classes: ClassEntryDraft[], picks: PickDraft[], baseline: number[] = []): DraftFieldError[] {
+    return validateDraft(buildValidDraft({ classes, picks }), picksCatalog, null, baseline, labels);
+  }
+
+  function expectSinglePick(errors: DraftFieldError[], tab: string, featureId: number, message: string) {
+    expect(errors).toEqual([{ tab, field: `picks[${featureId}]`, message }]);
+  }
+
+  it("validPicks", () => {
+    expect(validatePicked(single(FIGHTER, 1), [
+      options(FEATURES.fightingStyle, FEATURES.defense),
+      skills(FEATURES.fighterSkills, SKILLS.athletics, SKILLS.history),
+      values(FEATURES.toolChoice, "SMITHS_TOOLS"),
+      values(DWARF_LANGUAGE, "ELVISH"),
+    ])).toEqual([]);
+  });
+
+  // B5
+  it("tooFewIsFine", () => {
+    expect(validatePicked(single(FIGHTER, 1), [])).toEqual([]);
+  });
+
+  // P7
+  it("emptyEntriesAreIgnored", () => {
+    expect(validatePicked(single(FIGHTER, 1), [buildPick(999_999)])).toEqual([]);
+  });
+
+  it("unknownFeature", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [options(999_999, FEATURES.defense)]),
+      "CLASS", 999_999, "This choice isn't available.");
+  });
+
+  it("notReached", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 2), [options(FEATURES.maneuvers, FEATURES.parry)]),
+      "CLASS", FEATURES.maneuvers, "This choice isn't available.");
+  });
+
+  it("wrongScope", () => {
+    expectSinglePick(
+      validatePicked([entry(ROGUE, 1), entry(FIGHTER, 1)], [skills(FEATURES.fighterSkills, SKILLS.athletics)]),
+      "CLASS", FEATURES.fighterSkills, "This choice isn't available.",
+    );
+  });
+
+  it("multiclassScopeOnSecondEntry", () => {
+    expect(validatePicked([entry(FIGHTER, 1), entry(ROGUE, 1)], [skills(FEATURES.multiclassSkill, SKILLS.stealth)]))
+      .toEqual([]);
+  });
+
+  it("otherClassChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [skills(FEATURES.rogueSkills, SKILLS.stealth)]),
+      "CLASS", FEATURES.rogueSkills, "This choice isn't available.");
+  });
+
+  // The tab is SPECIES only for a feature of the draft's own species.
+  it("speciesChoiceOfAnotherSpecies", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [values(CHANGELING_LANGUAGE, "ELVISH")]),
+      "CLASS", CHANGELING_LANGUAGE, "This choice isn't available.");
+  });
+
+  it("closedChoiceOfTheOwnSpecies", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 4), [values(DWARF_LATE_CHOICE, "ELVISH")]),
+      "SPECIES", DWARF_LATE_CHOICE, "This choice isn't available.");
+  });
+
+  // P4
+  it("deferredChoice", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 4), [options(FEATURES.abilityScoreImprovement, FEATURES.asiScores)]),
+      "CLASS", FEATURES.abilityScoreImprovement, "This choice isn't available.",
+    );
+  });
+
+  // B12
+  it("nestedWithoutParent", () => {
+    expectSinglePick(
+      validatePicked([entry(FIGHTER, 3, CHAMPION)], [
+        options(FEATURES.additionalTraining, FEATURES.artisan),
+        skills(FEATURES.scholarSkill, SKILLS.arcana),
+      ]),
+      "CLASS", FEATURES.scholarSkill, "This choice isn't available.",
+    );
+  });
+
+  it("nestedWithParent", () => {
+    expect(validatePicked([entry(FIGHTER, 3, CHAMPION)], [
+      options(FEATURES.additionalTraining, FEATURES.scholar),
+      skills(FEATURES.scholarSkill, SKILLS.arcana),
+    ])).toEqual([]);
+  });
+
+  it("tooMany", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 1), [options(FEATURES.fightingStyle, FEATURES.archery, FEATURES.defense)]),
+      "CLASS", FEATURES.fightingStyle, "Pick at most 1.",
+    );
+  });
+
+  it("countFollowsLevel", () => {
+    const proficient = [SKILLS.athletics, SKILLS.history, SKILLS.insight, SKILLS.stealth];
+    expectSinglePick(
+      validatePicked(single(ROGUE, 5),
+        [skills(FEATURES.expertise, SKILLS.athletics, SKILLS.history, SKILLS.insight)], proficient),
+      "CLASS", FEATURES.expertise, "Pick at most 2.",
+    );
+    expect(validatePicked(single(ROGUE, 6),
+      [skills(FEATURES.expertise, SKILLS.athletics, SKILLS.history, SKILLS.insight, SKILLS.stealth)], proficient))
+      .toEqual([]);
+  });
+
+  it("foreignOption", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 3), [options(FEATURES.fightingStyle, FEATURES.parry)]),
+      "CLASS", FEATURES.fightingStyle, "Unknown option.");
+  });
+
+  it("valueOnOptionsChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [values(FEATURES.fightingStyle, "LUTE")]),
+      "CLASS", FEATURES.fightingStyle, "Unknown option.");
+  });
+
+  it("duplicateOption", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 3), [options(FEATURES.maneuvers, FEATURES.parry, FEATURES.parry)]),
+      "CLASS", FEATURES.maneuvers, "This option is already picked.",
+    );
+  });
+
+  it("unknownConstant", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [values(FEATURES.toolChoice, "BANJO")]),
+      "SPECIES", FEATURES.toolChoice, "Unknown proficiency.");
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [values(DWARF_LANGUAGE, "KLINGON")]),
+      "SPECIES", DWARF_LANGUAGE, "Unknown proficiency.");
+  });
+
+  // Without the label maps the client can't know the constants; the server decides.
+  it("unknownConstantIsLeftToTheServerWithoutLabels", () => {
+    const draft = buildValidDraft({
+      classes: single(FIGHTER, 1),
+      picks: [values(DWARF_LANGUAGE, "KLINGON"), values(FEATURES.toolChoice, "BANJO")],
+    });
+    for (const noLabels of [undefined, null]) {
+      expectSinglePick(validateDraft(draft, picksCatalog, null, [], noLabels),
+        "SPECIES", FEATURES.toolChoice, "Not an allowed pick.");
+    }
+  });
+
+  it("unknownSkill", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [skills(FEATURES.fighterSkills, 999_999)]),
+      "CLASS", FEATURES.fighterSkills, "Unknown proficiency.");
+  });
+
+  // P2: only the catalogue's standard skills can be picked.
+  it("customSkillIsUnknown", () => {
+    expectSinglePick(validatePicked(single(BARD, 1), [skills(BARD_SKILLS, CUSTOM_SKILL)]),
+      "CLASS", BARD_SKILLS, "Unknown proficiency.");
+  });
+
+  it("skillOnToolChoice", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [skills(FEATURES.toolChoice, SKILLS.athletics)]),
+      "SPECIES", FEATURES.toolChoice, "Unknown proficiency.");
+  });
+
+  it("notAllowed", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [skills(FEATURES.fighterSkills, SKILLS.stealth)]),
+      "CLASS", FEATURES.fighterSkills, "Not an allowed pick.");
+  });
+
+  it("notAllowedValue", () => {
+    expectSinglePick(validatePicked(single(FIGHTER, 1), [values(FEATURES.toolChoice, "LUTE")]),
+      "SPECIES", FEATURES.toolChoice, "Not an allowed pick.");
+  });
+
+  it("duplicateSkill", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 1), [skills(FEATURES.fighterSkills, SKILLS.athletics, SKILLS.athletics)]),
+      "CLASS", FEATURES.fighterSkills, "This is already picked.",
+    );
+  });
+
+  it("duplicateValue", () => {
+    const twoTools = pickCatalog();
+    twoTools.species[1].features[0].pickCounts = [{ level: 1, picks: 2 }];
+    const draft = buildValidDraft({
+      classes: single(FIGHTER, 1),
+      picks: [values(FEATURES.toolChoice, "SMITHS_TOOLS", "SMITHS_TOOLS")],
+    });
+    expectSinglePick(validateDraft(draft, twoTools, null, [], labels),
+      "SPECIES", FEATURES.toolChoice, "This is already picked.");
+  });
+
+  // B10
+  it("expertiseNeedsProficiency", () => {
+    expectSinglePick(validatePicked(single(ROGUE, 1), [skills(FEATURES.expertise, SKILLS.arcana)]),
+      "CLASS", FEATURES.expertise, "You need proficiency in this skill first.");
+  });
+
+  it("expertiseFromSameDraftPick", () => {
+    expect(validatePicked(single(ROGUE, 1), [
+      skills(FEATURES.rogueSkills, SKILLS.stealth),
+      skills(FEATURES.expertise, SKILLS.stealth),
+    ])).toEqual([]);
+  });
+
+  // P3
+  it("expertiseFromBaseline", () => {
+    expect(validatePicked(single(ROGUE, 1), [skills(FEATURES.expertise, SKILLS.arcana)], [SKILLS.arcana])).toEqual([]);
+  });
+
+  it("expertiseFromAFeatureGrant", () => {
+    expect(validatePicked(single(ROGUE, 1), [skills(FEATURES.expertise, SKILLS.perception)])).toEqual([]);
+  });
+
+  it("expertiseWithoutRequirement", () => {
+    expect(validatePicked([entry(CLERIC, 1, KNOWLEDGE_DOMAIN)], [skills(BLESSINGS, SKILLS.arcana)])).toEqual([]);
+  });
+
+  // B10: a requiring Expertise pick is no proficiency for another one.
+  it("expertiseChoicesDoNotJustifyEachOther", () => {
+    const message = "You need proficiency in this skill first.";
+    expect(validatePicked([entry(ROGUE, 1), entry(BARD, 1)], [
+      skills(FEATURES.expertise, SKILLS.arcana),
+      skills(BARD_EXPERTISE, SKILLS.arcana),
+    ])).toEqual([
+      { tab: "CLASS", field: `picks[${FEATURES.expertise}]`, message },
+      { tab: "CLASS", field: `picks[${BARD_EXPERTISE}]`, message },
+    ]);
+  });
+
+  // An Expertise choice without the requirement grants the proficiency itself.
+  it("expertiseFromANonRequiringExpertisePick", () => {
+    expect(validatePicked([entry(ROGUE, 1), entry(CLERIC, 1, KNOWLEDGE_DOMAIN)], [
+      skills(BLESSINGS, SKILLS.arcana),
+      skills(FEATURES.expertise, SKILLS.arcana),
+    ])).toEqual([]);
+  });
+
+  // P8: the count rule comes before the foreign option.
+  it("oneErrorPerChoice", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 3), [options(FEATURES.fightingStyle, FEATURES.archery, FEATURES.parry)]),
+      "CLASS", FEATURES.fightingStyle, "Pick at most 1.",
+    );
+  });
+
+  it("errorsFollowTheOrderOfThePicks", () => {
+    expect(validatePicked(single(FIGHTER, 1), [
+      values(FEATURES.toolChoice, "BANJO"),
+      skills(FEATURES.fighterSkills, SKILLS.stealth),
+    ]).map((e) => e.field)).toEqual([`picks[${FEATURES.toolChoice}]`, `picks[${FEATURES.fighterSkills}]`]);
+  });
+
+  it("entriesOfOneChoiceAreMerged", () => {
+    expectSinglePick(
+      validatePicked(single(FIGHTER, 1), [
+        options(FEATURES.fightingStyle, FEATURES.archery),
+        options(FEATURES.fightingStyle, FEATURES.defense),
+      ]),
+      "CLASS", FEATURES.fightingStyle, "Pick at most 1.",
+    );
+  });
+
+  it("pickErrorsComeLast", () => {
+    const valid = buildValidDraft();
+    const draft = buildValidDraft({
+      name: " ",
+      abilities: { ...valid.abilities, CHA: null },
+      picks: [options(FEATURES.fightingStyle, FEATURES.parry)],
+    });
+    expect(validateDraft(draft, picksCatalog)).toEqual([
+      { tab: "GENERAL", field: "name", message: "Name is required." },
+      { tab: "ABILITIES", field: "abilities.CHA", message: "Enter a score from 1 to 20." },
+      { tab: "CLASS", field: `picks[${FEATURES.fightingStyle}]`, message: "Unknown option." },
+    ]);
+  });
+
+  // P7
+  it("picksAreSkippedWhileClassesAreInvalid", () => {
+    const bad = [options(FEATURES.fightingStyle, FEATURES.parry)];
+    expect(validateDraft(
+      buildValidDraft({ classes: [entry(FIGHTER, 3), entry(99, 1)], picks: bad }), picksCatalog,
+    )).toEqual([{ tab: "CLASS", field: "classes[1].classId", message: "Unknown class." }]);
+    expect(validateDraft(buildValidDraft({ speciesId: null, picks: bad }), picksCatalog))
+      .toEqual([{ tab: "SPECIES", field: "speciesId", message: "Choose a species." }]);
+  });
+
+  // P6: the client always sends an array; a draft without one is not checked.
+  it("nullPicksAreNotValidated", () => {
+    const draft = buildValidDraft({ picks: null as unknown as PickDraft[] });
+    expect(validateDraft(draft, picksCatalog)).toEqual([]);
   });
 });
 

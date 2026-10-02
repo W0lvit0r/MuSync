@@ -16,6 +16,7 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
     getCharacterForEdit: vi.fn(),
     updateCharacter: vi.fn(),
     deleteImportAdjustment: vi.fn(),
+    getProficiencyLabels: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
