@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { scorePreviews } from "./scorePreview";
-import { buildPick, buildPickCatalog, buildValidDraft, FEATURES, HALF_ELF } from "@/test/characterEditorFixtures";
+import {
+  buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft, FEATURES, HALF_ELF,
+} from "@/test/characterEditorFixtures";
 import type { ImportAdjustmentRow } from "@/types/CharacterEditorTypes";
 
 const catalog = buildPickCatalog();
@@ -67,8 +69,9 @@ describe("scorePreviews", () => {
     expect(previews.CON.parts).toEqual([{ label: "Hill Dwarf", amount: 2 }, { label: "Maximum 20", amount: -2 }]);
   });
 
-  it("adjustmentIsOutsideTheCap", () => {
-    const minusTwo: ImportAdjustmentRow = { kind: "VALUE", id: 1, target: "CONSTITUTION", value: -2 };
+  const minusTwo: ImportAdjustmentRow = { kind: "VALUE", id: 1, target: "CONSTITUTION", value: -2 };
+
+  it("adjustmentOffsetsAnIncrease", () => {
     const previews = scorePreviews(hillDwarf({ CON: 16 }), catalog, [], [minusTwo]);
 
     expect(previews.CON.total).toBe(16);
@@ -76,6 +79,69 @@ describe("scorePreviews", () => {
     expect(previews.CON.parts).toEqual([
       { label: "Hill Dwarf", amount: 2 }, { label: "Imported adjustment", amount: -2 },
     ]);
+    // Right below 20 too: the whole increase is offset, nothing is cut.
+    const high = scorePreviews(hillDwarf({ CON: 19 }), catalog, [], [minusTwo]);
+    expect(high.CON.total).toBe(19);
+    expect(high.CON.capped).toBe(false);
+  });
+
+  // The Hill Dwarf Fighter 4 with both Ability Score Improvement picks on CON.
+  const withConPicks = (con: number) =>
+    buildValidDraft({
+      abilities: { STR: 10, DEX: 12, CON: con, INT: 8, WIS: 13, CHA: 15 },
+      classes: [{ classId: 1, level: 4, subclassId: null }],
+      picks: [
+        buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+        buildPick(FEATURES.asiScoresChoice, { abilities: ["CON", "CON"] }),
+      ],
+    });
+
+  it("adjustmentIsInsideTheCap", () => {
+    const previews = scorePreviews(withConPicks(18), catalog, [], [minusTwo]);
+
+    expect(previews.CON).toEqual({
+      base: 18,
+      parts: [
+        { label: "Hill Dwarf", amount: 2 },
+        { label: "Fighter level 4", amount: 1 },
+        { label: "Fighter level 4", amount: 1 },
+        { label: "Imported adjustment", amount: -2 },
+      ],
+      total: 20,
+      capped: false,
+    });
+  });
+
+  it("adjustmentPlusPicksAreCappedAtTwenty", () => {
+    const previews = scorePreviews(withConPicks(19), catalog, [], [minusTwo]);
+
+    expect(previews.CON).toEqual({
+      base: 19,
+      parts: [
+        { label: "Hill Dwarf", amount: 2 },
+        { label: "Fighter level 4", amount: 1 },
+        { label: "Fighter level 4", amount: 1 },
+        { label: "Imported adjustment", amount: -2 },
+        { label: "Maximum 20", amount: -1 },
+      ],
+      total: 20,
+      capped: true,
+    });
+  });
+
+  it("negativeSumIsAppliedInFull", () => {
+    const frail = buildPickCatalog();
+    frail.species[1].features.push(buildFeature({
+      id: 900, name: "Frail", passives: [buildScoreBonuses(3, { STRENGTH: -1 })],
+    }));
+
+    for (const base of [10, 20]) {
+      const previews = scorePreviews(hillDwarf({ STR: base }), frail, [], []);
+
+      expect(previews.STR).toEqual({
+        base, parts: [{ label: "Hill Dwarf", amount: -1 }], total: base - 1, capped: false,
+      });
+    }
   });
 
   it("ignoresAdjustmentsOfOtherKindsAndSlots", () => {

@@ -33,9 +33,10 @@ const SLOTS: Record<Ability, AdjustableValue> = {
 
 // B2a D2-D4/P10 (mirror of SheetCalculator.score): per ability the base, the
 // increases (flat BONUS effects of the active features, ability picks, feat
-// "+1" picks), the cut of the cap at 20, then the import adjustments, which
-// sit outside the cap. Manual modifications, SET_BASE and OVERRIDE effects
-// are not previewed.
+// "+1" picks), the import adjustments of the score, which count inside the
+// capped sum (they offset increases the stored score already holds, so a new
+// pick has room up to 20), then the cut of the cap at 20. Manual
+// modifications, SET_BASE and OVERRIDE effects are not previewed.
 export function scorePreviews(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -74,6 +75,10 @@ export function scorePreviews(
       ...picked.filter((p) => p.ability === ability).map(({ label, amount }) => ({ label, amount })),
       ...featIncreases.filter((f) => f.ability === ability).map((f) => ({ label: f.featName, amount: f.amount })),
     ];
+    for (const row of adjustments) {
+      if (row.kind !== "VALUE" || row.target !== slot) continue;
+      parts.push({ label: "Imported adjustment", amount: row.value });
+    }
     const sum = parts.reduce((total, part) => total + part.amount, 0);
     let total = base + sum;
     let capped = false;
@@ -84,11 +89,6 @@ export function scorePreviews(
         capped = true;
         parts.push({ label: `Maximum ${SCORE_CAP}`, amount: -cut });
       }
-    }
-    for (const row of adjustments) {
-      if (row.kind !== "VALUE" || row.target !== slot) continue;
-      parts.push({ label: "Imported adjustment", amount: row.value });
-      total += row.value;
     }
     result[ability] = { base, parts, total, capped };
   }
