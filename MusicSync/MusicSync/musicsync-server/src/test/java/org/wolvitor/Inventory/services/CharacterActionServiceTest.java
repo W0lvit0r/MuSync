@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
@@ -20,6 +21,7 @@ import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.entities.InventoryItem;
@@ -39,6 +41,7 @@ import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.enums.ItemType;
 import org.wolvitor.enums.Rarity;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
@@ -99,7 +102,7 @@ class CharacterActionServiceTest {
                 .thenReturn(List.of());
     }
 
-    private void givenCampaignAndCharacter() {
+    private Character givenCampaignAndCharacter() {
         User dm = new User(DM_ID, "DM", "dm@example.invalid", null, null, true, null);
         when(campaignRepository.findById(CAMPAIGN_ID)).thenReturn(Optional.of(
                 new Campaign(CAMPAIGN_ID, "Test Campaign", "code", List.of(dm), dm, List.of(), null)));
@@ -108,6 +111,7 @@ class CharacterActionServiceTest {
         character.setCampaignId(CAMPAIGN_ID);
         character.setOwnerId(OWNER_ID);
         when(characterRepository.findById(CHARACTER_ID)).thenReturn(Optional.of(character));
+        return character;
     }
 
     private static Action action(long id, CatalogItem item, String description, boolean weaponAttack, boolean requiresAttunement) {
@@ -581,6 +585,37 @@ class CharacterActionServiceTest {
                 .containsExactly("Improved Critical");
         assertThat(actions.get(0).getFeatureId()).isEqualTo(71L);
         assertThat(actions.get(0).getClassEntryId()).isEqualTo(60L);
+    }
+
+    // Character creation B8: the picked option of an open class choice lists
+    // its actions under the class entry; the unpicked option stays out.
+    @Test
+    void pickedOptionActionsAreListed() {
+        Character character = givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        Feature maneuvers = feature(40L, "Maneuvers", 3, null, null);
+        maneuvers.setKind(FeatureKind.CHOICE);
+        maneuvers.setSelectionType(SelectionType.OPTIONS);
+        maneuvers.getPickCounts().add(new FeaturePickCount(null, maneuvers, 3, 1));
+        Feature riposte = feature(41L, "Riposte", 3, null, null, featureAction(410L, "Riposte"));
+        Feature trip = feature(42L, "Trip Attack", 3, null, null, featureAction(420L, "Trip Attack"));
+        for (Feature option : List.of(riposte, trip)) {
+            option.setKind(FeatureKind.OPTION);
+            option.setParentFeature(maneuvers);
+            maneuvers.getOptions().add(option);
+        }
+        CharacterClass fighter = campaignClass(50L, "Fighter", maneuvers);
+        when(characterClassEntryRepository.findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, fighter, 3)));
+        character.getPicks().add(CharacterPick.option(character, maneuvers, riposte));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription()).containsExactly("Riposte");
+        assertThat(actions.get(0).getFeatureId()).isEqualTo(41L);
+        assertThat(actions.get(0).getFeatureName()).isEqualTo("Riposte");
+        assertThat(actions.get(0).getClassEntryId()).isEqualTo(60L);
+        assertThat(actions.get(0).getClassName()).isEqualTo("Fighter");
     }
 
     @Test

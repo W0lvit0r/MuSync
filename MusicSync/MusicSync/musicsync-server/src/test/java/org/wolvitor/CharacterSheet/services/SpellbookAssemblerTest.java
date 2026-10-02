@@ -7,6 +7,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
@@ -18,6 +19,11 @@ import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
+import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.entities.SpellEffect;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
@@ -33,6 +39,9 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellAccessType;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -841,6 +850,58 @@ class SpellbookAssemblerTest {
 
         assertThat(book.getAvailable()).singleElement()
                 .satisfies(entry -> assertThat(entry.isChangedByNonOwner()).isFalse());
+    }
+
+    // --- granted: picked options (character creation B8) -------------------
+
+    // A subclass option's spell carries the subclass name as its source, as
+    // the subclass's granted features do; the unpicked option grants nothing.
+    @Test
+    void pickedOptionGrantsItsSpells() {
+        Character character = character();
+        Class entry = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Subclass life = new Subclass(70L, entry.getLinkedClass(), null, "Life Domain");
+        Feature blessing = new Feature(71L, null, 3, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        blessing.setName("Blessing");
+        blessing.setKind(FeatureKind.CHOICE);
+        blessing.setSelectionType(SelectionType.OPTIONS);
+        blessing.getPickCounts().add(new FeaturePickCount(null, blessing, 3, 1));
+        Feature dawn = spellOption(blessing, 72L, "Dawn", 720L, spell(1L, "Light", 0));
+        spellOption(blessing, 73L, "Dusk", 730L, spell(2L, "Darkness", 2));
+        life.getFeatures().add(blessing);
+        entry.setLinkedSubclass(life);
+        givenClasses(entry);
+        character.getPicks().add(CharacterPick.option(character, blessing, dawn));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getSpellName()).isEqualTo("Light");
+            assertThat(row.getSpellEffectId()).isEqualTo(720L);
+            assertThat(row.getFeatureId()).isEqualTo(72L);
+            assertThat(row.getFeatureName()).isEqualTo("Dawn");
+            assertThat(row.getSourceName()).isEqualTo("Life Domain");
+        });
+    }
+
+    // An OPTION under `selection` whose one passive always prepares `spell`.
+    private static Feature spellOption(Feature selection, long id, String name, long effectId, Spell spell) {
+        Feature option = new Feature(id, null, selection.getLevel(), "d", null, null, new ArrayList<>(),
+                new ArrayList<>());
+        option.setName(name);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(selection);
+        selection.getOptions().add(option);
+        Passive passive = new Passive(null, option, name, "d", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
+        SpellEffect effect = new SpellEffect();
+        effect.setId(effectId);
+        effect.setPassive(passive);
+        effect.setSpell(spell);
+        effect.setAccessType(SpellAccessType.ALWAYS_PREPARED);
+        passive.getSpellEffects().add(effect);
+        option.getPassives().add(passive);
+        return option;
     }
 
     private static CharacterSpell changedBy(CharacterSpell row, long userId, Instant at) {

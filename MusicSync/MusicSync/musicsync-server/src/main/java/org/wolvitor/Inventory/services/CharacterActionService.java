@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
@@ -97,10 +98,12 @@ public class CharacterActionService {
                         .filter(action -> !action.isRequiresAttunement() || entry.isAttuned())
                         .sorted(ACTION_ORDER)
                         .map(action -> itemRow(entry, action)));
+        // Character creation B8: built once, shared by the class and species walks.
+        PickIndex picks = PickIndex.of(access.character().getPicks());
         Stream<CharacterActionDTO> featureRows = characterClassEntryRepository
                 .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId).stream()
-                .flatMap(CharacterActionService::featureRowsFor);
-        Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character());
+                .flatMap(classEntry -> featureRowsFor(classEntry, picks));
+        Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character(), picks);
         Stream<CharacterActionDTO> featRows = featRowsFor(characterId);
         List<CharacterActionDTO> actions = Stream.concat(
                 Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
@@ -127,16 +130,17 @@ public class CharacterActionService {
         }
     }
 
-    // Species D13: the linked species' GRANTED features up to the character's
-    // total level. The level sum is only queried when a species is linked.
-    private Stream<CharacterActionDTO> speciesRowsFor(Character character) {
+    // Species D13: the linked species' GRANTED features and picked options
+    // (B8) up to the character's total level. The level sum is only queried
+    // when a species is linked.
+    private Stream<CharacterActionDTO> speciesRowsFor(Character character, PickIndex picks) {
         Species species = character.getLinkedSpecies();
         if (species == null) {
             return Stream.empty();
         }
         int totalLevel = SpeciesFeatures.totalLevel(
                 characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
-        return SpeciesFeatures.grantedFeatures(species, totalLevel)
+        return ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
                         .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -160,11 +164,11 @@ public class CharacterActionService {
     // level). A null level -- the PDF's level text didn't parse -- yields no
     // Features: guessing level 1 would silently grant abilities the
     // character may not have.
-    private static Stream<CharacterActionDTO> featureRowsFor(Class classEntry) {
+    private static Stream<CharacterActionDTO> featureRowsFor(Class classEntry, PickIndex picks) {
         if (classEntry.getLevel() == null) {
             return Stream.empty();
         }
-        return ActiveFeatureResolver.grantedClassFeatures(classEntry)
+        return ActiveFeatureResolver.grantedClassFeatures(classEntry, picks)
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
                         .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))

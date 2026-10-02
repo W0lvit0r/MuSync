@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
@@ -18,6 +19,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.ConditionEffect;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -35,6 +37,7 @@ import org.wolvitor.enums.Conditions;
 import org.wolvitor.enums.Defendables;
 import org.wolvitor.enums.DefenseTypes;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -458,6 +461,46 @@ class CharacterConditionServiceTest {
         assertThat(row(rows, Conditions.CHARMED).isImmune()).isFalse();
         assertThat(row(rows, Conditions.FRIGHTENED).isImmune()).isFalse();
         assertThat(row(rows, Conditions.BLINDED).isImmune()).isFalse();
+    }
+
+    // Character creation B8: the picked option of an open class choice
+    // applies its condition effects, sourced to the class; the unpicked
+    // option's never do. The picked option's id (41) joins the one passives
+    // query after the top-level features'.
+    @Test
+    void pickedOptionConditionsApply() {
+        Character character = givenCampaignAndCharacter();
+        Feature totem = feature(40L, "Totem Spirit", 3);
+        totem.setKind(FeatureKind.CHOICE);
+        totem.setSelectionType(SelectionType.OPTIONS);
+        totem.getPickCounts().add(new FeaturePickCount(null, totem, 3, 1));
+        Feature bear = feature(41L, "Bear", 3, passive(51L, "Stubborn",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.IMMUNE),
+                conditionEffect(Conditions.PRONE, ConditionEffectMode.APPLY)));
+        Feature wolf = feature(42L, "Wolf", 3, passive(52L, "Pack Mind",
+                conditionEffect(Conditions.CHARMED, ConditionEffectMode.IMMUNE)));
+        for (Feature option : List.of(bear, wolf)) {
+            option.setKind(FeatureKind.OPTION);
+            option.setParentFeature(totem);
+            totem.getOptions().add(option);
+        }
+        when(characterClassEntryRepository.findLinkedEntriesWithConditionEffects(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(1L, "Barbarian", 3, totem)));
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(List.of(40L, 41L)))
+                .thenReturn(bear.getPassives());
+        character.getPicks().add(CharacterPick.option(character, totem, bear));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).isImmune()).isTrue();
+        assertThat(row(rows, Conditions.FRIGHTENED).getImmuneSource()).isEqualTo(ConditionImmunitySource.FEATURE);
+        CharacterConditionDTO prone = row(rows, Conditions.PRONE);
+        assertThat(prone.isApplied()).isTrue();
+        assertThat(prone.getSourceFeatureId()).isEqualTo(41L);
+        assertThat(prone.getSourceFeatureName()).isEqualTo("Bear");
+        assertThat(prone.getSourceClassName()).isEqualTo("Barbarian");
+        assertThat(row(rows, Conditions.CHARMED).isImmune()).isFalse();
     }
 
     @Test

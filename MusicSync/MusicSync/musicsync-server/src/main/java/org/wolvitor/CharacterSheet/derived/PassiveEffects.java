@@ -1,8 +1,10 @@
 package org.wolvitor.CharacterSheet.derived;
 
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.ModificationEffect;
 import org.wolvitor.Classes.entities.Passive;
-import org.wolvitor.Classes.entities.ProficiencyEffect;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +16,12 @@ public final class PassiveEffects {
     public record Mod(ActiveFeature source, ModificationEffect effect) {
     }
 
-    public record Grant(ActiveFeature source, ProficiencyEffect effect) {
+    // A proficiency the character gains: from a ProficiencyEffect, or from a
+    // pick of a proficiency choice (B9; `source` is then the choice itself).
+    // `skill` is set for SKILL, `value` for every other category; a null
+    // level means FULL.
+    public record Grant(ActiveFeature source, ProficiencyCategory category, String value,
+                        SkillDefinition skill, ProficencyLevel level) {
     }
 
     private final List<Mod> modifications;
@@ -25,7 +32,8 @@ public final class PassiveEffects {
         this.grants = grants;
     }
 
-    public static PassiveEffects of(List<ActiveFeature> active) {
+    // `pickGrants` (ActiveFeatureResolver.pickGrants) follow the effect grants.
+    public static PassiveEffects of(List<ActiveFeature> active, List<Grant> pickGrants) {
         List<Mod> mods = new ArrayList<>();
         List<Grant> grants = new ArrayList<>();
         for (ActiveFeature source : active) {
@@ -38,10 +46,12 @@ public final class PassiveEffects {
                     // D8: a firstClassOnly grant of a non-first class is dropped here.
                     passive.getProficiencyEffects().stream()
                             .filter(e -> !e.isFirstClassOnly() || source.fromFirstClass())
-                            .forEach(e -> grants.add(new Grant(source, e)));
+                            .forEach(e -> grants.add(new Grant(source, e.getCategory(), e.getValue(),
+                                    e.getSkillDefinition(), e.getLevel())));
                 }
             }
         }
+        grants.addAll(pickGrants);
         return new PassiveEffects(List.copyOf(mods), List.copyOf(grants));
     }
 

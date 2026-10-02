@@ -75,8 +75,11 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
     // Measured in an isolated run: 32 statements for EVERY fixture
     // (5 and 30 spells, one and two classes), up from 19; equality across
     // the variants still holds, which is the property this test guards.
-    // 32 + 4 headroom.
-    private static final long MAX_STATEMENTS = 36;
+    // Character creation B1: 33 for every fixture -- the sheet derivation
+    // loads the character's picks (Character.picks, one statement, also for
+    // a character without picks); the granted-spells walk reuses them.
+    // 33 + 4 headroom.
+    private static final long MAX_STATEMENTS = 37;
 
     // Editor ids that match no user: far above anything the container's
     // identity sequence will hand out in this test class.

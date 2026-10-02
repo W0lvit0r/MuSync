@@ -83,7 +83,13 @@ class InventoryListQueryCountTest extends PostgresMigrationTestBase {
 
     // A little above today's highest count (15); a query per entry would
     // exceed it at 30 entries anyway.
-    private static final long MAX_STATEMENTS = 20;
+    // Character creation B1: 21, not 20 -- the actions and the conditions
+    // calls each load the character's picks (Character.picks, one statement,
+    // also for a character without picks). Measured: every actions and
+    // conditions count below rose by exactly that one (the species actions
+    // call 20 -> 21, the feat actions call 29 -> 30); the inventory lists and
+    // the add stayed where they were.
+    private static final long MAX_STATEMENTS = 21;
 
     @Autowired
     private CharacterInventoryService inventoryService;
