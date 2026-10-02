@@ -1201,6 +1201,44 @@ class CharacterEditorServiceTest {
         assertThat(row.isDisadvantage()).isFalse();
     }
 
+    // The assembler can't render such a row, so this goes through applyDraft.
+    @Test
+    void definitionlessSkillRowDoesNotBreakASkillPick() {
+        persistChoices();
+        Character c = new Character();
+        c.setCampaignId(campaign.getId());
+        c.setOwnerId(player.getId());
+        CharacterSkill custom = new CharacterSkill();
+        custom.setCharacter(c);
+        custom.setGoverningAbility(Ability.DEX);
+        custom.setProficiency(ProficencyLevel.NONE);
+        c.getSkills().add(custom);
+        entityManager.persist(c);
+        entityManager.flush();
+
+        service.applyDraft(c, level1(skillPick(fighterSkills, athletics)), campaign.getId());
+
+        assertThat(c.getPicks()).hasSize(1);
+        assertThat(c.getSkills()).filteredOn(s -> s.getSkillDefinition() != null)
+                .extracting(s -> s.getSkillDefinition().getId()).containsExactly(athletics.getId());
+    }
+
+    @Test
+    void emptyAndKeylessPickEntriesAreIgnored() {
+        persistChoices();
+        Character saved = created(level1());
+        CharacterDraftDTO draft = level1(optionPick(fightingStyle, defense));
+        PickDraftDTO keyless = new PickDraftDTO();
+        keyless.setOptionIds(new ArrayList<>(List.of(5L)));
+        draft.getPicks().add(null);
+        draft.getPicks().add(keyless);
+
+        assertThat(update(saved.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId()));
+    }
+
     @Test
     void editorDataCarriesPicks() {
         persistChoices();

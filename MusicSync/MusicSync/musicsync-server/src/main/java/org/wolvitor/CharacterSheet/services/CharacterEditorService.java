@@ -352,6 +352,9 @@ public class CharacterEditorService {
         }
         Set<PickKey> wanted = new LinkedHashSet<>();
         for (PickDraftDTO draft : drafts) {
+            if (draft == null || draft.getFeatureId() == null) {
+                continue;   // the validator ignores these too (PickIndex)
+            }
             nullSafe(draft.getOptionIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), id, null, null)));
             nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
             nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
@@ -373,7 +376,8 @@ public class CharacterEditorService {
                 SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
                 character.getPicks().add(CharacterPick.skill(character, selection, skill));
                 if (character.getSkills().stream()
-                        .noneMatch(row -> skill.getId().equals(row.getSkillDefinition().getId()))) {
+                        .noneMatch(row -> row.getSkillDefinition() != null
+                                && skill.getId().equals(row.getSkillDefinition().getId()))) {
                     addSkillRow(character, skill);   // P9
                 }
             }
