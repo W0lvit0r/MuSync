@@ -8,14 +8,19 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
 import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Classes.services.FeatCatalog;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.common.entitites.Campaign;
@@ -24,6 +29,7 @@ import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CharacterSheetView;
@@ -44,7 +50,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class, SpeciesCatalog.class})
+@Import({CharacterDraftValidator.class, CharacterPickValidator.class, CharacterFeatValidator.class, FeatCatalog.class,
+        SubclassCatalog.class, SpeciesCatalog.class})
 class CharacterDraftValidatorTest {
 
     @Autowired
@@ -524,5 +531,108 @@ class CharacterDraftValidatorTest {
         entityManager.flush();
         entityManager.clear();
         assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of(arcana.getId()))).isEmpty();
+    }
+
+    // ---- feats (character creation B2b) ------------------------------------
+
+    private static FeatDraftDTO featEntry(Long rowId, Long featId, Long choiceFeatureId) {
+        FeatDraftDTO entry = new FeatDraftDTO();
+        entry.setId(rowId);
+        entry.setFeatId(featId);
+        entry.setChoiceFeatureId(choiceFeatureId);
+        return entry;
+    }
+
+    @Test
+    void featErrorsComeAfterPickErrors() {
+        CharacterDraftDTO d = valid();
+        d.setPicks(List.of(unknownChoicePick()));
+        d.setFeats(List.of(featEntry(null, 999_999L, null)));
+        List<DraftFieldErrorDTO> errors = validate(d);
+        assertThat(errors).extracting(DraftFieldErrorDTO::getTab).containsExactly("CLASS", "FEATS");
+        assertThat(errors).extracting(DraftFieldErrorDTO::getField).containsExactly("picks[999999]", "feats[0]");
+        assertThat(errors.get(1).getMessage()).isEqualTo("Unknown feat.");
+    }
+
+    @Test
+    void featsAreSkippedWhileClassesAreInvalid() {
+        CharacterDraftDTO d = valid();
+        d.getClasses().set(0, entry(999_999L, 3, null));
+        d.setFeats(List.of(featEntry(null, 999_999L, null)));
+        assertSingle(d, "CLASS", "classes[0].classId", "Unknown class.");
+    }
+
+    @Test
+    void nullFeatsAreNotValidated() {
+        CharacterDraftDTO d = valid();
+        d.setFeats(null);
+        assertThat(validate(d)).isEmpty();
+    }
+
+    // Feats are checked without picks too, against the draft's own sources.
+    @Test
+    void aFeatOnTheSpeciesFeatChoiceIsValid() {
+        Feature featChoice = persistChoice(hillDwarf, "Feat", 1, SelectionType.FEAT);
+        Feat alert = entityManager.persist(new Feat(null, null, "Alert"));
+        CharacterDraftDTO d = valid();
+        d.setFeats(List.of(featEntry(null, alert.getId(), featChoice.getId())));
+        assertThat(validate(d)).isEmpty();
+
+        d.setFeats(List.of(featEntry(null, alert.getId(), null)));
+        assertSingle(d, "FEATS", "feats[0]", "Attach this feat to a choice.");
+    }
+
+    // Controller ruling (P6): with picks null the stored picks stay, so they
+    // decide which FEAT choices are open.
+    @Test
+    void featsWithoutPicksUseTheStoredPicks() {
+        Feature asi = persistChoice(fighter, "Ability Score Improvement", 3, SelectionType.OPTIONS);
+        Feature featOption = persistOption(asi, "Feat");
+        Feature featChoice = new Feature();
+        featChoice.setName("Feat");
+        featChoice.setLevel(3);
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        featChoice.getPickCounts().add(new FeaturePickCount(null, featChoice, 3, 1));
+        featChoice.setParentFeature(featOption);
+        featOption.getOptions().add(featChoice);
+        entityManager.persist(featChoice);
+        Feat alert = entityManager.persist(new Feat(null, null, "Alert"));
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        stored.getPicks().add(CharacterPick.option(stored, asi, featOption));
+        entityManager.persist(stored);
+        entityManager.flush();
+
+        CharacterDraftDTO d = valid();
+        d.setPicks(null);
+        d.setFeats(List.of(featEntry(null, alert.getId(), featChoice.getId())));
+        assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of(), stored)).isEmpty();
+        // On create there are no stored picks: the choice is closed.
+        assertThat(validator.validate(campaignA.getId(), d)).singleElement()
+                .satisfies(e -> assertThat(e.getMessage()).isEqualTo("This choice isn't available."));
+    }
+
+    // A stored row is known only on update, through the stored character.
+    @Test
+    void theStoredCharacterReachesTheFeatRules() {
+        Feat alert = entityManager.persist(new Feat(null, null, "Alert"));
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        stored.setImported(true);
+        entityManager.persist(stored);
+        CharacterFeat row = new CharacterFeat(null, stored, "Alert", alert, 0);
+        stored.getFeats().add(row);
+        entityManager.persist(row);
+        entityManager.flush();
+
+        CharacterDraftDTO d = valid();
+        d.setFeats(List.of(featEntry(row.getId(), alert.getId(), null)));
+        assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of(), stored)).isEmpty();
+        assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of())).singleElement().satisfies(e -> {
+            assertThat(e.getTab()).isEqualTo("FEATS");
+            assertThat(e.getField()).isEqualTo("feats[0]");
+            assertThat(e.getMessage()).isEqualTo("Unknown feat.");
+        });
     }
 }

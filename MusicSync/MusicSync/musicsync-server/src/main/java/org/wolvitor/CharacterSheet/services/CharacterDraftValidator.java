@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
+import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
@@ -46,6 +48,7 @@ public class CharacterDraftValidator {
     private final SubclassCatalog subclassCatalog;
     private final SpeciesCatalog speciesCatalog;
     private final CharacterPickValidator pickValidator;
+    private final CharacterFeatValidator featValidator;
 
     // Create: every score must be 1 to 20.
     @Transactional(readOnly = true)
@@ -66,16 +69,31 @@ public class CharacterDraftValidator {
     @Transactional(readOnly = true)
     public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft,
                                              Map<Ability, Integer> storedScores, Set<Long> proficientBaseline) {
+        return validate(campaignId, draft, storedScores, proficientBaseline, null);
+    }
+
+    // stored (B2b): the character being updated, whose feat rows the draft's
+    // feats may name; null on create.
+    @Transactional(readOnly = true)
+    public List<DraftFieldErrorDTO> validate(Long campaignId, CharacterDraftDTO draft, Map<Ability, Integer> storedScores,
+                                             Set<Long> proficientBaseline, Character stored) {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         validateGeneral(draft, errors);
         validateClasses(campaignId, draft, errors);
         validateSpecies(campaignId, draft, errors);
         validateAbilities(draft, storedScores == null ? Map.of() : storedScores, errors);
-        // P6/P7: picks are checked only when sent and only once the sources are valid.
-        if (draft.getPicks() != null && errors.stream().noneMatch(e -> CLASS.equals(e.getTab()) || SPECIES.equals(e.getTab()))) {
+        // P6/P7: picks and feats are checked only when sent and only once the sources are valid.
+        boolean sourcesValid = errors.stream().noneMatch(e -> CLASS.equals(e.getTab()) || SPECIES.equals(e.getTab()));
+        if (sourcesValid && (draft.getPicks() != null || draft.getFeats() != null)) {
             Species species = speciesCatalog.findVisible(campaignId, draft.getSpeciesId()).orElseThrow();
-            errors.addAll(pickValidator.validate(sources(campaignId, draft, species),
-                    features(species.getFeatures()), draft.getPicks(), proficientBaseline));
+            List<CharacterChoices.Source> sources = sources(campaignId, draft, species);
+            if (draft.getPicks() != null) {
+                errors.addAll(pickValidator.validate(sources, features(species.getFeatures()), draft.getPicks(),
+                        proficientBaseline));
+            }
+            if (draft.getFeats() != null) {
+                errors.addAll(featValidator.validate(campaignId, draft.getFeats(), stored, sources, picks(draft, stored)));
+            }
         }
         return errors;
     }
@@ -107,6 +125,15 @@ public class CharacterDraftValidator {
         result.add(new CharacterChoices.Source(CharacterChoices.Owner.SPECIES, species.getName(),
                 features(species.getFeatures()), SpeciesFeatures.totalLevel(levelSum), false));
         return result;
+    }
+
+    // The picks the saved character will have: the draft's, or the stored
+    // ones when the draft leaves them alone (P6); none on create.
+    private static PickIndex picks(CharacterDraftDTO draft, Character stored) {
+        if (draft.getPicks() != null) {
+            return PickIndex.ofDraft(draft.getPicks());
+        }
+        return stored == null || stored.getPicks() == null ? PickIndex.EMPTY : PickIndex.of(stored.getPicks());
     }
 
     private static List<Feature> features(List<Feature> features) {

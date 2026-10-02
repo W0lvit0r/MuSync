@@ -1,15 +1,20 @@
 package org.wolvitor.Classes.services;
 
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -68,6 +73,52 @@ public final class FeatFeatures {
                     if (nested.getKind() == FeatureKind.CHOICE) {
                         collectActive(nested, picked, result);
                     }
+                }
+            }
+        }
+    }
+
+    // B2b P7: what a draft picks on a feat -- options, "+1" abilities and
+    // proficiencies; never spells or a spellcasting ability.
+    public static boolean draftPickable(Feature selection) {
+        SelectionType type = FeatureTreeOperations.currentType(selection);
+        if (type == SelectionType.ABILITY) {
+            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
+        }
+        return type == SelectionType.OPTIONS || type == SelectionType.PROFICIENCY;
+    }
+
+    // The draft-side twin of activeSelections: the feat's own Selections, each
+    // followed by those under its picked options (the first picksNeeded
+    // distinct ones, in pick order), depth first.
+    public static List<Feature> draftSelections(Feat feat, PickIndex picks) {
+        List<Feature> result = new ArrayList<>();
+        for (Feature part : feat.getFeatures()) {
+            if (part.getKind() == FeatureKind.CHOICE) {
+                collectDraft(part, picks, result);
+            }
+        }
+        return result;
+    }
+
+    private static void collectDraft(Feature selection, PickIndex picks, List<Feature> result) {
+        result.add(selection);
+        if (!picks.hasOptions(selection.getId())) {
+            return;
+        }
+        Map<Long, Feature> own = new HashMap<>();
+        for (Feature option : selection.getOptions()) {
+            if (option.getKind() == FeatureKind.OPTION) {
+                own.put(option.getId(), option);
+            }
+        }
+        List<Feature> picked = picks.optionIds(selection.getId()).stream().distinct()
+                .map(own::get).filter(Objects::nonNull)
+                .limit(picksNeeded(selection)).toList();
+        for (Feature option : picked) {
+            for (Feature nested : option.getOptions()) {
+                if (nested.getKind() == FeatureKind.CHOICE) {
+                    collectDraft(nested, picks, result);
                 }
             }
         }

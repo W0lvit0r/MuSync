@@ -66,6 +66,7 @@ class CharacterPickValidatorTest {
     private Feature abilityScoreImprovement;
     private Feature asiScoresOption;
     private Feature asiFeatOption;
+    private Feature asiFeatChoice;
     private Feature asiAbilities;
     private Feature laterChoice;
     private Feature tripleChoice;
@@ -118,7 +119,7 @@ class CharacterPickValidatorTest {
         asiAbilities = scoreIncrease(nestedChoice(asiScoresOption, "Scores", SelectionType.ABILITY, Map.of(4, 2)),
                 true, Ability.values());
         asiFeatOption = option(abilityScoreImprovement, "Feat");
-        nestedChoice(asiFeatOption, "Feat", SelectionType.FEAT, Map.of(4, 1));
+        asiFeatChoice = nestedChoice(asiFeatOption, "Feat", SelectionType.FEAT, Map.of(4, 1));
         // P4: every option nests a choice of a later part (B2b: a FEAT choice
         // is no longer one, so both options nest spells).
         laterChoice = optionsChoice(fighter, "Later", 4, Map.of(4, 1));
@@ -499,6 +500,17 @@ class CharacterPickValidatorTest {
     @Test
     void featOptionCanBePicked() {
         assertThat(validate(single(fighter, 4), options(abilityScoreImprovement, asiFeatOption.getId()))).isEmpty();
+    }
+
+    // B2b P6: a feat goes in `feats`, never in `picks`.
+    @Test
+    void pickEntryOnAFeatChoice() {
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiFeatOption.getId()),
+                        options(asiFeatChoice, defense.getId())),
+                "CLASS", asiFeatChoice.getId(), "Unknown option.");
+        assertSingle(validate(single(fighter, 4), options(abilityScoreImprovement, asiFeatOption.getId()),
+                        values(asiFeatChoice, "LUTE", "FLUTE")),
+                "CLASS", asiFeatChoice.getId(), "Unknown option.");
     }
 
     // B12

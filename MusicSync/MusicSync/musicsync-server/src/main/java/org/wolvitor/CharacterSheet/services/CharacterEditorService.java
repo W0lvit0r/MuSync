@@ -139,7 +139,7 @@ public class CharacterEditorService {
         Character character = access.character();
         // An imported score above 20 stays saveable while unchanged.
         List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft, baseScores(character),
-                CharacterChoices.proficientBaseline(character));
+                CharacterChoices.proficientBaseline(character), character);
         if (!errors.isEmpty()) {
             return CharacterDraftValidator.invalid(errors);
         }
