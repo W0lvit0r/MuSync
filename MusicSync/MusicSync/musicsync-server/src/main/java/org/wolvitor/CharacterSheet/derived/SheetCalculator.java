@@ -374,9 +374,10 @@ public class SheetCalculator {
             return new Derived(ModificationCalculator.resolve(base, mods), List.copyOf(mods));
         }
 
-        // A1: stored flag OR the first class's saving throws (D8).
+        // A1: stored flag OR the first class's saving throws (D8) OR a feat's
+        // flagged ability pick (B2b F8).
         private boolean saveProficient(Ability a) {
-            if (storedSaveFlag(a)) return true;
+            if (storedSaveFlag(a) || ctx.passives().saveProficiencies().contains(a)) return true;
             if (ctx.firstClass() == null) return false;
             CharacterClass linked = ctx.firstClass().getLinkedClass();
             return linked != null && linked.getSavingThrowProficiencies() != null

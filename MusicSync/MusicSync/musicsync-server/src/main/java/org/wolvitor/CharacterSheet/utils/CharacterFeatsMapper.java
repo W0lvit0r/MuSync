@@ -1,5 +1,6 @@
 package org.wolvitor.CharacterSheet.utils;
 
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.Classes.entities.Feat;
@@ -7,7 +8,12 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.dtos.CharacterSheet.CharacterFeatDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterFeatPickDTO;
+import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.FeatPickValueType;
+import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,6 +31,7 @@ public final class CharacterFeatsMapper {
     private CharacterFeatsMapper() {
     }
 
+    // B2b P8: `rows` are the active rows (CharacterChoices.activeFeats).
     public static List<CharacterFeatDTO> toDtos(List<CharacterFeat> rows) {
         if (rows == null) {
             return List.of();
@@ -70,7 +77,32 @@ public final class CharacterFeatsMapper {
             return new CharacterFeatPickDTO(selection.getId(), selection.getName(), pick.getAbility().name(),
                     FeatPickValueType.ABILITY);
         }
+        // B2b F7: a proficiency pick shows the skill's name or the constant's label.
+        if (pick.getSkillDefinition() != null) {
+            return new CharacterFeatPickDTO(selection.getId(), selection.getName(),
+                    pick.getSkillDefinition().getName(), FeatPickValueType.PROFICIENCY);
+        }
+        if (pick.getProficiencyValue() != null) {
+            return new CharacterFeatPickDTO(selection.getId(), selection.getName(),
+                    proficiencyLabel(selection, pick.getProficiencyValue()), FeatPickValueType.PROFICIENCY);
+        }
         return new CharacterFeatPickDTO(selection.getId(), selection.getName(), pick.getSpell().getName(),
                 FeatPickValueType.SPELL);
+    }
+
+    // The display name ProficiencyLabelService serves for the constant; the
+    // constant's name when it is none of the Selection's categories'.
+    private static String proficiencyLabel(Feature selection, String value) {
+        ProficiencyCategory category = ActiveFeatureResolver.valueCategory(selection, value);
+        if (category == null) {
+            return value;
+        }
+        return switch (category) {
+            case ARMOR -> ArmorProficiency.valueOf(value).getDisplayName();
+            case WEAPON -> WeaponProficiency.valueOf(value).getDisplayName();
+            case TOOL -> ToolProficiency.valueOf(value).getDisplayName();
+            case LANGUAGE -> Language.valueOf(value).getDisplayName();
+            case SKILL -> value; // skills are ids, never values
+        };
     }
 }

@@ -387,6 +387,32 @@ class CharacterActionServiceTest {
         });
     }
 
+    // Character creation B2b F4: a feat counts only while the FEAT choice it
+    // fills is open; a feat that is not attached to a choice always counts.
+    @Test
+    void aFeatOnAClosedChoiceContributesNoActions() {
+        givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        givenNoLinkedClasses();
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = featPart(71L, FeatureKind.GRANTED, "Luck Points", featureAction(710L, "Reroll"));
+        granted.setFeat(lucky);
+        lucky.getFeatures().add(granted);
+        CharacterFeat fromThePdf = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        CharacterFeat onAClosedChoice = new CharacterFeat(81L, null, "Lucky", lucky, 1);
+        // No class of the character has this choice.
+        Feature featChoice = featPart(90L, FeatureKind.CHOICE, "Feat");
+        featChoice.setSelectionType(SelectionType.FEAT);
+        onAClosedChoice.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID))
+                .thenReturn(List.of(fromThePdf, onAClosedChoice));
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription(), CharacterActionDTO::getCharacterFeatId)
+                .containsExactly(tuple("Reroll", 80L));
+    }
+
     @Test
     void aLinkedClassContributesItsFeaturesActions() {
         givenCampaignAndCharacter();

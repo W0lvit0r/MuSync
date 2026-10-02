@@ -7,6 +7,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -19,6 +21,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Passive;
@@ -32,6 +35,7 @@ import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
 import org.wolvitor.common.entitites.User;
+import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
@@ -52,6 +56,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -882,6 +887,46 @@ class SpellbookAssemblerTest {
             assertThat(row.getFeatureName()).isEqualTo("Dawn");
             assertThat(row.getSourceName()).isEqualTo("Life Domain");
         });
+    }
+
+    // --- granted: feats (character creation B2b F4) --------------------------
+
+    // A feat with one Selection whose picked option always prepares `spell`.
+    private static CharacterFeat spellFeatRow(long id, String name, Spell spell) {
+        Feat feat = new Feat(id, null, name);
+        Feature selection = new Feature(id + 1, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        selection.setName("Spell");
+        selection.setKind(FeatureKind.CHOICE);
+        selection.setSelectionType(SelectionType.OPTIONS);
+        selection.getPickCounts().add(new FeaturePickCount(null, selection, 1, 1));
+        selection.setFeat(feat);
+        feat.getFeatures().add(selection);
+        Feature option = spellOption(selection, id + 2, spell.getName(), id + 3, spell);
+        CharacterFeat row = new CharacterFeat(id + 4, null, name, feat, 0);
+        row.getPicks().add(CharacterFeatPick.option(row, selection, option));
+        return row;
+    }
+
+    // A feat grants its spells only while the FEAT choice it fills is open; a
+    // feat that is not attached to a choice always does.
+    @Test
+    void aFeatOnAClosedChoiceGrantsNoSpells() {
+        Character character = character();
+        givenClasses();
+        CharacterFeat fromThePdf = spellFeatRow(300L, "Fey Touched", spell(1L, "Misty Step", 2));
+        CharacterFeat onAClosedChoice = spellFeatRow(400L, "Shadow Touched", spell(2L, "Invisibility", 2));
+        // No class of the character has this choice.
+        Feature featChoice = new Feature(500L, null, 4, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        onAClosedChoice.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID))
+                .thenReturn(List.of(fromThePdf, onAClosedChoice));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getSourceName)
+                .containsExactly(tuple("Misty Step", "Fey Touched"));
     }
 
     // An OPTION under `selection` whose one passive always prepares `spell`.

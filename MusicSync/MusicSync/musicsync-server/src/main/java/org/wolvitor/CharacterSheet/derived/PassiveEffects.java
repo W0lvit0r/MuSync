@@ -9,6 +9,7 @@ import org.wolvitor.enums.ProficiencyCategory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 // Each ModificationEffect / ProficiencyEffect of an active feature, paired
 // with the ActiveFeature it came from (for LEVEL values and sourceFeature).
@@ -34,16 +35,21 @@ public final class PassiveEffects {
     private final List<Mod> modifications;
     private final List<Grant> grants;
     private final List<Increase> increases;
+    private final Set<Ability> saveProficiencies;
 
-    private PassiveEffects(List<Mod> modifications, List<Grant> grants, List<Increase> increases) {
+    private PassiveEffects(List<Mod> modifications, List<Grant> grants, List<Increase> increases,
+                           Set<Ability> saveProficiencies) {
         this.modifications = modifications;
         this.grants = grants;
         this.increases = increases;
+        this.saveProficiencies = saveProficiencies;
     }
 
-    // `pickGrants` (ActiveFeatureResolver.pickGrants) follow the effect grants;
-    // `increases` come from ActiveFeatureResolver.scoreIncreases.
-    public static PassiveEffects of(List<ActiveFeature> active, List<Grant> pickGrants, List<Increase> increases) {
+    // `pickGrants` (ActiveFeatureResolver.pickGrants and featPickGrants) follow
+    // the effect grants; `increases` come from ActiveFeatureResolver.scoreIncreases,
+    // `saveProficiencies` from ActiveFeatureResolver.featSaveProficiencies.
+    public static PassiveEffects of(List<ActiveFeature> active, List<Grant> pickGrants, List<Increase> increases,
+                                    Set<Ability> saveProficiencies) {
         List<Mod> mods = new ArrayList<>();
         List<Grant> grants = new ArrayList<>();
         for (ActiveFeature source : active) {
@@ -62,7 +68,8 @@ public final class PassiveEffects {
             }
         }
         grants.addAll(pickGrants);
-        return new PassiveEffects(List.copyOf(mods), List.copyOf(grants), List.copyOf(increases));
+        return new PassiveEffects(List.copyOf(mods), List.copyOf(grants), List.copyOf(increases),
+                Set.copyOf(saveProficiencies));
     }
 
     public List<Mod> modifications() {
@@ -75,5 +82,10 @@ public final class PassiveEffects {
 
     public List<Increase> increases() {
         return increases;
+    }
+
+    // B2b F8: saving throws a feat's flagged ability pick makes proficient.
+    public Set<Ability> saveProficiencies() {
+        return saveProficiencies;
     }
 }

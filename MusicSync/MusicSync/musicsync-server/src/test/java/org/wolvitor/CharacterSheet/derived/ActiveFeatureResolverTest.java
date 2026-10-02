@@ -20,6 +20,7 @@ import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -28,6 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featAbilityPick;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featChoice;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featSkillPick;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featValuePick;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.nest;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
@@ -504,6 +508,134 @@ class ActiveFeatureResolverTest {
         featAbilityPick(row, ability, Ability.WIS);
 
         assertTrue(ActiveFeatureResolver.featScoreIncreases(List.of(row)).isEmpty());
+    }
+
+    // ---- active feats and feat picks (character creation B2b) ----------------
+
+    // F4: a feat on a closed choice gives neither its granted parts nor its "+1".
+    @Test
+    void featOnAClosedChoiceIsNotActive() {
+        Feature asi = options("Ability Score Improvement", 1L, 4, 1);
+        Feature featChoice = featChoice(option(asi, "Feat", 2L), 3L, 4);
+        Feature ability = scoreChoice("Ability", 10L, 1, 1);
+        CharacterFeat row = featRow("Resilient", feature("Resilient part", 1, FeatureKind.GRANTED), ability);
+        featAbilityPick(row, ability, Ability.CON);
+        row.setChoiceFeature(featChoice);
+        PickIndex picks = picks(optionPick(20L, asi, asi.getOptions().get(0)));
+
+        // Fighter 3: the ASI is not reached.
+        List<Class> closed = List.of(entry(classWith("Fighter", asi), null, 3, true));
+        List<CharacterFeat> none = CharacterChoices.activeFeats(List.of(row), closed, null, 3, picks);
+        assertTrue(ActiveFeatureResolver.resolve(closed, null, none, picks).isEmpty());
+        assertTrue(ActiveFeatureResolver.scoreIncreases(closed, null, 3, picks, none).isEmpty());
+
+        // Fighter 4: the same row counts.
+        List<Class> open = List.of(entry(classWith("Fighter", asi), null, 4, true));
+        List<CharacterFeat> active = CharacterChoices.activeFeats(List.of(row), open, null, 4, picks);
+        assertEquals(List.of("Feat", "Resilient part"), names(ActiveFeatureResolver.resolve(open, null, active, picks)));
+        assertEquals(List.of(Ability.CON),
+                abilities(ActiveFeatureResolver.scoreIncreases(open, null, 4, picks, active)));
+    }
+
+    // Skilled: any combination of skills and tools.
+    private static Feature skilledChoice(int picks) {
+        Feature selection = proficiencies("Proficiencies", 1L, ProficiencyCategory.SKILL, picks);
+        selection.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        return selection;
+    }
+
+    @Test
+    void featSkillPickIsAGrant() {
+        Feature selection = skilledChoice(3);
+        CharacterFeat row = featRow("Skilled", selection);
+        SkillDefinition stealth = skill(7L, "Stealth");
+        featSkillPick(row, selection, stealth);
+
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.featPickGrants(List.of(row));
+
+        assertEquals(1, grants.size());
+        PassiveEffects.Grant grant = grants.get(0);
+        assertEquals(ProficiencyCategory.SKILL, grant.category());
+        assertSame(stealth, grant.skill());
+        assertEquals(ProficencyLevel.FULL, grant.level());
+        assertNull(grant.value());
+        assertSame(selection, grant.source().feature());
+        assertEquals("Skilled", grant.source().sourceName());
+    }
+
+    @Test
+    void featToolPickOfATwoCategoryChoiceIsAToolGrant() {
+        Feature selection = skilledChoice(3);
+        CharacterFeat row = featRow("Skilled", selection);
+        featValuePick(row, selection, "LUTE");
+
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.featPickGrants(List.of(row));
+
+        assertEquals(1, grants.size());
+        assertEquals(ProficiencyCategory.TOOL, grants.get(0).category());
+        assertEquals("LUTE", grants.get(0).value());
+        assertNull(grants.get(0).skill());
+        assertNull(grants.get(0).level());
+    }
+
+    @Test
+    void featLanguageAndWeaponPicksAreGrants() {
+        Feature languages = proficiencies("Languages", 1L, ProficiencyCategory.LANGUAGE, 3);
+        CharacterFeat linguist = featRow("Linguist", languages);
+        featValuePick(linguist, languages, "DWARVISH");
+        // Not a language: never throws, grants nothing.
+        featValuePick(linguist, languages, "KLINGON");
+        Feature weapons = proficiencies("Weapons", 2L, ProficiencyCategory.WEAPON, 4);
+        CharacterFeat weaponMaster = featRow("Weapon Master", weapons);
+        featValuePick(weaponMaster, weapons, "DAGGER");
+        CharacterFeat unlinked = new CharacterFeat();
+        unlinked.setFeatName("Homebrew");
+
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.featPickGrants(
+                List.of(unlinked, linguist, weaponMaster));
+
+        assertEquals(List.of(ProficiencyCategory.LANGUAGE, ProficiencyCategory.WEAPON),
+                grants.stream().map(PassiveEffects.Grant::category).toList());
+        assertEquals(List.of("DWARVISH", "DAGGER"), grants.stream().map(PassiveEffects.Grant::value).toList());
+        assertEquals(List.of("Linguist", "Weapon Master"), grants.stream().map(g -> g.source().sourceName()).toList());
+    }
+
+    @Test
+    void featPicksBeyondTheCountAreIgnored() {
+        Feature selection = skilledChoice(2);
+        CharacterFeat row = featRow("Skilled", selection);
+        featSkillPick(row, selection, skill(7L, "Stealth"));
+        featValuePick(row, selection, "LUTE");
+        featSkillPick(row, selection, skill(8L, "Acrobatics"));
+
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.featPickGrants(List.of(row));
+
+        assertEquals(List.of(ProficiencyCategory.SKILL, ProficiencyCategory.TOOL),
+                grants.stream().map(PassiveEffects.Grant::category).toList());
+    }
+
+    // F8
+    @Test
+    void resilientPickGivesTheSaveProficiency() {
+        Feature ability = scoreChoice("Ability", 1L, 1, 1);
+        ability.setGrantsSavingThrow(true);
+        CharacterFeat row = featRow("Resilient", ability);
+        featAbilityPick(row, ability, Ability.CON);
+        // Beyond the count.
+        featAbilityPick(row, ability, Ability.WIS);
+
+        assertEquals(Set.of(Ability.CON), ActiveFeatureResolver.featSaveProficiencies(List.of(row)));
+    }
+
+    @Test
+    void nonFlaggedAbilityChoiceGivesNone() {
+        Feature ability = scoreChoice("Ability", 1L, 1, 1);
+        CharacterFeat plusOne = featRow("Athlete", ability);
+        featAbilityPick(plusOne, ability, Ability.STR);
+        CharacterFeat unlinked = new CharacterFeat();
+        unlinked.setFeatName("Homebrew");
+
+        assertTrue(ActiveFeatureResolver.featSaveProficiencies(List.of(unlinked, plusOne)).isEmpty());
     }
 
     @Test

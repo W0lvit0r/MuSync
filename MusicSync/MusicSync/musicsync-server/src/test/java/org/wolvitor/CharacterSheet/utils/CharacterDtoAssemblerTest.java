@@ -51,6 +51,7 @@ import org.wolvitor.enums.FeatPickValueType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
@@ -564,6 +565,48 @@ class CharacterDtoAssemblerTest {
         assertThat(dto.getConstitution().getModifications())
                 .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
                 .containsExactly(tuple("Resilient", 1));
+    }
+
+    // B2b F7: a skill pick shows the skill's name, a value pick its display
+    // name (the constant's name when it is not a constant of the choice).
+    @Test
+    void proficiencyPicksAreShown() {
+        Character entity = new Character();
+        Feat skilled = new Feat(3L, null, "Skilled");
+        Feature selection = featSelection(30L, "Proficiencies", SelectionType.PROFICIENCY, 3);
+        selection.setProficiencyCategory(ProficiencyCategory.SKILL);
+        selection.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        selection.setFeat(skilled);
+        skilled.getFeatures().add(selection);
+        SkillDefinition stealth = new SkillDefinition(40L, "Stealth", Ability.DEX, Set.of());
+        CharacterFeat row = new CharacterFeat(103L, entity, "Skilled", skilled, 0);
+        row.getPicks().add(CharacterFeatPick.skill(row, selection, stealth));
+        row.getPicks().add(CharacterFeatPick.value(row, selection, "THIEVES_TOOLS"));
+        row.getPicks().add(CharacterFeatPick.value(row, selection, "BANJO"));
+        entity.getFeats().add(row);
+
+        CharacterDTO dto = assembler.toDto(entity);
+
+        assertThat(dto.getFeats().get(0).getPicks())
+                .extracting(CharacterFeatPickDTO::getSelectionId, CharacterFeatPickDTO::getSelectionName,
+                        CharacterFeatPickDTO::getValue, CharacterFeatPickDTO::getValueType)
+                .containsExactly(
+                        tuple(30L, "Proficiencies", "Stealth", FeatPickValueType.PROFICIENCY),
+                        tuple(30L, "Proficiencies", "Thieves' Tools", FeatPickValueType.PROFICIENCY),
+                        tuple(30L, "Proficiencies", "BANJO", FeatPickValueType.PROFICIENCY));
+    }
+
+    // B2b P8: a feat whose FEAT choice is not open (here: no class has it) is
+    // not on the sheet; a feat that is not attached to a choice always is.
+    @Test
+    void inactiveFeatsAreNotListed() {
+        Character entity = new Character();
+        CharacterFeat fromThePdf = new CharacterFeat(104L, entity, "Alert", null, 0);
+        CharacterFeat onAClosedChoice = new CharacterFeat(105L, entity, "Tough", null, 1);
+        onAClosedChoice.setChoiceFeature(featSelection(50L, "Feat", SelectionType.FEAT, 1));
+        entity.getFeats().addAll(List.of(fromThePdf, onAClosedChoice));
+
+        assertThat(assembler.toDto(entity).getFeats()).extracting(CharacterFeatDTO::getId).containsExactly(104L);
     }
 
     @Test

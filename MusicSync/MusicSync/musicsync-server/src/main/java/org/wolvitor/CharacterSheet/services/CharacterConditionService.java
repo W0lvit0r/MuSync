@@ -6,8 +6,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.DefenseEntry;
 import org.wolvitor.CharacterSheet.repos.CharacterClassEntryRepository;
@@ -167,9 +169,9 @@ public class CharacterConditionService {
         List<Class> linkedEntries = characterClassEntryRepository
                 .findLinkedEntriesWithConditionEffects(character.getId());
         Species species = character.getLinkedSpecies();
-        List<FeatureGrant> featGrants = featGrants(character);
-        // Character creation B8: built once, shared by the class and species walks.
+        // Character creation B8: built once, shared by the class, species and feat walks.
         PickIndex picks = PickIndex.of(character.getPicks());
+        List<FeatureGrant> featGrants = featGrants(character, linkedEntries, picks);
         List<FeatureGrant> unsorted = Stream.concat(Stream.concat(
                                 linkedEntries.stream().flatMap(classEntry -> featuresOf(classEntry, picks)),
                                 speciesGrants(character, species, picks)),
@@ -188,13 +190,27 @@ public class CharacterConditionService {
     }
 
     // Feats D18: every linked feat's GRANTED parts and picked options, no
-    // level gate; the feat's name is the source (A3).
-    private List<FeatureGrant> featGrants(Character character) {
-        return characterFeatRepository.findWithFeatByCharacterId(character.getId()).stream()
+    // level gate; the feat's name is the source (A3). B2b F4: only the active rows.
+    private List<FeatureGrant> featGrants(Character character, List<Class> linkedEntries, PickIndex picks) {
+        return activeFeatRows(character, linkedEntries, picks).stream()
                 .filter(row -> row.getFeat() != null)
                 .flatMap(row -> FeatFeatures.grantedFeatures(row)
                         .map(feature -> new FeatureGrant(row.getFeat().getName(), feature)))
                 .toList();
+    }
+
+    // B2b F4, as CharacterActionService.activeFeatRows: a feat on a FEAT choice
+    // counts while that choice is open. Only a character with such a row pays
+    // for the choice walk (and, with a species, for the level sum).
+    private List<CharacterFeat> activeFeatRows(Character character, List<Class> linkedEntries, PickIndex picks) {
+        List<CharacterFeat> rows = characterFeatRepository.findWithFeatByCharacterId(character.getId());
+        if (rows.stream().noneMatch(CharacterChoices::attached)) {
+            return rows;
+        }
+        Species species = character.getLinkedSpecies();
+        int totalLevel = species == null ? 1 : SpeciesFeatures.totalLevel(
+                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
+        return CharacterChoices.activeFeats(rows, linkedEntries, species, totalLevel, picks);
     }
 
     // Species D13: the linked species' GRANTED features and picked options

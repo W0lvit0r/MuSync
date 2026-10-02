@@ -177,6 +177,24 @@ public final class SheetFixtures {
         return pick;
     }
 
+    // B2b: a stored proficiency pick of the feat row -- a skill, or a value.
+    public static CharacterFeatPick featSkillPick(CharacterFeat row, Feature selection, SkillDefinition skill) {
+        CharacterFeatPick pick = CharacterFeatPick.skill(row, selection, skill);
+        row.getPicks().add(pick);
+        return pick;
+    }
+
+    public static CharacterFeatPick featValuePick(CharacterFeat row, Feature selection, String value) {
+        CharacterFeatPick pick = CharacterFeatPick.value(row, selection, value);
+        row.getPicks().add(pick);
+        return pick;
+    }
+
+    // B2b: a FEAT choice at `level` with one pick, nested under `option`.
+    public static Feature featChoice(Feature option, long id, int level) {
+        return nest(option, pickCount(choice("Feat", id, level, SelectionType.FEAT), level, 1));
+    }
+
     // ---- passives --------------------------------------------------------
 
     public static Passive passive(String name, ModificationEffect... effects) {

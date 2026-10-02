@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
@@ -100,11 +101,12 @@ public class CharacterActionService {
                         .map(action -> itemRow(entry, action)));
         // Character creation B8: built once, shared by the class and species walks.
         PickIndex picks = PickIndex.of(access.character().getPicks());
-        Stream<CharacterActionDTO> featureRows = characterClassEntryRepository
-                .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId).stream()
+        List<Class> linkedEntries = characterClassEntryRepository
+                .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId);
+        Stream<CharacterActionDTO> featureRows = linkedEntries.stream()
                 .flatMap(classEntry -> featureRowsFor(classEntry, picks));
         Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character(), picks);
-        Stream<CharacterActionDTO> featRows = featRowsFor(characterId);
+        Stream<CharacterActionDTO> featRows = featRowsFor(access.character(), linkedEntries, picks);
         List<CharacterActionDTO> actions = Stream.concat(
                 Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
         applyFeatureUsed(actions, characterId);
@@ -177,14 +179,29 @@ public class CharacterActionService {
 
     // Feats D18: every linked feat's GRANTED parts plus its picked options, in
     // tree order, with no level gate. A repeatable feat taken twice
-    // contributes twice (A3: told apart by characterFeatId).
-    private Stream<CharacterActionDTO> featRowsFor(Long characterId) {
-        return characterFeatRepository.findWithFeatByCharacterId(characterId).stream()
+    // contributes twice (A3: told apart by characterFeatId). B2b F4: only the
+    // active rows.
+    private Stream<CharacterActionDTO> featRowsFor(Character character, List<Class> linkedEntries, PickIndex picks) {
+        return activeFeatRows(character, linkedEntries, picks).stream()
                 .filter(row -> row.getFeat() != null)
                 .flatMap(row -> FeatFeatures.grantedFeatures(row)
                         .flatMap(feature -> feature.getActions().stream()
                                 .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                                 .map(action -> featRow(row, feature, action))));
+    }
+
+    // B2b F4: a feat on a FEAT choice counts while that choice is open. Only a
+    // character with such a row pays for the choice walk (and, with a species,
+    // for the level sum its choices are gated by).
+    private List<CharacterFeat> activeFeatRows(Character character, List<Class> linkedEntries, PickIndex picks) {
+        List<CharacterFeat> rows = characterFeatRepository.findWithFeatByCharacterId(character.getId());
+        if (rows.stream().noneMatch(CharacterChoices::attached)) {
+            return rows;
+        }
+        Species species = character.getLinkedSpecies();
+        int totalLevel = species == null ? 1 : SpeciesFeatures.totalLevel(
+                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
+        return CharacterChoices.activeFeats(rows, linkedEntries, species, totalLevel, picks);
     }
 
     private static CharacterActionDTO featRow(CharacterFeat row, Feature feature, Action action) {
