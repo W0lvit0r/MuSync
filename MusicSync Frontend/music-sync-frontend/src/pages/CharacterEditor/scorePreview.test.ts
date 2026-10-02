@@ -1,0 +1,107 @@
+import { describe, it, expect } from "vitest";
+import { scorePreviews } from "./scorePreview";
+import { buildPick, buildPickCatalog, buildValidDraft, FEATURES, HALF_ELF } from "@/test/characterEditorFixtures";
+import type { ImportAdjustmentRow } from "@/types/CharacterEditorTypes";
+
+const catalog = buildPickCatalog();
+// Species 21 is the Hill Dwarf (CON +2, WIS +1); the Fighter is class 1.
+const hillDwarf = (abilities = {}) =>
+  buildValidDraft({ abilities: { STR: 10, DEX: 12, CON: 14, INT: 8, WIS: 13, CHA: 15, ...abilities } });
+
+describe("scorePreviews", () => {
+  it("speciesIncreaseIsAPart", () => {
+    const previews = scorePreviews(hillDwarf(), catalog, [], []);
+
+    expect(previews.CON).toEqual({
+      base: 14, parts: [{ label: "Hill Dwarf", amount: 2 }], total: 16, capped: false,
+    });
+    expect(previews.WIS.parts).toEqual([{ label: "Hill Dwarf", amount: 1 }]);
+    expect(previews.WIS.total).toBe(14);
+    expect(previews.STR.parts).toEqual([]);
+  });
+
+  it("abilityPicksAreParts", () => {
+    const draft = buildValidDraft({
+      classes: [{ classId: 1, level: 4, subclassId: null }],
+      speciesId: HALF_ELF,
+      picks: [
+        buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+        buildPick(FEATURES.asiScoresChoice, { abilities: ["STR", "STR"] }),
+        buildPick(FEATURES.halfElfScores, { abilities: ["DEX", "WIS"] }),
+      ],
+    });
+    const previews = scorePreviews(draft, catalog, [], []);
+
+    expect(previews.STR.parts).toEqual([
+      { label: "Fighter level 4", amount: 1 }, { label: "Fighter level 4", amount: 1 },
+    ]);
+    expect(previews.STR.total).toBe(12);
+    expect(previews.DEX.parts).toEqual([{ label: "Half-Elf", amount: 1 }]);
+  });
+
+  it("featIncreasesAreParts", () => {
+    const previews = scorePreviews(
+      buildValidDraft({ speciesId: null }), catalog, [{ featName: "Resilient", ability: "CON", amount: 1 }], [],
+    );
+
+    expect(previews.CON.parts).toEqual([{ label: "Resilient", amount: 1 }]);
+    expect(previews.CON.total).toBe(15);
+  });
+
+  it("capAddsAMaximumLine", () => {
+    const previews = scorePreviews(hillDwarf({ CON: 19 }), catalog, [], []);
+
+    expect(previews.CON).toEqual({
+      base: 19,
+      parts: [{ label: "Hill Dwarf", amount: 2 }, { label: "Maximum 20", amount: -1 }],
+      total: 20,
+      capped: true,
+    });
+  });
+
+  it("baseAtTwentyIgnoresIncreases", () => {
+    const previews = scorePreviews(hillDwarf({ CON: 20 }), catalog, [], []);
+
+    expect(previews.CON.total).toBe(20);
+    expect(previews.CON.capped).toBe(true);
+    expect(previews.CON.parts).toEqual([{ label: "Hill Dwarf", amount: 2 }, { label: "Maximum 20", amount: -2 }]);
+  });
+
+  it("adjustmentIsOutsideTheCap", () => {
+    const minusTwo: ImportAdjustmentRow = { kind: "VALUE", id: 1, target: "CONSTITUTION", value: -2 };
+    const previews = scorePreviews(hillDwarf({ CON: 16 }), catalog, [], [minusTwo]);
+
+    expect(previews.CON.total).toBe(16);
+    expect(previews.CON.capped).toBe(false);
+    expect(previews.CON.parts).toEqual([
+      { label: "Hill Dwarf", amount: 2 }, { label: "Imported adjustment", amount: -2 },
+    ]);
+  });
+
+  it("ignoresAdjustmentsOfOtherKindsAndSlots", () => {
+    const rows: ImportAdjustmentRow[] = [
+      { kind: "SKILL", id: 2, target: "CONSTITUTION", value: 3 },
+      { kind: "VALUE", id: 3, target: "ARMOR_CLASS", value: 3 },
+    ];
+
+    expect(scorePreviews(hillDwarf(), catalog, [], rows).CON.total).toBe(16);
+  });
+
+  it("nullBaseHasNoTotal", () => {
+    const draft = hillDwarf();
+    draft.abilities.CON = null;
+    const previews = scorePreviews(draft, catalog, [], []);
+
+    expect(previews.CON).toEqual({ base: null, parts: [], total: null, capped: false });
+  });
+
+  it("noIncreasesNoParts", () => {
+    const previews = scorePreviews(buildValidDraft({ speciesId: null }), catalog, [], []);
+
+    for (const preview of Object.values(previews)) {
+      expect(preview.parts).toEqual([]);
+      expect(preview.total).toBe(preview.base);
+      expect(preview.capped).toBe(false);
+    }
+  });
+});

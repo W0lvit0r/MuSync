@@ -426,10 +426,48 @@ describe("CharacterEditorView", () => {
 
     it("importedCharacterShowsTheNotice", async () => {
       const stealth = { kind: "SKILL" as const, id: 4, target: "Stealth", value: -2 };
-      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ adjustments: [stealth] }));
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(
+        buildEditorData({ imported: true, adjustments: [stealth] }),
+      );
       await renderEdit();
 
       expect(screen.getByText("Numbers from the PDF may already include this choice.")).toBeInTheDocument();
+    });
+
+    it("importedNoticeFollowsTheFlag", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ imported: true }));
+      await renderEdit();
+      expect(screen.getByText("Numbers from the PDF may already include this choice.")).toBeInTheDocument();
+    });
+
+    it("abilitiesTabShowsTheSpeciesIncrease", async () => {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildPickCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData());
+      await renderEdit();
+      fireEvent.click(tab("Abilities"));
+
+      fireEvent.change(screen.getByLabelText("Constitution"), { target: { value: "14" } });
+
+      expect(screen.getByText("Hill Dwarf +2")).toBeInTheDocument();
+      expect(screen.getByTestId("modifier-CON")).toHaveTextContent("16 (+3)");
+    });
+
+    it("asiPickShowsUpInTheAbilitiesTab", async () => {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildPickCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 4, subclassId: null }],
+        speciesId: null,
+        picks: [
+          buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiScores] }),
+          buildPick(FEATURES.asiScoresChoice, { abilities: ["STR", "DEX"] }),
+        ],
+      }));
+      await renderEdit();
+      fireEvent.click(tab("Abilities"));
+
+      expect(screen.getByText("Fighter level 4 +1", { selector: "[data-testid=parts-STR] li" })).toBeInTheDocument();
+      expect(screen.getByTestId("modifier-STR")).toHaveTextContent("11 (+0)");
+      expect(screen.getByTestId("modifier-DEX")).toHaveTextContent("13 (+1)");
     });
 
     it("nativeCharacterDoesNot", async () => {

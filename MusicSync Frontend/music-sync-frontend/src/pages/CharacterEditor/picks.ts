@@ -369,7 +369,7 @@ export function unfinishedChoices(
 // B8 (ActiveFeatureResolver.activeFeatures): the source's GRANTED features up
 // to its level, plus the picked options of its open choices (recursively
 // through picked options), in tree order.
-function activeFeatures(source: ChoiceSource, picks: PickDraft[]): FeatureDTO[] {
+export function activeFeatures(source: ChoiceSource, picks: PickDraft[]): FeatureDTO[] {
   const result: FeatureDTO[] = [];
   for (const feature of source.features) {
     if (feature.level > source.levelBasis) continue;
