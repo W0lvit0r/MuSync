@@ -609,6 +609,77 @@ class ImportAdjustmentServiceTest {
                 assertThat(sheet.abilityScores().get(ability).value()).as("score %s", ability).isEqualTo(score));
     }
 
+    // ---- the player's own rows on a score slot (final-review ruling) --------
+
+    private static Feature strIncrease() {
+        return feature("Ability Score Increase", 1, passive("Ability Score Increase",
+                onValue(AdjustableValue.STRENGTH, flat(ModificationType.BONUS, 2))));
+    }
+
+    // consistentCharacter() with stored STR 14 and the player's own row on the STR slot.
+    private Character characterWithOwnStrengthRow(ModificationType type, int value) {
+        Character c = consistentCharacter();
+        c.setStrength(14);
+        manualValueMod(c, AdjustableValue.STRENGTH, type, value).setLabel("Belt");
+        return c;
+    }
+
+    // The stored score is the base; a row the player added keeps its effect:
+    // the sheet shows stored + own rows, and only the increase is offset.
+    @Test
+    void playersOwnScoreRowKeepsItsEffect() {
+        Character applied = characterWithOwnStrengthRow(ModificationType.BONUS, 2);
+        species(applied, "Half-Orc", strIncrease());
+        Character backfilled = characterWithOwnStrengthRow(ModificationType.BONUS, 2);
+        species(backfilled, "Half-Orc", strIncrease());
+
+        service.apply(applied, ImportedValues.fromStoredColumns(applied));
+        service.addScoreAdjustments(backfilled);
+
+        for (Character c : List.of(applied, backfilled)) {
+            assertThat(scoreRows(c)).containsExactly(tuple(AdjustableValue.STRENGTH, ModificationType.BONUS, -2));
+            assertThat(calculator.derive(c).abilityScores().get(Ability.STR).value()).isEqualTo(16);
+            assertThat(c.getValueModifications()).filteredOn(m -> "Belt".equals(m.getLabel()))
+                    .extracting(Modification::getValue).containsExactly(2);
+        }
+    }
+
+    @Test
+    void playersOwnScoreRowKeepsItsEffectWithoutIncreases() {
+        Character applied = characterWithOwnStrengthRow(ModificationType.BONUS, 2);
+        Character backfilled = characterWithOwnStrengthRow(ModificationType.BONUS, 2);
+
+        service.apply(applied, ImportedValues.fromStoredColumns(applied));
+        service.addScoreAdjustments(backfilled);
+
+        for (Character c : List.of(applied, backfilled)) {
+            assertThat(scoreRows(c)).isEmpty();
+            assertThat(calculator.derive(c).abilityScores().get(Ability.STR).value()).isEqualTo(16);
+        }
+    }
+
+    // The player's own OVERRIDE (or SET_BASE) decides the score: nothing is
+    // corrected against it; an increase is still offset for the day it goes away.
+    @Test
+    void playersOwnOverrideIsLeftAlone() {
+        Character plain = characterWithOwnStrengthRow(ModificationType.OVERRIDE, 19);
+        Character withIncrease = characterWithOwnStrengthRow(ModificationType.OVERRIDE, 19);
+        species(withIncrease, "Half-Orc", strIncrease());
+        Character withSetBase = characterWithOwnStrengthRow(ModificationType.SET_BASE, 17);
+
+        service.apply(plain, ImportedValues.fromStoredColumns(plain));
+        service.apply(withIncrease, ImportedValues.fromStoredColumns(withIncrease));
+        service.addScoreAdjustments(withSetBase);
+
+        assertThat(scoreRows(plain)).isEmpty();
+        assertThat(calculator.derive(plain).abilityScores().get(Ability.STR).value()).isEqualTo(19);
+        assertThat(scoreRows(withIncrease)).containsExactly(
+                tuple(AdjustableValue.STRENGTH, ModificationType.BONUS, -2));
+        assertThat(calculator.derive(withIncrease).abilityScores().get(Ability.STR).value()).isEqualTo(19);
+        assertThat(scoreRows(withSetBase)).isEmpty();
+        assertThat(calculator.derive(withSetBase).abilityScores().get(Ability.STR).value()).isEqualTo(17);
+    }
+
     // The state backfill version 2 finds: version-1 adjustments exist, then
     // the species seed gains its score increase.
     @Test

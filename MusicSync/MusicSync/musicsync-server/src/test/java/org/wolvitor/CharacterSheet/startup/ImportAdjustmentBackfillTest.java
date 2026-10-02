@@ -52,6 +52,7 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualSkillMod;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
@@ -439,6 +440,35 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
 
         assertThat(scoreRows(id)).containsExactly("CONSTITUTION -2");
         assertThat(adjustmentKeys(id)).hasSize(rowsBefore.size() + 1).containsAll(rowsBefore);
+        assertThat(shown(id)).isEqualTo(shownBefore);
+    }
+
+    // Final-review ruling: a row the player put on a score keeps its effect;
+    // the sheet showed stored + that row before the run and still does.
+    @Test
+    void versionOneDatabaseKeepsThePlayersOwnScoreRow() {
+        Long dwarf = persistSpecies("Backfill Hill Dwarf").getId();
+        Long id = importedWith("Own Score Row", dwarf);
+        Character atVersionOne = entityManager.find(Character.class, id);
+        manualValueMod(atVersionOne, AdjustableValue.CONSTITUTION, ModificationType.BONUS, 2).setLabel("Belt");
+        importAdjustmentService.apply(atVersionOne, ImportedValues.fromStoredColumns(atVersionOne));
+        versionOneApplied();
+        List<String> rowsBefore = adjustmentKeys(id);
+        Map<String, Integer> shownBefore = shown(id);
+        assertThat(scoreRows(id)).isEmpty();
+        assertThat(shownBefore).containsEntry("score CON", 14).containsEntry("score WIS", 13);
+        // Seed v5: without the backfill the sheet would move.
+        addScoreIncreases(dwarf);
+        assertThat(shown(id)).containsEntry("score CON", 16).containsEntry("score WIS", 14);
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(scoreRows(id)).containsExactly("CONSTITUTION -2", "WISDOM -1");
+        assertThat(adjustmentKeys(id)).hasSize(rowsBefore.size() + 2).containsAll(rowsBefore);
+        assertThat(entityManager.find(Character.class, id).getValueModifications())
+                .filteredOn(m -> "Belt".equals(m.getLabel()))
+                .extracting(m -> m.getSlot() + " " + m.getValue()).containsExactly("CONSTITUTION 2");
         assertThat(shown(id)).isEqualTo(shownBefore);
     }
 

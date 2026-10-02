@@ -138,7 +138,8 @@ public class ImportAdjustmentService {
 
     // Final-review ruling: a score's row sits inside the cap at 20, next to
     // the increases. It offsets their whole, uncapped sum, so the derived
-    // score equals the stored one and a later pick has room up to 20:
+    // score equals the stored one (plus the player's own rows on the slot,
+    // which keep their effect) and a later pick has room up to 20:
     // stored 19 with +2 gets -2, not the -1 the cap leaves over. A raise on a
     // stored 20 or more has no effect and gets no row. `abilities` must not
     // have a row yet. Scores do not read each other (plan P2), so one
@@ -158,21 +159,30 @@ public class ImportAdjustmentService {
             }
         }
 
-        // What the increases do not explain (a SET_BASE or OVERRIDE effect, a
-        // manual row): the row takes the rest of the difference.
+        // What the increases do not explain (a SET_BASE or OVERRIDE effect of a
+        // feature): the row takes the rest of the difference. The player's own
+        // rows on the slot are never cancelled: the stored score is the base,
+        // so the sheet is to show stored + the player's own BONUS rows, and an
+        // own SET_BASE or OVERRIDE row decides the score -- nothing is
+        // corrected against it.
         sheet = sheetCalculator.derive(character);
         for (Ability ability : abilities) {
-            Integer target = stored.get(ability);
+            Integer storedScore = stored.get(ability);
             Derived derived = sheet.abilityScores().get(ability);
-            if (target == null || derived == null || target == derived.value()) continue;
+            if (storedScore == null || derived == null) continue;
             AdjustableValue slot = AdjustableValue.ofScore(ability);
+            List<CharacterValueModification> own = character.getValueModifications().stream()
+                    .filter(m -> m.getSlot() == slot && !isAdjustment(m)).toList();
+            if (own.stream().anyMatch(m -> m.getType() != ModificationType.BONUS)) continue;
+            int rest = storedScore + own.stream().mapToInt(Modification::getValue).sum() - derived.value();
+            if (rest == 0) continue;
             CharacterValueModification row = scoreRow(character, slot);
             if (row == null) {
-                addScoreRow(character, slot, target - derived.value());
-            } else if (row.getValue() + target - derived.value() == 0) {
+                addScoreRow(character, slot, rest);
+            } else if (row.getValue() + rest == 0) {
                 character.getValueModifications().remove(row);
             } else {
-                row.setValue(row.getValue() + target - derived.value());
+                row.setValue(row.getValue() + rest);
             }
         }
     }

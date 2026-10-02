@@ -776,7 +776,10 @@ derived values). Only the character's owner or the campaign's DM.
   row. A pick saved later counts on top, up to 20: stored 18, species +2, row
   `-2`, a new +2 pick gives 20 (stored 19 gives 20 with `Maximum 20 -1`).
   Deleting the row with 5e lets the offset increases count:
-  `min(20, stored + increases)`.
+  `min(20, stored + increases)`. The row never cancels the player's own
+  manual modifications on the score: an imported character shows the stored
+  score plus its own `BONUS` rows, and an own `SET_BASE` or `OVERRIDE` row
+  decides the score.
 - **Score breakdown labels (B2a).** On the sheet, the modifications of the six
   scores that come from features name their source: `<source name>: <label>`,
   e.g. `Hill Dwarf: Ability Score Increase` or

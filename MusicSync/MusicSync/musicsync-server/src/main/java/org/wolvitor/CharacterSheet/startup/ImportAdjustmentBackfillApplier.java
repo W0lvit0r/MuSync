@@ -29,10 +29,14 @@ import java.util.Map;
 // Version 2 (character creation B2a D12): imported characters get the rows
 // for their six ability scores, whose stored values are the PDF's final
 // numbers; nothing else is recomputed, so rows a player deleted stay deleted
-// and picks keep their effect. On a database that never ran version 1 the
-// full computation runs instead, scores included (P8). Native characters
-// (not imported) are derived from the start and never touched, and so is
-// every character created after this ran.
+// and picks that do not change a score (proficiencies, options) keep their
+// effect. An ability pick would be offset like any other increase, but none
+// exists on the first run: ability picks arrive with the release that runs
+// this. A row the player put on a score slot keeps its effect: the sheet
+// goes on showing the stored score plus that row. On a database that never
+// ran version 1 the full computation runs instead, scores included (P8).
+// Native characters (not imported) are derived from the start and never
+// touched, and so is every character created after this ran.
 //
 // Gated on the catalogue: the SRD seeders (orders 0-7) log and swallow
 // their failures, so running after them proves nothing. The deltas are
