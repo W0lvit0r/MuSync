@@ -16,7 +16,8 @@ import java.util.Map;
 
 // What the sheet showed before derivation -- the targets D4 preserves.
 // Null / missing key = nothing to preserve for that value.
-public record ImportedValues(Integer proficiencyBonus, Map<Ability, Integer> savingThrows,
+public record ImportedValues(Map<Ability, Integer> abilityScores,
+                             Integer proficiencyBonus, Map<Ability, Integer> savingThrows,
                              Map<CharacterSkill, Integer> skills, Integer initiative, Integer armorClass,
                              Integer maxHp, Integer passivePerception, Integer passiveInsight,
                              Integer passiveInvestigation, Map<SpeedType, Integer> speeds,
@@ -28,9 +29,17 @@ public record ImportedValues(Integer proficiencyBonus, Map<Ability, Integer> sav
     // save = savingThrow<A> + (flag && PB != null ? PB : 0); skill = mod(stored
     // governing score) + proficiencyScaledBonus(stored proficiency, stored PB);
     // speeds/senses = each stored entry's baseValue (the first entry per type,
-    // which is the one SheetCalculator takes as the base).
+    // which is the one SheetCalculator takes as the base). abilityScores = the
+    // six stored scores, the non-null ones.
     public static ImportedValues fromStoredColumns(Character character) {
         Integer pb = character.getProficiencyBonus();
+
+        // B2a D10: an imported character's stored scores are the PDF's final numbers.
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability a : Ability.values()) {
+            Integer score = storedScore(character, a);
+            if (score != null) scores.put(a, score);
+        }
 
         Map<Ability, Integer> saves = new EnumMap<>(Ability.class);
         for (Ability a : Ability.values()) {
@@ -63,7 +72,7 @@ public record ImportedValues(Integer proficiencyBonus, Map<Ability, Integer> sav
             }
         }
 
-        return new ImportedValues(pb, saves, skills, character.getInitiative(), character.getArmorClass(),
+        return new ImportedValues(scores, pb, saves, skills, character.getInitiative(), character.getArmorClass(),
                 character.getMaxHp(), character.getPassivePerception(), character.getPassiveInsight(),
                 character.getPassiveInvestigation(), speeds, senses);
     }

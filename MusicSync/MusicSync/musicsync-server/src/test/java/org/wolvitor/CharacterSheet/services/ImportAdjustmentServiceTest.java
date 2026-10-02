@@ -10,7 +10,10 @@ import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.enums.Ability;
@@ -19,6 +22,8 @@ import org.wolvitor.enums.Die;
 import org.wolvitor.enums.ModificationOrigin;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SpeedType;
 
@@ -29,8 +34,13 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featAbilityPick;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.pickCount;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.scoreChoice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
@@ -60,6 +70,7 @@ class ImportAdjustmentServiceTest {
     // mods STR 0, DEX +2, CON +1, INT 0, WIS +1, CHA -1; PB 2; STR save proficient.
     private Character consistentCharacter() {
         Character c = new Character();
+        c.setImported(true);
         c.setStrength(10);
         c.setDexterity(14);
         c.setConstitution(12);
@@ -251,7 +262,7 @@ class ImportAdjustmentServiceTest {
     void nullImportedValuesAreSkipped() {
         // Imported null, derived present: nothing to preserve.
         Character c = consistentCharacter();
-        service.apply(c, new ImportedValues(null, Map.of(), Map.of(), null, null, null, null, null, null,
+        service.apply(c, new ImportedValues(Map.of(), null, Map.of(), Map.of(), null, null, null, null, null, null,
                 Map.of(), Map.of()));
         assertThat(labelRows(c)).isEmpty();
 
@@ -272,8 +283,12 @@ class ImportAdjustmentServiceTest {
         skillNamed(c, "Athletics").setProficiency(ProficencyLevel.EXPERTISE);
         c.setSavingThrowIntelligence(null);
 
+        c.setCharisma(null);
+
         ImportedValues v = ImportedValues.fromStoredColumns(c);
 
+        assertThat(v.abilityScores()).containsOnly(Map.entry(Ability.STR, 10), Map.entry(Ability.DEX, 14),
+                Map.entry(Ability.CON, 12), Map.entry(Ability.INT, 10), Map.entry(Ability.WIS, 13));
         assertThat(v.proficiencyBonus()).isEqualTo(2);
         assertThat(v.savingThrows()).containsEntry(Ability.STR, 2).containsEntry(Ability.DEX, 2)
                 .doesNotContainKey(Ability.INT);
@@ -284,15 +299,243 @@ class ImportAdjustmentServiceTest {
         assertThat(v.senses()).isEmpty();
     }
 
+    // B2a D10: the imported flag decides, not the presence of adjustment rows.
     @Test
-    void retargetIfImportedLeavesACharacterWithoutAdjustmentsAlone() {
-        Character c = consistentCharacter();
-        c.setArmorClass(18); // differs, but nothing was ever imported-adjusted
+    void retargetUsesTheFlag() {
+        Character imported = consistentCharacter();
+        imported.setInitiative(6); // derived 2; no adjustment row exists yet
 
-        assertThat(service.retargetIfImported(c)).isFalse();
+        assertThat(service.retargetIfImported(imported)).isTrue();
+
+        assertThat(imported.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.INITIATIVE, 4));
+        assertThat(calculator.derive(imported).initiative().value()).isEqualTo(6);
+
+        Character nativeCharacter = consistentCharacter();
+        nativeCharacter.setImported(false);
+        nativeCharacter.setArmorClass(18); // differs, but a native character is derived
+        CharacterValueModification own = manualValueMod(nativeCharacter, AdjustableValue.ARMOR_CLASS,
+                ModificationType.BONUS, 1);
+
+        assertThat(service.retargetIfImported(nativeCharacter)).isFalse();
+
+        assertThat(labelRows(nativeCharacter)).isEmpty();
+        assertThat(nativeCharacter.getValueModifications()).containsExactly(own);
+        assertThat(calculator.derive(nativeCharacter).armorClass().value()).isEqualTo(13);
+        assertThat(service.retargetIfImported(null)).isFalse();
+    }
+
+    // ---- B2a D11/D12: ability scores ---------------------------------------
+
+    private static Feature conIncrease() {
+        return feature("Ability Score Increase", 1, passive("Ability Score Increase",
+                onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, 2))));
+    }
+
+    // consistentCharacter() with the given CON: the stored columns that read CON move with it.
+    private Character consistentCharacterWithCon(int con) {
+        Character c = consistentCharacter();
+        int mod = Math.floorDiv(con - 10, 2);
+        c.setConstitution(con);
+        c.setSavingThrowConstitution(mod);
+        c.setMaxHp(8 + mod);
+        return c;
+    }
+
+    // Every value the import preserves shows its imported number.
+    private void assertShowsTheImportedNumbers(Character c) {
+        ImportedValues imported = ImportedValues.fromStoredColumns(c);
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(imported.abilityScores()).hasSize(6);
+        imported.abilityScores().forEach((ability, score) ->
+                assertThat(sheet.abilityScores().get(ability).value()).as("score %s", ability).isEqualTo(score));
+        assertThat(sheet.proficiencyBonus().value()).isEqualTo(imported.proficiencyBonus());
+        assertThat(imported.savingThrows()).hasSize(6);
+        imported.savingThrows().forEach((ability, save) ->
+                assertThat(sheet.savingThrows().get(ability).value()).as("save %s", ability).isEqualTo(save));
+        assertThat(imported.skills()).hasSize(4);
+        imported.skills().forEach((skill, value) ->
+                assertThat(sheet.skills().get(skill).value())
+                        .as("skill %s", skill.getSkillDefinition().getName()).isEqualTo(value));
+        assertThat(sheet.initiative().value()).isEqualTo(imported.initiative());
+        assertThat(sheet.armorClass().value()).isEqualTo(imported.armorClass());
+        assertThat(sheet.maxHp().value()).isEqualTo(imported.maxHp());
+        assertThat(sheet.passivePerception().value()).isEqualTo(imported.passivePerception());
+        assertThat(sheet.passiveInsight().value()).isEqualTo(imported.passiveInsight());
+        assertThat(sheet.passiveInvestigation().value()).isEqualTo(imported.passiveInvestigation());
+        assertThat(sheet.speeds()).extracting(DerivedEntry::type, e -> e.derived().value())
+                .containsExactly(tuple(SpeedType.WALKING, imported.speeds().get(SpeedType.WALKING)));
+    }
+
+    @Test
+    void applyOffsetsASpeciesIncrease() {
+        Character c = consistentCharacterWithCon(16); // the PDF's final score
+        species(c, "Hill Dwarf", conIncrease());
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(18);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(labelRows(c)).hasSize(1);
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getType, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, ModificationType.BONUS, -2));
+        DerivedSheet sheet = calculator.derive(c);
+        assertThat(sheet.abilityScores().get(Ability.CON).value()).isEqualTo(16);
+        assertThat(sheet.savingThrows().get(Ability.CON).value()).isEqualTo(3);
+        assertThat(sheet.maxHp().value()).isEqualTo(11);
+        assertShowsTheImportedNumbers(c);
+    }
+
+    @Test
+    void applyOffsetsAFeatPlusOne() {
+        Character c = consistentCharacterWithCon(16);
+        Feature ability = scoreChoice("Ability", 1L, 1, 1);
+        featAbilityPick(feat(c, "Resilient", ability), ability, Ability.CON);
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(17);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(labelRows(c)).hasSize(1);
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -1));
+        assertShowsTheImportedNumbers(c);
+    }
+
+    @Test
+    void noScoreRowWhenNothingIncreases() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18);
+        species(c, "Elf", feature("Keen Senses", 1));
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(c.getValueModifications()).extracting(CharacterValueModification::getSlot)
+                .containsExactly(AdjustableValue.ARMOR_CLASS);
+        assertShowsTheImportedNumbers(c);
+    }
+
+    // The cap only limits increases: a stored 22 stays 22, so nothing differs.
+    @Test
+    void importedScoreAboveTwentyNeedsNoRow() {
+        Character c = consistentCharacterWithCon(22);
+        species(c, "Hill Dwarf", conIncrease());
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
 
         assertThat(labelRows(c)).isEmpty();
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(22);
+        assertShowsTheImportedNumbers(c);
+    }
+
+    // An increase the cap cuts short is offset by what is left of it.
+    @Test
+    void applyOffsetsOnlyTheCappedPartOfAnIncrease() {
+        Character c = consistentCharacterWithCon(19);
+        species(c, "Hill Dwarf", conIncrease());
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(20);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -1));
+        assertShowsTheImportedNumbers(c);
+    }
+
+    // The state backfill version 2 finds: version-1 adjustments exist, then
+    // the species seed gains its score increase.
+    @Test
+    void addScoreAdjustmentsOnlyAddsScoreRows() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18);
+        Species elf = species(c, "Elf", feature("Keen Senses", 1,
+                passive("Keen Senses", onSkill(perceptionDef, flat(ModificationType.BONUS, 2)))));
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+        CharacterValueModification acRow = c.getValueModifications().get(0);
+        Modification skillRow = skillNamed(c, "Perception").getModifications().get(0);
+        assertThat(labelRows(c)).containsExactlyInAnyOrder(acRow, skillRow);
+        elf.getFeatures().add(conIncrease());
+
+        service.addScoreAdjustments(c);
+
+        assertThat(labelRows(c)).hasSize(3).contains(acRow, skillRow);
+        assertThat(acRow.getSlot()).isEqualTo(AdjustableValue.ARMOR_CLASS);
+        assertThat(acRow.getValue()).isEqualTo(6);
+        assertThat(skillRow.getValue()).isEqualTo(-2);
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.ARMOR_CLASS, 6), tuple(AdjustableValue.CONSTITUTION, -2));
+        assertShowsTheImportedNumbers(c);
+    }
+
+    // A row the player deleted in the editor stays deleted.
+    @Test
+    void addScoreAdjustmentsDoesNotRecreateDeletedRows() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18); // derived 12, and no adjustment row
+        species(c, "Hill Dwarf", conIncrease());
+
+        service.addScoreAdjustments(c);
+
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -2));
+        assertThat(labelRows(c)).hasSize(1);
         assertThat(calculator.derive(c).armorClass().value()).isEqualTo(12);
+    }
+
+    // A pick made in the editor since Part B1 moved the sheet away from the
+    // stored columns on purpose: no row may pull it back.
+    @Test
+    void addScoreAdjustmentsKeepsPickEffects() {
+        Character c = consistentCharacter();
+        athleticsDef.setId(4L);
+        Feature skills = pickCount(choice("Skills", 1L, 1, SelectionType.PROFICIENCY), 1, 1);
+        skills.setProficiencyCategory(ProficiencyCategory.SKILL);
+        c.getClasses().get(0).getLinkedClass().getFeatures().add(skills);
+        c.getPicks().add(CharacterPick.skill(c, skills, athleticsDef));
+        species(c, "Hill Dwarf", conIncrease());
+        CharacterSkill athletics = skillNamed(c, "Athletics");
+        assertThat(calculator.derive(c).skills().get(athletics).value()).isEqualTo(2); // stored column: 0
+
+        service.addScoreAdjustments(c);
+
+        assertThat(calculator.derive(c).skills().get(athletics).value()).isEqualTo(2);
+        assertThat(athletics.getModifications()).isEmpty();
+        assertThat(labelRows(c)).hasSize(1);
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(12);
+    }
+
+    @Test
+    void addScoreAdjustmentsIsIdempotent() {
+        Character c = consistentCharacter();
+        species(c, "Hill Dwarf", conIncrease());
+        service.addScoreAdjustments(c);
+        List<Modification> first = labelRows(c);
+
+        service.addScoreAdjustments(c);
+
+        assertThat(first).hasSize(1);
+        assertThat(labelRows(c)).containsExactlyElementsOf(first);
+        assertThat(first.get(0).getValue()).isEqualTo(-2);
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(12);
+    }
+
+    // A score row that is already there is left alone, whatever its value.
+    @Test
+    void addScoreAdjustmentsLeavesAnExistingScoreRowAlone() {
+        Character c = consistentCharacter();
+        species(c, "Hill Dwarf", conIncrease());
+        CharacterValueModification existing = manualValueMod(c, AdjustableValue.CONSTITUTION,
+                ModificationType.BONUS, -1);
+        existing.setLabel(ImportAdjustmentService.LABEL);
+
+        service.addScoreAdjustments(c);
+
+        assertThat(labelRows(c)).containsExactly(existing);
+        assertThat(existing.getValue()).isEqualTo(-1);
     }
 
     @Test

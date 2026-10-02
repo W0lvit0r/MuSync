@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
@@ -43,6 +44,7 @@ import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 
@@ -230,6 +232,10 @@ public class CharacterEditorService {
         dto.setAdjustments(adjustmentRows(c));
         dto.setPicks(pickDrafts(c));
         dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());
+        dto.setImported(c.isImported());
+        dto.setFeatScoreIncreases(ActiveFeatureResolver.featScoreIncreases(c.getFeats()).stream()
+                .map(i -> new FeatScoreIncreaseDTO(i.source().sourceName(), i.ability(), i.amount()))
+                .toList());
         return dto;
     }
 

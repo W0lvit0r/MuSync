@@ -271,7 +271,7 @@ public class SheetCalculator {
         // cap; the transient increases -- passive effects on the slot, ability picks,
         // feat "+1" picks -- raise the score to at most 20.
         private Derived score(Ability ability, int base) {
-            AdjustableValue slot = scoreSlot(ability);
+            AdjustableValue slot = AdjustableValue.ofScore(ability);
             List<Modification> mods = new ArrayList<>();
             c.getValueModifications().stream().filter(m -> m.getSlot() == slot).forEach(mods::add);
             List<Modification> increases = new ArrayList<>();
@@ -441,17 +441,6 @@ public class SheetCalculator {
                 case INT -> c.isSavingThrowIntelligenceProficient();
                 case WIS -> c.isSavingThrowWisdomProficient();
                 case CHA -> c.isSavingThrowCharismaProficient();
-            };
-        }
-
-        private static AdjustableValue scoreSlot(Ability a) {
-            return switch (a) {
-                case STR -> AdjustableValue.STRENGTH;
-                case DEX -> AdjustableValue.DEXTERITY;
-                case CON -> AdjustableValue.CONSTITUTION;
-                case INT -> AdjustableValue.INTELLIGENCE;
-                case WIS -> AdjustableValue.WISDOM;
-                case CHA -> AdjustableValue.CHARISMA;
             };
         }
     }

@@ -8,7 +8,9 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.wolvitor.CharacterSheet.derived.Derived;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.derived.SheetFixtures;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -42,6 +44,8 @@ import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
+import org.wolvitor.Modifications.entities.CharacterValueModification;
+import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.Spells.repos.SpellListRepository;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.repos.CatalogItemRepository;
@@ -50,10 +54,12 @@ import org.wolvitor.dtos.CharacterSheet.CharacterDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterSkillDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.ArmorProficiency;
 import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.Language;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
@@ -239,6 +245,35 @@ class CharacterImportServiceTest {
 
         assertThat(character.getLinkedSpecies().getId()).isEqualTo(leaf.getId());
         assertThat(character.getManualReviewReason()).doesNotContain("Species '");
+    }
+
+    // B2a D10/D11: the PDF's scores are final. A linked species that raises
+    // scores is offset by "Imported adjustment" rows, so the sheet keeps them.
+    @Test
+    void importSetsTheFlagAndKeepsScores() throws IOException {
+        Species leaf = new Species(null, null, null, "Lightfoot Halfling");
+        Feature increase = SheetFixtures.feature("Ability Score Increase", 1, SheetFixtures.passive("Ability Score Increase",
+                SheetFixtures.onValue(AdjustableValue.STRENGTH, SheetFixtures.flat(ModificationType.BONUS, 2)),
+                SheetFixtures.onValue(AdjustableValue.INTELLIGENCE, SheetFixtures.flat(ModificationType.BONUS, 1))));
+        leaf.adopt(increase);
+        leaf.getFeatures().add(increase);
+        speciesRepository.save(leaf);
+
+        Character character = importService.importFromPdf(sampleFile("GordonTumbleweed.pdf"), 1L, 5L);
+
+        assertThat(character.isImported()).isTrue();
+        assertThat(character.getLinkedSpecies().getId()).isEqualTo(leaf.getId());
+        Map<Ability, Derived> scores = new SheetCalculator().derive(character).abilityScores();
+        assertThat(scores.get(Ability.STR).value()).isEqualTo(character.getStrength());
+        assertThat(scores.get(Ability.DEX).value()).isEqualTo(character.getDexterity());
+        assertThat(scores.get(Ability.CON).value()).isEqualTo(character.getConstitution());
+        assertThat(scores.get(Ability.INT).value()).isEqualTo(character.getIntelligence());
+        assertThat(scores.get(Ability.WIS).value()).isEqualTo(character.getWisdom());
+        assertThat(scores.get(Ability.CHA).value()).isEqualTo(character.getCharisma());
+        assertThat(character.getValueModifications())
+                .filteredOn(ImportAdjustmentService::isAdjustment)
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .contains(tuple(AdjustableValue.STRENGTH, -2), tuple(AdjustableValue.INTELLIGENCE, -1));
     }
 
     // Feats D12/D13 on the real sheet: six feats in PDF order, none linked

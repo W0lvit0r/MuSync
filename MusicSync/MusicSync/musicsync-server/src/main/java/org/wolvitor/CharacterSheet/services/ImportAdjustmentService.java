@@ -30,7 +30,9 @@ import java.util.function.Supplier;
 // derivation. For every value whose derived number differs from the imported
 // one, the difference is stored as one MANUAL BONUS "Imported adjustment"
 // row, so the breakdown explains it and later level-ups still move the value.
-// Used at import (CharacterImportService) and by the one-time backfill.
+// B2a D10/D11: the six ability scores are such values too -- the stored
+// score is the PDF's final number, so increases from linked features are
+// offset. Used at import (CharacterImportService) and by the one-time backfill.
 @Service
 public class ImportAdjustmentService {
 
@@ -44,12 +46,17 @@ public class ImportAdjustmentService {
 
     // Idempotent: removes earlier LABEL rows, then adds one MANUAL BONUS per
     // value whose derived number differs from the imported one. Re-derives
-    // after each group, because later values read earlier ones (PB feeds
-    // saves and skills; skills feed the passive scores).
+    // after each group, because later values read earlier ones (the scores
+    // feed everything; PB feeds saves and skills; skills feed the passive
+    // scores).
     public void apply(Character character, ImportedValues imported) {
         removeEarlierAdjustments(character);
 
+        // B2a D11: scores first -- every later value reads them.
         DerivedSheet sheet = sheetCalculator.derive(character);
+        adjustScores(character, imported, sheet);
+
+        sheet = sheetCalculator.derive(character);
         adjustValue(character, AdjustableValue.PROFICIENCY_BONUS, imported.proficiencyBonus(), sheet.proficiencyBonus());
 
         sheet = sheetCalculator.derive(character);
@@ -71,36 +78,35 @@ public class ImportAdjustmentService {
     // D4 after import: linking or unlinking a species, class or subclass
     // changes the character's active features, so the stored deltas must
     // move with it or the sheet stops showing the imported numbers. Callers
-    // run this in the same transaction, after the link change. Only a
-    // character that already carries adjustment rows (imported or
-    // backfilled) is re-targeted; one derived from the start is left alone.
+    // run this in the same transaction, after the link change. Only an
+    // imported character is re-targeted (B2a D10: the flag, not the presence
+    // of adjustment rows); a native one is derived and left alone.
     // Returns whether it re-targeted.
     // Task 12: once the snapshot columns are dropped, fromStoredColumns goes
     // away and this must become "derive before the change, re-target to
     // those values after".
     public boolean retargetIfImported(Character character) {
-        if (character == null || !hasAdjustments(character)) {
+        if (character == null || !character.isImported()) {
             return false;
         }
         apply(character, ImportedValues.fromStoredColumns(character));
         return true;
     }
 
-    private static boolean hasAdjustments(Character character) {
-        if (character.getValueModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)
-                || character.getSavingThrowModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment)) {
-            return true;
+    // B2a D12 (backfill version 2): score rows only. A score that already has
+    // an adjustment row is left alone; no other adjustment is recomputed, so
+    // rows the player deleted stay deleted and picks keep their effect.
+    public void addScoreAdjustments(Character character) {
+        ImportedValues imported = ImportedValues.fromStoredColumns(character);
+        DerivedSheet sheet = sheetCalculator.derive(character);
+        for (Ability ability : Ability.values()) {
+            AdjustableValue slot = AdjustableValue.ofScore(ability);
+            boolean exists = character.getValueModifications().stream()
+                    .anyMatch(m -> m.getSlot() == slot && isAdjustment(m));
+            if (!exists) {
+                adjustValue(character, slot, imported.abilityScores().get(ability), sheet.abilityScores().get(ability));
+            }
         }
-        if (character.getSkills() != null && character.getSkills().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
-            return true;
-        }
-        if (character.getSpeeds() != null && character.getSpeeds().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment))) {
-            return true;
-        }
-        return character.getSenses() != null && character.getSenses().stream()
-                .anyMatch(s -> s.getModifications().stream().anyMatch(ImportAdjustmentService::isAdjustment));
     }
 
     // Only this service's own rows: any other MANUAL row is the player's.
@@ -128,6 +134,13 @@ public class ImportAdjustmentService {
             row.setSlot(slot);
             character.getValueModifications().add(row);
         });
+    }
+
+    private static void adjustScores(Character character, ImportedValues imported, DerivedSheet sheet) {
+        for (Ability ability : Ability.values()) {
+            adjustValue(character, AdjustableValue.ofScore(ability), imported.abilityScores().get(ability),
+                    sheet.abilityScores().get(ability));
+        }
     }
 
     private static void adjustSaves(Character character, ImportedValues imported, DerivedSheet sheet) {

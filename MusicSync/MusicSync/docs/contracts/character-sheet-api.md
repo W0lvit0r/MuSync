@@ -722,10 +722,22 @@ derived values). Only the character's owner or the campaign's DM.
   "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
   "unlinkedClassNames": [ "Artificer" ],
   "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] } ],
-  "proficientSkillIds": [ 1, 7 ]
+  "proficientSkillIds": [ 1, 7 ],
+  "imported": false,
+  "featScoreIncreases": [ { "featName": "Resilient", "ability": "CON", "amount": 1 } ]
 }
 ```
 
+- `imported` (B2a) is `true` for a character the PDF import created. Its
+  stored scores (`abilities`) are the PDF's **final** numbers, so the increases
+  of its linked species, picks and feats are offset by score adjustments (see
+  `adjustments`); a native character's `abilities` are base scores and the
+  increases add on top.
+- `featScoreIncreases` (B2a) lists the "+1" picks of the character's linked
+  feats, one row per increase (`amount` is always `1`; the same feat and
+  ability may repeat), in feat order. `featName` is the linked feat's name.
+  Empty when there are none. The draft cannot change them; they are part of
+  the derived score, under the cap of 20.
 - `picks` are the stored picks grouped by choice feature, in pick order (the
   order of the first stored pick of each feature).
 - `proficientSkillIds` (B1 P3) are the skills the stored character is
@@ -741,6 +753,16 @@ derived values). Only the character's owner or the campaign's DM.
   `kind` is `VALUE | SAVE | SKILL | SPEED | SENSE`; `target` is the slot name,
   ability, skill name, or speed/sense type. Ids are per table, so `(kind, id)`
   identifies a row. A player's own manual rows are not listed.
+- **Score adjustments (B2a).** An imported character whose derived score
+  would differ from its stored one has a `VALUE` row with `target`
+  `STRENGTH | DEXTERITY | CONSTITUTION | INTELLIGENCE | WISDOM | CHARISMA`
+  and the (usually negative) delta, e.g.
+  `{ "kind": "VALUE", "id": 40, "target": "CONSTITUTION", "value": -2 }` for a
+  hill dwarf. It is written at import, re-targeted when a DM changes a class,
+  subclass or species link, and added once for existing imported characters by
+  the import-adjustment backfill (version 2). Deleting it with 5e lets the
+  increases count: the derived score rises by them (capped at 20). The delta
+  is outside the cap. A native character never has one.
 - `abilities` values are `null` when unknown.
 - `403 {"message":"only the character's owner or the campaign's DM can edit this character"}`;
   `404` for an unknown campaign or character.
@@ -772,7 +794,9 @@ character unchanged. `200` returns the derived sheet (`CharacterDTO`).
 - **Adjustments stay fixed deltas (spec C8).** An update never re-targets the
   "Imported adjustment" rows, so after a level change an imported character's
   numbers move by the derived change while its deltas stay as they were. The
-  owner removes a delta explicitly with 5e.
+  owner removes a delta explicitly with 5e. This includes the score
+  adjustments: an ability pick saved on an imported character raises its score
+  by one on top of the stored (final) score.
 
 ### Pick validation (create and update)
 

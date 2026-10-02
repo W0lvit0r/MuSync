@@ -44,4 +44,8 @@ public class CharacterEditorDTO {
     private List<PickDraftDTO> picks = new ArrayList<>();
     // B1 P3: skills the stored character is proficient in (stored level or feat).
     private List<Long> proficientSkillIds = new ArrayList<>();
+    // B2a D10: created by the PDF import; its stored scores are the PDF's final ones.
+    private boolean imported;
+    // B2a P7: the "+1" picks of the character's linked feats, one row per increase.
+    private List<FeatScoreIncreaseDTO> featScoreIncreases = new ArrayList<>();
 }
