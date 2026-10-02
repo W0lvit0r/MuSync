@@ -320,6 +320,50 @@ class CharacterConditionServiceTest {
         verify(characterClassEntryRepository, never()).findPassivesWithConditionEffectsByFeatureIds(any());
     }
 
+    // B2b F4, the positive side: Fighter 4 picked the ASI's "Feat" option, so
+    // the feat on its FEAT choice grants its condition. No species: the level
+    // sum is never queried.
+    @Test
+    void aFeatOnAnOpenChoiceGrantsItsCondition() {
+        Character character = givenCampaignAndCharacter();
+        Feature asi = feature(91L, "Ability Score Improvement", 4);
+        asi.setKind(FeatureKind.CHOICE);
+        asi.setSelectionType(SelectionType.OPTIONS);
+        asi.getPickCounts().add(new FeaturePickCount(null, asi, 4, 1));
+        Feature featOption = feature(92L, "Feat", 4);
+        featOption.setKind(FeatureKind.OPTION);
+        featOption.setParentFeature(asi);
+        asi.getOptions().add(featOption);
+        Feature featChoice = feature(93L, "Feat", 4);
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        featChoice.getPickCounts().add(new FeaturePickCount(null, featChoice, 4, 1));
+        featChoice.setParentFeature(featOption);
+        featOption.getOptions().add(featChoice);
+        when(characterClassEntryRepository.findLinkedEntriesWithConditionEffects(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, "Fighter", 4, asi)));
+        character.getPicks().add(CharacterPick.option(character, asi, featOption));
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = feature(71L, "Luck Points", 1, passive(710L, "Fortunate",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)));
+        granted.setFeat(lucky);
+        lucky.getFeatures().add(granted);
+        CharacterFeat row = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        row.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(row));
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(any()))
+                .thenReturn(granted.getPassives());
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterConditionDTO frightened = row(rows, Conditions.FRIGHTENED);
+        assertThat(frightened.isApplied()).isTrue();
+        assertThat(frightened.getSourceFeatureId()).isEqualTo(71L);
+        assertThat(frightened.getSourceClassName()).isEqualTo("Lucky (Nox)");
+        verify(characterClassEntryRepository, never()).sumLevelsByCharacterId(CHARACTER_ID);
+    }
+
     // Controller ruling for Task 8: A3's condition rule (a feat-granted
     // condition reports the feat's name in sourceClassName) was untested. The
     // GRANTED part's condition must appear; the unpicked option's must not

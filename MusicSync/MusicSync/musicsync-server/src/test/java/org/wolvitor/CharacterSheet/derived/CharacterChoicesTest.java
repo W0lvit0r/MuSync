@@ -24,6 +24,7 @@ import org.wolvitor.enums.SelectionType;
 import java.util.AbstractList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -264,6 +265,39 @@ class CharacterChoicesTest {
         };
 
         assertSame(feats, CharacterChoices.activeFeats(feats, neverWalked, null, 1, PickIndex.EMPTY));
+        assertSame(feats, CharacterChoices.activeFeats(feats, neverWalked, new Species(), NEVER_ASKED, PickIndex.EMPTY));
+    }
+
+    private static final IntSupplier NEVER_ASKED = () -> {
+        throw new AssertionError("the total level was asked for");
+    };
+
+    // The total level gates the species' choices only: without a species it
+    // is not asked for even when a row is attached.
+    @Test
+    void activeFeatsAsksForTheLevelOnlyWithASpecies() {
+        Character c = new Character();
+        Feature featChoice = fighterWithAsi(c, 4);
+        pickAsiOption(c, 3L);
+        CharacterFeat picked = attached(c, "Tough", featChoice);
+        PickIndex picks = PickIndex.of(c.getPicks());
+
+        assertEquals(List.of(picked),
+                CharacterChoices.activeFeats(c.getFeats(), c.getClasses(), null, NEVER_ASKED, picks));
+
+        // A species FEAT choice at level 3: open at total level 4, asked once.
+        Species human = new Species();
+        human.setName("Variant Human");
+        Feature speciesChoice = pickCount(choice("Feat", 9L, 3, SelectionType.FEAT), 3, 1);
+        human.setFeatures(new java.util.ArrayList<>(List.of(speciesChoice)));
+        CharacterFeat onTheSpecies = attached(c, "Alert", speciesChoice);
+        int[] asked = {0};
+        assertEquals(List.of(picked, onTheSpecies), CharacterChoices.activeFeats(c.getFeats(), c.getClasses(), human,
+                () -> {
+                    asked[0]++;
+                    return 4;
+                }, picks));
+        assertEquals(1, asked[0]);
     }
 
     @Test

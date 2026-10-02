@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 
 // Character creation B4/B12: which choices a character has and how many
@@ -185,10 +186,18 @@ public final class CharacterChoices {
 
     public static List<CharacterFeat> activeFeats(List<CharacterFeat> feats, List<Class> entries, Species species,
                                                   int totalLevel, PickIndex picks) {
+        return activeFeats(feats, entries, species, () -> totalLevel, picks);
+    }
+
+    // For callers whose total level is a query: it is asked for only when a
+    // row is attached and a species (the one source it gates) is linked.
+    public static List<CharacterFeat> activeFeats(List<CharacterFeat> feats, List<Class> entries, Species species,
+                                                  IntSupplier totalLevel, PickIndex picks) {
         if (feats.stream().noneMatch(CharacterChoices::attached)) {
             return feats;
         }
-        Set<Long> openFeatChoices = open(sources(entries, species, totalLevel), picks).stream()
+        int speciesLevel = species == null ? 1 : totalLevel.getAsInt();
+        Set<Long> openFeatChoices = open(sources(entries, species, speciesLevel), picks).stream()
                 .map(OpenChoice::selection)
                 .filter(selection -> FeatureTreeOperations.currentType(selection) == SelectionType.FEAT)
                 .map(Feature::getId).collect(Collectors.toSet());

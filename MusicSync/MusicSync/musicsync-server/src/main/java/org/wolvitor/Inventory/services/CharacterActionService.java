@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 
 // The Actions a character has because of their inventory and their class
@@ -105,8 +106,11 @@ public class CharacterActionService {
                 .findByCharacter_IdAndLinkedClassIsNotNullOrderByIdAsc(characterId);
         Stream<CharacterActionDTO> featureRows = linkedEntries.stream()
                 .flatMap(classEntry -> featureRowsFor(classEntry, picks));
-        Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character(), picks);
-        Stream<CharacterActionDTO> featRows = featRowsFor(access.character(), linkedEntries, picks);
+        // One level-sum query at most, shared by the species and feat walks.
+        IntSupplier totalLevel = SpeciesFeatures.memoizedTotalLevel(
+                () -> characterClassEntryRepository.sumLevelsByCharacterId(characterId));
+        Stream<CharacterActionDTO> speciesRows = speciesRowsFor(access.character(), totalLevel, picks);
+        Stream<CharacterActionDTO> featRows = featRowsFor(access.character(), linkedEntries, totalLevel, picks);
         List<CharacterActionDTO> actions = Stream.concat(
                 Stream.concat(Stream.concat(itemRows, featureRows), speciesRows), featRows).toList();
         applyFeatureUsed(actions, characterId);
@@ -135,14 +139,12 @@ public class CharacterActionService {
     // Species D13: the linked species' GRANTED features and picked options
     // (B8) up to the character's total level. The level sum is only queried
     // when a species is linked.
-    private Stream<CharacterActionDTO> speciesRowsFor(Character character, PickIndex picks) {
+    private Stream<CharacterActionDTO> speciesRowsFor(Character character, IntSupplier totalLevel, PickIndex picks) {
         Species species = character.getLinkedSpecies();
         if (species == null) {
             return Stream.empty();
         }
-        int totalLevel = SpeciesFeatures.totalLevel(
-                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
-        return ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
+        return ActiveFeatureResolver.speciesFeatures(species, totalLevel.getAsInt(), picks)
                 .sorted(FEATURE_ORDER)
                 .flatMap(feature -> feature.getActions().stream()
                         .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -180,28 +182,16 @@ public class CharacterActionService {
     // Feats D18: every linked feat's GRANTED parts plus its picked options, in
     // tree order, with no level gate. A repeatable feat taken twice
     // contributes twice (A3: told apart by characterFeatId). B2b F4: only the
-    // active rows.
-    private Stream<CharacterActionDTO> featRowsFor(Character character, List<Class> linkedEntries, PickIndex picks) {
-        return activeFeatRows(character, linkedEntries, picks).stream()
+    // active rows -- a feat on a FEAT choice counts while that choice is open.
+    private Stream<CharacterActionDTO> featRowsFor(Character character, List<Class> linkedEntries,
+                                                   IntSupplier totalLevel, PickIndex picks) {
+        return CharacterChoices.activeFeats(characterFeatRepository.findWithFeatByCharacterId(character.getId()),
+                        linkedEntries, character.getLinkedSpecies(), totalLevel, picks).stream()
                 .filter(row -> row.getFeat() != null)
                 .flatMap(row -> FeatFeatures.grantedFeatures(row)
                         .flatMap(feature -> feature.getActions().stream()
                                 .sorted(Comparator.comparing(Action::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                                 .map(action -> featRow(row, feature, action))));
-    }
-
-    // B2b F4: a feat on a FEAT choice counts while that choice is open. Only a
-    // character with such a row pays for the choice walk (and, with a species,
-    // for the level sum its choices are gated by).
-    private List<CharacterFeat> activeFeatRows(Character character, List<Class> linkedEntries, PickIndex picks) {
-        List<CharacterFeat> rows = characterFeatRepository.findWithFeatByCharacterId(character.getId());
-        if (rows.stream().noneMatch(CharacterChoices::attached)) {
-            return rows;
-        }
-        Species species = character.getLinkedSpecies();
-        int totalLevel = species == null ? 1 : SpeciesFeatures.totalLevel(
-                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
-        return CharacterChoices.activeFeats(rows, linkedEntries, species, totalLevel, picks);
     }
 
     private static CharacterActionDTO featRow(CharacterFeat row, Feature feature, Action action) {
