@@ -4,7 +4,9 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import CharacterEditorView from "./CharacterEditorView";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
-import { buildCatalog, buildEditorData } from "@/test/characterEditorFixtures";
+import {
+  buildCatalog, buildEditorData, buildPick, buildPickCatalog, FEATURES, SKILLS,
+} from "@/test/characterEditorFixtures";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 
 vi.mock("@/services/characterSheetService", async (importOriginal) => {
@@ -279,6 +281,164 @@ describe("CharacterEditorView", () => {
     await renderCreate();
 
     expect(screen.queryByText(/\(imported\)/)).not.toBeInTheDocument();
+  });
+
+  describe("picks", () => {
+    const savedDraft = () => vi.mocked(service.updateCharacter).mock.calls[0][3];
+    const rogueSkills = [SKILLS.stealth, SKILLS.perception, SKILLS.athletics, SKILLS.insight];
+
+    function loadRogueSix() {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildPickCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 5, level: 6, subclassId: null }],
+        proficientSkillIds: rogueSkills,
+        picks: [buildPick(FEATURES.expertise, { skillIds: rogueSkills })],
+      }));
+    }
+
+    it("loweringTheLevelTrimsPicksWithANotice", async () => {
+      loadRogueSix();
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.change(screen.getByLabelText("Rogue level"), { target: { value: "5" } });
+
+      expect(screen.getByRole("status")).toHaveTextContent("Removed 2 picks from Expertise: the level allows 2.");
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().picks).toEqual([buildPick(FEATURES.expertise, { skillIds: rogueSkills.slice(0, 2) })]);
+    });
+
+    it("replaces the notices with the next change's", async () => {
+      loadRogueSix();
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+      fireEvent.change(screen.getByLabelText("Rogue level"), { target: { value: "5" } });
+      expect(screen.getByRole("status")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Rogue level"), { target: { value: "4" } });
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("removingAClassDropsItsPicks", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 1, subclassId: null }, { classId: 3, level: 1, subclassId: null }],
+        picks: [buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })],
+      }));
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Remove Fighter" }));
+      finish();
+
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().picks).toEqual([]);
+      expect(savedDraft().classes).toEqual([{ classId: 3, level: 1, subclassId: null }]);
+    });
+
+    it("unfinishedChoicesAreListedAndJump", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 1, subclassId: null }],
+      }));
+      await renderEdit();
+      expect(tab("General")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText("Unfinished choices")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Fighter: Fighting Style (0/1)" }));
+
+      expect(tab("Class")).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("shows no unfinished choices when none are open", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 3, level: 1, subclassId: null }],
+        speciesId: 22,
+      }));
+      await renderEdit();
+
+      expect(screen.queryByText("Unfinished choices")).not.toBeInTheDocument();
+    });
+
+    it("unfinishedChoicesDoNotBlockFinish", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 1, subclassId: null }],
+      }));
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      expect(screen.getByText("Unfinished choices")).toBeInTheDocument();
+
+      finish();
+
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(await screen.findByText("Sheet")).toBeInTheDocument();
+    });
+
+    it("picksAreSentOnFinish", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 1, subclassId: null }],
+      }));
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.click(screen.getByRole("radio", { name: "Defense" }));
+      finish();
+
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().picks).toContainEqual(buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }));
+    });
+
+    it("serverPickErrorIsShownOnThePicker", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 1, subclassId: null }],
+      }));
+      vi.mocked(service.updateCharacter).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            message: "The character has 1 problem(s).",
+            fieldErrors: [{ tab: "CLASS", field: `picks[${FEATURES.fightingStyle}]`, message: "Pick at most 1." }],
+          },
+        },
+      });
+      await renderEdit();
+
+      finish();
+
+      expect(await screen.findByText("Pick at most 1.")).toBeInTheDocument();
+      expect(tab("Class")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByTestId("tab-error-CLASS")).toBeInTheDocument();
+    });
+
+    it("importedCharacterShowsTheNotice", async () => {
+      const stealth = { kind: "SKILL" as const, id: 4, target: "Stealth", value: -2 };
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ adjustments: [stealth] }));
+      await renderEdit();
+
+      expect(screen.getByText("Numbers from the PDF may already include this choice.")).toBeInTheDocument();
+    });
+
+    it("nativeCharacterDoesNot", async () => {
+      await renderEdit();
+
+      expect(screen.queryByText("Numbers from the PDF may already include this choice.")).not.toBeInTheDocument();
+    });
+
+    it("loadNoticesAreShown", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 2, subclassId: null }],
+        picks: [buildPick(FEATURES.maneuvers, { optionIds: [FEATURES.parry] })],
+      }));
+      await renderEdit();
+
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Removed the picks of Maneuvers: the choice is no longer available.",
+      );
+    });
   });
 
   it("shows the load error", async () => {

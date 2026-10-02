@@ -12,7 +12,7 @@ import AbilitiesTab from "./AbilitiesTab";
 import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
 import type { PickContext } from "./editorFields";
-import { openChoices, proficientSkillIds } from "./picks";
+import { openChoices, proficientSkillIds, trimPicks, unfinishedChoices } from "./picks";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -25,7 +25,7 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -34,9 +34,13 @@ export default function CharacterEditorView() {
   const [attempted, setAttempted] = useState(false);
   const [serverErrors, setServerErrors] = useState<DraftFieldError[] | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  // B6: what the last change trimmed; null until a change replaces the
+  // notices of the load.
+  const [changeNotices, setChangeNotices] = useState<string[] | null>(null);
+  const notices = changeNotices ?? loadNotices;
 
   const errors: DraftFieldError[] =
-    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities) : []);
+    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels) : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
   // the browser back button isn't -- HashRouter has no useBlocker.
@@ -73,7 +77,14 @@ export default function CharacterEditorView() {
   }
 
   function update(change: DraftUpdate) {
-    setDraft(change);
+    const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
+    if (catalog) {
+      const trimmed = trimPicks(next, catalog);
+      setDraft({ ...next, picks: trimmed.picks });
+      setChangeNotices(trimmed.notices);
+    } else {
+      setDraft(next);
+    }
     setServerErrors(null);
     setSaveMessage(null);
   }
@@ -89,7 +100,7 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog, originalAbilities);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -145,11 +156,19 @@ export default function CharacterEditorView() {
             activeTab={activeTab}
             errors={errors}
             saving={saving}
+            unfinished={unfinishedChoices(draft, catalog)}
             onSelect={setActiveTab}
             onFinish={finish}
           />
+          {notices.map((notice) => (
+            <p key={notice} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
+          ))}
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
-          <AdjustmentList adjustments={adjustments} onRemove={removeAdjustment} />
+          <AdjustmentList
+            adjustments={adjustments}
+            pickNotice={adjustments.length > 0 && openChoices(draft, catalog).length > 0}
+            onRemove={removeAdjustment}
+          />
 
           <div className="px-8 py-6">
             {activeTab === "GENERAL" && <GeneralTab draft={draft} errors={errors} onChange={update} />}

@@ -9,12 +9,14 @@ export function adjustmentLabel(row: ImportAdjustmentRow): string {
 
 export interface AdjustmentListProps {
   adjustments: ImportAdjustmentRow[];
+  // B7/P11: the open choices of an imported character may already be in its numbers.
+  pickNotice: boolean;
   onRemove: (row: ImportAdjustmentRow) => Promise<void>;
 }
 
 // C8: an imported character's fixed "Imported adjustment" deltas. Deleting
 // one is immediate (not part of the draft), so it asks first.
-export default function AdjustmentList({ adjustments, onRemove }: AdjustmentListProps) {
+export default function AdjustmentList({ adjustments, pickNotice, onRemove }: AdjustmentListProps) {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
 
@@ -37,6 +39,9 @@ export default function AdjustmentList({ adjustments, onRemove }: AdjustmentList
   return (
     <section className="border-b border-[#1E1E1E] px-8 py-3">
       <h2 className="text-xs tracking-wide text-gray-500">Imported adjustments</h2>
+      {pickNotice && (
+        <p className="mt-1 text-xs text-amber-400">Numbers from the PDF may already include this choice.</p>
+      )}
       <ul className="mt-2 flex flex-wrap gap-2">
         {adjustments.map((row) => (
           <li
