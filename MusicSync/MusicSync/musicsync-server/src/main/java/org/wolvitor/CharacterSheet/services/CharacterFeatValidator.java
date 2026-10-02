@@ -68,13 +68,19 @@ public class CharacterFeatValidator {
         }
         boolean nativeCharacter = stored == null || !stored.isImported();
 
+        List<Optional<Known>> resolved = feats.stream().map(entry -> known(campaignId, entry, storedRows)).toList();
+        // A new feat clashes with every kept row of the same feat, wherever it
+        // stands in the list, and with earlier new entries.
+        Set<Long> keptFeats = new HashSet<>();
+        resolved.forEach(known -> known.filter(k -> k.kept() && k.feat() != null)
+                .ifPresent(k -> keptFeats.add(k.feat().getId())));
         Set<Long> usedChoices = new HashSet<>();
-        Set<Long> usedFeats = new HashSet<>();
+        Set<Long> newFeats = new HashSet<>();
         Set<Long> standardSkills = null;
         for (int i = 0; i < feats.size(); i++) {
             FeatDraftDTO entry = feats.get(i);
             String field = "feats[" + i + "]";
-            Optional<Known> known = known(campaignId, entry, storedRows);
+            Optional<Known> known = resolved.get(i);
             if (known.isEmpty()) {
                 errors.add(new DraftFieldErrorDTO(FEATS, field, UNKNOWN_FEAT));
                 continue;
@@ -86,7 +92,8 @@ public class CharacterFeatValidator {
                 message = PickRules.UNAVAILABLE;
             } else if (choiceId != null && usedChoices.contains(choiceId)) {
                 message = CHOICE_TAKEN;
-            } else if (feat != null && !known.get().kept() && !feat.isRepeatable() && usedFeats.contains(feat.getId())) {
+            } else if (feat != null && !known.get().kept() && !feat.isRepeatable()
+                    && (keptFeats.contains(feat.getId()) || newFeats.contains(feat.getId()))) {
                 // Only a feat new in this save: two kept PDF rows of one feat stay saveable.
                 message = ONLY_ONCE;
             } else if (choiceId == null && nativeCharacter) {
@@ -95,8 +102,8 @@ public class CharacterFeatValidator {
             if (choiceId != null) {
                 usedChoices.add(choiceId);
             }
-            if (feat != null) {
-                usedFeats.add(feat.getId());
+            if (feat != null && !known.get().kept()) {
+                newFeats.add(feat.getId());
             }
             if (message != null) {
                 errors.add(new DraftFieldErrorDTO(FEATS, field, message));

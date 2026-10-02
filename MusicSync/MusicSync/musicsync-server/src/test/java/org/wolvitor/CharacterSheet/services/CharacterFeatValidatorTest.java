@@ -398,9 +398,11 @@ class CharacterFeatValidatorTest {
         CharacterFeat second = storedRow(stored, "Alert", alert);
         assertThat(validateStored(stored, entry(first.getId(), alert, null), entry(second.getId(), alert, null)))
                 .isEmpty();
-        // A new Alert next to the kept ones is still rejected.
+        // A new Alert next to the kept ones is still rejected, before or after them.
         assertSingle(validateStored(stored, entry(first.getId(), alert, null), entry(null, alert, vhFeat)),
                 "feats[1]", "This feat can only be taken once.");
+        assertSingle(validateStored(stored, entry(null, alert, vhFeat), entry(first.getId(), alert, null)),
+                "feats[0]", "This feat can only be taken once.");
         // So is a kept row that switches to Alert.
         CharacterFeat athleteRow = storedRow(stored, "Athlete", athlete);
         assertSingle(validateStored(stored, entry(first.getId(), alert, null), entry(athleteRow.getId(), alert, null)),
