@@ -44,7 +44,9 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.scoreChoice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.flat;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.manualValueMod;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSense;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.nest;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onValue;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSkill;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.onSpeed;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.passive;
@@ -416,22 +418,25 @@ class ImportAdjustmentServiceTest {
         assertShowsTheImportedNumbers(c);
     }
 
-    // The cap only limits increases: a stored 22 stays 22, so nothing differs.
+    // An increase has no effect on a base of 20 or more, so nothing needs offsetting.
     @Test
-    void importedScoreAboveTwentyNeedsNoRow() {
-        Character c = consistentCharacterWithCon(22);
-        species(c, "Hill Dwarf", conIncrease());
+    void importedScoreOfTwentyOrMoreNeedsNoRow() {
+        for (int stored : new int[] {20, 22}) {
+            Character c = consistentCharacterWithCon(stored);
+            species(c, "Hill Dwarf", conIncrease());
 
-        service.apply(c, ImportedValues.fromStoredColumns(c));
+            service.apply(c, ImportedValues.fromStoredColumns(c));
 
-        assertThat(labelRows(c)).isEmpty();
-        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(22);
-        assertShowsTheImportedNumbers(c);
+            assertThat(labelRows(c)).as("stored %d", stored).isEmpty();
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(stored);
+            assertShowsTheImportedNumbers(c);
+        }
     }
 
-    // An increase the cap cuts short is offset by what is left of it.
+    // Final-review ruling: the row sits inside the cap and offsets the whole
+    // (uncapped) increase, so a later pick has room up to 20.
     @Test
-    void applyOffsetsOnlyTheCappedPartOfAnIncrease() {
+    void applyOffsetsTheWholeIncreaseRightBelowTwenty() {
         Character c = consistentCharacterWithCon(19);
         species(c, "Hill Dwarf", conIncrease());
         assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(20);
@@ -440,8 +445,168 @@ class ImportAdjustmentServiceTest {
 
         assertThat(c.getValueModifications())
                 .extracting(CharacterValueModification::getSlot, Modification::getValue)
-                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -1));
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -2));
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(19);
         assertShowsTheImportedNumbers(c);
+    }
+
+    // A penalty effect is offset too, also on a stored 20 (a negative sum is never capped).
+    @Test
+    void applyOffsetsANegativeIncrease() {
+        for (int stored : new int[] {14, 20}) {
+            Character c = consistentCharacterWithCon(stored);
+            species(c, "Frail Folk", feature("Frail", 1, passive("Frail",
+                    onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, -2)))));
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(stored - 2);
+
+            service.apply(c, ImportedValues.fromStoredColumns(c));
+
+            assertThat(c.getValueModifications())
+                    .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                    .containsExactly(tuple(AdjustableValue.CONSTITUTION, 2));
+            assertShowsTheImportedNumbers(c);
+        }
+    }
+
+    // A SET_BASE effect moves the score away from the stored one beyond the
+    // increases: the row carries the rest of the difference.
+    @Test
+    void applyStillShowsTheStoredScoreUnderASetBase() {
+        Character c = consistentCharacter(); // stored CON 12
+        species(c, "Hill Dwarf", conIncrease());
+        feat(c, "Amulet", feature("Amulet", 1, passive("Amulet",
+                onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.SET_BASE, 19)))));
+        assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(20);
+
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+
+        assertThat(c.getValueModifications())
+                .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                .containsExactly(tuple(AdjustableValue.CONSTITUTION, -9));
+        assertShowsTheImportedNumbers(c);
+    }
+
+    // The Rogue's level-1 Ability Score Improvement with its "scores" option
+    // picked; returns the nested Abilities choice (two picks, repeats allowed).
+    private static Feature asi(Character c) {
+        Feature asi = pickCount(choice("Ability Score Improvement", 11L, 1, SelectionType.OPTIONS), 1, 1);
+        Feature scores = option(asi, "Increase scores", 12L);
+        Feature abilities = nest(scores, scoreChoice("Abilities", 13L, 1, 2));
+        abilities.setAllowRepeat(true);
+        c.getClasses().get(0).getLinkedClass().getFeatures().add(asi);
+        c.getPicks().add(CharacterPick.option(c, asi, scores));
+        return abilities;
+    }
+
+    // D13: a pick made after the import raises the score by one per pick, up to 20.
+    @Test
+    void newPickAppliesOnTopOfAnOffsetIncrease() {
+        int[][] storedAndExpected = {{18, 20}, {17, 19}, {19, 20}, {12, 14}};
+        for (int[] row : storedAndExpected) {
+            Character c = consistentCharacterWithCon(row[0]);
+            species(c, "Hill Dwarf", conIncrease());
+            Feature abilities = asi(c);
+            service.apply(c, ImportedValues.fromStoredColumns(c));
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).isEqualTo(row[0]);
+
+            c.getPicks().add(CharacterPick.ability(c, abilities, Ability.CON));
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value())
+                    .as("stored %d, one pick", row[0]).isEqualTo(Math.min(20, row[0] + 1));
+            c.getPicks().add(CharacterPick.ability(c, abilities, Ability.CON));
+
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value())
+                    .as("stored %d, two picks", row[0]).isEqualTo(row[1]);
+            assertThat(c.getValueModifications())
+                    .extracting(CharacterValueModification::getSlot, Modification::getValue)
+                    .containsExactly(tuple(AdjustableValue.CONSTITUTION, -2));
+        }
+    }
+
+    // The whole rule over every stored score and increase: the sheet shows the
+    // stored score, the row is minus the increase (none from 20 on unless the
+    // increase is a penalty), and each later pick raises the score by one up to 20.
+    @Test
+    void storedScoreIsShownAndPicksCountForEveryScoreAndIncrease() {
+        for (int stored = 1; stored <= 24; stored++) {
+            for (int increase = -3; increase <= 4; increase++) {
+                String scenario = "stored " + stored + ", increase " + increase;
+                Character c = consistentCharacterWithCon(stored);
+                species(c, "Folk", feature("Trait", 1, passive("Trait",
+                        onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, increase)))));
+                Feature abilities = asi(c);
+
+                service.apply(c, ImportedValues.fromStoredColumns(c));
+
+                boolean offset = increase != 0 && (stored < 20 || increase < 0);
+                assertThat(scoreRows(c)).as(scenario).isEqualTo(offset
+                        ? List.of(tuple(AdjustableValue.CONSTITUTION, ModificationType.BONUS, -increase)) : List.of());
+                assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value()).as(scenario).isEqualTo(stored);
+                for (int picks = 1; picks <= 2; picks++) {
+                    c.getPicks().add(CharacterPick.ability(c, abilities, Ability.CON));
+                    assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value())
+                            .as("%s, %d picks", scenario, picks)
+                            .isEqualTo(stored >= 20 ? stored : Math.min(20, stored + picks));
+                }
+            }
+        }
+    }
+
+    // D13: without its row the offset increase counts again, capped at 20.
+    @Test
+    void deletingTheScoreRowLetsTheIncreaseCount() {
+        int[][] storedAndExpected = {{16, 18}, {19, 20}};
+        for (int[] row : storedAndExpected) {
+            Character c = consistentCharacterWithCon(row[0]);
+            species(c, "Hill Dwarf", conIncrease());
+            service.apply(c, ImportedValues.fromStoredColumns(c));
+
+            assertThat(c.getValueModifications().removeIf(m -> m.getSlot() == AdjustableValue.CONSTITUTION
+                    && ImportAdjustmentService.isAdjustment(m))).isTrue();
+
+            assertThat(calculator.derive(c).abilityScores().get(Ability.CON).value())
+                    .as("stored %d", row[0]).isEqualTo(row[1]);
+        }
+    }
+
+    // Stored STR 20, DEX 14, CON 19, WIS 13 under a species with STR +2, DEX -2, CON +2, WIS +1.
+    private Character characterWithMixedIncreases() {
+        Character c = consistentCharacter();
+        c.setStrength(20);
+        c.setConstitution(19);
+        species(c, "Mixed Folk", feature("Ability Score Increase", 1, passive("Ability Score Increase",
+                onValue(AdjustableValue.STRENGTH, flat(ModificationType.BONUS, 2)),
+                onValue(AdjustableValue.DEXTERITY, flat(ModificationType.BONUS, -2)),
+                onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, 2)),
+                onValue(AdjustableValue.WISDOM, flat(ModificationType.BONUS, 1)))));
+        return c;
+    }
+
+    private static List<org.assertj.core.groups.Tuple> scoreRows(Character c) {
+        return c.getValueModifications().stream()
+                .filter(ImportAdjustmentService::isAdjustment)
+                .filter(m -> m.getSlot().ordinal() <= AdjustableValue.CHARISMA.ordinal())
+                .map(m -> tuple(m.getSlot(), m.getType(), m.getValue()))
+                .toList();
+    }
+
+    // Backfill version 2 and the full computation write the same score rows.
+    @Test
+    void addScoreAdjustmentsGivesTheSameScoreRowsAsApply() {
+        Character applied = characterWithMixedIncreases();
+        Character backfilled = characterWithMixedIncreases();
+
+        service.apply(applied, ImportedValues.fromStoredColumns(applied));
+        service.addScoreAdjustments(backfilled);
+
+        assertThat(scoreRows(backfilled)).containsExactly(
+                tuple(AdjustableValue.DEXTERITY, ModificationType.BONUS, 2),
+                tuple(AdjustableValue.CONSTITUTION, ModificationType.BONUS, -2),
+                tuple(AdjustableValue.WISDOM, ModificationType.BONUS, -1));
+        assertThat(scoreRows(applied)).isEqualTo(scoreRows(backfilled));
+        assertThat(labelRows(backfilled)).hasSize(3);
+        DerivedSheet sheet = calculator.derive(backfilled);
+        ImportedValues.fromStoredColumns(backfilled).abilityScores().forEach((ability, score) ->
+                assertThat(sheet.abilityScores().get(ability).value()).as("score %s", ability).isEqualTo(score));
     }
 
     // The state backfill version 2 finds: version-1 adjustments exist, then

@@ -117,17 +117,60 @@ class AbilityPicksMigrationTest extends PostgresMigrationTestBase {
                 + "VALUES (?, 'STRENGTH', 'BONUS', 'MANUAL', 1, 'Imported adjustment')", withAdjustment);
         long withFeat = insertCharacterAt(old);
         old.update("INSERT INTO character_feats (character_id, feat_name, position) VALUES (?, 'Alert', 0)", withFeat);
+        // An adjustment on any of the other four owners counts as well.
+        long withSaveAdjustment = insertCharacterAt(old);
+        insertSaveModification(old, withSaveAdjustment, "Imported adjustment");
+        long withSkillAdjustment = insertCharacterAt(old);
+        insertSkillModification(old, withSkillAdjustment, "Imported adjustment");
+        long withSpeedAdjustment = insertCharacterAt(old);
+        insertSpeedModification(old, withSpeedAdjustment, "Imported adjustment");
+        long withSenseAdjustment = insertCharacterAt(old);
+        insertSenseModification(old, withSenseAdjustment, "Imported adjustment");
         long plain = insertCharacterAt(old);
-        // a manual modification with another label does not count
+        // a manual modification with another label does not count, on any owner
         old.update("INSERT INTO character_value_modifications (character_id, slot, type, origin, \"value\", label) "
                 + "VALUES (?, 'STRENGTH', 'BONUS', 'MANUAL', 1, 'Belt')", plain);
+        insertSaveModification(old, plain, "Cloak");
+        insertSkillModification(old, plain, "Gloves");
+        insertSpeedModification(old, plain, "Boots");
+        insertSenseModification(old, plain, "Goggles");
 
         MigrationTestSupport.flyway(db).target("38").load().migrate();
 
         assertThat(imported(old, withBonus)).isTrue();
         assertThat(imported(old, withAdjustment)).isTrue();
         assertThat(imported(old, withFeat)).isTrue();
+        assertThat(imported(old, withSaveAdjustment)).isTrue();
+        assertThat(imported(old, withSkillAdjustment)).isTrue();
+        assertThat(imported(old, withSpeedAdjustment)).isTrue();
+        assertThat(imported(old, withSenseAdjustment)).isTrue();
         assertThat(imported(old, plain)).isFalse();
+    }
+
+    private static void insertSaveModification(JdbcTemplate db, long character, String label) {
+        db.update("INSERT INTO saving_throw_modifications (character_id, ability, type, origin, \"value\", label) "
+                + "VALUES (?, 'WIS', 'BONUS', 'MANUAL', 1, ?)", character, label);
+    }
+
+    private static void insertSkillModification(JdbcTemplate db, long character, String label) {
+        long skill = db.queryForObject("INSERT INTO character_skills (character_id, disadvantage) "
+                + "VALUES (?, false) RETURNING id", Long.class, character);
+        db.update("INSERT INTO skill_modifications (character_skill_id, type, origin, \"value\", label) "
+                + "VALUES (?, 'BONUS', 'MANUAL', 1, ?)", skill, label);
+    }
+
+    private static void insertSpeedModification(JdbcTemplate db, long character, String label) {
+        long entry = db.queryForObject("INSERT INTO speed_entries (character_id, type, base_value) "
+                + "VALUES (?, 'WALKING', 30) RETURNING id", Long.class, character);
+        db.update("INSERT INTO speed_modifications (speed_entry_id, type, origin, \"value\", label) "
+                + "VALUES (?, 'BONUS', 'MANUAL', 5, ?)", entry, label);
+    }
+
+    private static void insertSenseModification(JdbcTemplate db, long character, String label) {
+        long entry = db.queryForObject("INSERT INTO sense_entries (character_id, type, base_value) "
+                + "VALUES (?, 'DARKVISION', 60) RETURNING id", Long.class, character);
+        db.update("INSERT INTO sense_modifications (sense_entry_id, type, origin, \"value\", label) "
+                + "VALUES (?, 'BONUS', 'MANUAL', 60, ?)", entry, label);
     }
 
     private static boolean imported(JdbcTemplate db, long id) {

@@ -7,6 +7,7 @@ import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
+import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.CharacterSheet.utils.CharacterMath;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -49,10 +50,16 @@ public class SheetCalculator {
     // B2a D3/P4: increases raise a score to at most 20; what the cap removes
     // shows as one breakdown line with this label.
     static final String CAP_LABEL = "Maximum 20";
-    static final int SCORE_CAP = 20;
+    public static final int SCORE_CAP = 20;
 
     public DerivedSheet derive(Character character) {
         return new Run(SheetContext.of(character)).derive();
+    }
+
+    // The breakdown line of the cap: the one transient modification without a source feature.
+    public static boolean isCapLine(Modification m) {
+        return m.getOrigin() == ModificationOrigin.PASSIVE && m.getSourceFeature() == null
+                && CAP_LABEL.equals(m.getLabel());
     }
 
     // One derivation. Order matters: PB first (A3: a PB passive may not use
@@ -267,46 +274,64 @@ public class SheetCalculator {
             return resolved(base, mods);
         }
 
-        // B2a D2-D4: stored rows (manual, incl. import adjustments) stay outside the
-        // cap; the transient increases -- passive effects on the slot, ability picks,
-        // feat "+1" picks -- raise the score to at most 20.
+        // B2a D2-D4: the transient increases -- passive effects on the slot, ability
+        // picks, feat "+1" picks -- raise the score to at most 20. The stored
+        // "Imported adjustment" row of the slot counts inside that capped sum
+        // (final-review ruling: it offsets increases the PDF's final score already
+        // holds, so a later pick still has room up to 20); every other stored row
+        // (the player's manual ones) stays outside the cap.
         private Derived score(Ability ability, int base) {
             AdjustableValue slot = AdjustableValue.ofScore(ability);
             List<Modification> mods = new ArrayList<>();
             c.getValueModifications().stream().filter(m -> m.getSlot() == slot).forEach(mods::add);
+            List<Modification> capped = new ArrayList<>();
+            mods.stream().filter(ImportAdjustmentService::isAdjustment).forEach(capped::add);
             List<Modification> increases = new ArrayList<>();
             ctx.passives().modifications().stream()
                     .filter(m -> m.effect().getTargetType() == ModificationTargetType.ADJUSTABLE_VALUE
                             && m.effect().getAdjustableValue() == slot)
-                    .map(this::toModification)
+                    .map(m -> named(toModification(m), m.source().sourceName()))
                     .forEach(increases::add);
             ctx.passives().increases().stream()
                     .filter(i -> i.ability() == ability)
-                    .map(Run::toModification)
+                    .map(i -> named(toModification(i), i.source().sourceName()))
                     .forEach(increases::add);
             mods.addAll(increases);
-            int cut = capCut(base, mods, increases);
+            capped.addAll(increases);
+            int cut = capCut(base, mods, capped);
             if (cut > 0) {
                 mods.add(transientBonus(-cut, CAP_LABEL, null));
             }
             return resolved(base, mods);
         }
 
-        // P3/P4: how much of the increases the cap removes. Nothing with an OVERRIDE
-        // or when the increases don't add up to a raise.
-        private static int capCut(int base, List<Modification> all, List<Modification> increases) {
+        // P3/P4: how much of the capped sum (increases plus import adjustment) the
+        // cap removes. Nothing with an OVERRIDE or when the sum is not a raise.
+        private static int capCut(int base, List<Modification> all, List<Modification> capped) {
             if (all.stream().anyMatch(m -> m.getType() == ModificationType.OVERRIDE)) {
                 return 0;
             }
             int effectiveBase = all.stream().filter(m -> m.getType() == ModificationType.SET_BASE)
                     .mapToInt(Modification::getValue).max().orElse(base);
-            int sum = increases.stream().filter(m -> m.getType() == ModificationType.BONUS)
+            int sum = capped.stream().filter(m -> m.getType() == ModificationType.BONUS)
                     .mapToInt(Modification::getValue).sum();
             if (sum <= 0) {
                 return 0;
             }
-            int capped = effectiveBase >= SCORE_CAP ? effectiveBase : Math.min(SCORE_CAP, effectiveBase + sum);
-            return effectiveBase + sum - capped;
+            int limited = effectiveBase >= SCORE_CAP ? effectiveBase : Math.min(SCORE_CAP, effectiveBase + sum);
+            return effectiveBase + sum - limited;
+        }
+
+        // D4: a score's breakdown names where an increase comes from --
+        // "Hill Dwarf: Ability Score Increase", or just "Resilient" when the
+        // label is the source's own name.
+        private static Modification named(Modification m, String sourceName) {
+            String label = m.getLabel();
+            if (sourceName != null && !sourceName.isBlank()) {
+                m.setLabel(label == null || label.isBlank() || label.equals(sourceName)
+                        ? sourceName : sourceName + ": " + label);
+            }
+            return m;
         }
 
         private static Modification toModification(PassiveEffects.Increase increase) {

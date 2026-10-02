@@ -148,7 +148,7 @@ class SheetCalculatorTest {
         assertEquals(ModificationOrigin.MANUAL, str.modifications().get(0).getOrigin());
         Modification mod = str.modifications().get(1);
         assertEquals(ModificationOrigin.PASSIVE, mod.getOrigin());
-        assertEquals("ASI +2", mod.getLabel());
+        assertEquals("Fighter: ASI +2", mod.getLabel());
         assertEquals(2, mod.getValue());
         assertSame(asi, mod.getSourceFeature());
     }
@@ -793,8 +793,9 @@ class SheetCalculatorTest {
     @Test
     void speciesBonusRaisesTheScore() {
         Character c = character(10, 10, 14, 10, 10, 10);
-        species(c, "Dwarf", feature("Ability Score Increase", 1, passive("Ability Score Increase",
-                onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, 2)))));
+        species(c, "Hill Dwarf", feature("Ability Score Increase", 1, passive("Ability Score Increase",
+                labelled("Ability Score Increase",
+                        onValue(AdjustableValue.CONSTITUTION, flat(ModificationType.BONUS, 2))))));
 
         Derived con = calculator.derive(c).abilityScores().get(Ability.CON);
 
@@ -802,6 +803,20 @@ class SheetCalculatorTest {
         assertEquals(1, con.modifications().size());
         assertEquals(2, con.modifications().get(0).getValue());
         assertEquals(ModificationOrigin.PASSIVE, con.modifications().get(0).getOrigin());
+        // D4: the breakdown names the source.
+        assertEquals("Hill Dwarf: Ability Score Increase", con.modifications().get(0).getLabel());
+    }
+
+    // D4: only a score's breakdown names the source; other slots keep the effect's label.
+    @Test
+    void otherSlotsKeepTheEffectLabel() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        species(c, "Hill Dwarf", feature("Tough Skin", 1, passive("Tough Skin",
+                labelled("Tough Skin", onValue(AdjustableValue.ARMOR_CLASS, flat(ModificationType.BONUS, 1))))));
+
+        Derived ac = calculator.derive(c).armorClass();
+
+        assertEquals("Tough Skin", ac.modifications().get(0).getLabel());
     }
 
     @Test
@@ -821,7 +836,7 @@ class SheetCalculatorTest {
         assertEquals(ModificationType.BONUS, mod.getType());
         assertEquals(ModificationOrigin.PASSIVE, mod.getOrigin());
         assertEquals(1, mod.getValue());
-        assertEquals("Ability Score Improvement", mod.getLabel());
+        assertEquals("Fighter: Ability Score Improvement", mod.getLabel());
         assertSame(abilities, mod.getSourceFeature());
         assertTrue(sheet.abilityScores().get(Ability.CON).modifications().isEmpty());
     }
@@ -881,11 +896,12 @@ class SheetCalculatorTest {
         assertEquals(-2, capLine(str).getValue());
     }
 
+    // The player's own rows (any label but the import adjustment's) apply after the cap.
     @Test
-    void manualModificationIsOutsideTheCap() {
+    void otherManualRowsStayOutsideTheCap() {
         Character c = character(19, 10, 10, 10, 10, 10);
         raise(c, AdjustableValue.STRENGTH, 2);
-        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, 2);
+        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, 2).setLabel("Belt");
 
         Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
 
@@ -893,15 +909,72 @@ class SheetCalculatorTest {
         assertEquals(-1, capLine(str).getValue());
     }
 
+    private static CharacterValueModification importAdjustment(Character c, AdjustableValue slot, int value) {
+        CharacterValueModification row = manualValueMod(c, slot, ModificationType.BONUS, value);
+        row.setLabel("Imported adjustment");
+        return row;
+    }
+
+    // Final-review ruling: the import adjustment counts inside the capped sum,
+    // so it offsets the whole increase, also right below 20.
     @Test
     void importAdjustmentOffsetsAnIncrease() {
-        Character c = character(16, 10, 10, 10, 10, 10);
+        Character c = character(16, 19, 10, 10, 10, 10);
         raise(c, AdjustableValue.STRENGTH, 2);
-        manualValueMod(c, AdjustableValue.STRENGTH, ModificationType.BONUS, -2).setLabel("Imported adjustment");
+        raise(c, AdjustableValue.DEXTERITY, 2);
+        importAdjustment(c, AdjustableValue.STRENGTH, -2);
+        importAdjustment(c, AdjustableValue.DEXTERITY, -2);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(16, sheet.abilityScores().get(Ability.STR).value());
+        assertNull(capLine(sheet.abilityScores().get(Ability.STR)));
+        assertEquals(19, sheet.abilityScores().get(Ability.DEX).value());
+        assertNull(capLine(sheet.abilityScores().get(Ability.DEX)));
+    }
+
+    // D13: a pick made after the import applies on top of the offset increase.
+    @Test
+    void importAdjustmentIsInsideTheCap() {
+        Character c = character(18, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        importAdjustment(c, AdjustableValue.STRENGTH, -2);
+        Feature abilities = asi(c);
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
 
         Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
 
-        assertEquals(16, str.value());
+        assertEquals(20, str.value());
+        assertNull(capLine(str));
+    }
+
+    @Test
+    void importAdjustmentPlusPickIsCappedAtTwenty() {
+        Character c = character(19, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        importAdjustment(c, AdjustableValue.STRENGTH, -2);
+        Feature abilities = asi(c);
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+        c.getPicks().add(CharacterPick.ability(c, abilities, Ability.STR));
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(20, str.value());
+        assertEquals(-1, capLine(str).getValue());
+        assertSame(capLine(str), str.modifications().get(str.modifications().size() - 1));
+    }
+
+    // An adjustment that outweighs the increases is a net penalty: applied in full, never capped.
+    @Test
+    void importAdjustmentBelowTheIncreasesIsNotCapped() {
+        Character c = character(20, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        importAdjustment(c, AdjustableValue.STRENGTH, -3);
+
+        Derived str = calculator.derive(c).abilityScores().get(Ability.STR);
+
+        assertEquals(19, str.value());
         assertNull(capLine(str));
     }
 
@@ -972,21 +1045,22 @@ class SheetCalculatorTest {
         assertEquals(10 + 3, ac.value());
     }
 
-    // P2: while the scores are being derived only the stored ones exist.
+    // P2: while the scores are being derived only the stored ones exist --
+    // also for a score derived after the one it reads (STR comes before DEX).
     @Test
     void scoreEffectsReadStoredScores() {
-        Character c = character(10, 10, 14, 10, 10, 10);
-        raise(c, AdjustableValue.CONSTITUTION, 2);
-        feat(c, "Hardy Strength", feature("Hardy Strength", 1, passive("Hardy Strength",
-                onValue(AdjustableValue.STRENGTH, abilityModifier(ModificationType.BONUS, Ability.CON)))));
+        Character c = character(14, 10, 10, 10, 10, 10);
+        raise(c, AdjustableValue.STRENGTH, 2);
+        feat(c, "Strong Reflexes", feature("Strong Reflexes", 1, passive("Strong Reflexes",
+                onValue(AdjustableValue.DEXTERITY, abilityModifier(ModificationType.BONUS, Ability.STR)))));
 
         DerivedSheet sheet = calculator.derive(c);
 
-        assertEquals(16, sheet.abilityScores().get(Ability.CON).value());
-        Derived str = sheet.abilityScores().get(Ability.STR);
-        assertEquals(1, str.modifications().size());
-        assertEquals(2, str.modifications().get(0).getValue());
-        assertEquals(12, str.value());
+        assertEquals(16, sheet.abilityScores().get(Ability.STR).value());
+        Derived dex = sheet.abilityScores().get(Ability.DEX);
+        assertEquals(1, dex.modifications().size());
+        assertEquals(2, dex.modifications().get(0).getValue());
+        assertEquals(12, dex.value());
     }
 
     @Test

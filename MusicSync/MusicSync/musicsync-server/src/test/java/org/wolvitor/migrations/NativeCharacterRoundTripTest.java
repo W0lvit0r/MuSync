@@ -412,12 +412,12 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         assertThat(dto.getConstitution().getValue()).isEqualTo(16);
         assertThat(dto.getConstitution().getModifications())
                 .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Ability Score Increase", 2));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Asi Hill Dwarf: Ability Score Increase", 2));
         assertThat(dto.getStrength().getValue()).isEqualTo(17);
         assertThat(dto.getStrength().getModifications())
                 .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Ability Score Improvement", 1),
-                        org.assertj.core.groups.Tuple.tuple("Ability Score Improvement", 1));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Asi Fighter: Ability Score Improvement", 1),
+                        org.assertj.core.groups.Tuple.tuple("Asi Fighter: Ability Score Improvement", 1));
         assertThat(dto.getDexterity().getValue()).isEqualTo(10);
         assertThat(dto.getDexterity().getModifications()).isEmpty();
         assertThat(reloaded.isImported()).isFalse();

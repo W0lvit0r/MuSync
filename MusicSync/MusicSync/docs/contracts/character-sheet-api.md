@@ -760,9 +760,29 @@ derived values). Only the character's owner or the campaign's DM.
   `{ "kind": "VALUE", "id": 40, "target": "CONSTITUTION", "value": -2 }` for a
   hill dwarf. It is written at import, re-targeted when a DM changes a class,
   subclass or species link, and added once for existing imported characters by
-  the import-adjustment backfill (version 2). Deleting it with 5e lets the
-  increases count: the derived score rises by them (capped at 20). The delta
-  is outside the cap. A native character never has one.
+  the import-adjustment backfill (version 2). A native character never has one.
+- **The score rule (B2a).** A derived score is
+  `base + capped sum + the player's own manual modifications`. The capped sum
+  is the increases (flat `BONUS` effects of active features on the score, the
+  ability picks, the feats' "+1" picks) **plus the score's "Imported
+  adjustment" row**: a sum of zero or less is applied in full; a positive sum
+  raises the score to at most 20 (`base >= 20 ? base : min(20, base + sum)`),
+  and what is cut shows as one breakdown line `Maximum 20`. Every other manual
+  modification applies after the cap; with an `OVERRIDE` there is no cap.
+  The row therefore offsets the **whole** sum of the increases, also where the
+  cap would have cut them: stored 16 or 19 with a +2 increase both get `-2`
+  (derived 16 / 19); a stored score of 20 or more gets no row for a positive
+  sum (increases have no effect there); a penalty is offset with a positive
+  row. A pick saved later counts on top, up to 20: stored 18, species +2, row
+  `-2`, a new +2 pick gives 20 (stored 19 gives 20 with `Maximum 20 -1`).
+  Deleting the row with 5e lets the offset increases count:
+  `min(20, stored + increases)`.
+- **Score breakdown labels (B2a).** On the sheet, the modifications of the six
+  scores that come from features name their source: `<source name>: <label>`,
+  e.g. `Hill Dwarf: Ability Score Increase` or
+  `Fighter: Ability Score Improvement` (one line per `+1` pick), and just the
+  source name when both are equal (a feat's "+1": `Resilient`). The source is
+  the class, species or feat. Other values keep the effect's own label.
 - `abilities` values are `null` when unknown.
 - `403 {"message":"only the character's owner or the campaign's DM can edit this character"}`;
   `404` for an unknown campaign or character.
@@ -796,7 +816,8 @@ character unchanged. `200` returns the derived sheet (`CharacterDTO`).
   numbers move by the derived change while its deltas stay as they were. The
   owner removes a delta explicitly with 5e. This includes the score
   adjustments: an ability pick saved on an imported character raises its score
-  by one on top of the stored (final) score.
+  by one on top of the stored (final) score, up to 20 (the score rule in 5c:
+  the adjustment counts inside the cap, so it never swallows a new pick).
 
 ### Pick validation (create and update)
 

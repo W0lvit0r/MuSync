@@ -414,6 +414,34 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
                 .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
     }
 
+    // Final-review ruling: right below 20 the whole increase is offset (the
+    // row sits inside the cap); at 20 the increase has no effect and needs no row.
+    @Test
+    void versionOneDatabaseKeepsHighScoresAsTheyAre() {
+        Long dwarf = persistSpecies("Backfill Hill Dwarf").getId();
+        Long id = importedWith("High Scores", dwarf);
+        Character atVersionOne = entityManager.find(Character.class, id);
+        atVersionOne.setConstitution(19);
+        atVersionOne.setSavingThrowConstitution(4);
+        atVersionOne.setWisdom(20);
+        atVersionOne.setSavingThrowWisdom(5);
+        importAdjustmentService.apply(atVersionOne, ImportedValues.fromStoredColumns(atVersionOne));
+        versionOneApplied();
+        List<String> rowsBefore = adjustmentKeys(id);
+        Map<String, Integer> shownBefore = shown(id);
+        assertThat(shownBefore).containsEntry("score CON", 19).containsEntry("score WIS", 20);
+        // Seed v5: without the backfill CON would move to 20.
+        addScoreIncreases(dwarf);
+        assertThat(shown(id)).containsEntry("score CON", 20).containsEntry("score WIS", 20);
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(scoreRows(id)).containsExactly("CONSTITUTION -2");
+        assertThat(adjustmentKeys(id)).hasSize(rowsBefore.size() + 1).containsAll(rowsBefore);
+        assertThat(shown(id)).isEqualTo(shownBefore);
+    }
+
     @Test
     void nativeCharactersAreNotTouched() {
         Long dwarf = persistSpecies("Backfill Hill Dwarf").getId();

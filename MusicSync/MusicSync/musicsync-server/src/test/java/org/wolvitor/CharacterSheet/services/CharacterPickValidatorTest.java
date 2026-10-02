@@ -158,7 +158,7 @@ class CharacterPickValidatorTest {
                 Ability.STR, Ability.DEX, Ability.CON, Ability.INT, Ability.WIS);
         persistTree(dwarf);
 
-        elf =entityManager.persist(new Species(null, null, null, "Elf"));
+        elf = entityManager.persist(new Species(null, null, null, "Elf"));
         elfChoice = valueChoice(elf, "Extra Language", ProficiencyCategory.LANGUAGE);
         persistTree(elf);
         entityManager.flush();

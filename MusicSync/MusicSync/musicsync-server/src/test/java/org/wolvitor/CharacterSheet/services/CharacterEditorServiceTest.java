@@ -1578,4 +1578,37 @@ class CharacterEditorServiceTest {
         assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(conBefore + 1);
         assertThat(characterRepository.findById(editorId).orElseThrow().isImported()).isTrue();
     }
+
+    // Final-review ruling: the score adjustment sits inside the cap, so a new
+    // pick also counts on a high imported score (stored 18, species +2, row -2).
+    @Test
+    void editorSaveDoesNotRetargetAHighScore() {
+        persistAsi();
+        persistConIncrease();
+        Character c = importedCharacter();
+        c.setConstitution(18);
+        CharacterValueModification con = row(new CharacterValueModification(), -2, ImportAdjustmentService.LABEL,
+                ModificationOrigin.MANUAL);
+        con.setCharacter(c);
+        con.setSlot(AdjustableValue.CONSTITUTION);
+        c.getValueModifications().add(con);
+        entityManager.persist(c);
+        CharacterDraftDTO before = level1();
+        before.getAbilities().put(Ability.CON, 18);
+        assertThat(update(editorId, before).getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<org.assertj.core.groups.Tuple> adjustments = load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList();
+        assertThat(adjustments).hasSize(6);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(18);
+
+        CharacterDraftDTO picked = level1(optionPick(asi, scoresOption), abilityPick(scoresChoice, "CON", "CON"));
+        picked.getAbilities().put(Ability.CON, 18);
+        assertThat(update(editorId, picked).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(20);
+    }
 }
