@@ -7,6 +7,7 @@ import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.Feature;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +36,11 @@ public class CharacterFeat {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "feat_id")
     private Feat feat;
+
+    // B2b F1: the FEAT choice this feat fills; null = not attached (PDF feats).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "choice_feature_id")
+    private Feature choiceFeature;
 
     // Order in the PDF.
     @Column(nullable = false)

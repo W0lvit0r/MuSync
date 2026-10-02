@@ -99,6 +99,16 @@ public class Feature implements Serializable {
     @Column(name = "requires_proficiency", nullable = false)
     private boolean requiresProficiency;
 
+    // B2b F9: PROFICIENCY choices only; a second category the picks may come from
+    // (Skilled: skills or tools). null = one category.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "second_proficiency_category", length = 16)
+    private ProficiencyCategory secondProficiencyCategory;
+
+    // B2b F8: ABILITY choices only; each picked ability also grants that saving throw (Resilient).
+    @Column(name = "grants_saving_throw", nullable = false)
+    private boolean grantsSavingThrow;
+
     // B2: the allowed list; empty = any value of the category.
     @OneToMany(mappedBy = "feature", cascade = CascadeType.ALL, orphanRemoval = true)
     @Fetch(FetchMode.SUBSELECT)
