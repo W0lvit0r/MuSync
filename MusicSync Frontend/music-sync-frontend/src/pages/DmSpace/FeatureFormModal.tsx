@@ -10,6 +10,7 @@ import {
   PickCountRow,
   REGAIN_AT_OPTIONS,
   RegainAt,
+  SkillDefinitionDTO,
   USES_SOURCES,
   USES_SOURCE_LABELS,
   UsesSource,
@@ -17,6 +18,7 @@ import {
   validatePickCounts,
   validateUsesFormula,
 } from "@/types/ClassesTypes";
+import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatTreeContext } from "@/types/FeatsTypes";
 import PickCountsEditor from "./PickCountsEditor";
 import SelectionFieldsEditor from "./SelectionFieldsEditor";
@@ -60,6 +62,11 @@ export interface FeatureFormModalProps {
   // sent. A CHOICE is labelled "Selection", and its pick count is one number
   // stored as a single row at level 1 (D8).
   featMode?: FeatTreeContext;
+  // For a PROFICIENCY Selection's allowed list; the class scope shows only on
+  // a class feature.
+  skills?: SkillDefinitionDTO[];
+  proficiencyLabels?: ProficiencyLabelsDTO | null;
+  classFeature?: boolean;
   onClose: () => void;
   onSubmit: (dto: FeatureRequestDTO) => Promise<void>;
 }
@@ -71,6 +78,9 @@ export default function FeatureFormModal({
   minLevel,
   levelLabel = "Level",
   featMode,
+  skills = [],
+  proficiencyLabels = null,
+  classFeature = false,
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
@@ -206,7 +216,7 @@ export default function FeatureFormModal({
         // including OPTIONS explicitly -- the backend treats an explicit
         // OPTIONS the same as an absent selectionType. On an edit the
         // unchanged type is sent again (contract item 13).
-        ...(effectiveKind === "CHOICE" ? selectionRequestFields(selection, levelless) : {}),
+        ...(effectiveKind === "CHOICE" ? selectionRequestFields(selection, levelless, classFeature) : {}),
       };
       await onSubmit(dto);
       onClose();
@@ -300,6 +310,9 @@ export default function FeatureFormModal({
                 typeLocked={initial !== undefined}
                 classes={featMode?.classes ?? []}
                 featMode={levelless}
+                skills={skills}
+                proficiencyLabels={proficiencyLabels}
+                classFeature={classFeature}
               />
               <label className="text-xs tracking-wide text-gray-500">
                 Picks
@@ -321,6 +334,9 @@ export default function FeatureFormModal({
                 typeLocked={initial !== undefined}
                 classes={[]}
                 featMode={levelless}
+                skills={skills}
+                proficiencyLabels={proficiencyLabels}
+                classFeature={classFeature}
               />
               <div className="text-xs tracking-wide text-gray-500">
                 Picks

@@ -103,6 +103,7 @@ describe("selectionFieldsOf", () => {
     expect(selectionFieldsOf(feature)).toEqual({
       selectionType: "SPELLS", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
       spellLevel: 1, spellClassId: 4, proficiencyCategory: null,
+      allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
     });
   });
 
@@ -115,6 +116,7 @@ describe("selectionFieldsOf", () => {
     expect(selectionFieldsOf(feature)).toEqual({
       selectionType: "PROFICIENCY", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
       spellLevel: 0, spellClassId: null, proficiencyCategory: "TOOL",
+      allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
     });
   });
 });
@@ -155,5 +157,116 @@ describe("selectionSummary", () => {
       ),
     ).toBe("Pick 2 proficiencies · Skill");
     expect(selectionSummary(choice({ selectionType: "FEAT" }), CLASSES)).toBe("Pick 1 feat");
+  });
+});
+
+const PROFICIENCY: SelectionFieldsValue = {
+  ...defaultSelectionFields(),
+  selectionType: "PROFICIENCY",
+  proficiencyCategory: "SKILL",
+};
+
+describe("proficiency choice fields", () => {
+  it("readsTheNewFieldsWithDefaults", () => {
+    const base = {
+      id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+      actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }],
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL",
+    } as FeatureDTO;
+    expect(defaultSelectionFields()).toMatchObject({
+      allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
+    });
+    expect(
+      selectionFieldsOf({
+        ...base, allowedSkillIds: [3, 5], proficiencyLevel: null, classScope: "MULTICLASS", requiresProficiency: true,
+      }),
+    ).toMatchObject({
+      allowedSkillIds: [3, 5], allowedValues: [], proficiencyLevel: "FULL", classScope: "MULTICLASS",
+      requiresProficiency: true,
+    });
+    expect(selectionFieldsOf({ ...base, allowedValues: ["A"], proficiencyLevel: "EXPERTISE", classScope: null })).toMatchObject({
+      allowedValues: ["A"], proficiencyLevel: "EXPERTISE", classScope: "ANY",
+    });
+  });
+
+  it("skillRequestSendsSkillIdsAndExpertise", () => {
+    const v = {
+      ...PROFICIENCY, allowedSkillIds: [3, 5], allowedValues: ["X"], proficiencyLevel: "EXPERTISE" as const,
+      requiresProficiency: true,
+    };
+    expect(selectionRequestFields(v, false)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", allowedSkillIds: [3, 5],
+      proficiencyLevel: "EXPERTISE", requiresProficiency: true,
+    });
+    // Proficiency level sends neither the level nor the precondition.
+    expect(selectionRequestFields({ ...v, proficiencyLevel: "FULL" }, false)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", allowedSkillIds: [3, 5],
+    });
+  });
+
+  it("toolRequestSendsValuesOnly", () => {
+    const v = {
+      ...PROFICIENCY, proficiencyCategory: "TOOL" as const, allowedValues: ["SMITHS_TOOLS"], allowedSkillIds: [3],
+      proficiencyLevel: "EXPERTISE" as const, requiresProficiency: true,
+    };
+    expect(selectionRequestFields(v, false)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "TOOL", allowedValues: ["SMITHS_TOOLS"],
+    });
+  });
+
+  it("scopeIsSentOnlyForClassFeatures", () => {
+    const v = { ...PROFICIENCY, classScope: "FIRST_CLASS" as const };
+    expect(selectionRequestFields(v, false)).not.toHaveProperty("classScope");
+    expect(selectionRequestFields(v, false, true)).toHaveProperty("classScope", "FIRST_CLASS");
+    expect(selectionRequestFields({ ...v, classScope: "ANY" }, false, true)).not.toHaveProperty("classScope");
+  });
+
+  it("emptyListsAreOmitted", () => {
+    expect(selectionRequestFields(PROFICIENCY, false)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL",
+    });
+    expect(selectionRequestFields({ ...PROFICIENCY, proficiencyCategory: "LANGUAGE" }, false)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE",
+    });
+  });
+
+  it("otherTypesSendNoneOfThem", () => {
+    const v = {
+      ...PROFICIENCY, allowedValues: ["A"], allowedSkillIds: [3], proficiencyLevel: "EXPERTISE" as const,
+      classScope: "MULTICLASS" as const, requiresProficiency: true,
+    };
+    for (const selectionType of ["OPTIONS", "ABILITY", "SPELLS", "FEAT"] as const) {
+      const sent = selectionRequestFields({ ...v, selectionType }, true, true);
+      for (const key of ["allowedValues", "allowedSkillIds", "proficiencyLevel", "classScope", "requiresProficiency"]) {
+        expect(sent).not.toHaveProperty(key);
+      }
+    }
+  });
+
+  it("picksAboveTheAllowedListAreRejected", () => {
+    const v = { ...PROFICIENCY, allowedSkillIds: [3, 5] };
+    expect(validateSelection(v, 2)).toBeNull();
+    expect(validateSelection(v, 3)).toBe("picks can't exceed the number of allowed values");
+    const tools = { ...PROFICIENCY, proficiencyCategory: "TOOL" as const, allowedValues: ["A"] };
+    expect(validateSelection(tools, 2)).toBe("picks can't exceed the number of allowed values");
+    expect(validateSelection(PROFICIENCY, 9)).toBeNull();
+  });
+
+  it("summaryNamesExpertiseScopeAndCount", () => {
+    const choice = (o: Partial<FeatureDTO>) =>
+      ({
+        id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+        actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 2 }],
+        selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", ...o,
+      }) as FeatureDTO;
+    expect(
+      selectionSummary(
+        choice({ proficiencyLevel: "EXPERTISE", classScope: "FIRST_CLASS", allowedSkillIds: [1, 2, 3, 4] }),
+        [],
+      ),
+    ).toBe("Pick 2 proficiencies · Skill · Expertise · first class · 4 allowed");
+    expect(selectionSummary(choice({ classScope: "MULTICLASS", proficiencyCategory: "TOOL", allowedValues: ["A"] }), [])).toBe(
+      "Pick 2 proficiencies · Tool · multiclass · 1 allowed",
+    );
   });
 });

@@ -16,6 +16,7 @@ import {
   SubclassGroupDTO,
   UpdateClassRequestDTO,
 } from "@/types/ClassesTypes";
+import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
 import FeatureFormModal from "./FeatureFormModal";
 import ClassRulesEditor from "./ClassRulesEditor";
 import ClassBudgetsEditor from "./ClassBudgetsEditor";
@@ -141,6 +142,7 @@ export default function ClassDetail({
   subclassGroupsError = null,
   onAssignSubclass,
 }: ClassDetailProps) {
+  const { labels: proficiencyLabels } = useProficiencyLabels();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -293,6 +295,9 @@ export default function ClassDetail({
 
       {showCreateModal && (
         <FeatureFormModal
+          skills={skillDefinitions}
+          proficiencyLabels={proficiencyLabels}
+          classFeature
           allowedKinds={hasSelection ? ["GRANTED", "CHOICE"] : ["GRANTED", "CHOICE", "SUBCLASS_SELECTION"]}
           onClose={() => setShowCreateModal(false)}
           onSubmit={(dto) => onCreateFeature(cls.id, dto)}
