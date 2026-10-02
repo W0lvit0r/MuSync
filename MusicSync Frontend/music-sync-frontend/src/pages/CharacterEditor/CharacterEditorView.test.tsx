@@ -352,6 +352,16 @@ describe("CharacterEditorView", () => {
       expect(tab("Class")).toHaveAttribute("aria-selected", "true");
     });
 
+    it("speciesChoicesShowTheirPickerBeforeAnyClassIsChosen", async () => {
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ classes: [], speciesId: 21 }));
+      await renderEdit();
+      expect(screen.getByText("Unfinished choices")).toBeInTheDocument();
+
+      fireEvent.click(tab("Species"));
+
+      expect(screen.getByRole("group", { name: "Tool Proficiency" })).toBeInTheDocument();
+    });
+
     it("shows no unfinished choices when none are open", async () => {
       vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
         classes: [{ classId: 3, level: 1, subclassId: null }],

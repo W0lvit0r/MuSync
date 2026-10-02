@@ -36,6 +36,9 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
           checked={checked}
           disabled={!checked && !single && full}
           onChange={() => toggle(value)}
+          // A radio fires no change on the checked item (click or Space), so
+          // a single-pick choice clears through click instead.
+          onClick={single && checked ? () => toggle(value) : undefined}
           className="mt-1"
         />
         <div>

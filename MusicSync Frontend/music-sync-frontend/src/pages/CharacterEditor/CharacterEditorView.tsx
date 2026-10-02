@@ -160,8 +160,8 @@ export default function CharacterEditorView() {
             onSelect={setActiveTab}
             onFinish={finish}
           />
-          {notices.map((notice) => (
-            <p key={notice} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
+          {notices.map((notice, index) => (
+            <p key={`${index}-${notice}`} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
           ))}
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
           <AdjustmentList
@@ -193,7 +193,7 @@ export default function CharacterEditorView() {
                 draft={draft}
                 catalog={catalog}
                 errors={errors}
-                totalLevel={totalLevel}
+                totalLevel={Math.max(1, totalLevel)}
                 pickContext={pickContext}
                 onChange={(patch) => update(patch)}
               />

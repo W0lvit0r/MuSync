@@ -34,6 +34,39 @@ describe("ChoicePicker", () => {
     expect(screen.getByRole("radio", { name: "Archery" })).toHaveAttribute("name", `pick-${FEATURES.fightingStyle}`);
   });
 
+  it("clickingTheCheckedRadioClearsThePick", () => {
+    const { onChange } = setup(FEATURES.fightingStyle, [buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })]);
+    const defense = screen.getByRole("radio", { name: "Defense" });
+    expect(defense).toBeChecked();
+
+    fireEvent.click(defense);
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it("clickingAnUncheckedRadioPicksItOnce", () => {
+    const { onChange } = setup(FEATURES.fightingStyle);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Archery" }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.archery] })]);
+  });
+
+  it("clickingTheCheckedValueRadioClearsThePick", () => {
+    const { onChange } = setup(FEATURES.toolChoice, [buildPick(FEATURES.toolChoice, { values: ["SMITHS_TOOLS"] })], {
+      context: { labels: {
+        armorProficiencies: {}, weaponProficiencies: {}, languages: {},
+        toolProficiencies: { SMITHS_TOOLS: "Smith's Tools", MASONS_TOOLS: "Mason's Tools" },
+      } },
+    });
+
+    fireEvent.click(screen.getByRole("radio", { name: "Smith's Tools" }));
+
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
   it("rendersCheckboxesForSeveralPicks", () => {
     setup(FEATURES.maneuvers);
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
