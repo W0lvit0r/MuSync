@@ -23,7 +23,7 @@ import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
-// One-time (seed_state-gated) D4 backfill, in two versions.
+// One-time (seed_state-gated) D4 backfill, in three versions.
 // Version 1: every character that existed when it ran got "Imported
 // adjustment" rows so its sheet kept showing its pre-epic stored numbers.
 // Version 2 (character creation B2a D12): imported characters get the rows
@@ -35,6 +35,12 @@ import java.util.Map;
 // this. A row the player put on a score slot keeps its effect: the sheet
 // goes on showing the stored score plus that row. On a database that never
 // ran version 1 the full computation runs instead, scores included (P8).
+// Version 3 (character creation B2b F15): an imported character whose feats
+// now make a saving throw proficient (Resilient) gets that one save's
+// adjustment re-targeted, so the save keeps its PDF value; nothing else is
+// recomputed. Each boot applies the missing steps in sequence (P9): from 0
+// the full computation covers everything, from 1 the score rows, then the
+// save re-target, and the stored version becomes 3.
 // Native characters (not imported) are derived from the start and never
 // touched, and so is every character created after this ran.
 //
@@ -50,7 +56,7 @@ import java.util.Map;
 public class ImportAdjustmentBackfillApplier {
 
     static final String SEED_NAME = "import-adjustments";
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     // seed_state name -> the seed file whose `version` it must have reached.
     private static final Map<String, String> REQUIRED_SEEDS = Map.of(
@@ -76,10 +82,14 @@ public class ImportAdjustmentBackfillApplier {
         List<Character> characters = characterRepository.findAll().stream().filter(Character::isImported).toList();
         for (Character character : characters) {
             if (applied < 1) {
-                // P8: a database that never ran version 1 gets the full computation, scores included.
+                // P8: a database that never ran version 1 gets the full computation, scores and feat saves included.
                 importAdjustmentService.apply(character, ImportedValues.fromStoredColumns(character));
             } else {
-                importAdjustmentService.addScoreAdjustments(character);
+                // P9: the missing steps run in sequence.
+                if (applied < 2) {
+                    importAdjustmentService.addScoreAdjustments(character);
+                }
+                importAdjustmentService.retargetFeatSaves(character);
             }
         }
         characterRepository.saveAll(characters);
