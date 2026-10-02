@@ -48,4 +48,10 @@ public class CharacterEditorDTO {
     private boolean imported;
     // B2a P7: the "+1" picks of the character's linked feats, one row per increase.
     private List<FeatScoreIncreaseDTO> featScoreIncreases = new ArrayList<>();
+    // B2b: every stored feat row in position order, attached or not.
+    private List<EditorFeatDTO> feats = new ArrayList<>();
+    // B2b P2: the stored proficiency sets, for the client's prerequisite mirror.
+    private StoredProficienciesDTO storedProficiencies = new StoredProficienciesDTO();
+    // B2b P2: a class entry carries imported spellcasting rows.
+    private boolean importedSpellcasting;
 }

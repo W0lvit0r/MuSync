@@ -7,6 +7,15 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.FeatPrerequisite;
+import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
+import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
@@ -84,6 +93,8 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     private CharacterRepository characterRepository;
     @Autowired
     private CharacterDtoAssembler assembler;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void fighterThreeDerivesFromStoredInputsAfterReload() {
@@ -432,6 +443,200 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         assertThat(editor.isImported()).isFalse();
         assertThat(editor.getAdjustments()).isEmpty();
         assertThat(editor.getAbilities()).containsEntry(Ability.STR, 15).containsEntry(Ability.CON, 14);
+    }
+
+    // ---- character creation B2b: feats ----
+
+    // A Variant Human with a FEAT choice; the species' tree follows by cascade.
+    private static Species variantHuman(String prefix, Long campaignId) {
+        Species human = new Species(null, campaignId, null, prefix + " Variant Human");
+        human.getSizes().add(SizeEnum.MEDIUM);
+        Feature feat = new Feature();
+        feat.setName("Feat");
+        feat.setLevel(1);
+        feat.setKind(FeatureKind.CHOICE);
+        feat.setSelectionType(SelectionType.FEAT);
+        feat.getPickCounts().add(new FeaturePickCount(null, feat, 1, 1));
+        human.adopt(feat);
+        human.getFeatures().add(feat);
+        return human;
+    }
+
+    private static Feat resilient(Long campaignId) {
+        Feat feat = new Feat(null, campaignId, "Round Trip Resilient");
+        Feature ability = new Feature();
+        ability.setName("Ability Score Increase");
+        ability.setLevel(1);
+        ability.setKind(FeatureKind.CHOICE);
+        ability.setSelectionType(SelectionType.ABILITY);
+        ability.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        ability.setGrantsSavingThrow(true);
+        ability.getSelectionAbilities().addAll(List.of(Ability.values()));
+        ability.getPickCounts().add(new FeaturePickCount(null, ability, 1, 1));
+        feat.adopt(ability);
+        feat.getFeatures().add(ability);
+        return feat;
+    }
+
+    private static FeatDraftDTO featEntry(Long featId, Long choiceId, PickDraftDTO... picks) {
+        FeatDraftDTO entry = new FeatDraftDTO();
+        entry.setFeatId(featId);
+        entry.setChoiceFeatureId(choiceId);
+        entry.setPicks(new ArrayList<>(List.of(picks)));
+        return entry;
+    }
+
+    private static Map<Ability, Integer> tens() {
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, 10);
+        }
+        return scores;
+    }
+
+    // B2b Task 7: score, save, breakdown, feat row and pick survive a fresh
+    // persistence context; an update without the feat removes its effects.
+    @Test
+    void variantHumanFighterTakesResilient() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-feat.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Feat", "code-native-ft",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Feat", false)));
+        CharacterClass fighter = new CharacterClass(null, null, "Feat Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+        entityManager.persist(fighter);
+        Species human = entityManager.persist(variantHuman("Feat", null));
+        Feature featChoice = human.getFeatures().get(0);
+        Feat resilient = entityManager.persist(resilient(campaign.getId()));
+        Feature ability = resilient.getFeatures().get(0);
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Aria");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 1))));
+        draft.setSpeciesId(human.getId());
+        Map<Ability, Integer> scores = tens();
+        scores.put(Ability.CON, 13);
+        draft.setAbilities(scores);
+        PickDraftDTO con = new PickDraftDTO();
+        con.setFeatureId(ability.getId());
+        con.setAbilities(List.of("CON"));
+        draft.setFeats(new ArrayList<>(List.of(featEntry(resilient.getId(), featChoice.getId(), con))));
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long id = ((CharacterDTO) response.getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        Character reloaded = characterRepository.findById(id).orElseThrow();
+        assertThat(reloaded.getFeats()).singleElement().satisfies(row -> {
+            assertThat(row.getFeatName()).isEqualTo("Round Trip Resilient");
+            assertThat(row.getFeat().getId()).isEqualTo(resilient.getId());
+            assertThat(row.getChoiceFeature().getId()).isEqualTo(featChoice.getId());
+            assertThat(row.getPicks()).singleElement().satisfies(pick -> {
+                assertThat(pick.getSelectionFeature().getId()).isEqualTo(ability.getId());
+                assertThat(pick.getAbility()).isEqualTo(Ability.CON);
+            });
+        });
+        CharacterDTO dto = assembler.toDto(reloaded);
+        assertThat(dto.getConstitution().getValue()).isEqualTo(14);
+        assertThat(dto.getConstitution().getModifications())
+                .extracting(ModificationDTO::getLabel, ModificationDTO::getValue)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Round Trip Resilient", 1));
+        assertThat(dto.isSavingThrowConstitutionProficient()).isTrue();
+        assertThat(dto.getFeats()).extracting(f -> f.getFeatName()).containsExactly("Round Trip Resilient");
+        entityManager.clear();
+
+        draft.setFeats(new ArrayList<>());
+        assertThat(service.update(campaign.getId(), player.getId(), id, draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        Character without = characterRepository.findById(id).orElseThrow();
+        assertThat(without.getFeats()).isEmpty();
+        CharacterDTO after = assembler.toDto(without);
+        assertThat(after.getConstitution().getValue()).isEqualTo(13);
+        assertThat(after.getConstitution().getModifications()).isEmpty();
+        assertThat(after.isSavingThrowConstitutionProficient()).isFalse();
+        assertThat(after.getFeats()).isEmpty();
+    }
+
+    // B2b P1 on real transactions (this test runs without one of its own, so
+    // the service's transaction is the outermost): a new feat whose
+    // prerequisite is not met is a 400 and the whole save is rolled back --
+    // also the draft's other changes. Everything committed is removed again.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void newFeatWithUnmetPrerequisiteStoresNothing() {
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        List<Runnable> cleanup = new ArrayList<>();
+        try {
+            User player = tx.execute(s -> entityManager.persist(
+                    new User(null, "Player", "player@native-rollback.invalid", null, null, true, null)));
+            cleanup.add(() -> entityManager.remove(entityManager.find(User.class, player.getId())));
+            Campaign campaign = tx.execute(s -> entityManager.persist(new Campaign("Native Rollback",
+                    "code-native-rb", new ArrayList<>(List.of(entityManager.find(User.class, player.getId()))),
+                    entityManager.find(User.class, player.getId()), Collections.emptyList(),
+                    new SettingsEntity(null, "Native Rollback", false))));
+            cleanup.add(() -> entityManager.remove(entityManager.find(Campaign.class, campaign.getId())));
+            CharacterClass fighter = tx.execute(s -> {
+                CharacterClass cls = new CharacterClass(null, campaign.getId(), "Rollback Fighter", new ArrayList<>());
+                cls.setHitDie(Die.D10);
+                return entityManager.persist(cls);
+            });
+            cleanup.add(() -> entityManager.remove(entityManager.find(CharacterClass.class, fighter.getId())));
+            Species human = tx.execute(s -> entityManager.persist(variantHuman("Rollback", campaign.getId())));
+            cleanup.add(() -> entityManager.remove(entityManager.find(Species.class, human.getId())));
+            Long featChoiceId = human.getFeatures().get(0).getId();
+            Feat heavyHitter = tx.execute(s -> {
+                Feat feat = new Feat(null, campaign.getId(), "Rollback Heavy Hitter");
+                FeatPrerequisite strength = new FeatPrerequisite(null, feat, 0, FeatPrerequisiteType.MIN_ABILITY);
+                strength.setValue(13);
+                strength.getAbilities().add(Ability.STR);
+                feat.getPrerequisites().add(strength);
+                return entityManager.persist(feat);
+            });
+            cleanup.add(() -> entityManager.remove(entityManager.find(Feat.class, heavyHitter.getId())));
+
+            CharacterDraftDTO draft = new CharacterDraftDTO();
+            draft.setName("Thorin");
+            draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 1))));
+            draft.setSpeciesId(human.getId());
+            draft.setAbilities(tens());
+            ResponseEntity<?> created = service.create(campaign.getId(), player.getId(), draft);
+            assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            Long id = ((CharacterDTO) created.getBody()).getId();
+            cleanup.add(() -> entityManager.remove(entityManager.find(Character.class, id)));
+
+            draft.setName("Changed");
+            draft.getAbilities().put(Ability.CON, 14);
+            draft.setFeats(new ArrayList<>(List.of(featEntry(heavyHitter.getId(), featChoiceId))));
+            ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), id, draft);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            @SuppressWarnings("unchecked")
+            List<DraftFieldErrorDTO> errors = (List<DraftFieldErrorDTO>) ((Map<?, ?>) response.getBody()).get("fieldErrors");
+            assertThat(errors).singleElement().satisfies(e -> {
+                assertThat(e.getField()).isEqualTo("feats[0]");
+                assertThat(e.getMessage()).isEqualTo("You don't meet this feat's prerequisites.");
+            });
+            tx.executeWithoutResult(s -> {
+                Character reloaded = characterRepository.findById(id).orElseThrow();
+                assertThat(reloaded.getName()).isEqualTo("Thorin");
+                assertThat(reloaded.getConstitution()).isEqualTo(10);
+                assertThat(reloaded.getFeats()).isEmpty();
+            });
+
+            long before = tx.execute(s -> characterRepository.count());
+            assertThat(service.create(campaign.getId(), player.getId(), draft).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+            long after = tx.execute(s -> characterRepository.count());
+            assertThat(after).isEqualTo(before);
+        } finally {
+            Collections.reverse(cleanup);
+            cleanup.forEach(step -> tx.executeWithoutResult(s -> step.run()));
+        }
     }
 
     private SkillDefinition skill(String name, Ability main) {

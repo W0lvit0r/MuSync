@@ -14,4 +14,6 @@ public class CharacterCatalogDTO {
     private List<CatalogSpeciesDTO> species;
     // Part A P2 / B1 P2: the standard skills, by name.
     private List<CatalogSkillDTO> skills;
+    // B2b: the feats the campaign can see (globals, then its homebrew).
+    private List<CatalogFeatDTO> feats;
 }

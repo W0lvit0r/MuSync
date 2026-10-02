@@ -9,7 +9,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
+import org.wolvitor.Classes.entities.FeatPrerequisite;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.services.FeatCatalog;
+import org.wolvitor.dtos.CharacterSheet.CatalogFeatDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogSubclassDTO;
+import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.SpeciesCatalog;
@@ -43,7 +50,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class})
+@Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class, FeatCatalog.class})
 class CharacterCatalogServiceTest {
 
     @Autowired
@@ -297,5 +304,91 @@ class CharacterCatalogServiceTest {
             assertThat(f.getAllowedSkillIds()).isEmpty();
             assertThat(f.isRequiresProficiency()).isFalse();
         });
+    }
+
+    // ---- character creation B2b Task 7: feats, spellcaster flags ----
+
+    private Feat persistFeat(Long campaignId, String name) {
+        Feat feat = new Feat(null, campaignId, name);
+        return entityManager.persist(feat);
+    }
+
+    @Test
+    void featsAreTheVisibleOnes() {
+        Feat grappler = new Feat(null, null, "Grappler");
+        grappler.setDescription("Hold them.");
+        FeatPrerequisite strength = new FeatPrerequisite(null, grappler, 0, FeatPrerequisiteType.MIN_ABILITY);
+        strength.setValue(13);
+        strength.getAbilities().add(Ability.STR);
+        grappler.getPrerequisites().add(strength);
+        Feature focus = new Feature();
+        focus.setName("Focus");
+        focus.setLevel(1);
+        focus.setKind(FeatureKind.CHOICE);
+        focus.setSelectionType(SelectionType.OPTIONS);
+        grappler.adopt(focus);
+        grappler.getFeatures().add(focus);
+        Feature pin = new Feature();
+        pin.setName("Pin");
+        pin.setLevel(1);
+        pin.setKind(FeatureKind.OPTION);
+        pin.setParentFeature(focus);
+        focus.getOptions().add(pin);
+        entityManager.persist(grappler);
+        Feat mine = persistFeat(campaignA.getId(), "Brewer");
+        mine.setRepeatable(true);
+        persistFeat(campaignB.getId(), "Secret Feat");
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(dto.getFeats()).extracting(CatalogFeatDTO::getName).containsExactly("Grappler", "Brewer");
+        CatalogFeatDTO global = dto.getFeats().get(0);
+        assertThat(global.getId()).isEqualTo(grappler.getId());
+        assertThat(global.isHomebrew()).isFalse();
+        assertThat(global.getDescription()).isEqualTo("Hold them.");
+        assertThat(global.isRepeatable()).isFalse();
+        assertThat(global.getPrerequisites()).singleElement().satisfies(p -> {
+            assertThat(p.getType()).isEqualTo(FeatPrerequisiteType.MIN_ABILITY);
+            assertThat(p.getValue()).isEqualTo(13);
+            assertThat(p.getAbilities()).containsExactly(Ability.STR);
+        });
+        assertThat(global.getFeatures()).singleElement().satisfies(f -> {
+            assertThat(f.getName()).isEqualTo("Focus");
+            assertThat(f.getOptions()).extracting(FeatureDTO::getName).containsExactly("Pin");
+        });
+        CatalogFeatDTO homebrew = dto.getFeats().get(1);
+        assertThat(homebrew.isHomebrew()).isTrue();
+        assertThat(homebrew.isRepeatable()).isTrue();
+        assertThat(homebrew.getPrerequisites()).isEmpty();
+        assertThat(homebrew.getFeatures()).isEmpty();
+    }
+
+    @Test
+    void spellcasterFlags() {
+        CharacterClass wizard = persistClass(null, "Wizard", null);
+        wizard.setCasterProgression(CasterProgression.FULL);
+        CharacterClass fighter = persistClass(null, "Fighter", null);
+        fighter.setCasterProgression(CasterProgression.NONE);
+        persistClass(null, "Commoner", null);
+        Subclass knight = persistSubclass(fighter, null, "Eldritch Knight");
+        knight.setCasterProgression(CasterProgression.THIRD);
+        persistSubclass(fighter, null, "Champion");
+        Species gnome = new Species(null, null, null, "Gnome");
+        gnome.getSpellcastingAbilities().add(Ability.INT);
+        entityManager.persist(gnome);
+        entityManager.persist(new Species(null, null, null, "Human"));
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(named(dto, "Wizard").isSpellcaster()).isTrue();
+        assertThat(named(dto, "Fighter").isSpellcaster()).isFalse();
+        assertThat(named(dto, "Commoner").isSpellcaster()).isFalse();
+        assertThat(named(dto, "Fighter").getSubclasses())
+                .extracting(CatalogSubclassDTO::getName, CatalogSubclassDTO::isSpellcaster)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Eldritch Knight", true),
+                        org.assertj.core.groups.Tuple.tuple("Champion", false));
+        assertThat(dto.getSpecies()).extracting(CatalogSpeciesDTO::getName, CatalogSpeciesDTO::isSpellcaster)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Gnome", true),
+                        org.assertj.core.groups.Tuple.tuple("Human", false));
     }
 }
