@@ -41,14 +41,15 @@ import java.util.function.Supplier;
 //     and ClassSpellBudgetSeeder's, and its SUBCLASS_SELECTION feature is
 //     SubclassSelectionSeeder's -- never touched or warned about here.
 //   - Features, options and nested Selections are matched by source_key and
-//     updated IN PLACE, never recreated or deleted: character picks reference
-//     option and Selection rows with ON DELETE RESTRICT, and ids must stay
-//     stable (D13). Anything the file no longer has is left and logged at
-//     WARN.
+//     updated IN PLACE, never recreated or deleted: ids must stay stable
+//     (D13). Feat picks reference option and Selection rows with ON DELETE
+//     RESTRICT; character picks (V37) cascade on delete, so a recreated row
+//     would silently drop every character's pick of it. Anything the file no
+//     longer has is left and logged at WARN.
 //   - Replaced children follow SeedFeatureWriter's clear -> flush -> add
 //     (feature_use_rows and feature_pick_counts are unique on
 //     (feature_id, level); feature_selection_abilities on (feature_id,
-//     ability)).
+//     ability)); a PROFICIENCY choice's allowed list is replaced the same way.
 //   - Spell classes (SPELLS Selections) resolve to global classes by source
 //     key; a miss throws.
 @Component
@@ -225,14 +226,17 @@ public class SrdClassFeatureSeedApplier {
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
         feature.setSpellClass(s == null || s.spellClass() == null ? null : globalClass(s.spellClass()));
+        writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
+                s == null ? null : s.classScope(), s != null && s.requiresProficiency());
     }
 
-    private static void addSelectionChildren(Feature feature, Selection selection) {
+    private void addSelectionChildren(Feature feature, Selection selection) {
         if (selection == null) return;
         feature.getSelectionAbilities().addAll(selection.abilities());
         for (PickCount row : selection.pickCounts()) {
             feature.getPickCounts().add(new FeaturePickCount(null, feature, row.level(), row.picks()));
         }
+        writer.addAllowedValues(feature, selection.allowedValues(), selection.allowedSkills());
     }
 
     private static void warnAboutUnseeded(CharacterClass cls, Set<String> seededKeys) {

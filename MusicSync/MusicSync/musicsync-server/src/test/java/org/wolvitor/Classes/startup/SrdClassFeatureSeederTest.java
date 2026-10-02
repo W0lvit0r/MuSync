@@ -1,23 +1,30 @@
 package org.wolvitor.Classes.startup;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.startup.SkillDefinitionSeeder;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.startup.SeedClassFeatureFile.Entry;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.startup.SrdSpellSeedApplier;
 import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
@@ -25,16 +32,19 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 // SrdClassFeatureSeedApplier against real, Flyway-migrated Postgres: the
 // unique keys on feature children, the one-Subclass-Selection-per-class index
-// (features_one_selection_per_class), and a character's spent-uses row on a
-// seeded feature.
+// (features_one_selection_per_class), a character's spent-uses row and picks
+// (V37) on seeded features, and the PROFICIENCY choice properties.
 //
 // Shares the plain PostgresMigrationTestBase context (no @Import): builds its
 // appliers with `new`, inside @DataJpaTest's per-method transaction.
@@ -122,6 +132,45 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
         }
     }
 
+    private long insertCharacter() {
+        return jdbc.queryForObject("""
+                INSERT INTO characters (campaign_id, owner_id, name, heroic_inspiration, manual_review,
+                    saving_throw_strength_proficient, saving_throw_dexterity_proficient,
+                    saving_throw_constitution_proficient, saving_throw_intelligence_proficient,
+                    saving_throw_wisdom_proficient, saving_throw_charisma_proficient)
+                VALUES (1, 5, 'Class Seed Pip', false, false, false, false, false, false, false, false)
+                RETURNING id
+                """, Long.class);
+    }
+
+    // The real file as a JSON tree with its version shifted by `versionDelta`
+    // and `change` applied: an older build (-1) or a re-seed (+1).
+    private static Supplier<Resource> realFileWith(int versionDelta, Consumer<ObjectNode> change) {
+        try (var in = new ClassPathResource("seed/srd-class-features.json").getInputStream()) {
+            ObjectNode root = (ObjectNode) MAPPER.readTree(in);
+            root.put("version", root.get("version").asInt() + versionDelta);
+            change.accept(root);
+            byte[] bytes = MAPPER.writeValueAsBytes(root);
+            return () -> new ByteArrayResource(bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static ObjectNode seedFeature(ObjectNode root, String classKey, String featureKey) {
+        for (JsonNode entry : root.get("entries")) {
+            if (!classKey.equals(entry.get("classKey").asText())) continue;
+            for (JsonNode f : entry.get("features")) {
+                if (featureKey.equals(f.get("sourceKey").asText())) return (ObjectNode) f;
+            }
+        }
+        throw new IllegalArgumentException("no feature " + featureKey);
+    }
+
+    private SrdClassFeatureSeedApplier applier(Supplier<Resource> file) {
+        return new SrdClassFeatureSeedApplier(classRepository, writer(), seedStateRepository, file);
+    }
+
     @Test
     void appliesTheRealFileEndToEnd() {
         seedPrerequisites();
@@ -165,14 +214,7 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
         flushAndClear();
         Map<String, Long> idsBefore = featureIds();
         long rage = feature("barbarian", "barbarian.rage").getId();
-        long characterId = jdbc.queryForObject("""
-                INSERT INTO characters (campaign_id, owner_id, name, heroic_inspiration, manual_review,
-                    saving_throw_strength_proficient, saving_throw_dexterity_proficient,
-                    saving_throw_constitution_proficient, saving_throw_intelligence_proficient,
-                    saving_throw_wisdom_proficient, saving_throw_charisma_proficient)
-                VALUES (1, 5, 'Class Seed Pip', false, false, false, false, false, false, false, false)
-                RETURNING id
-                """, Long.class);
+        long characterId = insertCharacter();
         long useStateId = jdbc.queryForObject(
                 "INSERT INTO character_use_state (character_id, feature_id, used) VALUES (?, ?, 1) RETURNING id",
                 Long.class, characterId, rage);
@@ -233,5 +275,115 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
 
         assertThat(feature("fighter", "fighter.seeder-probe").getActions()).extracting(a -> a.getName())
                 .containsExactly(SeedFileWithNewFeature.ACTION_NAME);
+    }
+
+    // Character creation B1: a class skill choice with its scope, its
+    // allowed list (in file order) and its pick count.
+    @Test
+    void proficiencyChoiceIsSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Feature skills = feature("fighter", "fighter.skills");
+        assertThat(skills.getKind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(skills.getSelectionType()).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(skills.getProficiencyCategory()).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(skills.getClassScope()).isEqualTo(ClassScope.FIRST_CLASS);
+        assertThat(skills.getProficiencyLevel()).isNull();
+        assertThat(skills.isRequiresProficiency()).isFalse();
+        assertThat(skills.getAllowedValues()).extracting(v -> v.getSkillDefinition().getName())
+                .containsExactly("Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation",
+                        "Perception", "Survival");
+        assertThat(skills.getAllowedValues()).allSatisfy(v -> assertThat(v.getProficiencyValue()).isNull());
+        assertThat(skills.getPickCounts()).extracting(FeaturePickCount::getLevel, FeaturePickCount::getPicks)
+                .containsExactly(tuple(1, 2));
+    }
+
+    // Rogue Expertise was a text-only GRANTED feature up to version 3: the
+    // version that makes it a choice must update that row, not add one (D13).
+    @Test
+    void expertiseConvertedInPlaceKeepsItsId() {
+        seedPrerequisites();
+        applier(realFileWith(-1, root -> {
+            ObjectNode expertise = seedFeature(root, "rogue", "rogue.expertise");
+            expertise.put("kind", "GRANTED");
+            expertise.putNull("selection");
+        })).apply();
+        flushAndClear();
+        Feature granted = feature("rogue", "rogue.expertise");
+        assertThat(granted.getKind()).isEqualTo(FeatureKind.GRANTED);
+        assertThat(granted.getSelectionType()).isNull();
+        long id = granted.getId();
+        flushAndClear();
+
+        applier().apply();
+        flushAndClear();
+
+        Feature choice = feature("rogue", "rogue.expertise");
+        assertThat(choice.getId()).isEqualTo(id);
+        assertThat(choice.getKind()).isEqualTo(FeatureKind.CHOICE);
+        assertThat(choice.getSelectionType()).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(choice.getProficiencyCategory()).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(choice.getProficiencyLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(choice.isRequiresProficiency()).isTrue();
+        assertThat(choice.getClassScope()).isNull();
+        assertThat(choice.getAllowedValues()).isEmpty();
+        assertThat(choice.getPickCounts()).extracting(FeaturePickCount::getLevel, FeaturePickCount::getPicks)
+                .containsExactlyInAnyOrder(tuple(1, 2), tuple(6, 4));
+    }
+
+    // character_picks cascades when a feature row is deleted (V37), so a
+    // re-seed must keep updating features in place: an option pick and a
+    // skill pick are still there, on the same rows, after a newer version.
+    @Test
+    void picksSurviveAReseed() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+        Feature style = feature("fighter", "fighter.fighting-style");
+        long styleId = style.getId();
+        long archeryId = style.getOptions().stream()
+                .filter(o -> "fighter.fighting-style.archery".equals(o.getSourceKey())).findFirst().orElseThrow().getId();
+        long skillsId = feature("fighter", "fighter.skills").getId();
+        long athleticsId = skillDefinitionRepository.findByNameIgnoreCase("Athletics").orElseThrow().getId();
+        long characterId = insertCharacter();
+        long optionPick = jdbc.queryForObject(
+                "INSERT INTO character_picks (character_id, selection_feature_id, option_feature_id) "
+                        + "VALUES (?, ?, ?) RETURNING id", Long.class, characterId, styleId, archeryId);
+        long skillPick = jdbc.queryForObject(
+                "INSERT INTO character_picks (character_id, selection_feature_id, skill_definition_id) "
+                        + "VALUES (?, ?, ?) RETURNING id", Long.class, characterId, skillsId, athleticsId);
+        flushAndClear();
+
+        applier(realFileWith(1, root -> { })).apply();
+        flushAndClear();
+
+        assertThat(jdbc.queryForObject("SELECT selection_feature_id FROM character_picks WHERE id = ?", Long.class, optionPick))
+                .isEqualTo(styleId);
+        assertThat(jdbc.queryForObject("SELECT option_feature_id FROM character_picks WHERE id = ?", Long.class, optionPick))
+                .isEqualTo(archeryId);
+        assertThat(jdbc.queryForObject("SELECT selection_feature_id FROM character_picks WHERE id = ?", Long.class, skillPick))
+                .isEqualTo(skillsId);
+        assertThat(jdbc.queryForObject("SELECT skill_definition_id FROM character_picks WHERE id = ?", Long.class, skillPick))
+                .isEqualTo(athleticsId);
+        assertThat(feature("fighter", "fighter.fighting-style").getId()).isEqualTo(styleId);
+        assertThat(feature("fighter", "fighter.skills").getId()).isEqualTo(skillsId);
+    }
+
+    // The allowed list is cleared and re-added on every apply, never appended to.
+    @Test
+    void reseedReplacesTheAllowedList() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        applier(realFileWith(1, root -> { })).apply();
+        flushAndClear();
+
+        Feature skills = feature("fighter", "fighter.skills");
+        assertThat(skills.getAllowedValues()).hasSize(8);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM feature_selection_values WHERE feature_id = ?",
+                Integer.class, skills.getId())).isEqualTo(8);
     }
 }

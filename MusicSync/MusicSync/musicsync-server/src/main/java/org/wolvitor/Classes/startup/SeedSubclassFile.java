@@ -6,7 +6,9 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
@@ -39,9 +41,14 @@ public record SeedSubclassFile(int version, String generatedAt, String source, L
                               List<SeedPassive> passives, String curationNote) {
     }
 
+    // The last five are the PROFICIENCY choice properties (character
+    // creation B2), as in SeedClassFeatureFile.Selection; `classScope` is
+    // always null here (class features only).
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
                             AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
-                            List<PickCount> pickCounts) {
+                            List<PickCount> pickCounts, List<String> allowedValues,
+                            List<String> allowedSkills, ProficencyLevel proficiencyLevel, ClassScope classScope,
+                            boolean requiresProficiency) {
     }
 
     public record PickCount(int level, int picks) {

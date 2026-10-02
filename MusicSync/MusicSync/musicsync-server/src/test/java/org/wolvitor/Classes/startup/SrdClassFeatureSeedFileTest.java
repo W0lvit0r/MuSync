@@ -17,7 +17,10 @@ import org.wolvitor.Classes.startup.SeedFeatureParts.SeedModification;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedPassive;
 import org.wolvitor.Classes.startup.SeedFeatureParts.SeedSpellGrant;
 import org.wolvitor.Classes.startup.SeedFeatureParts.Uses;
+import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
 
@@ -83,6 +86,141 @@ class SrdClassFeatureSeedFileTest {
     @Test
     void versionIsAtLeastOne() {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
+    }
+
+    // Character creation B1: the build that added the class proficiency
+    // choices and the five PROFICIENCY choice keys.
+    @Test
+    void fileVersionIs4() {
+        assertThat(file.version()).isEqualTo(4);
+    }
+
+    // Character creation B2, on every Selection, nested ones included.
+    @Test
+    void selectionsFollowTheProficiencyChoiceRules() {
+        allFeatures().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.check(f.sourceKey(), s.type(), s.proficiencyCategory(), s.allowedValues(),
+                    s.allowedSkills(), s.proficiencyLevel(), s.classScope(), s.requiresProficiency(),
+                    s.pickCounts().stream().map(PickCount::picks).toList(), true);
+        });
+    }
+
+    private static final List<String> RANGER_SKILLS = List.of("Animal Handling", "Athletics", "Insight",
+            "Investigation", "Nature", "Perception", "Stealth", "Survival");
+    private static final List<String> ROGUE_SKILLS = List.of("Acrobatics", "Athletics", "Deception", "Insight",
+            "Intimidation", "Investigation", "Perception", "Performance", "Persuasion", "Sleight of Hand", "Stealth");
+    private static final List<String> INSTRUMENTS = List.of("BAGPIPES", "DRUM", "DULCIMER", "FLUTE", "LUTE", "LYRE",
+            "HORN", "PAN_FLUTE", "SHAWM", "VIOL");
+    private static final List<String> ARTISAN_TOOLS = List.of("ALCHEMISTS_SUPPLIES", "BREWERS_SUPPLIES",
+            "CALLIGRAPHERS_SUPPLIES", "CARPENTERS_TOOLS", "CARTOGRAPHERS_TOOLS", "COBBLERS_TOOLS", "COOKS_UTENSILS",
+            "GLASSBLOWERS_TOOLS", "JEWELERS_TOOLS", "LEATHERWORKERS_TOOLS", "MASONS_TOOLS", "PAINTERS_SUPPLIES",
+            "POTTERS_TOOLS", "SMITHS_TOOLS", "TINKERS_TOOLS", "WEAVERS_TOOLS", "WOODCARVERS_TOOLS");
+
+    private static SeedFeature topLevel(String key) {
+        return file.entries().stream().flatMap(e -> e.features().stream()).filter(f -> key.equals(f.sourceKey()))
+                .findFirst().orElseThrow(() -> new AssertionError("no feature " + key));
+    }
+
+    // A level-1 PROFICIENCY choice the B1 build added: one pick-count row.
+    private static void assertChoice(String key, String name, ProficiencyCategory category, ClassScope scope,
+                                     int picks, List<String> allowedSkills, List<String> allowedValues) {
+        SeedFeature f = topLevel(key);
+        assertThat(f.name()).as(key).isEqualTo(name);
+        assertThat(f.level()).as(key).isEqualTo(1);
+        assertThat(f.kind()).as(key).isEqualTo(FeatureKind.CHOICE);
+        assertThat(f.description()).as(key).isNotBlank();
+        Selection s = f.selection();
+        assertThat(s.type()).as(key).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(s.proficiencyCategory()).as(key).isEqualTo(category);
+        assertThat(s.classScope()).as(key).isEqualTo(scope);
+        assertThat(s.proficiencyLevel()).as(key).isNull();
+        assertThat(s.requiresProficiency()).as(key).isFalse();
+        assertThat(s.pickCounts()).as(key).containsExactly(new PickCount(1, picks));
+        assertThat(s.allowedSkills()).as(key).containsExactlyElementsOf(allowedSkills);
+        assertThat(s.allowedValues()).as(key).containsExactlyElementsOf(allowedValues);
+    }
+
+    private static void assertSkills(String classKey, int picks, String... allowed) {
+        assertChoice(classKey + ".skills", "Skills", ProficiencyCategory.SKILL, ClassScope.FIRST_CLASS, picks,
+                List.of(allowed), List.of());
+    }
+
+    // Character creation B1, pinned from the plan's table (PHB class tables);
+    // an empty list = any skill.
+    @Test
+    void classSkillChoicesMatchThePhb() {
+        assertSkills("artificer", 2, "Arcana", "History", "Investigation", "Medicine", "Nature", "Perception",
+                "Sleight of Hand");
+        assertSkills("barbarian", 2, "Animal Handling", "Athletics", "Intimidation", "Nature", "Perception", "Survival");
+        assertSkills("bard", 3);
+        assertSkills("cleric", 2, "History", "Insight", "Medicine", "Persuasion", "Religion");
+        assertSkills("druid", 2, "Arcana", "Animal Handling", "Insight", "Medicine", "Nature", "Perception",
+                "Religion", "Survival");
+        assertSkills("fighter", 2, "Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation",
+                "Perception", "Survival");
+        assertSkills("monk", 2, "Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth");
+        assertSkills("paladin", 2, "Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion");
+        assertSkills("ranger", 3, RANGER_SKILLS.toArray(String[]::new));
+        assertSkills("rogue", 4, ROGUE_SKILLS.toArray(String[]::new));
+        assertSkills("sorcerer", 2, "Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion");
+        assertSkills("warlock", 2, "Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature",
+                "Religion");
+        assertSkills("wizard", 2, "Arcana", "History", "Insight", "Investigation", "Medicine", "Religion");
+    }
+
+    // PHB multiclassing table: only these three classes give a skill, and
+    // only the bard an instrument.
+    @Test
+    void multiclassSkillChoices() {
+        assertChoice("bard.multiclass-skill", "Skills (multiclass)", ProficiencyCategory.SKILL, ClassScope.MULTICLASS,
+                1, List.of(), List.of());
+        assertChoice("ranger.multiclass-skill", "Skills (multiclass)", ProficiencyCategory.SKILL,
+                ClassScope.MULTICLASS, 1, RANGER_SKILLS, List.of());
+        assertChoice("rogue.multiclass-skill", "Skills (multiclass)", ProficiencyCategory.SKILL,
+                ClassScope.MULTICLASS, 1, ROGUE_SKILLS, List.of());
+        assertThat(allFeatures().filter(f -> f.selection() != null && f.selection().classScope() == ClassScope.MULTICLASS))
+                .extracting(SeedFeature::sourceKey).containsExactlyInAnyOrder("bard.multiclass-skill",
+                        "ranger.multiclass-skill", "rogue.multiclass-skill", "bard.multiclass-instrument");
+    }
+
+    @Test
+    void toolAndInstrumentChoices() {
+        assertChoice("bard.instruments", "Musical Instruments", ProficiencyCategory.TOOL, ClassScope.FIRST_CLASS, 3,
+                List.of(), INSTRUMENTS);
+        assertChoice("bard.multiclass-instrument", "Musical Instrument (multiclass)", ProficiencyCategory.TOOL,
+                ClassScope.MULTICLASS, 1, List.of(), INSTRUMENTS);
+        assertChoice("monk.tool", "Tool", ProficiencyCategory.TOOL, ClassScope.FIRST_CLASS, 1, List.of(),
+                Stream.concat(ARTISAN_TOOLS.stream(), INSTRUMENTS.stream()).toList());
+        assertChoice("artificer.tool", "Tool", ProficiencyCategory.TOOL, ClassScope.FIRST_CLASS, 1, List.of(),
+                ARTISAN_TOOLS);
+    }
+
+    // Expertise is a SKILL choice among the character's own proficiencies,
+    // converted in place from the old text-only GRANTED feature.
+    @Test
+    void expertiseIsAChoice() {
+        assertExpertise("rogue.expertise", 1, new PickCount(1, 2), new PickCount(6, 4));
+        assertExpertise("bard.expertise", 3, new PickCount(3, 2), new PickCount(10, 4));
+        assertThat(allFeatures().filter(f -> f.selection() != null
+                && f.selection().proficiencyLevel() == ProficencyLevel.EXPERTISE))
+                .extracting(SeedFeature::sourceKey).containsExactlyInAnyOrder("rogue.expertise", "bard.expertise");
+    }
+
+    private static void assertExpertise(String key, int level, PickCount... rows) {
+        SeedFeature f = topLevel(key);
+        assertThat(f.name()).as(key).isEqualTo("Expertise");
+        assertThat(f.level()).as(key).isEqualTo(level);
+        assertThat(f.kind()).as(key).isEqualTo(FeatureKind.CHOICE);
+        Selection s = f.selection();
+        assertThat(s.type()).as(key).isEqualTo(SelectionType.PROFICIENCY);
+        assertThat(s.proficiencyCategory()).as(key).isEqualTo(ProficiencyCategory.SKILL);
+        assertThat(s.proficiencyLevel()).as(key).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(s.requiresProficiency()).as(key).isTrue();
+        assertThat(s.classScope()).as(key).isNull();
+        assertThat(s.pickCounts()).as(key).containsExactly(rows);
+        assertThat(s.allowedSkills()).as(key).isEmpty();
+        assertThat(s.allowedValues()).as(key).isEmpty();
     }
 
     // Seeding spec inventory: the 13 global classes, 12 of them SRD.

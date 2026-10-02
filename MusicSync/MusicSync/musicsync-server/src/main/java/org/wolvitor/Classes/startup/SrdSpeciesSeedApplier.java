@@ -262,6 +262,8 @@ public class SrdSpeciesSeedApplier {
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
         feature.setSpellClass(null);
+        writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
+                s == null ? null : s.classScope(), s != null && s.requiresProficiency());
     }
 
     private void addSelectionChildren(Feature feature, Selection selection) {
@@ -270,6 +272,7 @@ public class SrdSpeciesSeedApplier {
         for (SeedSpeciesFile.PickCount row : selection.pickCounts()) {
             feature.getPickCounts().add(new FeaturePickCount(null, feature, row.level(), row.picks()));
         }
+        writer.addAllowedValues(feature, selection.allowedValues(), selection.allowedSkills());
     }
 
     private static void warnAboutUnseededFeatures(Species species, Set<String> seededKeys) {

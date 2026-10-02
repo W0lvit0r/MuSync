@@ -349,4 +349,26 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
                 .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
                         .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
     }
+
+    // Character creation B1: the dwarves' tool choice is limited to three
+    // artisan's tools, stored as enum constant names in file order.
+    @Test
+    void dwarfToolListIsSeeded() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        for (String key : List.of("hill-dwarf", "mountain-dwarf")) {
+            Feature tool = feature(species(key), key + ".tool-proficiency");
+            assertThat(tool.getProficiencyCategory()).as(key).isEqualTo(ProficiencyCategory.TOOL);
+            assertThat(tool.getAllowedValues()).as(key).extracting(v -> v.getProficiencyValue())
+                    .containsExactly("SMITHS_TOOLS", "BREWERS_SUPPLIES", "MASONS_TOOLS");
+            assertThat(tool.getAllowedValues()).as(key).allSatisfy(v -> assertThat(v.getSkillDefinition()).isNull());
+            assertThat(tool.getProficiencyLevel()).as(key).isNull();
+            assertThat(tool.getClassScope()).as(key).isNull();
+            assertThat(tool.isRequiresProficiency()).as(key).isFalse();
+        }
+        // An open choice keeps an empty list.
+        assertThat(feature(species("half-elf"), "half-elf.skill-versatility").getAllowedValues()).isEmpty();
+    }
 }

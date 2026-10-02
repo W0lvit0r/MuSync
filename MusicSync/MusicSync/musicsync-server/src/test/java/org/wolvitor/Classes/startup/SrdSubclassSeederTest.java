@@ -21,6 +21,7 @@ import org.wolvitor.common.entitites.SeedState;
 import org.wolvitor.common.repos.SeedStateRepository;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.SpellAccessType;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
@@ -240,5 +241,24 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         assertThat(subclass("champion").getFeatures()).filteredOn(f -> "champion.seeder-probe".equals(f.getSourceKey()))
                 .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
                         .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
+    }
+
+    // Character creation B1: Blessings of Knowledge grants two of four
+    // skills with expertise, and does not need them to be proficient first.
+    @Test
+    void knowledgeDomainExpertiseIsSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Feature blessings = subclass("knowledge-domain").getFeatures().stream()
+                .filter(f -> "knowledge-domain.blessings-of-knowledge-skills".equals(f.getSourceKey()))
+                .findFirst().orElseThrow();
+        assertThat(blessings.getProficiencyLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(blessings.isRequiresProficiency()).isFalse();
+        assertThat(blessings.getClassScope()).isNull();
+        assertThat(blessings.getAllowedValues()).extracting(v -> v.getSkillDefinition().getName())
+                .containsExactly("Arcana", "History", "Nature", "Religion");
+        assertThat(blessings.getPickCounts()).singleElement().satisfies(r -> assertThat(r.getPicks()).isEqualTo(2));
     }
 }

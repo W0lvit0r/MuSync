@@ -20,6 +20,19 @@ then `node build-seed.mjs`, from the build's directory).
 - `addFeatures` (class file only): a whole new class feature, e.g. each class's level-1
   **Proficiencies** feature (armor/weapon/tool grants; `firstClassOnly: true` = not gained
   when multiclassing into the class).
+- `addChoices` (class file only, character creation B1): a whole new PROFICIENCY choice on a
+  class -- its skill, tool and instrument picks (`fighter.skills`, `bard.instruments`,
+  `rogue.multiclass-skill`). `{ classKey, feature: { sourceKey, name, level, description,
+  selection, curationNote } }`; the `selection` needs `type: "PROFICIENCY"`, a
+  `proficiencyCategory` and `pickCounts`, and may carry the five PROFICIENCY choice keys
+  below. The feature is written as a `CHOICE`.
+- `toChoice` (class file only): turns an existing GRANTED text feature (no uses, actions or
+  passives) into a PROFICIENCY choice **in place** -- same source key, so the seeded row keeps
+  its id (`rogue.expertise`, `bard.expertise`). `{ selection, curationNote? }`; name, level and
+  description stay as curated.
+- `selectionFields`: sets PROFICIENCY choice keys on an existing PROFICIENCY choice, by
+  `sourceKey` (the dwarves' three tools, Blessings of Knowledge's expertise). Only the five
+  keys below; anything else fails the build.
 - `addPassives`: passives appended to an existing feature or option, by `sourceKey`.
   A passive may carry `proficiencies` grants `{ category, value | skill + level, firstClassOnly }`
   and/or `modifications` (same shape as the curation passes').
@@ -29,8 +42,23 @@ then `node build-seed.mjs`, from the build's directory).
 - `subclassFields` (subclass file only): per-subclass scalars; today `spellcastingAbility`
   (INT for Eldritch Knight and Arcane Trickster, `null` for everyone else).
 
+The five PROFICIENCY choice keys of a `selection` (class, species and subclass files; the
+feat file has its own Selection shape and none of them):
+
+| key | meaning |
+|---|---|
+| `allowedValues` | enum constant names of the category (`ToolProficiency`, `Language`, ...); `[]` = any |
+| `allowedSkills` | skill names as in `skill_definitions` (SKILL choices); `[]` = any |
+| `proficiencyLevel` | `FULL` / `EXPERTISE`; `null` = FULL |
+| `classScope` | class file only: `FIRST_CLASS` / `MULTICLASS` / `ANY`; `null` = ANY |
+| `requiresProficiency` | an EXPERTISE choice that only offers skills the character is already proficient in |
+
 It also guarantees the keys the strict Java seed mappers require: `proficiencies` on every
-passive and `spellcastingAbility` on every subclass entry.
+passive, `spellcastingAbility` on every subclass entry, and those five keys (with the
+defaults `[]`, `[]`, `null`, `null`, `false`) on every class / species / subclass selection.
+
+Only rebuild the files whose content changes: a rebuild bumps the file's `version`, and a new
+version re-applies the whole file on the next boot (for feats that resets spent spell uses).
 
 A patch that names a key the file doesn't have fails the build -- check the key in the
 seed file; never drop the patch silently.

@@ -19,6 +19,8 @@ import org.wolvitor.Classes.startup.SeedSubclassFile.Selection;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
 
@@ -72,6 +74,60 @@ class SrdSubclassSeedFileTest {
     @Test
     void versionIsAtLeastOne() {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
+    }
+
+    // Character creation B1: the build that added the five PROFICIENCY
+    // choice keys and the subclass allowed lists.
+    @Test
+    void fileVersionIs4() {
+        assertThat(file.version()).isEqualTo(4);
+    }
+
+    // Character creation B2, on every Selection.
+    @Test
+    void selectionsFollowTheProficiencyChoiceRules() {
+        features().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.check(f.sourceKey(), s.type(), s.proficiencyCategory(), s.allowedValues(),
+                    s.allowedSkills(), s.proficiencyLevel(), s.classScope(), s.requiresProficiency(),
+                    s.pickCounts().stream().map(PickCount::picks).toList(), false);
+        });
+    }
+
+    private static Selection selection(String key) {
+        return features().filter(f -> key.equals(f.sourceKey())).findFirst()
+                .orElseThrow(() -> new AssertionError("no feature " + key)).selection();
+    }
+
+    // Character creation B1, pinned from the plan.
+    @Test
+    void subclassAllowedLists() {
+        assertThat(selection("nature-domain.acolyte-of-nature-skill").allowedSkills())
+                .containsExactly("Animal Handling", "Nature", "Survival");
+        assertThat(selection("nature-domain.acolyte-of-nature-skill").proficiencyLevel()).isNull();
+
+        Selection studentOfWar = selection("battle-master.student-of-war");
+        assertThat(studentOfWar.proficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(studentOfWar.allowedValues()).containsExactly("ALCHEMISTS_SUPPLIES", "BREWERS_SUPPLIES",
+                "CALLIGRAPHERS_SUPPLIES", "CARPENTERS_TOOLS", "CARTOGRAPHERS_TOOLS", "COBBLERS_TOOLS", "COOKS_UTENSILS",
+                "GLASSBLOWERS_TOOLS", "JEWELERS_TOOLS", "LEATHERWORKERS_TOOLS", "MASONS_TOOLS", "PAINTERS_SUPPLIES",
+                "POTTERS_TOOLS", "SMITHS_TOOLS", "TINKERS_TOOLS", "WEAVERS_TOOLS", "WOODCARVERS_TOOLS");
+
+        // Blessings of Knowledge grants its two skills WITH expertise, so it
+        // does not require an existing proficiency.
+        Selection blessings = selection("knowledge-domain.blessings-of-knowledge-skills");
+        assertThat(blessings.proficiencyLevel()).isEqualTo(ProficencyLevel.EXPERTISE);
+        assertThat(blessings.requiresProficiency()).isFalse();
+        assertThat(blessings.allowedSkills()).containsExactly("Arcana", "History", "Nature", "Religion");
+        assertThat(blessings.pickCounts()).containsExactly(new PickCount(1, 2));
+
+        for (String key : List.of("college-of-lore.bonus-proficiencies",
+                "knowledge-domain.blessings-of-knowledge-languages")) {
+            assertThat(selection(key).type()).as(key).isEqualTo(SelectionType.PROFICIENCY);
+            assertThat(selection(key).allowedValues()).as(key).isEmpty();
+            assertThat(selection(key).allowedSkills()).as(key).isEmpty();
+            assertThat(selection(key).proficiencyLevel()).as(key).isNull();
+        }
     }
 
     // Seeding spec inventory: 40 PHB + 4 Artificer subclasses, 12 of them SRD.

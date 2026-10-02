@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "generatedAt": "2026-09-30T22:25:28.688Z",
+  "version": 4,
+  "generatedAt": "2026-10-02T10:03:02.442Z",
   "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
   "entries": [
     {
@@ -172,7 +172,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [
             {
@@ -904,7 +909,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -957,7 +967,12 @@
                 "level": 1,
                 "picks": 2
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -1454,7 +1469,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -1480,7 +1500,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -1706,12 +1731,21 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [
+              "SMITHS_TOOLS",
+              "BREWERS_SUPPLIES",
+              "MASONS_TOOLS"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "TOOL proficiency choice, 1 pick. Allowed list (not enforceable by the model): smith's tools, brewer's supplies, or mason's tools."
+          "curationNote": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list)."
         },
         {
           "sourceKey": "hill-dwarf.stonecunning",
@@ -1844,7 +1878,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -2666,12 +2705,21 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [
+              "SMITHS_TOOLS",
+              "BREWERS_SUPPLIES",
+              "MASONS_TOOLS"
+            ],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Choice can't be narrowed in the model; allowed list: smith's tools, brewer's supplies, or mason's tools."
+          "curationNote": "TOOL proficiency choice, 1 pick, limited to smith's tools, brewer's supplies or mason's tools (allowed list)."
         },
         {
           "sourceKey": "mountain-dwarf.stonecunning",
@@ -3773,7 +3821,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -3806,7 +3859,12 @@
                 "level": 1,
                 "picks": 2
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -3832,7 +3890,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
@@ -3858,7 +3921,12 @@
                 "level": 1,
                 "picks": 1
               }
-            ]
+            ],
+            "allowedValues": [],
+            "allowedSkills": [],
+            "proficiencyLevel": null,
+            "classScope": null,
+            "requiresProficiency": false
           },
           "options": [],
           "actions": [],
