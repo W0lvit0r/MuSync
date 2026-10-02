@@ -1,17 +1,18 @@
 import { useState } from "react";
 import type { CatalogClass, CharacterCatalog, ClassEntryDraft } from "@/types/CharacterEditorTypes";
 import { errorFor } from "./validateDraft";
-import { FieldError, EditorTabProps, inputClass, invalidProps, LABEL_CLASS } from "./editorFields";
+import { FieldError, EditorTabProps, PickContext, inputClass, invalidProps, LABEL_CLASS } from "./editorFields";
 import { availableClasses, levelOptions } from "./classTabUtils";
 import FeatureList from "./FeatureList";
 
 export interface ClassTabProps extends EditorTabProps<ClassEntryDraft[]> {
   catalog: CharacterCatalog;
+  pickContext: PickContext;
 }
 
 const BUTTON_CLASS = "border border-[#2A2A2A] bg-[#111111] px-3 py-1 text-sm text-[#EDEDED] hover:bg-[#1A1A1A]";
 
-export default function ClassTab({ draft, catalog, errors, onChange }: ClassTabProps) {
+export default function ClassTab({ draft, catalog, errors, pickContext, onChange }: ClassTabProps) {
   const entries = draft.classes;
   const [adding, setAdding] = useState(false);
   const [picked, setPicked] = useState<CatalogClass | null>(null);
@@ -150,7 +151,7 @@ export default function ClassTab({ draft, catalog, errors, onChange }: ClassTabP
               <FieldError id={subclassId} error={subclassError} />
               {notes[entry.classId] && <p className="mt-1 text-xs text-gray-500">{notes[entry.classId]}</p>}
 
-              <FeatureList features={features} upToLevel={entry.level} />
+              <FeatureList features={features} upToLevel={entry.level} pickContext={pickContext} />
             </li>
           );
         })}

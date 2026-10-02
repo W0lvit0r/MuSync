@@ -1,12 +1,28 @@
 import { useState } from "react";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import { featuresUpTo } from "./classTabUtils";
+import ChoicePicker, { LATER_UPDATE_NOTE } from "./ChoicePicker";
+import type { PickContext } from "./editorFields";
+import { isPickable } from "./picks";
 
 // Read-only list of the features a character has at a level. Generic over
 // where the features come from (class, subclass, species).
-export default function FeatureList({ features, upToLevel }: { features: FeatureDTO[]; upToLevel: number }) {
+export default function FeatureList({
+  features,
+  upToLevel,
+  pickContext,
+}: {
+  features: FeatureDTO[];
+  upToLevel: number;
+  pickContext?: PickContext;
+}) {
   const [open, setOpen] = useState<Set<number>>(new Set());
-  const shown = featuresUpTo(features, upToLevel).filter((f) => f.kind !== "SUBCLASS_SELECTION");
+  // A pickable choice that is not open is out of scope (first class only,
+  // multiclass only): it is not shown at all.
+  const shown = featuresUpTo(features, upToLevel).filter(
+    (f) => f.kind !== "SUBCLASS_SELECTION"
+      && !(pickContext && f.kind === "CHOICE" && isPickable(f) && !pickContext.open.some((c) => c.feature.id === f.id)),
+  );
   if (shown.length === 0) return null;
 
   const toggle = (id: number) =>
@@ -21,7 +37,9 @@ export default function FeatureList({ features, upToLevel }: { features: Feature
     <ul className="mt-2 space-y-1">
       {shown.map((f) => (
         <li key={f.id} className="text-sm text-[#EDEDED]">
-          {f.kind === "GRANTED" ? (
+          {f.kind === "CHOICE" && pickContext && isPickable(f) ? (
+            <ChoicePicker choice={pickContext.open.find((c) => c.feature.id === f.id)!} context={pickContext} />
+          ) : f.kind === "GRANTED" ? (
             <>
               <button
                 type="button"
@@ -36,7 +54,7 @@ export default function FeatureList({ features, upToLevel }: { features: Feature
           ) : (
             <>
               <span>{f.name}</span>{" "}
-              <span className="text-xs text-gray-500">choice — available in a later update</span>
+              <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
             </>
           )}
         </li>

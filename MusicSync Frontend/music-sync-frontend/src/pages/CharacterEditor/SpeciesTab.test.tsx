@@ -2,16 +2,21 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import SpeciesTab from "./SpeciesTab";
 import { emptyDraft } from "./validateDraft";
-import { buildCatalog, buildCatalogSpecies, buildValidDraft } from "@/test/characterEditorFixtures";
+import { buildCatalog, buildCatalogSpecies, buildPick, buildPickContext, buildValidDraft, FEATURES } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
 function setup(draft: CharacterDraft, errors: DraftFieldError[] = [], catalog: CharacterCatalog = buildCatalog(), totalLevel = 3) {
   const onChange = vi.fn();
+  const onPicks = vi.fn();
+  const pickContext = buildPickContext(draft, catalog, { onChange: onPicks, errors });
   const view = render(
-    <SpeciesTab draft={draft} catalog={catalog} errors={errors} totalLevel={totalLevel} onChange={onChange} />,
+    <SpeciesTab
+      draft={draft} catalog={catalog} errors={errors} totalLevel={totalLevel} pickContext={pickContext}
+      onChange={onChange}
+    />,
   );
-  return { onChange, ...view };
+  return { onChange, onPicks, ...view };
 }
 
 function feat(id: number, name: string, level: number): FeatureDTO {
@@ -83,5 +88,12 @@ describe("SpeciesTab", () => {
   it("shows the species error on the list", () => {
     setup(emptyDraft(), [{ tab: "SPECIES", field: "speciesId", message: "Choose a species." }]);
     expect(screen.getByText("Choose a species.")).toBeInTheDocument();
+  });
+
+  it("renders the tool choice picker and passes a click to the pick context", () => {
+    const { onPicks } = setup(buildValidDraft());
+    expect(screen.getByRole("group", { name: "Tool Proficiency" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Smith/i }));
+    expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.toolChoice, { values: ["SMITHS_TOOLS"] })]);
   });
 });

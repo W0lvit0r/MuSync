@@ -11,6 +11,8 @@ import SpeciesTab from "./SpeciesTab";
 import AbilitiesTab from "./AbilitiesTab";
 import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
+import type { PickContext } from "./editorFields";
+import { openChoices, proficientSkillIds } from "./picks";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -23,6 +25,7 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -105,6 +108,18 @@ export default function CharacterEditorView() {
     0,
   );
 
+  const pickContext: PickContext | null = catalog
+    ? {
+      open: openChoices(draft, catalog),
+      picks: draft.picks ?? [],
+      skills: catalog.skills ?? [],
+      labels: proficiencyLabels,
+      proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
+      errors,
+      onChange: (picks) => update({ picks }),
+    }
+    : null;
+
   return (
     <div className="flex min-h-screen flex-col bg-[#0B0B0B] text-[#EDEDED]">
       <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8 py-5">
@@ -138,7 +153,7 @@ export default function CharacterEditorView() {
 
           <div className="px-8 py-6">
             {activeTab === "GENERAL" && <GeneralTab draft={draft} errors={errors} onChange={update} />}
-            {activeTab === "CLASS" && (
+            {activeTab === "CLASS" && pickContext && (
               <>
                 {unlinkedClassNames.length > 0 && (
                   <p className="mb-3 text-xs text-gray-500">
@@ -149,16 +164,18 @@ export default function CharacterEditorView() {
                   draft={draft}
                   catalog={catalog}
                   errors={errors}
+                  pickContext={pickContext}
                   onChange={(classes) => update({ classes })}
                 />
               </>
             )}
-            {activeTab === "SPECIES" && (
+            {activeTab === "SPECIES" && pickContext && (
               <SpeciesTab
                 draft={draft}
                 catalog={catalog}
                 errors={errors}
                 totalLevel={totalLevel}
+                pickContext={pickContext}
                 onChange={(patch) => update(patch)}
               />
             )}

@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import FeatureList from "./FeatureList";
 import type { FeatureDTO } from "@/types/ClassesTypes";
+import {
+  buildCatalog, buildChoice, buildPick, buildPickContext, buildValidDraft, FEATURES,
+} from "@/test/characterEditorFixtures";
 
 function feature(over: Partial<FeatureDTO>): FeatureDTO {
   return {
@@ -38,5 +41,51 @@ describe("FeatureList", () => {
   it("hides features above the level", () => {
     render(<FeatureList features={[feature({ level: 5, name: "Extra Attack" })]} upToLevel={4} />);
     expect(screen.queryByText("Extra Attack")).not.toBeInTheDocument();
+  });
+
+  describe("with a pick context", () => {
+    const catalog = buildCatalog();
+    const fighter = catalog.classes[0].features;
+    const draft = buildValidDraft();
+
+    it("openChoiceRendersAPicker", () => {
+      const context = buildPickContext(draft, catalog);
+      render(<FeatureList features={fighter} upToLevel={3} pickContext={context} />);
+      expect(screen.getByRole("group", { name: "Fighting Style" })).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
+    });
+
+    it("outOfScopeChoiceIsHidden", () => {
+      const second = buildValidDraft({
+        classes: [{ classId: 2, level: 1, subclassId: null }, { classId: 1, level: 3, subclassId: 11 }],
+      });
+      const context = buildPickContext(second, catalog);
+      render(<FeatureList features={fighter} upToLevel={3} pickContext={context} />);
+      expect(screen.getByRole("group", { name: "Fighting Style" })).toBeInTheDocument();
+      // Skills is first-class only: not a picker, and no later-update line either.
+      expect(screen.queryByText("Skills")).not.toBeInTheDocument();
+    });
+
+    it("abilityChoiceKeepsTheLaterUpdateLine", () => {
+      const features = [buildChoice(FEATURES.asiScoresChoice, "Scores", 1, "ABILITY", { 1: 2 })];
+      render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(draft, catalog)} />);
+      expect(screen.getByText("Scores")).toBeInTheDocument();
+      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    });
+
+    it("withoutContextNothingChanges", () => {
+      render(<FeatureList features={fighter} upToLevel={3} />);
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+      expect(screen.getAllByText("choice — available in a later update").length).toBeGreaterThan(0);
+    });
+
+    it("pickerClicksReachOnChange", () => {
+      const onChange = vi.fn();
+      const context = buildPickContext(draft, catalog, { onChange });
+      render(<FeatureList features={fighter} upToLevel={3} pickContext={context} />);
+      fireEvent.click(screen.getByRole("radio", { name: "Defense" }));
+      expect(onChange).toHaveBeenCalledWith([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })]);
+    });
   });
 });

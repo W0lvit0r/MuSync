@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
-import type { CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
-import type { SizeEnum } from "@/types/CharacterSheetTypes";
+import type { CatalogSkill, CharacterDraft, DraftFieldError, PickDraft } from "@/types/CharacterEditorTypes";
+import type { ProficiencyLabelsDTO, SizeEnum } from "@/types/CharacterSheetTypes";
+import type { OpenChoice } from "./picks";
 import type { DraftUpdate } from "@/hooks/useCharacterDraft";
 
 // Shared bits of the editor tabs: CreateSpeciesModal's label/input look,
@@ -41,4 +42,17 @@ export interface EditorTabProps<Change = DraftUpdate> {
 export interface SpeciesPatch {
   speciesId?: number | null;
   size?: SizeEnum | null;
+}
+
+// What the pick blocks of the Class and Species tabs need: the draft's open
+// choices and picks, the lookups for skills and proficiency values, and the
+// way back into the draft.
+export interface PickContext {
+  open: OpenChoice[];
+  picks: PickDraft[];
+  skills: CatalogSkill[];
+  labels: ProficiencyLabelsDTO | null;
+  proficient: (exceptFeatureId: number) => Set<number>;
+  errors: DraftFieldError[];
+  onChange: (picks: PickDraft[]) => void;
 }

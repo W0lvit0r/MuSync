@@ -8,6 +8,8 @@ import type {
   PickDraft,
 } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO, PassiveDTO, SelectionType } from "@/types/ClassesTypes";
+import type { PickContext } from "@/pages/CharacterEditor/editorFields";
+import { openChoices, proficientSkillIds } from "@/pages/CharacterEditor/picks";
 
 // Shared catalogue for the character editor tests:
 // Fighter (subclass at 3: Champion), Wizard (subclass at 2: Evoker),
@@ -290,6 +292,26 @@ export function buildEditorData(overrides: Partial<CharacterEditorData> = {}): C
     adjustments: [],
     unlinkedClassNames: [],
     proficientSkillIds: [],
+    ...overrides,
+  };
+}
+
+// The pick context of the Class and Species tabs for a draft, as the editor
+// builds it. `onChange` is the spy of the test.
+export function buildPickContext(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+  overrides: Partial<PickContext> = {},
+  baseline: number[] = [],
+): PickContext {
+  return {
+    open: openChoices(draft, catalog),
+    picks: draft.picks,
+    skills: catalog.skills ?? [],
+    labels: null,
+    proficient: (featureId) => proficientSkillIds(draft, catalog, baseline, featureId),
+    errors: [],
+    onChange: () => {},
     ...overrides,
   };
 }
