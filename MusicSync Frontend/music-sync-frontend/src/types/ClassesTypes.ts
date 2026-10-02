@@ -260,6 +260,11 @@ export interface FeatureDTO {
   proficiencyLevel?: ProficiencyGrantLevel | null;
   classScope?: ClassScope | null;
   requiresProficiency?: boolean;
+  // Character creation B2b: a Proficiency Selection's second category (a
+  // pick may be of either; null = one category) and an Ability Selection's
+  // "also grants the saving throw" flag.
+  secondProficiencyCategory?: ProficiencyCategory | null;
+  grantsSavingThrow?: boolean;
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -439,6 +444,10 @@ export interface FeatureRequestDTO {
   proficiencyLevel?: ProficiencyGrantLevel | null;
   classScope?: ClassScope | null;
   requiresProficiency?: boolean;
+  // Character creation B2b (P4: a second category has no allowed list,
+  // grant level or class scope).
+  secondProficiencyCategory?: ProficiencyCategory | null;
+  grantsSavingThrow?: boolean;
   // Edit only: explicitly removes the feature's uses. Needed because the
   // backend rejects an edit of a formula-based feature that sends no uses
   // fields (I3); must never be sent together with any uses field.

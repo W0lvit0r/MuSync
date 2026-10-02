@@ -93,7 +93,7 @@ describe("ClassTab", () => {
     const catalog = buildCatalog();
     catalog.classes.push(buildCatalogClass({
       id: 4, name: "Old Rogue", replacedById: 5, subclassChoiceLevel: 3,
-      subclasses: [{ id: 41, name: "Thief", homebrew: false, features: [] }],
+      subclasses: [{ id: 41, name: "Thief", homebrew: false, features: [], spellcaster: false }],
       features: [feat(9, "Sneak Attack", 1)],
     }));
     catalog.classes.push(buildCatalogClass({ id: 5, name: "New Rogue", homebrew: true, subclasses: [] }));
@@ -134,7 +134,9 @@ describe("ClassTab", () => {
     const catalog = buildCatalog();
     catalog.classes[0] = buildCatalogClass({
       features: [feat(1, "Second Wind", 1), { ...feat(2, "Fighting Style", 1, "CHOICE"), selectionType: "ABILITY" }, feat(3, "Extra Attack", 5)],
-      subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [feat(4, "Improved Critical", 3)] }],
+      subclasses: [{
+        id: 11, name: "Champion", homebrew: false, features: [feat(4, "Improved Critical", 3)], spellcaster: false,
+      }],
     });
     setup(buildValidDraft({ classes: [{ classId: 1, level: 3, subclassId: 11 }] }), [], catalog);
     expect(screen.getByText("Second Wind")).toBeInTheDocument();

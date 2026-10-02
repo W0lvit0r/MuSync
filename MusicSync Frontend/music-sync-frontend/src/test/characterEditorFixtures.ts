@@ -1,14 +1,18 @@
 import type {
   CatalogClass,
+  CatalogFeat,
   CatalogSkill,
   CatalogSpecies,
   CharacterCatalog,
   CharacterDraft,
   CharacterEditorData,
+  FeatDraft,
   PickDraft,
 } from "@/types/CharacterEditorTypes";
 import type { AdjustableValue, FeatureDTO, MainAbility, PassiveDTO, SelectionType } from "@/types/ClassesTypes";
+import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
 import type { PickContext } from "@/pages/CharacterEditor/editorFields";
+import type { FeatContext } from "@/pages/CharacterEditor/feats";
 import { openChoices, proficientSkillIds } from "@/pages/CharacterEditor/picks";
 
 // Shared catalogue for the character editor tests:
@@ -25,8 +29,9 @@ export function buildCatalogClass(overrides: Partial<CatalogClass> = {}): Catalo
     hitDie: "D10",
     subclassChoiceLevel: 3,
     replacedById: null,
+    spellcaster: false,
     features: [],
-    subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [] }],
+    subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [], spellcaster: false }],
     ...overrides,
   };
 }
@@ -40,6 +45,7 @@ export function buildCatalogSpecies(overrides: Partial<CatalogSpecies> = {}): Ca
     selectable: true,
     sizes: ["MEDIUM"],
     features: [],
+    spellcaster: false,
     ...overrides,
   };
 }
@@ -164,11 +170,11 @@ export const FEATURES = {
   asiScores: 109, // nests asiScoresChoice
   asiScoresChoice: 110, // ABILITY, score increase, all six, repeat allowed, 2 picks
   asiFeat: 111, // nests asiFeatChoice
-  asiFeatChoice: 112, // FEAT: a later part
+  asiFeatChoice: 112, // FEAT, 1 pick (B2b)
   // Fighter (buildPickCatalog only)
   laterChoice: 117, // level 4; deferred (P4): both options nest a choice of a later part
-  laterFeat: 118,
-  laterFeatChoice: 119,
+  laterCantrips: 118,
+  laterCantripsChoice: 119,
   laterSpells: 120,
   laterSpellsChoice: 121,
   // Champion
@@ -231,11 +237,12 @@ function fighterFeatures(): FeatureDTO[] {
 }
 
 // P4: every option nests a choice of a later part, so the choice waits.
+// (A FEAT choice is no later part since B2b.)
 function laterChoice(): FeatureDTO {
   return buildChoice(FEATURES.laterChoice, "Later", 4, "OPTIONS", { 4: 1 }, {
     options: [
-      buildOption(FEATURES.laterFeat, "Feat", 4, [
-        buildChoice(FEATURES.laterFeatChoice, "Feat", 4, "FEAT", { 4: 1 }),
+      buildOption(FEATURES.laterCantrips, "Cantrips", 4, [
+        buildChoice(FEATURES.laterCantripsChoice, "Cantrips", 4, "SPELLS", { 4: 1 }),
       ]),
       buildOption(FEATURES.laterSpells, "Spells", 4, [
         buildChoice(FEATURES.laterSpellsChoice, "Spells", 4, "SPELLS", { 4: 1 }),
@@ -297,14 +304,15 @@ export function buildCatalog(): CharacterCatalog {
     classes: [
       buildCatalogClass({
         features: fighterFeatures(),
-        subclasses: [{ id: 11, name: "Champion", homebrew: false, features: championFeatures() }],
+        subclasses: [{ id: 11, name: "Champion", homebrew: false, features: championFeatures(), spellcaster: false }],
       }),
       buildCatalogClass({
         id: 2,
         name: "Wizard",
         hitDie: "D6",
         subclassChoiceLevel: 2,
-        subclasses: [{ id: 12, name: "Evoker", homebrew: false, features: [] }],
+        spellcaster: true,
+        subclasses: [{ id: 12, name: "Evoker", homebrew: false, features: [], spellcaster: true }],
       }),
       buildCatalogClass({ id: 3, name: "Commoner", subclassChoiceLevel: null, subclasses: [] }),
     ],
@@ -314,6 +322,7 @@ export function buildCatalog(): CharacterCatalog {
       buildCatalogSpecies({ id: 22, name: "Changeling", parentId: null, sizes: ["SMALL", "MEDIUM"] }),
     ],
     skills: buildSkills(),
+    feats: [],
   };
 }
 
@@ -374,6 +383,7 @@ export function buildValidDraft(overrides: Partial<CharacterDraft> = {}): Charac
     speciesId: 21,
     size: null,
     picks: [],
+    feats: [],
     ...overrides,
   };
 }
@@ -389,8 +399,214 @@ export function buildEditorData(overrides: Partial<CharacterEditorData> = {}): C
     proficientSkillIds: [],
     imported: false,
     featScoreIncreases: [],
+    feats: [],
+    storedProficiencies: { armor: [], weapons: [], tools: [] },
+    importedSpellcasting: false,
     ...overrides,
   };
+}
+
+// ---- feats (character creation B2b) ----------------------------------------
+
+// The catalogue feats of buildFeatCatalog() and the ids of their parts.
+export const FEATS = {
+  alert: 301, // no parts, no prerequisites
+  resilient: 302, // "+1" to any score, 1 pick, grants the save
+  skilled: 303, // skills or tools, 3 picks
+  elementalAdept: 304, // repeatable; OPTIONS 1 of 5
+  magicInitiate: 305, // OPTIONS: Wizard / Cleric, each nesting SPELLS and a one-ability SPELLCASTING choice
+  grappler: 306, // STR 13+
+  warCaster: 307, // spellcasting
+  mediumArmorMaster: 308, // proficiency with Medium Armor
+  athlete: 309, // "+1" to STR or DEX
+  moderatelyArmored: 310, // grants Medium Armor
+  foreign: 399, // a homebrew feat of another campaign: never in the catalogue
+} as const;
+
+export const FEAT_PARTS = {
+  resilientScore: 401,
+  skilledPicks: 402,
+  damageType: 403, // options 404-408
+  acid: 404,
+  cold: 405,
+  fire: 406,
+  spellList: 410,
+  wizardList: 411, // nests wizardCantrips, wizardCasting
+  wizardCantrips: 412,
+  wizardCasting: 413,
+  clericList: 414, // nests clericCantrips, clericCasting
+  clericCantrips: 415,
+  clericCasting: 416,
+  athleteScore: 420,
+  armorGrant: 421,
+  variantFeat: 182, // Variant Human's FEAT choice, level 1
+} as const;
+
+function buildCatalogFeat(overrides: Partial<CatalogFeat> & Pick<CatalogFeat, "id" | "name">): CatalogFeat {
+  return { homebrew: false, description: "", repeatable: false, prerequisites: [], features: [], ...overrides };
+}
+
+export function buildPrerequisite(overrides: Partial<FeatPrerequisiteDTO>): FeatPrerequisiteDTO {
+  return {
+    type: "TEXT",
+    value: null,
+    abilities: [],
+    proficiencyCategory: null,
+    proficiencyValue: null,
+    requiredFeatId: null,
+    text: null,
+    ...overrides,
+  };
+}
+
+// An option of Magic Initiate: a spell list nesting its cantrips and its
+// one-ability spellcasting choice.
+function spellListOption(id: number, name: string, ability: MainAbility): FeatureDTO {
+  return buildOption(id, name, 1, [
+    buildChoice(id + 1, "Cantrips", 1, "SPELLS", { 1: 2 }),
+    buildChoice(id + 2, "Spellcasting Ability", 1, "ABILITY", { 1: 1 }, {
+      abilityPurpose: "SPELLCASTING",
+      abilities: [ability],
+    }),
+  ]);
+}
+
+function buildFeats(): CatalogFeat[] {
+  const armorGrant: PassiveDTO = {
+    id: 3,
+    name: "Armor",
+    description: "",
+    requiresAttunement: false,
+    effects: [{
+      id: 3, effectType: "PROFICIENCY", category: "ARMOR", value: "MEDIUM_ARMOR",
+      skillDefinitionId: null, level: null, firstClassOnly: false,
+    }],
+  };
+  return [
+    buildCatalogFeat({ id: FEATS.alert, name: "Alert" }),
+    buildCatalogFeat({
+      id: FEATS.resilient,
+      name: "Resilient",
+      features: [buildChoice(FEAT_PARTS.resilientScore, "Ability Score Increase", 1, "ABILITY", { 1: 1 }, {
+        abilityPurpose: "SCORE_INCREASE", abilities: ALL_ABILITIES, grantsSavingThrow: true,
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.skilled,
+      name: "Skilled",
+      features: [buildChoice(FEAT_PARTS.skilledPicks, "Proficiencies", 1, "PROFICIENCY", { 1: 3 }, {
+        proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL",
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.elementalAdept,
+      name: "Elemental Adept",
+      repeatable: true,
+      features: [buildChoice(FEAT_PARTS.damageType, "Damage Type", 1, "OPTIONS", { 1: 1 }, {
+        options: [
+          buildOption(FEAT_PARTS.acid, "Acid", 1),
+          buildOption(FEAT_PARTS.cold, "Cold", 1),
+          buildOption(FEAT_PARTS.fire, "Fire", 1),
+          buildOption(407, "Lightning", 1),
+          buildOption(408, "Thunder", 1),
+        ],
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.magicInitiate,
+      name: "Magic Initiate",
+      features: [buildChoice(FEAT_PARTS.spellList, "Spell List", 1, "OPTIONS", { 1: 1 }, {
+        options: [
+          spellListOption(FEAT_PARTS.wizardList, "Wizard", "INT"),
+          spellListOption(FEAT_PARTS.clericList, "Cleric", "WIS"),
+        ],
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.grappler,
+      name: "Grappler",
+      prerequisites: [buildPrerequisite({ type: "MIN_ABILITY", value: 13, abilities: ["STR"] })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.warCaster,
+      name: "War Caster",
+      prerequisites: [buildPrerequisite({ type: "SPELLCASTING" })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.mediumArmorMaster,
+      name: "Medium Armor Master",
+      prerequisites: [buildPrerequisite({
+        type: "PROFICIENCY", proficiencyCategory: "ARMOR", proficiencyValue: "MEDIUM_ARMOR",
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.athlete,
+      name: "Athlete",
+      features: [buildChoice(FEAT_PARTS.athleteScore, "Ability Score Increase", 1, "ABILITY", { 1: 1 }, {
+        abilityPurpose: "SCORE_INCREASE", abilities: ["STR", "DEX"],
+      })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.moderatelyArmored,
+      name: "Moderately Armored",
+      features: [buildFeature({ id: FEAT_PARTS.armorGrant, name: "Armor Training", passives: [armorGrant] })],
+    }),
+  ];
+}
+
+// buildPickCatalog() plus the feats above and a FEAT choice (level 1, 1
+// pick) on the Variant Human. The Wizard (and its Evoker) is the spellcaster.
+export function buildFeatCatalog(): CharacterCatalog {
+  const catalog = buildPickCatalog();
+  catalog.feats = buildFeats();
+  catalog.species.find((s) => s.id === VARIANT_HUMAN)!.features
+    .push(buildChoice(FEAT_PARTS.variantFeat, "Feat", 1, "FEAT", { 1: 1 }));
+  return catalog;
+}
+
+// One feat entry; a new one unless `id` is given.
+export function buildFeatDraft(
+  featId: number | null,
+  choiceFeatureId: number | null,
+  picks: PickDraft[] = [],
+  id: number | null = null,
+): FeatDraft {
+  return { id, featId, choiceFeatureId, picks };
+}
+
+// The feat context of a native character being created.
+export function buildFeatContext(overrides: Partial<FeatContext> = {}): FeatContext {
+  return {
+    imported: false,
+    storedFeats: [],
+    storedProficiencies: { armor: [], weapons: [], tools: [] },
+    importedSpellcasting: false,
+    adjustments: [],
+    ...overrides,
+  };
+}
+
+// Stored rows of the imported character below.
+export const PDF_FEATS = { alert: 71, unlinked: 72 } as const;
+
+// An imported Fighter 4 (Hill Dwarf) with two PDF feats, neither attached:
+// Alert (linked) and "Lucky (PDF)", which the import did not find.
+export function buildImportedEditorData(overrides: Partial<CharacterEditorData> = {}): CharacterEditorData {
+  return buildEditorData({
+    imported: true,
+    classes: [{ classId: 1, level: 4, subclassId: 11 }],
+    feats: [
+      {
+        id: PDF_FEATS.alert, featId: FEATS.alert, featName: "Alert", choiceFeatureId: null, picks: [],
+        unmetPrerequisites: [],
+      },
+      {
+        id: PDF_FEATS.unlinked, featId: null, featName: "Lucky (PDF)", choiceFeatureId: null, picks: [],
+        unmetPrerequisites: [],
+      },
+    ],
+    ...overrides,
+  });
 }
 
 // The pick context of the Class and Species tabs for a draft, as the editor

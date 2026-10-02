@@ -54,6 +54,8 @@ export default function ChoicePicker({ choice, context }: { choice: OpenChoice; 
   const options = (feature.options ?? []).filter((option) => option.kind === "OPTION");
 
   function body() {
+    // B2b: FEAT choices are open now; their picker comes with the feat picker.
+    if (feature.selectionType === "FEAT") return <p className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</p>;
     if ((feature.selectionType ?? "OPTIONS") === "OPTIONS") {
       return options.map((option) => (
         <div key={option.id}>

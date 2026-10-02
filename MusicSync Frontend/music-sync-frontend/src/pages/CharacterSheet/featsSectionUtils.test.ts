@@ -24,6 +24,16 @@ describe("featPicksText", () => {
     ).toBe("Fire Bolt, — (pick missing) · — (pick missing)");
   });
 
+  // B2b: a feat's proficiency picks (Skilled) arrive as display names.
+  it("prints PROFICIENCY rows as sent", () => {
+    expect(
+      featPicksText([
+        { selectionId: 50, selectionName: "Proficiencies", value: "Arcana", valueType: "PROFICIENCY" },
+        { selectionId: 50, selectionName: "Proficiencies", value: "Thieves' Tools", valueType: "PROFICIENCY" },
+      ]),
+    ).toBe("Arcana, Thieves' Tools");
+  });
+
   it("groups by selection id, not by name", () => {
     // Two different Selections may share a name (e.g. under two options).
     expect(

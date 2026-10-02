@@ -25,8 +25,8 @@ export default function CharacterEditorView() {
   const navigate = useNavigate();
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
-    adjustments, imported, featScoreIncreases, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices,
+    adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -41,7 +41,9 @@ export default function CharacterEditorView() {
   const notices = changeNotices ?? loadNotices;
 
   const errors: DraftFieldError[] =
-    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels) : []);
+    serverErrors ?? (attempted && catalog
+      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext)
+      : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
   // the browser back button isn't -- HashRouter has no useBlocker.
@@ -101,7 +103,7 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -202,7 +204,7 @@ export default function CharacterEditorView() {
             {activeTab === "ABILITIES" && (
               <AbilitiesTab
                 draft={draft}
-                previews={scorePreviews(draft, catalog, featScoreIncreases, adjustments)}
+                previews={scorePreviews(draft, catalog, [], adjustments)}
                 errors={errors}
                 onChange={update}
               />

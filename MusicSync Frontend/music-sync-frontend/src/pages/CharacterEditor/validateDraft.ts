@@ -8,11 +8,13 @@ import type {
   DraftTab,
 } from "@/types/CharacterEditorTypes";
 import { validatePicks } from "./picks";
+import { validateFeats, type FeatContext } from "./feats";
 
 // Mirrors the server's CharacterDraftValidator: same tabs, field paths,
 // messages and order, so a client check and a server rejection look alike.
 // The catalogue stands in for the server's visibility lookups. The pick
-// rules (CharacterPickValidator) are in picks.ts.
+// rules (CharacterPickValidator) are in picks.ts, the feat rules
+// (CharacterFeatValidator) in feats.ts.
 
 export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES"];
 
@@ -41,8 +43,18 @@ export function emptyDraft(): CharacterDraft {
     speciesId: null,
     size: null,
     picks: [],
+    feats: [],
   };
 }
+
+// The feat context of a character being created.
+const NEW_CHARACTER: FeatContext = {
+  imported: false,
+  storedFeats: [],
+  storedProficiencies: { armor: [], weapons: [], tools: [] },
+  importedSpellcasting: false,
+  adjustments: [],
+};
 
 // originalAbilities: the character's stored base scores when editing (null
 // or omitted when creating). An imported score of 21-30 stays valid while it
@@ -50,21 +62,29 @@ export function emptyDraft(): CharacterDraft {
 // proficientBaseline (P3): the skills the stored character is proficient in
 // whatever the draft says; omitted when creating. labels: the proficiency
 // constants a value pick is checked against, when they are loaded.
+// featContext (B2b): the stored character's feats and what the prerequisite
+// mirror reads from it; omitted when creating.
 export function validateDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   originalAbilities?: CharacterDraft["abilities"] | null,
   proficientBaseline?: number[],
   labels?: ProficiencyLabelsDTO | null,
+  featContext?: FeatContext,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
   validateClasses(draft, catalog, errors);
   validateSpecies(draft, catalog, errors);
   validateAbilities(draft, originalAbilities ?? null, errors);
-  // P6/P7: picks are checked only when sent and only once the sources are valid.
-  if (draft.picks != null && !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES")) {
+  // P6/P7: picks and feats are checked only when sent and only once the
+  // sources are valid; feat errors come after the pick errors.
+  const sourcesValid = !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES");
+  if (draft.picks != null && sourcesValid) {
     errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels));
+  }
+  if (draft.feats != null && sourcesValid) {
+    errors.push(...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels));
   }
   return errors;
 }

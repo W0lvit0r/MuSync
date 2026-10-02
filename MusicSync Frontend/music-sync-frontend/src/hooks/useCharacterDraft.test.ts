@@ -5,7 +5,8 @@ import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
 import {
-  buildCatalog, buildEditorData, buildPick, buildPickCatalog, buildValidDraft, FEATURES,
+  buildCatalog, buildEditorData, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick,
+  buildPickCatalog, buildValidDraft, FEATS, FEATURES, PDF_FEATS,
 } from "@/test/characterEditorFixtures";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 import type { CharacterEditorData, PickDraft } from "@/types/CharacterEditorTypes";
@@ -348,6 +349,87 @@ describe("useCharacterDraft", () => {
     });
 
     expect(outcome).toEqual({ ok: false, errors: [], message: "Not allowed." });
+  });
+
+  it("create mode has the feat context of a new native character", async () => {
+    const { result } = await renderLoaded(null);
+
+    expect(result.current.draft.feats).toEqual([]);
+    expect(result.current.featContext).toEqual(buildFeatContext());
+  });
+
+  it("edit mode maps the feats and builds the feat context", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+    const adjustments = [{ kind: "VALUE" as const, id: 3, target: "STRENGTH", value: -1 }];
+    const data = buildImportedEditorData({
+      storedProficiencies: { armor: ["MEDIUM_ARMOR"], weapons: ["SIMPLE"], tools: [] },
+      importedSpellcasting: true,
+      adjustments,
+    });
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.feats).toEqual([
+      buildFeatDraft(FEATS.alert, null, [], PDF_FEATS.alert),
+      buildFeatDraft(null, null, [], PDF_FEATS.unlinked),
+    ]);
+    expect(result.current.featContext).toEqual({
+      imported: true,
+      storedFeats: data.feats,
+      storedProficiencies: { armor: ["MEDIUM_ARMOR"], weapons: ["SIMPLE"], tools: [] },
+      importedSpellcasting: true,
+      adjustments,
+    });
+    expect(result.current.loadNotices).toEqual([]);
+  });
+
+  it("edit mode defaults missing feat fields", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      feats: undefined as unknown as CharacterEditorData["feats"],
+      storedProficiencies: undefined as unknown as CharacterEditorData["storedProficiencies"],
+      importedSpellcasting: undefined as unknown as boolean,
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.feats).toEqual([]);
+    expect(result.current.featContext).toEqual(buildFeatContext());
+  });
+
+  it("edit mode trims the feats with the picks", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+    const asiFeat = buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] });
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      classes: [{ classId: 1, level: 3, subclassId: 11 }],
+      picks: [asiFeat],
+      feats: [{
+        id: 80, featId: FEATS.alert, featName: "Alert", choiceFeatureId: FEATURES.asiFeatChoice, picks: [],
+        unmetPrerequisites: [],
+      }],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual([]);
+    expect(result.current.draft.feats).toEqual([]);
+    expect(result.current.loadNotices).toEqual([
+      "Removed the picks of Ability Score Improvement: the choice is no longer available.",
+      "Removed Alert: its choice is no longer available.",
+    ]);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("save checks the feats with the feat context", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildImportedEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    // Unattached PDF feats are valid on an imported character only.
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
   it("removeAdjustment calls the service and replaces the list", async () => {

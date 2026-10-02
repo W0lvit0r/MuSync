@@ -4,6 +4,9 @@ import {
   buildCatalog,
   buildCatalogClass,
   buildChoice,
+  buildFeatCatalog,
+  buildFeatContext,
+  buildFeatDraft,
   buildPick,
   buildPickCatalog,
   buildScoreChoice,
@@ -18,6 +21,7 @@ import type {
   CharacterDraft,
   ClassEntryDraft,
   DraftFieldError,
+  FeatDraft,
   PickDraft,
 } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
@@ -271,7 +275,39 @@ describe("emptyDraft", () => {
       speciesId: null,
       size: null,
       picks: [],
+      feats: [],
     });
+  });
+});
+
+// Mirrors the feat part of the server's CharacterDraftValidatorTest.
+describe("validateDraft feats", () => {
+  const featCatalog = buildFeatCatalog();
+  const asiFeat = buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] });
+  const unknownFeat = buildFeatDraft(999_999, FEATURES.asiFeatChoice);
+
+  it("featErrorsComeAfterPickErrors", () => {
+    const draft = buildValidDraft({
+      classes: [{ classId: 1, level: 4, subclassId: 11 }],
+      picks: [asiFeat, buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.archery, FEATURES.defense] })],
+      feats: [unknownFeat],
+    });
+    expect(validateDraft(draft, featCatalog, null, [], null, buildFeatContext())).toEqual([
+      { tab: "CLASS", field: `picks[${FEATURES.fightingStyle}]`, message: "Pick at most 1." },
+      { tab: "FEATS", field: "feats[0]", message: "Unknown feat." },
+    ]);
+  });
+
+  it("featsAreSkippedWhileClassesAreInvalid", () => {
+    const draft = buildValidDraft({ classes: [{ classId: 99, level: 4, subclassId: null }], feats: [unknownFeat] });
+    expect(validateDraft(draft, featCatalog, null, [], null, buildFeatContext())).toEqual([
+      { tab: "CLASS", field: "classes[0].classId", message: "Unknown class." },
+    ]);
+  });
+
+  it("nullFeatsAreNotValidated", () => {
+    const draft = buildValidDraft({ feats: null as unknown as FeatDraft[] });
+    expect(validateDraft(draft, featCatalog, null, [], null, buildFeatContext())).toEqual([]);
   });
 });
 
@@ -335,6 +371,7 @@ describe("validateDraft picks", () => {
           id: KNOWLEDGE_DOMAIN,
           name: "Knowledge Domain",
           homebrew: false,
+          spellcaster: true,
           features: [
             buildChoice(BLESSINGS, "Blessings of Knowledge", 1, "PROFICIENCY", { 1: 2 }, {
               proficiencyCategory: "SKILL",
@@ -440,7 +477,7 @@ describe("validateDraft picks", () => {
   // P4
   it("deferredChoice", () => {
     expectSinglePick(
-      validatePicked(single(FIGHTER, 4), [options(FEATURES.laterChoice, FEATURES.laterFeat)]),
+      validatePicked(single(FIGHTER, 4), [options(FEATURES.laterChoice, FEATURES.laterCantrips)]),
       "CLASS", FEATURES.laterChoice, "This choice isn't available.",
     );
   });

@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { scorePreviews } from "./scorePreview";
 import {
-  buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft, FEATURES, HALF_ELF,
+  buildFeatCatalog, buildFeatDraft, buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft,
+  FEAT_PARTS, FEATS, FEATURES, HALF_ELF,
 } from "@/test/characterEditorFixtures";
 import type { ImportAdjustmentRow } from "@/types/CharacterEditorTypes";
 
@@ -48,6 +49,24 @@ describe("scorePreviews", () => {
 
     expect(previews.CON.parts).toEqual([{ label: "Resilient", amount: 1 }]);
     expect(previews.CON.total).toBe(15);
+  });
+
+  // B2b: the "+1" of a draft feat on an open choice; inactive feats add nothing.
+  it("featIncreaseComesFromTheDraft", () => {
+    const resilient = buildFeatDraft(FEATS.resilient, FEATURES.asiFeatChoice, [
+      buildPick(FEAT_PARTS.resilientScore, { abilities: ["CON"] }),
+    ]);
+    const draftAt = (level: number) => buildValidDraft({
+      classes: [{ classId: 1, level, subclassId: null }],
+      speciesId: null,
+      picks: [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })],
+      feats: [resilient],
+    });
+
+    const previews = scorePreviews(draftAt(4), buildFeatCatalog(), [], []);
+    expect(previews.CON.parts).toEqual([{ label: "Resilient", amount: 1 }]);
+    expect(previews.CON.total).toBe(15);
+    expect(scorePreviews(draftAt(3), buildFeatCatalog(), [], []).CON.parts).toEqual([]);
   });
 
   it("capAddsAMaximumLine", () => {
