@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.derived;
 
 import org.springframework.stereotype.Service;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -54,6 +55,11 @@ public class SheetCalculator {
 
     public DerivedSheet derive(Character character) {
         return new Run(SheetContext.of(character)).derive();
+    }
+
+    // B2b F6: the sheet without that feat row's effects (prerequisite checks).
+    public DerivedSheet deriveWithout(Character character, CharacterFeat excluded) {
+        return new Run(SheetContext.of(character, excluded)).derive();
     }
 
     // The breakdown line of the cap: the one transient modification without a source feature.
