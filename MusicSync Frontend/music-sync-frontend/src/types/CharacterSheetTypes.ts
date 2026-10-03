@@ -466,11 +466,24 @@ export interface SpellbookEntry {
 }
 
 export interface GrantedSpell {
-  spellEffectId: number;
+  // Exactly one owner: a SpellEffect row, or (B3a P4) the pick of a spell
+  // choice -- characterPickId for a class/subclass/species choice,
+  // characterFeatPickId for a feat's. A picked row has spellEffectId null.
+  spellEffectId: number | null;
+  characterPickId: number | null;
+  characterFeatPickId: number | null;
   spellId: number;
   spellName: string;
   spellLevel: number;
   accessType: SpellAccessType;
+  // A picked spell of an at-will choice (PERMANENT, no counter).
+  atWill: boolean;
+  // What the source casts with; each can be null on its own (the ability
+  // can be set while the numbers are null, and the numbers while the
+  // ability is null for imported casters).
+  ability: Ability | null;
+  saveDc: number | null;
+  attackBonus: number | null;
   useCost: number;
   maxUses: number | null;
   regainAt: RegainAt | null;

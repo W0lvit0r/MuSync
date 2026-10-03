@@ -227,6 +227,26 @@ describe("characterSheetService", () => {
     expect(result).toEqual({ used: 1 });
   });
 
+  it("putUseState PUTs a pick-owned counter with exactly the owner field it is given", async () => {
+    mockedApi.put.mockResolvedValue({ data: { used: 1 } });
+
+    await putUseState(7, 1, 5, { characterPickId: 4, used: 1 });
+    await putUseState(7, 1, 5, { characterFeatPickId: 6, used: 2 });
+
+    expect(mockedApi.put).toHaveBeenNthCalledWith(
+      1,
+      "/7/characters/1/use-state",
+      { characterPickId: 4, used: 1 },
+      { params: { userId: 5 } },
+    );
+    expect(mockedApi.put).toHaveBeenNthCalledWith(
+      2,
+      "/7/characters/1/use-state",
+      { characterFeatPickId: 6, used: 2 },
+      { params: { userId: 5 } },
+    );
+  });
+
   it("putUseState PUTs a spellEffectId counter", async () => {
     mockedApi.put.mockResolvedValue({ data: { used: 2 } });
 

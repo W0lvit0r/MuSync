@@ -23,8 +23,31 @@ export function spellEffectCounterKey(spellEffectId: number, characterFeatId?: n
   return `spellEffect:${spellEffectId}:${characterFeatId ?? ""}`;
 }
 
+// B3a P4: a picked spell's counter is owned by its pick, in key spaces of
+// their own (a pick 5 and an effect 5 never share a counter).
+export function pickCounterKey(characterPickId: number): string {
+  return `pick:${characterPickId}`;
+}
+
+export function featPickCounterKey(characterFeatPickId: number): string {
+  return `featPick:${characterFeatPickId}`;
+}
+
+// The counter key of a granted row: its spell effect, else its pick, else
+// its feat pick (the wire always names exactly one of them).
+export function grantedCounterKey(row: GrantedSpell): string {
+  if (row.spellEffectId != null) return spellEffectCounterKey(row.spellEffectId, row.characterFeatId);
+  if (row.characterPickId != null) return pickCounterKey(row.characterPickId);
+  return `featPick:${row.characterFeatPickId}`;
+}
+
+// The three granted-row key spaces, as opposed to "feature:".
+function isGrantedKey(key: string): boolean {
+  return key.startsWith("spellEffect:") || key.startsWith("pick:") || key.startsWith("featPick:");
+}
+
 interface CounterEntry {
-  kind: "feature" | "spellEffect";
+  kind: "feature" | "spellEffect" | "pick" | "featPick";
   id: number;
   characterFeatId: number | null;
   used: number;
@@ -91,10 +114,15 @@ function seedGrantedCounters(rows: GrantedSpell[]): Map<string, CounterEntry> {
   for (const row of rows) {
     if (row.accessType !== "LIMITED") continue;
     const characterFeatId = row.characterFeatId ?? null;
-    const key = spellEffectCounterKey(row.spellEffectId, characterFeatId);
+    const key = grantedCounterKey(row);
+    const owner =
+      row.spellEffectId != null
+        ? { kind: "spellEffect" as const, id: row.spellEffectId }
+        : row.characterPickId != null
+          ? { kind: "pick" as const, id: row.characterPickId }
+          : { kind: "featPick" as const, id: row.characterFeatPickId as number };
     seeded.set(key, {
-      kind: "spellEffect",
-      id: row.spellEffectId,
+      ...owner,
       characterFeatId,
       used: row.used ?? 0,
       regainAt: row.regainAt,
@@ -139,10 +167,19 @@ function clearsOn(regainAt: RegainAt | null, restType: RestType): boolean {
   }
 }
 
+// A pick-owned counter names exactly its pick (the server rejects several
+// owners); characterFeatId is ignored there, so it is not sent.
 function bodyFor(entry: CounterEntry, used: number) {
-  return entry.kind === "feature"
-    ? { featureId: entry.id, characterFeatId: entry.characterFeatId, used }
-    : { spellEffectId: entry.id, characterFeatId: entry.characterFeatId, used };
+  switch (entry.kind) {
+    case "feature":
+      return { featureId: entry.id, characterFeatId: entry.characterFeatId, used };
+    case "spellEffect":
+      return { spellEffectId: entry.id, characterFeatId: entry.characterFeatId, used };
+    case "pick":
+      return { characterPickId: entry.id, used };
+    case "featPick":
+      return { characterFeatPickId: entry.id, used };
+  }
 }
 
 // Deliberately NOT re-fetching the character's actions after every
@@ -253,7 +290,7 @@ export function useUseState(
       if (!dirtyKeys.current.has(key)) merged.set(key, entry);
     }
     for (const key of merged.keys()) {
-      if (key.startsWith("spellEffect:") && !freshSeed.has(key) && !dirtyKeys.current.has(key)) {
+      if (isGrantedKey(key) && !freshSeed.has(key) && !dirtyKeys.current.has(key)) {
         merged.delete(key);
       }
     }

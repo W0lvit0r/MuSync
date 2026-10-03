@@ -1076,7 +1076,14 @@ describe("granted spells", () => {
 
   describe("grantedRowKey", () => {
     it("keys by spellEffectId when characterFeatId is null", () => {
-      expect(grantedRowKey(makeGrantedSpell({ spellEffectId: 7, characterFeatId: null }))).toBe("7:");
+      expect(grantedRowKey(makeGrantedSpell({ spellEffectId: 7, characterFeatId: null }))).toBe("effect-7:");
+    });
+
+    it("keys a picked row by its pick, in a key space of its own", () => {
+      expect(grantedRowKey(makeGrantedSpell({ spellEffectId: null, characterPickId: 7 }))).toBe("pick-7");
+      expect(grantedRowKey(makeGrantedSpell({ spellEffectId: null, characterFeatPickId: 7, characterFeatId: 2 }))).toBe(
+        "featpick-7",
+      );
     });
 
     it("keeps two copies of a repeatable feat's grant apart by characterFeatId", () => {

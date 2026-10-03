@@ -181,13 +181,15 @@ export async function unprepareSpell(
 
 // --- E2 sheet-parity Task 8: use counters that spend ------------------------
 
-// Exactly one of featureId/spellEffectId is set per call -- the backend
-// rejects both-or-neither. `used` is the ABSOLUTE new spent count, not a
-// delta (the caller -- useUseState -- computes it from its own running
-// total before sending).
+// Exactly one of featureId/spellEffectId/characterPickId/characterFeatPickId
+// is set per call -- the backend rejects none-or-several. `used` is the
+// ABSOLUTE new spent count, not a delta (the caller -- useUseState --
+// computes it from its own running total before sending).
 export interface UseStateRequestDTO {
   featureId?: number;
   spellEffectId?: number;
+  characterPickId?: number;
+  characterFeatPickId?: number;
   characterFeatId?: number | null;
   used: number;
 }

@@ -1,7 +1,7 @@
 import { GrantedSpell, Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
 import { SPELL_ACCESS_TYPE_LABELS } from "@/types/ClassesTypes";
 import { formatSpellLevel } from "@/types/SpellsTypes";
-import { spellEffectCounterKey } from "@/hooks/useUseState";
+import { grantedCounterKey } from "@/hooks/useUseState";
 import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
 import UseHexagons from "@/pages/CharacterSheet/BattleView/UseHexagons";
 import SpellRow, { SpellRowAction } from "@/pages/CharacterSheet/Spells/SpellRow";
@@ -183,16 +183,30 @@ function BudgetCounterDisplay({ cls }: { cls: SpellbookClass }) {
 // one; there's no meaningful pill for "this is just how you have it".
 const GRANTED_BADGE_ACCESS_TYPES: readonly GrantedSpell["accessType"][] = ["ALWAYS_PREPARED", "EXPANDED_LIST"];
 
-function GrantedBadge({ accessType }: { accessType: GrantedSpell["accessType"] }) {
-  if (!GRANTED_BADGE_ACCESS_TYPES.includes(accessType)) return null;
+function GrantedBadge({ accessType, atWill }: { accessType: GrantedSpell["accessType"]; atWill: boolean }) {
+  // B3a: a picked spell of an at-will choice is PERMANENT on the wire; the
+  // flag is what earns it a badge.
+  if (!atWill && !GRANTED_BADGE_ACCESS_TYPES.includes(accessType)) return null;
   return (
     <span
       data-testid="granted-badge"
       className="shrink-0 rounded-full border border-[#2A2A2A] px-2 py-0.5 text-[10px] uppercase tracking-wide text-gray-400"
     >
-      {SPELL_ACCESS_TYPE_LABELS[accessType]}
+      {atWill ? "At will" : SPELL_ACCESS_TYPE_LABELS[accessType]}
     </span>
   );
+}
+
+// "INT · DC 14 · +6 to hit": only the parts the row carries (each of ability,
+// DC and attack bonus can be null on its own); null when it has none.
+function castingLine(granted: GrantedSpell): string | null {
+  const parts: string[] = [];
+  if (granted.ability != null) parts.push(granted.ability);
+  if (granted.saveDc != null) parts.push(`DC ${granted.saveDc}`);
+  if (granted.attackBonus != null) {
+    parts.push(`${granted.attackBonus >= 0 ? "+" : "-"}${Math.abs(granted.attackBonus)} to hit`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 interface GrantedSpellRowProps {
@@ -206,21 +220,24 @@ interface GrantedSpellRowProps {
 // PERMANENT/ALWAYS_PREPARED rows are "never castable/preparable from the
 // sheet") -- its hexagons/Use button wire through the SAME useUseState
 // instance every other counter on the sheet uses, keyed by
-// spellEffectCounterKey (Task 8's key scheme, extended for this task).
+// grantedCounterKey (Task 8's key scheme, extended for this task and, in B3a,
+// for picked spells, whose counter belongs to the pick).
 function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
   const isLimited = granted.accessType === "LIMITED";
-  const key = spellEffectCounterKey(granted.spellEffectId, granted.characterFeatId);
+  const key = grantedCounterKey(granted);
   // F3: without a counters context (or before this key is seeded in it),
   // fall back to the granted row's OWN `used` from the wire rather than a
   // hardcoded 0 -- a caller that renders this row without wiring counters
   // (or hasn't seeded it yet) would otherwise always show a fresh/unspent
   // counter regardless of what the server actually has recorded.
   const used = counters?.usedFor(key) ?? granted.used ?? 0;
-  const remaining = granted.maxUses === null ? Infinity : granted.maxUses - used;
+  // `used` can exceed `maxUses` when the DM lowered the uses afterwards.
+  const remaining = granted.maxUses === null ? Infinity : Math.max(0, granted.maxUses - used);
   const belowCost = remaining < granted.useCost;
   const disabled = belowCost || !!counters?.busy;
 
   const source = granted.featureName ? `${granted.sourceName} · ${granted.featureName}` : granted.sourceName;
+  const casting = castingLine(granted);
 
   return (
     <div data-testid="granted-row" className="flex flex-col gap-1 rounded bg-[#151515] px-3 py-2 text-[#EDEDED]">
@@ -229,7 +246,7 @@ function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
           {granted.spellName}
           <span className="ml-2 text-xs text-gray-500">{formatSpellLevel(granted.spellLevel)}</span>
         </span>
-        <GrantedBadge accessType={granted.accessType} />
+        <GrantedBadge accessType={granted.accessType} atWill={granted.atWill === true} />
         {isLimited && (
           <>
             <UseHexagons max={granted.maxUses} used={used} />
@@ -251,6 +268,11 @@ function GrantedSpellRow({ granted, counters }: GrantedSpellRowProps) {
       <p data-testid="granted-source" className="text-xs text-gray-500">
         {source}
       </p>
+      {casting && (
+        <p data-testid="granted-casting" className="text-xs text-gray-500">
+          {casting}
+        </p>
+      )}
     </div>
   );
 }
