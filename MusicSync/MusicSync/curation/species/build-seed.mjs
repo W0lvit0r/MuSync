@@ -63,7 +63,7 @@ const passive = (where) => (p) => ({ name: p.name, description: p.description,
     return { spellName: s.spellName, accessType: s.accessType, maxUses: s.maxUses ?? null, regainAt: s.regainAt ?? null };
   }) });
 const selection = (s) => (s ? { type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: nullIfEmpty(s.abilities),
-  abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null,
+  abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null, spellClass: null,
   pickCounts: s.pickCounts.map((r) => ({ level: r.level, picks: r.picks })) } : null);
 
 const entries = readJson(join(here, "input/species.json")).map((sp) => {

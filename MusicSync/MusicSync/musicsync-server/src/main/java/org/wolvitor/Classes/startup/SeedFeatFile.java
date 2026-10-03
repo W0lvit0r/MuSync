@@ -8,7 +8,9 @@ import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.List;
 
@@ -44,11 +46,13 @@ public record SeedFeatFile(int version, String generatedAt, String source, List<
     // `spellClass` is a global class source key ("wizard"), or null (D7).
     // `secondProficiencyCategory` makes a proficiency pick skill-or-tool
     // (Skilled); `grantsSavingThrow` makes an ability pick also grant that
-    // saving throw (Resilient) -- both B2b.
+    // saving throw (Resilient) -- both B2b. The last five are the SPELLS
+    // choice settings (B3a), as in SeedClassFeatureFile.Selection.
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
                             AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
                             String spellClass, int picks, ProficiencyCategory secondProficiencyCategory,
-                            boolean grantsSavingThrow) {
+                            boolean grantsSavingThrow, boolean ritualOnly, boolean attackRollOnly,
+                            SpellChoiceAccess spellAccess, Integer spellUses, RegainAt spellRegainAt) {
     }
 
     // An OPTION; `selections` are its nested Selections (CHOICE parts).

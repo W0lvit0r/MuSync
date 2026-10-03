@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "generatedAt": "2026-10-02T13:39:45.330Z",
+  "version": 6,
+  "generatedAt": "2026-10-03T19:20:19.751Z",
   "source": "open5e srd-2014 (12 SRD classes, pinned 4b314ad) + authored TCE Artificer, curated (two passes + owner review)",
   "entries": [
     {
@@ -144,7 +144,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -194,7 +199,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -242,7 +252,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -432,7 +447,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -475,7 +495,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -517,7 +542,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -602,7 +632,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -645,7 +680,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -687,7 +727,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -752,7 +797,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -795,7 +845,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -837,7 +892,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -889,7 +949,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -932,7 +997,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -974,7 +1044,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1026,7 +1101,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -1069,7 +1149,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1111,7 +1196,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1346,7 +1436,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1404,7 +1499,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -1447,7 +1547,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1489,7 +1594,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1567,7 +1677,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -1610,7 +1725,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1652,7 +1772,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1717,7 +1842,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -1760,7 +1890,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1802,7 +1937,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1854,7 +1994,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -1897,7 +2042,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1939,7 +2089,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1991,7 +2146,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2034,7 +2194,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2076,7 +2241,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2245,7 +2415,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2277,7 +2452,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "MULTICLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2320,7 +2500,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2363,7 +2548,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "MULTICLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2425,7 +2615,12 @@
             "allowedSkills": [],
             "proficiencyLevel": "EXPERTISE",
             "classScope": null,
-            "requiresProficiency": true
+            "requiresProficiency": true,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2457,7 +2652,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2500,7 +2700,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2542,7 +2747,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2620,7 +2830,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2663,7 +2878,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2705,7 +2925,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2757,7 +2982,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2800,7 +3030,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2842,7 +3077,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2881,7 +3121,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2924,7 +3169,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2966,7 +3216,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3005,7 +3260,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3048,7 +3308,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3090,7 +3355,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3218,7 +3488,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -3292,7 +3567,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3335,7 +3615,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3377,7 +3662,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3429,7 +3719,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3472,7 +3767,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3514,7 +3814,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3586,7 +3891,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3629,7 +3939,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3671,7 +3986,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3710,7 +4030,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3753,7 +4078,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3795,7 +4125,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3834,7 +4169,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3877,7 +4217,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3919,7 +4264,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4137,7 +4487,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4202,7 +4557,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4245,7 +4605,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4287,7 +4652,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4326,7 +4696,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4369,7 +4744,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4411,7 +4791,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4450,7 +4835,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4493,7 +4883,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4535,7 +4930,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4574,7 +4974,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4617,7 +5022,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4659,7 +5069,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4724,7 +5139,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4767,7 +5187,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4809,7 +5234,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -4867,7 +5297,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5061,7 +5496,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -5131,7 +5571,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5174,7 +5619,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5216,7 +5666,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5268,7 +5723,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5311,7 +5771,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5353,7 +5818,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5392,7 +5862,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5435,7 +5910,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5477,7 +5957,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5558,7 +6043,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5601,7 +6091,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5643,7 +6138,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5682,7 +6182,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5725,7 +6230,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5767,7 +6277,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5806,7 +6321,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5849,7 +6369,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5891,7 +6416,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -5930,7 +6460,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5973,7 +6508,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6015,7 +6555,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6179,7 +6724,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -6239,7 +6789,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -6367,7 +6922,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6410,7 +6970,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6452,7 +7017,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6569,7 +7139,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6612,7 +7187,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6654,7 +7234,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6720,7 +7305,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6763,7 +7353,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6805,7 +7400,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -6945,7 +7545,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6988,7 +7593,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7030,7 +7640,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7082,7 +7697,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -7125,7 +7745,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7167,7 +7792,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7375,7 +8005,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -7420,7 +8055,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -7515,7 +8155,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -7558,7 +8203,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7600,7 +8250,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7753,7 +8408,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -7796,7 +8456,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7838,7 +8503,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -7917,7 +8587,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -7960,7 +8635,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8002,7 +8682,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8074,7 +8759,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8117,7 +8807,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8159,7 +8854,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8198,7 +8898,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8241,7 +8946,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8283,7 +8993,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8336,7 +9051,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8503,7 +9223,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8666,7 +9391,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -8707,7 +9437,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "MULTICLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -8739,7 +9474,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8834,7 +9574,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8877,7 +9622,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8919,7 +9669,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -8984,7 +9739,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9027,7 +9787,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9069,7 +9834,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9121,7 +9891,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9164,7 +9939,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9206,7 +9986,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9271,7 +10056,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9314,7 +10104,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9356,7 +10151,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9408,7 +10208,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9451,7 +10256,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9493,7 +10303,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9555,7 +10370,12 @@
             "allowedSkills": [],
             "proficiencyLevel": "EXPERTISE",
             "classScope": null,
-            "requiresProficiency": true
+            "requiresProficiency": true,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -9714,7 +10534,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -9758,7 +10583,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "MULTICLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -9840,7 +10670,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9883,7 +10718,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9925,7 +10765,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -9990,7 +10835,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -10033,7 +10883,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10075,7 +10930,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10114,7 +10974,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -10157,7 +11022,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10199,7 +11069,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10251,7 +11126,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -10294,7 +11174,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10336,7 +11221,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10424,7 +11314,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -10467,7 +11362,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10509,7 +11409,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10561,7 +11466,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -10604,7 +11514,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10646,7 +11561,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -10802,7 +11722,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -10923,7 +11848,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11028,7 +11958,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11071,7 +12006,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11113,7 +12053,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11152,7 +12097,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11195,7 +12145,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11237,7 +12192,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11276,7 +12236,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11319,7 +12284,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11361,7 +12331,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11400,7 +12375,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11443,7 +12423,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11485,7 +12470,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11524,7 +12514,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11567,7 +12562,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11609,7 +12609,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -11725,7 +12730,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -11781,7 +12791,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -11971,7 +12986,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12501,7 +13521,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -12584,7 +13609,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12623,7 +13653,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -12666,7 +13701,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12708,7 +13748,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12747,7 +13792,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -12790,7 +13840,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12832,7 +13887,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12871,12 +13931,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": "LIMITED",
+            "spellUses": 1,
+            "spellRegainAt": "LONG_REST"
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "One 6th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only."
+          "curationNote": "One 6th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a)."
         },
         {
           "sourceKey": "warlock.asi-12",
@@ -12903,7 +13968,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -12946,7 +14016,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -12988,7 +14063,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13027,12 +14107,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": "LIMITED",
+            "spellUses": 1,
+            "spellRegainAt": "LONG_REST"
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "One 7th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only."
+          "curationNote": "One 7th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a)."
         },
         {
           "sourceKey": "warlock.mystic-arcanum-8th",
@@ -13059,12 +14144,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": "LIMITED",
+            "spellUses": 1,
+            "spellRegainAt": "LONG_REST"
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "One 8th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only."
+          "curationNote": "One 8th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a)."
         },
         {
           "sourceKey": "warlock.asi-16",
@@ -13091,7 +14181,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13134,7 +14229,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13176,7 +14276,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13215,12 +14320,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": "LIMITED",
+            "spellUses": 1,
+            "spellRegainAt": "LONG_REST"
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "One 9th-level warlock spell. Casting it once per long rest without a spell slot can't be attached to a chosen spell (a CHOICE has no uses); text only."
+          "curationNote": "One 9th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a)."
         },
         {
           "sourceKey": "warlock.asi-19",
@@ -13247,7 +14357,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13290,7 +14405,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13332,7 +14452,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13495,7 +14620,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": "FIRST_CLASS",
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -13527,7 +14657,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13570,7 +14705,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13612,7 +14752,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13651,7 +14796,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13694,7 +14844,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13736,7 +14891,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13775,7 +14935,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13818,7 +14983,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13860,7 +15030,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13899,7 +15074,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -13942,7 +15122,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -13984,7 +15169,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -14023,7 +15213,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -14059,7 +15254,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "AT_WILL",
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -14091,7 +15291,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "AT_WILL",
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -14103,7 +15308,7 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Two picks at two different spell levels don't fit one top-level SPELLS selection, so this is a one-option OPTIONS choice holding two nested SPELLS selections (level 1 and level 2, wizard). The at-will casting (lowest level, while prepared) can't be attached to chosen spells; the 'in your spellbook' filter and 8-hour swap are text."
+          "curationNote": "Two picks at two different spell levels don't fit one top-level SPELLS selection, so this is a one-option OPTIONS choice holding two nested SPELLS selections (level 1 and level 2, wizard). Both are available at will (the choices' availability AT_WILL; character creation B3a); 'at its lowest level, while prepared', the 'in your spellbook' filter and the 8-hour swap are text."
         },
         {
           "sourceKey": "wizard.asi-19",
@@ -14130,7 +15335,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -14173,7 +15383,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -14215,7 +15430,12 @@
                     "allowedSkills": [],
                     "proficiencyLevel": null,
                     "classScope": null,
-                    "requiresProficiency": false
+                    "requiresProficiency": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -14254,12 +15474,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": "LIMITED",
+            "spellUses": 1,
+            "spellRegainAt": "SHORT_REST"
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Two 3rd-level wizard spells (must be in your spellbook; that filter is text). They are always prepared and don't count against prepared spells; each can be cast once at 3rd level without a slot per short or long rest. That per-spell use and always-prepared status can't be attached to a chosen spell (a CHOICE has no uses or passives)."
+          "curationNote": "Two 3rd-level wizard spells (must be in your spellbook; that filter is text), each cast once at 3rd level without a slot per short or long rest: the choice's availability (LIMITED, 1 use, short rest; character creation B3a). Always prepared and not counted against prepared spells; that part is text."
         }
       ]
     }

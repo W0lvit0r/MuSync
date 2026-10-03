@@ -35,9 +35,14 @@ then `node build-seed.mjs`, from the build's directory).
   passives) into a PROFICIENCY choice **in place** -- same source key, so the seeded row keeps
   its id (`rogue.expertise`, `bard.expertise`). `{ selection, curationNote? }`; name, level and
   description stay as curated.
-- `selectionFields`: sets PROFICIENCY choice keys on an existing PROFICIENCY choice, by
-  `sourceKey` (the dwarves' three tools, Blessings of Knowledge's expertise). Only the five
-  keys below; anything else fails the build.
+- `selectionFields`: sets keys on an existing choice's `selection`, by `sourceKey`:
+  - on a PROFICIENCY choice, the five PROFICIENCY choice keys below (the dwarves' three
+    tools, Blessings of Knowledge's expertise);
+  - on a SPELLS choice (character creation B3a), the five SPELLS choice keys below and
+    `spellClass` (Mystic Arcanum's one use per long rest, the High Elf's wizard cantrip).
+
+  A key of the other kind, an unknown key, or a choice of another type fails the build; so
+  does `LIMITED` without `spellUses` and a rest type, or either of those without `LIMITED`.
 - `addPassives`: passives appended to an existing feature or option, by `sourceKey`.
   A passive may carry `proficiencies` grants `{ category, value | skill + level, firstClassOnly }`
   and/or `modifications` (same shape as the curation passes').
@@ -58,9 +63,24 @@ feat file has its own Selection shape and none of them):
 | `classScope` | class file only: `FIRST_CLASS` / `MULTICLASS` / `ANY`; `null` = ANY |
 | `requiresProficiency` | an EXPERTISE choice that only offers skills the character is already proficient in |
 
+The five SPELLS choice keys of a `selection` (all four files; the feat build emits them
+itself, and sets them through `curation/feats/overrides.json`):
+
+| key | meaning |
+|---|---|
+| `ritualOnly` | only ritual spells can be picked |
+| `attackRollOnly` | only spells that need an attack roll can be picked |
+| `spellAccess` | how the picked spells are available: `AT_WILL` / `LIMITED`; `null` = `ALWAYS` |
+| `spellUses` | with `LIMITED`: uses per rest (at least 1); otherwise `null` |
+| `spellRegainAt` | with `LIMITED`: `SHORT_REST` / `LONG_REST`; otherwise `null` |
+
+`spellClass` (a global class key, or `null` = any class) sits next to `spellLevel` in all
+four files.
+
 It also guarantees the keys the strict Java seed mappers require: `proficiencies` on every
-passive, `spellcastingAbility` on every subclass entry, and those five keys (with the
-defaults `[]`, `[]`, `null`, `null`, `false`) on every class / species / subclass selection.
+passive, `spellcastingAbility` on every subclass entry, and those ten keys (with the
+defaults `[]`, `[]`, `null`, `null`, `false`, then `false`, `false`, `null`, `null`, `null`)
+on every class / species / subclass selection.
 
 Only rebuild the files whose content changes: a rebuild bumps the file's `version`, and a new
 version re-applies the whole file on the next boot (for feats that resets spent spell uses).

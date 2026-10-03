@@ -251,6 +251,9 @@ public class SrdFeatSeedApplier {
         feature.setSpellClass(s == null || s.spellClass() == null ? null : spellClass(s.spellClass()));
         feature.setSecondProficiencyCategory(s == null ? null : s.secondProficiencyCategory());
         feature.setGrantsSavingThrow(s != null && s.grantsSavingThrow());
+        writer.applySpellChoice(feature, s != null && s.ritualOnly(), s != null && s.attackRollOnly(),
+                s == null ? null : s.spellAccess(), s == null ? null : s.spellUses(),
+                s == null ? null : s.spellRegainAt());
     }
 
     private CharacterClass spellClass(String sourceKey) {

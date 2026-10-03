@@ -25,7 +25,9 @@ import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
 import java.io.IOException;
@@ -298,6 +300,50 @@ class SrdClassFeatureSeederTest extends PostgresMigrationTestBase {
         assertThat(skills.getAllowedValues()).allSatisfy(v -> assertThat(v.getProficiencyValue()).isNull());
         assertThat(skills.getPickCounts()).extracting(FeaturePickCount::getLevel, FeaturePickCount::getPicks)
                 .containsExactly(tuple(1, 2));
+    }
+
+    // Character creation B3a: the spell choice settings reach the feature
+    // rows -- a limited use on a top-level choice, at will on a nested one,
+    // ritual only on an invocation's nested choice.
+    @Test
+    void spellChoiceSettingsAreSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Feature arcanum = feature("warlock", "warlock.mystic-arcanum-6th");
+        assertThat(arcanum.getSpellLevel()).isEqualTo(6);
+        assertThat(arcanum.getSpellClass().getSourceKey()).isEqualTo("warlock");
+        assertThat(arcanum.getSpellAccess()).isEqualTo(SpellChoiceAccess.LIMITED);
+        assertThat(arcanum.getSpellUses()).isEqualTo(1);
+        assertThat(arcanum.getSpellRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(arcanum.isRitualOnly()).isFalse();
+        assertThat(arcanum.isAttackRollOnly()).isFalse();
+
+        Feature signature = feature("wizard", "wizard.signature-spells");
+        assertThat(signature.getSpellAccess()).isEqualTo(SpellChoiceAccess.LIMITED);
+        assertThat(signature.getSpellUses()).isEqualTo(1);
+        assertThat(signature.getSpellRegainAt()).isEqualTo(RegainAt.SHORT_REST);
+
+        List<Feature> nested = new ArrayList<>();
+        collect(globalClass("wizard").getFeatures(), nested);
+        collect(globalClass("warlock").getFeatures(), nested);
+        Map<String, Feature> byKey = nested.stream().filter(f -> f.getSourceKey() != null)
+                .collect(Collectors.toMap(Feature::getSourceKey, f -> f));
+        Feature mastered = byKey.get("wizard.spell-mastery.mastered-spells.first");
+        assertThat(mastered.getSpellAccess()).isEqualTo(SpellChoiceAccess.AT_WILL);
+        assertThat(mastered.getSpellUses()).isNull();
+        assertThat(mastered.getSpellRegainAt()).isNull();
+        Feature rituals = byKey.get("warlock.eldritch-invocations.book-of-ancient-secrets.rituals");
+        assertThat(rituals.isRitualOnly()).isTrue();
+        assertThat(rituals.getSpellClass()).isNull();
+        assertThat(rituals.getSpellAccess()).isNull();
+
+        // Anything but a SPELLS choice keeps the defaults.
+        Feature skills = feature("fighter", "fighter.skills");
+        assertThat(skills.isRitualOnly()).isFalse();
+        assertThat(skills.isAttackRollOnly()).isFalse();
+        assertThat(skills.getSpellAccess()).isNull();
     }
 
     // Rogue Expertise was a text-only GRANTED feature up to version 3: the

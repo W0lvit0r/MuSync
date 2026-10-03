@@ -40,6 +40,7 @@ import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpellAccessType;
@@ -141,7 +142,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     }
 
     private SrdSpeciesSeedApplier realApplier() {
-        return new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
+        return new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
     }
 
     // ANALYZE after the flush: every row here was inserted inside the test's
@@ -334,7 +336,7 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         // A doctored file whose one feature references a skill that doesn't
         // exist, applied inside a real transaction, as SrdSpeciesSeeder's
         // proxied call would be.
-        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository,
+        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository, classRepository,
                 new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository,
                 () -> resourceOf(unknownSkillFile()));
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> failing.apply()))
@@ -352,7 +354,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         realApplier().apply();
         flushAndClear();
 
-        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+        new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
                 seedStateRepository, SeedFileWithNewFeature.of("seed/srd-species.json", "features", "sourceKey",
                 "dwarf", "dwarf.seeder-probe", 1)).apply();
         flushAndClear();
@@ -427,7 +430,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
                 Long.class, characterId, choiceId);
         flushAndClear();
 
-        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+        new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
                 seedStateRepository, realFileAtTheNextVersion()).apply();
         flushAndClear();
 
@@ -436,6 +440,36 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         assertThat(jdbc.queryForMap("SELECT selection_feature_id, ability FROM character_picks WHERE id = ?", pick))
                 .containsEntry("selection_feature_id", choiceId).containsEntry("ability", "DEX");
         assertThat(feature(species("variant-human"), "variant-human.ability-score-increase").getId()).isEqualTo(choiceId);
+    }
+
+    // Character creation B3a: the High Elf's cantrip comes from the wizard
+    // list -- the spell class resolves to the GLOBAL Wizard -- and is always
+    // available (no restriction, no uses).
+    @Test
+    void speciesAndSubclassSpellClassIsResolved() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        Feature cantrip = feature(species("high-elf"), "high-elf.cantrip");
+        assertThat(cantrip.getSelectionType()).isEqualTo(SelectionType.SPELLS);
+        assertThat(cantrip.getSpellLevel()).isZero();
+        assertThat(cantrip.getSpellClass().getSourceKey()).isEqualTo("wizard");
+        assertThat(cantrip.getSpellClass().getCampaignId()).isNull();
+    }
+
+    @Test
+    void spellChoiceSettingsAreSeeded() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        Feature cantrip = feature(species("high-elf"), "high-elf.cantrip");
+        assertThat(cantrip.isRitualOnly()).isFalse();
+        assertThat(cantrip.isAttackRollOnly()).isFalse();
+        assertThat(cantrip.getSpellAccess()).isNull();
+        assertThat(cantrip.getSpellUses()).isNull();
+        assertThat(cantrip.getSpellRegainAt()).isNull();
     }
 
     // The real file, unchanged but for its version + 1: a re-seed.

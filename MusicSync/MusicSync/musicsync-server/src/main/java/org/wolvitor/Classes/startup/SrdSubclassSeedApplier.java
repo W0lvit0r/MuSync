@@ -42,7 +42,8 @@ import java.util.function.Supplier;
 // Contract (umbrella seeding spec D12/D13; owner ruling F1/S5):
 //   - Version-skipped via seed_state ("srd-subclasses").
 //   - A subclass's parent is a GLOBAL class, resolved by source key (seeded
-//     by GlobalClassSeeder, order 0); a miss throws and rolls back.
+//     by GlobalClassSeeder, order 0); a miss throws and rolls back. The
+//     spell class of a SPELLS Selection resolves the same way.
 //   - Subclasses matched by source_key, falling back to a global subclass of
 //     the same parent with the same trimmed, case-insensitive name. A new
 //     global renames a same-named homebrew subclass attached to the same
@@ -130,7 +131,7 @@ public class SrdSubclassSeedApplier {
         }
     }
 
-    private CharacterClass parentClass(String sourceKey) {
+    private CharacterClass globalClass(String sourceKey) {
         return classRepository.findBySourceKey(sourceKey)
                 .filter(c -> c.getCampaignId() == null)
                 .orElseThrow(() -> new IllegalStateException(
@@ -138,7 +139,7 @@ public class SrdSubclassSeedApplier {
     }
 
     private Subclass upsert(Entry entry) {
-        CharacterClass parent = parentClass(entry.parentClass());
+        CharacterClass parent = globalClass(entry.parentClass());
         String normalized = entry.name().trim().toLowerCase(Locale.ROOT);
         Subclass subclass = subclassRepository.findBySourceKey(entry.sourceKey())
                 .or(() -> subclassRepository.findGlobalByParentAndNormalizedName(parent.getId(), normalized))
@@ -247,9 +248,12 @@ public class SrdSubclassSeedApplier {
         feature.setAbilityPurpose(s == null ? null : s.abilityPurpose());
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
-        feature.setSpellClass(null);
+        feature.setSpellClass(s == null || s.spellClass() == null ? null : globalClass(s.spellClass()));
         writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
                 s == null ? null : s.classScope(), s != null && s.requiresProficiency());
+        writer.applySpellChoice(feature, s != null && s.ritualOnly(), s != null && s.attackRollOnly(),
+                s == null ? null : s.spellAccess(), s == null ? null : s.spellUses(),
+                s == null ? null : s.spellRegainAt());
     }
 
     private void addSelectionChildren(Feature feature, Selection selection) {

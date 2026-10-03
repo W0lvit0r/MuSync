@@ -289,12 +289,78 @@ class SrdFeatSeedFileTest {
                         .contains(SelectionType.SPELLS, SelectionType.ABILITY));
     }
 
-    // B2b: seed version 4 -- Resilient's pick also grants the saving throw,
-    // Skilled's three picks are skills or tools.
+    // B3a: seed version 5 -- the spell choice settings.
     @Test
-    void fileVersionIs4() {
-        assertThat(file.version()).isEqualTo(4);
+    void fileVersionIs5() {
+        assertThat(file.version()).isEqualTo(5);
         assertThat(file.entries()).hasSize(42);
+    }
+
+    // Character creation B3a, on every Selection, nested ones included.
+    @Test
+    void selectionsFollowTheSpellChoiceRules() {
+        allParts().filter(p -> p.selection() != null).forEach(p -> {
+            Selection s = p.selection();
+            SeedSelectionChecks.checkSpellChoice(p.sourceKey(), s.type(), s.ritualOnly(), s.attackRollOnly(),
+                    s.spellAccess(), s.spellUses(), s.spellRegainAt());
+        });
+    }
+
+    private static final List<String> SPELL_LIST_CLASSES = List.of("bard", "cleric", "druid", "sorcerer", "warlock",
+            "wizard");
+
+    // "spellLevel spellClass ritualOnly attackRollOnly access uses regain".
+    // The build stores ALWAYS as null.
+    private static String spellChoice(String key) {
+        Selection s = selectionOf(key);
+        assertThat(s.type()).as(key).isEqualTo(SelectionType.SPELLS);
+        return s.spellLevel() + " " + s.spellClass() + " " + s.ritualOnly() + " " + s.attackRollOnly() + " "
+                + s.spellAccess() + " " + s.spellUses() + " " + s.spellRegainAt();
+    }
+
+    // Character creation B3a, pinned from the plan's table: the 24 feat
+    // spell choices.
+    @Test
+    void spellChoiceSettingsMatchThePlan() {
+        for (String c : SPELL_LIST_CLASSES) {
+            assertThat(spellChoice("magic-initiate.spell-list." + c + ".cantrips"))
+                    .isEqualTo("0 " + c + " false false null null null");
+            assertThat(spellChoice("magic-initiate.spell-list." + c + ".level-1-spell"))
+                    .isEqualTo("1 " + c + " false false LIMITED 1 LONG_REST");
+            assertThat(spellChoice("ritual-caster.ritual-class." + c + ".ritual-spells"))
+                    .isEqualTo("1 " + c + " true false null null null");
+            assertThat(spellChoice("spell-sniper.bonus-cantrip." + c + ".cantrip"))
+                    .isEqualTo("0 " + c + " false true null null null");
+        }
+        assertThat(allParts().filter(p -> p.selection() != null && p.selection().type() == SelectionType.SPELLS))
+                .hasSize(24);
+    }
+
+    // The once-per-long-rest casting moved from the class option to its
+    // level-1-spell choice.
+    @Test
+    void magicInitiateOptionsHaveNoUsesOfTheirOwn() {
+        Part spellList = entry("magic-initiate").parts().get(0);
+        assertThat(spellList.sourceKey()).isEqualTo("magic-initiate.spell-list");
+        assertThat(spellList.options()).extracting(Option::sourceKey).containsExactlyElementsOf(
+                SPELL_LIST_CLASSES.stream().map(c -> "magic-initiate.spell-list." + c).toList());
+        assertThat(spellList.options()).allSatisfy(o -> assertThat(o.uses()).as(o.sourceKey()).isNull());
+    }
+
+    // The settings hold what these notes used to call text only.
+    @Test
+    void spellChoiceNotesNoLongerSayTheModelCannotHoldIt() {
+        for (String feat : List.of("magic-initiate", "ritual-caster", "spell-sniper")) {
+            Entry e = entry(feat);
+            SeedSelectionChecks.assertNoStaleSpellChoiceNote(feat, e.curationNote());
+            List<Part> parts = new ArrayList<>();
+            collect(e.parts(), parts);
+            parts.forEach(p -> SeedSelectionChecks.assertNoStaleSpellChoiceNote(p.sourceKey(), p.curationNote()));
+        }
+        assertThat(entry("magic-initiate").curationNote()).doesNotContain("use on each class option");
+        assertThat(entry("magic-initiate").parts().get(0).curationNote()).doesNotContain("can't tie");
+        assertThat(entry("ritual-caster").curationNote()).doesNotContain("The ritual-tag filter, ritual-only");
+        assertThat(entry("spell-sniper").curationNote()).doesNotContain("can't be filtered");
     }
 
     @Test

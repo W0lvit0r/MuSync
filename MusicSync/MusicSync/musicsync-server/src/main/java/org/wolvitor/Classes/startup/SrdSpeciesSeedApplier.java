@@ -8,9 +8,11 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
@@ -54,7 +56,9 @@ import java.util.function.Supplier;
 //     is no longer in the file is left as it is and logged at WARN.
 //   - Never touches homebrew -- except S5: a homebrew species whose name a
 //     seeded global takes is renamed once to "<name> (Homebrew)", and logged.
-//   - Skills and spells resolve by name. A miss throws, so the whole apply
+//   - Skills and spells resolve by name, the spell class of a SPELLS
+//     Selection to a global class by source key (seeded by
+//     GlobalClassSeeder, order 0). A miss throws, so the whole apply
 //     rolls back and seed_state is not bumped: the next boot retries instead
 //     of recording a version with silently dropped effects.
 @Component
@@ -65,6 +69,7 @@ public class SrdSpeciesSeedApplier {
     public static final String DEFAULT_RESOURCE_PATH = "seed/srd-species.json";
 
     private final SpeciesRepository speciesRepository;
+    private final CharacterClassRepository classRepository;
     private final SeedFeatureWriter writer;
     private final SeedStateRepository seedStateRepository;
     private final Supplier<Resource> resourceSupplier;
@@ -75,15 +80,18 @@ public class SrdSpeciesSeedApplier {
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
 
     @Autowired
-    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SeedFeatureWriter writer,
-                                 SeedStateRepository seedStateRepository) {
-        this(speciesRepository, writer, seedStateRepository, () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
+    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, CharacterClassRepository classRepository,
+                                 SeedFeatureWriter writer, SeedStateRepository seedStateRepository) {
+        this(speciesRepository, classRepository, writer, seedStateRepository,
+                () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
     }
 
     // Test hook: point the applier at a small doctored file.
-    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, SeedFeatureWriter writer,
-                                 SeedStateRepository seedStateRepository, Supplier<Resource> resourceSupplier) {
+    public SrdSpeciesSeedApplier(SpeciesRepository speciesRepository, CharacterClassRepository classRepository,
+                                 SeedFeatureWriter writer, SeedStateRepository seedStateRepository,
+                                 Supplier<Resource> resourceSupplier) {
         this.speciesRepository = speciesRepository;
+        this.classRepository = classRepository;
         this.writer = writer;
         this.seedStateRepository = seedStateRepository;
         this.resourceSupplier = resourceSupplier;
@@ -261,9 +269,19 @@ public class SrdSpeciesSeedApplier {
         feature.setAbilityPurpose(s == null ? null : s.abilityPurpose());
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
-        feature.setSpellClass(null);
+        feature.setSpellClass(s == null || s.spellClass() == null ? null : globalClass(s.spellClass()));
         writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
                 s == null ? null : s.classScope(), s != null && s.requiresProficiency());
+        writer.applySpellChoice(feature, s != null && s.ritualOnly(), s != null && s.attackRollOnly(),
+                s == null ? null : s.spellAccess(), s == null ? null : s.spellUses(),
+                s == null ? null : s.spellRegainAt());
+    }
+
+    private CharacterClass globalClass(String sourceKey) {
+        return classRepository.findBySourceKey(sourceKey)
+                .filter(c -> c.getCampaignId() == null)
+                .orElseThrow(() -> new IllegalStateException(
+                        "SRD species seed references class '" + sourceKey + "', which is not a global class"));
     }
 
     private void addSelectionChildren(Feature feature, Selection selection) {

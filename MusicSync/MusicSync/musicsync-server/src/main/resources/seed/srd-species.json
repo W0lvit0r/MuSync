@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "generatedAt": "2026-10-02T13:39:45.178Z",
+  "version": 6,
+  "generatedAt": "2026-10-03T19:20:19.434Z",
   "source": "open5e srd-2014 (pinned 4b314ad) + authored non-SRD entries, curated (two passes + owner rulings)",
   "entries": [
     {
@@ -203,6 +203,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -213,7 +214,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -963,6 +969,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -973,7 +980,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1021,6 +1033,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -1031,7 +1044,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1058,6 +1076,7 @@
             "abilityPurpose": "SCORE_INCREASE",
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -1068,7 +1087,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1632,6 +1656,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": 0,
+            "spellClass": "wizard",
             "pickCounts": [
               {
                 "level": 1,
@@ -1642,12 +1667,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "One cantrip pick (spellLevel 0). Restriction to the wizard spell list cannot be enforced on a species selection. Intelligence is the spellcasting ability (species spellcastingAbilities = INT)."
+          "curationNote": "One cantrip pick (spellLevel 0) from the wizard spell list (the choice's spell class; character creation B3a). Intelligence is the spellcasting ability (species spellcastingAbilities = INT)."
         },
         {
           "sourceKey": "high-elf.extra-language",
@@ -1663,6 +1693,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -1673,7 +1704,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1930,6 +1966,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -1944,7 +1981,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2165,6 +2207,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -2175,7 +2218,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -3136,6 +3184,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -3150,7 +3199,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4396,6 +4450,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -4406,7 +4461,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4434,6 +4494,7 @@
             "abilityPurpose": "SCORE_INCREASE",
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -4444,7 +4505,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4465,6 +4531,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -4475,7 +4542,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4496,6 +4568,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -4506,7 +4579,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],

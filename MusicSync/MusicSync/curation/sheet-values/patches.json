@@ -1311,7 +1311,23 @@
     },
     "curationNotes": {
       "druid.druidic": "Druidic granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10).",
-      "rogue.thieves-cant": "Thieves' cant granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10). The secret signs and symbols stay text."
+      "rogue.thieves-cant": "Thieves' cant granted by a LANGUAGE PROFICIENCY effect (derived-sheet-values D10). The secret signs and symbols stay text.",
+      "warlock.mystic-arcanum-6th": "One 6th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a).",
+      "warlock.mystic-arcanum-7th": "One 7th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a).",
+      "warlock.mystic-arcanum-8th": "One 8th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a).",
+      "warlock.mystic-arcanum-9th": "One 9th-level warlock spell, cast once per long rest without a spell slot: the choice's availability (LIMITED, 1 use, long rest; character creation B3a).",
+      "wizard.spell-mastery": "Two picks at two different spell levels don't fit one top-level SPELLS selection, so this is a one-option OPTIONS choice holding two nested SPELLS selections (level 1 and level 2, wizard). Both are available at will (the choices' availability AT_WILL; character creation B3a); 'at its lowest level, while prepared', the 'in your spellbook' filter and the 8-hour swap are text.",
+      "wizard.signature-spells": "Two 3rd-level wizard spells (must be in your spellbook; that filter is text), each cast once at 3rd level without a slot per short or long rest: the choice's availability (LIMITED, 1 use, short rest; character creation B3a). Always prepared and not counted against prepared spells; that part is text."
+    },
+    "selectionFields": {
+      "warlock.eldritch-invocations.book-of-ancient-secrets.rituals": { "ritualOnly": true },
+      "warlock.mystic-arcanum-6th": { "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" },
+      "warlock.mystic-arcanum-7th": { "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" },
+      "warlock.mystic-arcanum-8th": { "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" },
+      "warlock.mystic-arcanum-9th": { "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" },
+      "wizard.spell-mastery.mastered-spells.first": { "spellAccess": "AT_WILL" },
+      "wizard.spell-mastery.mastered-spells.second": { "spellAccess": "AT_WILL" },
+      "wizard.signature-spells": { "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "SHORT_REST" }
     }
   },
   "srd-subclasses.json": {
@@ -1520,9 +1536,13 @@
       "battle-smith.battle-ready": "Martial weapon proficiency is granted by the PROFICIENCY effect on Tool Proficiency (same level) (derived-sheet-values D10). The conditional Intelligence substitution for magic weapons stays text (S0/D16).",
       "nature-domain.acolyte-of-nature-skill": "One of Animal Handling, Nature or Survival (allowed list). Second half of the split Acolyte of Nature feature.",
       "battle-master.student-of-war": "The pick is limited to artisan's tools (allowed list).",
-      "knowledge-domain.blessings-of-knowledge-skills": "Two of Arcana, History, Nature or Religion (allowed list), granted with expertise. Second half of the split Blessings of Knowledge feature."
+      "knowledge-domain.blessings-of-knowledge-skills": "Two of Arcana, History, Nature or Religion (allowed list), granted with expertise. Second half of the split Blessings of Knowledge feature.",
+      "nature-domain.acolyte-of-nature-cantrip": "Acolyte of Nature is one PHB feature granting two separate choices (a cantrip and a skill); split into two CHOICE features because a feature holds one selection. The cantrip comes from the druid list (the choice's spell class; character creation B3a). Wisdom is its spellcasting ability.",
+      "circle-of-the-land.bonus-cantrip": "One cantrip from the druid list (the choice's spell class; character creation B3a)."
     },
     "selectionFields": {
+      "nature-domain.acolyte-of-nature-cantrip": { "spellClass": "druid" },
+      "circle-of-the-land.bonus-cantrip": { "spellClass": "druid" },
       "nature-domain.acolyte-of-nature-skill": {
         "allowedSkills": [
           "Animal Handling",
@@ -2400,9 +2420,11 @@
       "drow.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
       "stout-halfling.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
       "forest-gnome.ability-score-increase": "Applied as score effects, capped at 20 (character creation B2a).",
-      "variant-human.ability-score-increase": "Applied through the player's picks (B2a)."
+      "variant-human.ability-score-increase": "Applied through the player's picks (B2a).",
+      "high-elf.cantrip": "One cantrip pick (spellLevel 0) from the wizard spell list (the choice's spell class; character creation B3a). Intelligence is the spellcasting ability (species spellcastingAbilities = INT)."
     },
     "selectionFields": {
+      "high-elf.cantrip": { "spellClass": "wizard" },
       "hill-dwarf.tool-proficiency": {
         "allowedValues": [
           "SMITHS_TOOLS",

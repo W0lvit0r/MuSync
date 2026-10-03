@@ -90,11 +90,59 @@ class SrdClassFeatureSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B2a: a rebuild for the corrected Ability Score
-    // Improvement note only (the picks are applied now); no data changed.
+    // Character creation B3a: the build that added the spell choice settings.
     @Test
-    void fileVersionIs5() {
-        assertThat(file.version()).isEqualTo(5);
+    void fileVersionIs6() {
+        assertThat(file.version()).isEqualTo(6);
+    }
+
+    // Character creation B3a, on every Selection, nested ones included.
+    @Test
+    void selectionsFollowTheSpellChoiceRules() {
+        allFeatures().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.checkSpellChoice(f.sourceKey(), s.type(), s.ritualOnly(), s.attackRollOnly(),
+                    s.spellAccess(), s.spellUses(), s.spellRegainAt());
+        });
+    }
+
+    // "spellLevel spellClass ritualOnly attackRollOnly access uses regain".
+    // The build stores ALWAYS as null.
+    private static String spellChoice(String key) {
+        Selection s = allFeatures().filter(f -> key.equals(f.sourceKey())).findFirst()
+                .orElseThrow(() -> new AssertionError("no feature " + key)).selection();
+        assertThat(s.type()).as(key).isEqualTo(SelectionType.SPELLS);
+        return s.spellLevel() + " " + s.spellClass() + " " + s.ritualOnly() + " " + s.attackRollOnly() + " "
+                + s.spellAccess() + " " + s.spellUses() + " " + s.spellRegainAt();
+    }
+
+    // Character creation B3a, pinned from the plan's table: the nine class
+    // spell choices.
+    @Test
+    void spellChoiceSettingsMatchThePlan() {
+        assertThat(spellChoice("warlock.pact-boon.pact-of-the-tome.cantrips"))
+                .isEqualTo("0 null false false null null null");
+        assertThat(spellChoice("warlock.eldritch-invocations.book-of-ancient-secrets.rituals"))
+                .isEqualTo("1 null true false null null null");
+        Map.of("6th", 6, "7th", 7, "8th", 8, "9th", 9).forEach((suffix, level) ->
+                assertThat(spellChoice("warlock.mystic-arcanum-" + suffix))
+                        .isEqualTo(level + " warlock false false LIMITED 1 LONG_REST"));
+        assertThat(spellChoice("wizard.spell-mastery.mastered-spells.first"))
+                .isEqualTo("1 wizard false false AT_WILL null null");
+        assertThat(spellChoice("wizard.spell-mastery.mastered-spells.second"))
+                .isEqualTo("2 wizard false false AT_WILL null null");
+        assertThat(spellChoice("wizard.signature-spells")).isEqualTo("3 wizard false false LIMITED 1 SHORT_REST");
+        assertThat(allFeatures().filter(f -> f.selection() != null && f.selection().type() == SelectionType.SPELLS))
+                .hasSize(9);
+    }
+
+    // The settings hold what these notes used to call text only (Spell
+    // Mastery's note sits on the OPTIONS choice above its two spell choices).
+    @Test
+    void spellChoiceNotesNoLongerSayTheModelCannotHoldIt() {
+        allFeatures().filter(f -> f.selection() != null && f.selection().type() == SelectionType.SPELLS
+                        || f.sourceKey().equals("wizard.spell-mastery"))
+                .forEach(f -> SeedSelectionChecks.assertNoStaleSpellChoiceNote(f.sourceKey(), f.curationNote()));
     }
 
     @Test

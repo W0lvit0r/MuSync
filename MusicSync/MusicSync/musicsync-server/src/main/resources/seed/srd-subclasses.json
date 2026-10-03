@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "generatedAt": "2026-10-02T10:03:02.535Z",
+  "version": 5,
+  "generatedAt": "2026-10-03T19:20:19.582Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -114,6 +114,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -124,7 +125,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -170,6 +176,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 6,
@@ -180,7 +187,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -239,6 +251,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 14,
@@ -249,7 +262,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -306,6 +324,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -316,7 +335,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -775,6 +799,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -785,7 +810,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -806,6 +836,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -821,7 +852,12 @@
             ],
             "proficiencyLevel": "EXPERTISE",
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1533,6 +1569,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": 0,
+            "spellClass": "druid",
             "pickCounts": [
               {
                 "level": 1,
@@ -1543,12 +1580,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Acolyte of Nature is one PHB feature granting two separate choices (a cantrip and a skill); split into two CHOICE features because a feature holds one selection. The cantrip must come from the druid list (SPELLS can't be class-filtered on a subclass). Wisdom is its spellcasting ability."
+          "curationNote": "Acolyte of Nature is one PHB feature granting two separate choices (a cantrip and a skill); split into two CHOICE features because a feature holds one selection. The cantrip comes from the druid list (the choice's spell class; character creation B3a). Wisdom is its spellcasting ability."
         },
         {
           "sourceKey": "nature-domain.acolyte-of-nature-skill",
@@ -1564,6 +1606,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -1578,7 +1621,12 @@
             ],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2755,6 +2803,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": 0,
+            "spellClass": "druid",
             "pickCounts": [
               {
                 "level": 2,
@@ -2765,12 +2814,17 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
           "passives": [],
-          "curationNote": "Restricted to the druid cantrip list; a SPELLS selection on a subclass has no class filter."
+          "curationNote": "One cantrip from the druid list (the choice's spell class; character creation B3a)."
         },
         {
           "sourceKey": "circle-of-the-land.natural-recovery",
@@ -2806,6 +2860,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -2816,7 +2871,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3048,6 +3108,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 5,
@@ -3058,7 +3119,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3303,6 +3369,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 7,
@@ -3313,7 +3380,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3545,6 +3617,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 9,
@@ -3555,7 +3628,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3969,6 +4047,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 10,
@@ -3979,7 +4058,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4115,6 +4199,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -4137,7 +4222,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -4287,6 +4377,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -4315,7 +4406,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -4832,6 +4928,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -4854,7 +4951,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -5946,6 +6048,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -5956,7 +6059,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6002,6 +6110,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 7,
@@ -6012,7 +6121,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6072,6 +6186,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 11,
@@ -6082,7 +6197,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6146,6 +6266,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 15,
@@ -6156,7 +6277,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -6730,6 +6856,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 1,
@@ -6740,7 +6867,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -8588,6 +8720,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 6,
@@ -8598,7 +8731,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -9376,6 +9514,7 @@
             "abilityPurpose": null,
             "allowRepeat": false,
             "spellLevel": null,
+            "spellClass": null,
             "pickCounts": [
               {
                 "level": 3,
@@ -9386,7 +9525,12 @@
             "allowedSkills": [],
             "proficiencyLevel": null,
             "classScope": null,
-            "requiresProficiency": false
+            "requiresProficiency": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
