@@ -938,5 +938,53 @@ describe("FeatureFormModal in feat mode", () => {
         }),
       );
     });
+
+    // B2b final review: the two fields are feat-only.
+    it("submitsAndLoadsTheTwoFields", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { unmount } = render(
+        <FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} skills={SKILLS} onClose={vi.fn()}
+          onSubmit={onSubmit} />,
+      );
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Skilled" } });
+      fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick one." } });
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "SKILL" } });
+      fireEvent.change(screen.getByLabelText("Second category"), { target: { value: "TOOL" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).toMatchObject({
+        selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL",
+      });
+      for (const key of ["allowedSkillIds", "allowedValues", "proficiencyLevel", "requiresProficiency", "classScope"]) {
+        expect(sent).not.toHaveProperty(key);
+      }
+      unmount();
+
+      const feature: FeatureDTO = {
+        id: 31, kind: "CHOICE", name: "Resilient", level: 1, description: "x",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 1 }],
+        selectionType: "ABILITY", abilities: ["STR", "CON"], abilityPurpose: "SCORE_INCREASE",
+        allowRepeat: false, grantsSavingThrow: true,
+      };
+      const loadedSubmit = vi.fn().mockResolvedValue(undefined);
+      const { unmount: unmountFeat } = render(
+        <FeatureFormModal featMode={FEAT_MODE} initial={feature} onClose={vi.fn()} onSubmit={loadedSubmit} />,
+      );
+      expect(screen.getByLabelText("Also grants the saving throw")).toBeChecked();
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(loadedSubmit).toHaveBeenCalledWith(expect.objectContaining({ grantsSavingThrow: true }));
+      unmountFeat();
+    });
+
+    it("offersNeitherFieldOutsideFeatMode", () => {
+      render(<FeatureFormModal allowedKinds={["CHOICE"]} skills={SKILLS} onClose={vi.fn()} onSubmit={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "SKILL" } });
+      expect(screen.queryByLabelText("Second category")).toBeNull();
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+      expect(screen.queryByLabelText("Also grants the saving throw")).toBeNull();
+    });
   });
 });

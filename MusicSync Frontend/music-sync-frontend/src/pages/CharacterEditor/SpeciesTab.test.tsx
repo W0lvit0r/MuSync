@@ -3,8 +3,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import SpeciesTab from "./SpeciesTab";
 import { emptyDraft } from "./validateDraft";
 import {
-  buildCatalog, buildCatalogSpecies, buildPick, buildPickCatalog, buildPickContext, buildValidDraft, FEATURES,
-  VARIANT_HUMAN,
+  buildCatalog, buildCatalogSpecies, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildPick, buildPickCatalog,
+  buildPickContext, buildValidDraft, FEAT_PARTS, FEATS, FEATURES, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
@@ -12,14 +12,19 @@ import type { FeatureDTO } from "@/types/ClassesTypes";
 function setup(draft: CharacterDraft, errors: DraftFieldError[] = [], catalog: CharacterCatalog = buildCatalog(), totalLevel = 3) {
   const onChange = vi.fn();
   const onPicks = vi.fn();
-  const pickContext = buildPickContext(draft, catalog, { onChange: onPicks, errors });
+  const onFeats = vi.fn();
+  const pickContext = buildPickContext(draft, catalog, {
+    onChange: onPicks,
+    errors,
+    feats: { draft, catalog, context: buildFeatContext(), onChange: onFeats, onOpenFeatsTab: vi.fn() },
+  });
   const view = render(
     <SpeciesTab
       draft={draft} catalog={catalog} errors={errors} totalLevel={totalLevel} pickContext={pickContext}
       onChange={onChange}
     />,
   );
-  return { onChange, onPicks, ...view };
+  return { onChange, onPicks, onFeats, ...view };
 }
 
 function feat(id: number, name: string, level: number): FeatureDTO {
@@ -108,5 +113,15 @@ describe("SpeciesTab", () => {
     expect(within(group).getAllByRole("checkbox")).toHaveLength(6);
     fireEvent.click(screen.getByRole("checkbox", { name: "Strength" }));
     expect(onPicks).toHaveBeenCalledWith([buildPick(FEATURES.variantScores, { abilities: ["STR"] })]);
+  });
+
+  it("renders the Variant Human feat choice as the feat picker and passes a Take to the feat context", () => {
+    const { onFeats, onPicks } = setup(
+      buildValidDraft({ speciesId: VARIANT_HUMAN, size: "MEDIUM" }), [], buildFeatCatalog(),
+    );
+    expect(screen.getByRole("group", { name: "Feat" })).toBeInTheDocument();
+    fireEvent.click(within(screen.getByText("Alert", { selector: "span" }).closest("li")!).getByRole("button", { name: "Take" }));
+    expect(onFeats).toHaveBeenCalledWith([buildFeatDraft(FEATS.alert, FEAT_PARTS.variantFeat)]);
+    expect(onPicks).not.toHaveBeenCalled();
   });
 });

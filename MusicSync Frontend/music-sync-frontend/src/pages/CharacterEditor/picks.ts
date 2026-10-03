@@ -7,6 +7,8 @@ import type {
 } from "@/types/CharacterEditorTypes";
 import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
+import type { ProficiencyCategory } from "@/types/FeatsTypes";
+import { featSkillPickIds } from "./feats";
 
 // Character creation B4/B12: which choices a draft has and how many picks
 // each allows, and the pick rules of the spec's validation table. Mirrors the
@@ -16,9 +18,10 @@ import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
 
 // One list of features choices can come from: a class entry's class, its
 // subclass, or the species. levelBasis is the entry's level, or the total
-// level for the species.
+// level for the species. B2b: the Feats tab builds one per feat for the pick
+// blocks of the feat's own choices (tab FEATS).
 export interface ChoiceSource {
-  tab: "CLASS" | "SPECIES";
+  tab: "CLASS" | "SPECIES" | "FEATS";
   label: string;
   features: FeatureDTO[];
   levelBasis: number;
@@ -47,15 +50,17 @@ export function scopeMatches(feature: FeatureDTO, source: ChoiceSource): boolean
 }
 
 // A missing selectionType on a CHOICE means OPTIONS (feats D22).
-function currentType(feature: FeatureDTO): SelectionType {
+export function currentType(feature: FeatureDTO): SelectionType {
   return feature.selectionType ?? "OPTIONS";
 }
 
 // B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
+// B2b F2: FEAT choices (their pick is a feat entry, not a pick).
 // An OPTIONS choice whose every option nests a choice of a later part waits.
 export function isPickable(feature: FeatureDTO): boolean {
   const type = currentType(feature);
   if (type === "PROFICIENCY") return true;
+  if (type === "FEAT") return true;
   if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE";
   if (type !== "OPTIONS") return false;
   const options = optionsOf(feature);
@@ -66,7 +71,7 @@ function nestsALaterChoice(option: FeatureDTO): boolean {
   return (option.options ?? []).some((nested) => nested.kind === "CHOICE" && !isPickable(nested));
 }
 
-function optionsOf(feature: FeatureDTO): FeatureDTO[] {
+export function optionsOf(feature: FeatureDTO): FeatureDTO[] {
   return (feature.options ?? []).filter((option) => option.kind === "OPTION");
 }
 
@@ -166,7 +171,7 @@ export function pickCount(pick: PickDraft): number {
 }
 
 // The choice feature ids of the picks, in first-appearance order.
-function selectionIds(picks: PickDraft[]): number[] {
+export function selectionIds(picks: PickDraft[]): number[] {
   const ids = new Set<number>();
   for (const pick of picks ?? []) {
     if (pick != null && pick.featureId != null) ids.add(pick.featureId);
@@ -293,14 +298,22 @@ export function trimPicks(
 
 // The entry without the picks that are no option of the choice, not in its
 // (non-empty) allowed list, not a catalogue skill, or no ability of its list.
-function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Set<number>): PickDraft {
+// A FEAT choice allows no pick (P6); a two-category choice (F9) has no
+// allowed list: skills when either category is SKILL, and any value.
+export function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Set<number>): PickDraft {
   const result: PickDraft = { featureId: entry.featureId, optionIds: [], values: [], skillIds: [], abilities: [] };
-  if (currentType(feature) === "ABILITY") {
+  if (currentType(feature) === "FEAT") {
+    return result;
+  } else if (currentType(feature) === "ABILITY") {
     const allowed = feature.abilities ?? [];
     result.abilities = entry.abilities.filter((ability) => allowed.includes(ability));
   } else if (currentType(feature) === "OPTIONS") {
     const own = new Set(optionsOf(feature).map((option) => option.id));
     result.optionIds = entry.optionIds.filter((id) => own.has(id));
+  } else if (feature.secondProficiencyCategory != null) {
+    const skills = feature.proficiencyCategory === "SKILL" || feature.secondProficiencyCategory === "SKILL";
+    result.skillIds = skills ? entry.skillIds.filter((id) => catalogSkillIds.has(id)) : [];
+    result.values = [...entry.values];
   } else if (feature.proficiencyCategory === "SKILL") {
     const allowed = feature.allowedSkillIds ?? [];
     result.skillIds = entry.skillIds.filter(
@@ -314,7 +327,7 @@ function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Se
 }
 
 // The oldest `count` picks of an entry.
-function firstPicks(entry: PickDraft, count: number): PickDraft {
+export function firstPicks(entry: PickDraft, count: number): PickDraft {
   if (pickCount(entry) <= count) return entry;
   return {
     featureId: entry.featureId,
@@ -325,7 +338,7 @@ function firstPicks(entry: PickDraft, count: number): PickDraft {
   };
 }
 
-function countText(count: number): string {
+export function countText(count: number): string {
   return count === 1 ? "1 pick" : `${count} picks`;
 }
 
@@ -348,12 +361,14 @@ function featureNames(catalog: CharacterCatalog): Map<number, string> {
 
 // The open choices that still have picks left (B5: never an error). A nested
 // choice goes by its top-level feature: "Fighter: Ability Score Improvement (1/2)".
+// FEAT choices are listed by unfinishedFeatItems (feats.ts).
 export function unfinishedChoices(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
-): { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] {
-  const result: { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] = [];
+): { tab: ChoiceSource["tab"]; featureId: number; text: string }[] {
+  const result: { tab: ChoiceSource["tab"]; featureId: number; text: string }[] = [];
   for (const choice of openChoices(draft, catalog)) {
+    if (currentType(choice.feature) === "FEAT") continue;
     const picked = pickCount(pickOf(draft.picks, choice.feature.id));
     if (choice.allowed > 0 && picked < choice.allowed) {
       result.push({
@@ -399,7 +414,7 @@ export interface ScoreIncrease {
   label: string;
 }
 
-const ABILITY_NAMES: ReadonlySet<string> = new Set<Ability>(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
+export const ABILITY_NAMES: ReadonlySet<string> =new Set<Ability>(["STR", "DEX", "CON", "INT", "WIS", "CHA"]);
 
 // B2a D2 (the pick part of ActiveFeatureResolver.scoreIncreases): +1 per
 // ability pick of an open score-increase choice. Picks of closed choices and
@@ -429,7 +444,7 @@ export function abilityPickIncreases(draft: CharacterDraft, catalog: CharacterCa
 
 // The top-level feature a (possibly nested) choice belongs to: the Ability
 // Score Improvement for an ASI's nested "Abilities" choice.
-function topFeature(choice: OpenChoice): FeatureDTO {
+export function topFeature(choice: OpenChoice): FeatureDTO {
   return choice.source.features.find((top) => contains(top, choice.feature.id)) ?? choice.feature;
 }
 
@@ -464,15 +479,15 @@ function grantsSkillProficiency(feature: FeatureDTO): boolean {
   return currentType(feature) === "PROFICIENCY" && feature.proficiencyCategory === "SKILL" && !requiresProficiency(feature);
 }
 
-function requiresProficiency(feature: FeatureDTO): boolean {
+export function requiresProficiency(feature: FeatureDTO): boolean {
   return feature.proficiencyLevel === "EXPERTISE" && feature.requiresProficiency === true;
 }
 
 // P3/B10: the skills the draft's character is proficient in, as an Expertise
 // choice sees them: the baseline (the stored character's own proficiencies),
-// the SKILL grants of the draft's active features and the skills picked in
-// every open SKILL choice that grants the proficiency itself, except the
-// choice asking.
+// the skills the draft's active feats pick (B2b), the SKILL grants of the
+// draft's active features and the skills picked in every open SKILL choice
+// that grants the proficiency itself, except the choice asking.
 export function proficientSkillIds(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -480,7 +495,14 @@ export function proficientSkillIds(
   exceptFeatureId?: number,
 ): Set<number> {
   const sources = choiceSources(draft, catalog);
-  return proficient(exceptFeatureId, openById(sources, draft.picks), draft.picks, baseline, grantedSkillIds(sources, draft.picks));
+  return proficient(exceptFeatureId, openById(sources, draft.picks), draft.picks,
+    withFeatSkills(draft, catalog, baseline), grantedSkillIds(sources, draft.picks));
+}
+
+// The baseline plus the skills of the draft's feats (the server's
+// CharacterDraftValidator adds CharacterFeatValidator.skillPicks).
+function withFeatSkills(draft: CharacterDraft, catalog: CharacterCatalog, baseline: number[]): number[] {
+  return [...(baseline ?? []), ...featSkillPickIds(draft, catalog)];
 }
 
 function proficient(
@@ -500,7 +522,7 @@ function proficient(
   return ids;
 }
 
-const UNAVAILABLE = "This choice isn't available.";
+export const UNAVAILABLE = "This choice isn't available.";
 const UNKNOWN_OPTION = "Unknown option.";
 const UNKNOWN_PROFICIENCY = "Unknown proficiency.";
 const NOT_ALLOWED = "Not an allowed pick.";
@@ -535,8 +557,8 @@ export function validatePicks(
     const choice = openChoicesById.get(featureId);
     const tab = choice ? choice.source.tab : speciesFeatureIds.has(featureId) ? "SPECIES" : "CLASS";
     const message = choice
-      ? problem(choice, entry, standardSkills, knownValues ?? null,
-        () => proficient(featureId, openChoicesById, picks, baseline, granted))
+      ? pickProblem(choice.feature, choice.allowed, entry, standardSkills, knownValues ?? null,
+        () => proficient(featureId, openChoicesById, picks, withFeatSkills(draft, catalog, baseline), granted))
       : UNAVAILABLE;
     if (message !== null) errors.push({ tab, field: `picks[${featureId}]`, message });
   }
@@ -550,23 +572,31 @@ function collectIds(features: FeatureDTO[] | undefined, ids: Set<number>) {
   }
 }
 
-// The first failing rule of an open choice, or null. Each rule is checked
-// for all of the choice's picks before the next rule.
-function problem(
-  choice: OpenChoice,
+// PickRules.problem: the first failing rule of a choice the picks may be
+// made on, or null; shared by the character's picks and a feat's picks
+// (feats.ts). Each rule is checked for all of the choice's picks before the
+// next rule. allowed: the choice's pick count where the picks are made.
+export function pickProblem(
+  feature: FeatureDTO,
+  allowed: number,
   entry: PickDraft,
   standardSkills: Set<number>,
   knownValues: ProficiencyLabelsDTO | null,
   proficientIds: () => Set<number>,
 ): string | null {
-  if (pickCount(entry) > choice.allowed) return `Pick at most ${choice.allowed}.`;
-  const feature = choice.feature;
+  // B2b P6: a feat is picked in the draft's feats, never here.
+  if (currentType(feature) === "FEAT") return UNKNOWN_OPTION;
+  if (pickCount(entry) > allowed) return `Pick at most ${allowed}.`;
   const { optionIds, values, skillIds, abilities } = entry;
   if (currentType(feature) === "ABILITY") {
     return abilityProblem(feature, abilities, optionIds.length > 0 || values.length > 0 || skillIds.length > 0);
   }
   if (currentType(feature) === "OPTIONS") {
     return optionsProblem(feature, optionIds, values.length > 0 || skillIds.length > 0 || abilities.length > 0);
+  }
+  if (feature.secondProficiencyCategory != null) {
+    return twoCategoryProblem(feature, skillIds, values, optionIds.length > 0 || abilities.length > 0,
+      standardSkills, knownValues);
   }
   if (feature.proficiencyCategory === "SKILL") {
     return skillProblem(feature, skillIds, optionIds.length > 0 || values.length > 0 || abilities.length > 0,
@@ -589,6 +619,28 @@ function optionsProblem(feature: FeatureDTO, optionIds: number[], otherPicks: bo
   const own = new Set(optionsOf(feature).map((option) => option.id));
   if (otherPicks || !optionIds.every((id) => own.has(id))) return UNKNOWN_OPTION;
   return hasRepeat(optionIds) ? "This option is already picked." : null;
+}
+
+// B2b F9 (P4): skills (standard ones) when either category is SKILL, values
+// of a non-SKILL category of the two; no allowed list.
+function twoCategoryProblem(
+  feature: FeatureDTO,
+  skillIds: number[],
+  values: string[],
+  otherPicks: boolean,
+  standardSkills: Set<number>,
+  knownValues: ProficiencyLabelsDTO | null,
+): string | null {
+  const first = feature.proficiencyCategory ?? null;
+  const second = feature.secondProficiencyCategory ?? null;
+  const skills = first === "SKILL" || second === "SKILL";
+  const knownValuesOnly = knownValues === null || values.every((value) =>
+    isProficiency(first, value, knownValues) || isProficiency(second, value, knownValues));
+  if (otherPicks || (!skills && skillIds.length > 0) || !skillIds.every((id) => standardSkills.has(id))
+    || !knownValuesOnly) {
+    return UNKNOWN_PROFICIENCY;
+  }
+  return hasRepeat(skillIds) || hasRepeat(values) ? ALREADY_PICKED : null;
 }
 
 function skillProblem(
@@ -616,7 +668,8 @@ function valueProblem(
   otherPicks: boolean,
   knownValues: ProficiencyLabelsDTO | null,
 ): string | null {
-  if (otherPicks || (knownValues !== null && !values.every((value) => isProficiency(feature, value, knownValues)))) {
+  const category = feature.proficiencyCategory ?? null;
+  if (otherPicks || (knownValues !== null && !values.every((value) => isProficiency(category, value, knownValues)))) {
     return UNKNOWN_PROFICIENCY;
   }
   const allowed = feature.allowedValues ?? [];
@@ -624,11 +677,13 @@ function valueProblem(
   return hasRepeat(values) ? ALREADY_PICKED : null;
 }
 
-// FeatPrerequisites.isProficiency: a constant of the choice's category.
-function isProficiency(feature: FeatureDTO, value: string, knownValues: ProficiencyLabelsDTO): boolean {
-  const known = feature.proficiencyCategory == null
-    ? undefined
-    : proficiencyLabelsFor(knownValues, feature.proficiencyCategory);
+// FeatPrerequisites.isProficiency: a constant of the category.
+function isProficiency(
+  category: ProficiencyCategory | null,
+  value: string,
+  knownValues: ProficiencyLabelsDTO,
+): boolean {
+  const known = category == null ? undefined : proficiencyLabelsFor(knownValues, category);
   return known != null && Object.prototype.hasOwnProperty.call(known, value);
 }
 

@@ -2517,11 +2517,25 @@
       "observant.keen-senses": "+5 passive Perception/Investigation (derived-sheet-values A8).",
       "lightly-armored.light-armor-proficiency": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
       "moderately-armored.armor-training": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10).",
-      "heavily-armored": "The ability increase is declared only (D19). Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
+      "heavily-armored": "The ability increase is applied as a score increase, capped at 20 (B2a). Heavy armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
       "lightly-armored": "Light armor granted by a PROFICIENCY effect (derived-sheet-values D10).",
-      "moderately-armored": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10). The ASI is declared, not applied (D19); the 20 cap is text.",
-      "observant": "Passive Perception/Investigation +5 modelled as PASSIVE_PERCEPTION/PASSIVE_INVESTIGATION BONUS FLAT 5 (derived-sheet-values A8). The ASI is declared, not applied (D19); the 20 cap is text.",
-      "tough": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8)."
+      "moderately-armored": "Medium armor and shields granted by PROFICIENCY effects (derived-sheet-values D10). The ASI is applied as a score increase, capped at 20 (B2a).",
+      "observant": "Passive Perception/Investigation +5 modelled as PASSIVE_PERCEPTION/PASSIVE_INVESTIGATION BONUS FLAT 5 (derived-sheet-values A8). The ASI is applied as a score increase, capped at 20 (B2a).",
+      "tough": "2 HP per level modelled as two MAX_HP BONUS LEVEL modifications (derived-sheet-values A8).",
+      "actor": "Situational advantage and the mimicry contest are not modelled; the +1 Charisma is an ABILITY selection applied as a score increase (B2a).",
+      "actor.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "athlete": "Movement-cost changes can't be expressed; left as text. The +1 (STR or DEX) is an ABILITY selection applied as a score increase (B2a).",
+      "athlete.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "durable": "The ability increase is applied as a score increase, capped at 20 (B2a). The minimum-healing floor on Hit Dice rolls can't be expressed; it stays text.",
+      "heavy-armor-master.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "keen-mind.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "lightly-armored.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "linguist.ability-score-increase": "Applied as a score increase, capped at 20 (B2a).",
+      "resilient": "The picked ability is raised by 1 and its saving throw becomes proficient (character creation B2b). Not marked repeatable: the 2014 PHB doesn't say it can be taken more than once.",
+      "resilient.ability-score-increase": "The picked ability is raised by 1 and its saving throw becomes proficient (character creation B2b).",
+      "resilient.saving-throw-proficiency": "Granted by the ability pick above (character creation B2b); this part is the rules text.",
+      "skilled": "Each of the three picks is a skill or a tool (B2b).",
+      "skilled.proficiencies": "Each pick is a skill or a tool (B2b)."
     }
   }
 }

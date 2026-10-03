@@ -557,6 +557,144 @@ class SelectionTypesTest {
                 .containsExactly("DRUM");
     }
 
+    // --- B2b: second proficiency category, saving-throw grant ---
+
+    private static final String TWO_CATEGORIES_MESSAGE =
+            "a two-category Proficiency Selection has no allowed list, grant level or class scope";
+
+    private static FeatureRequestDTO twoCategories() {
+        FeatureRequestDTO r = proficiency(ProficiencyCategory.SKILL);
+        r.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        return r;
+    }
+
+    private static FeatureRequestDTO scoreIncrease() {
+        FeatureRequestDTO r = request(1, List.of(row(1, 1)));
+        r.setSelectionType(SelectionType.ABILITY);
+        r.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        r.setAbilities(List.of(Ability.STR, Ability.DEX));
+        return r;
+    }
+
+    @Test
+    void secondCategoryNeedsProficiency() {
+        FeatureRequestDTO request = request(1, List.of(row(1, 1)));
+        request.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+                "secondProficiencyCategory belongs to a Proficiency Selection");
+    }
+
+    @Test
+    void secondCategoryMustDiffer() {
+        FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
+        request.setSecondProficiencyCategory(ProficiencyCategory.SKILL);
+
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), request),
+                "secondProficiencyCategory must differ from proficiencyCategory");
+    }
+
+    @Test
+    void twoCategoriesHaveNoList() {
+        FeatureRequestDTO skills = twoCategories();
+        skills.setAllowedSkillIds(List.of(1L));
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), skills), TWO_CATEGORIES_MESSAGE);
+
+        FeatureRequestDTO values = twoCategories();
+        values.setAllowedValues(List.of("LUTE"));
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), values), TWO_CATEGORIES_MESSAGE);
+
+        FeatureRequestDTO level = twoCategories();
+        level.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), level), TWO_CATEGORIES_MESSAGE);
+
+        FeatureRequestDTO scope = twoCategories();
+        scope.setClassScope(ClassScope.FIRST_CLASS);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), scope), TWO_CATEGORIES_MESSAGE);
+
+        FeatureRequestDTO requires = twoCategories();
+        requires.setRequiresProficiency(true);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), requires), TWO_CATEGORIES_MESSAGE);
+    }
+
+    // B2b final review: only the feat derivation honours the two properties,
+    // so a class, subclass or species can't hold them (as spellClassId).
+    private static List<FeatureRoot> nonFeatRoots() {
+        return List.of(homebrewClass(), new Subclass(40L, homebrewClass(), 1L, "Champion (Homebrew)"),
+                homebrewSpecies());
+    }
+
+    @Test
+    void secondCategoryIsFeatOnly() {
+        for (FeatureRoot root : nonFeatRoots()) {
+            assertBadRequest(ops.selectionProblem(root, twoCategories()),
+                    "secondProficiencyCategory is only supported on feats for now");
+        }
+    }
+
+    @Test
+    void savingThrowIsFeatOnly() {
+        for (FeatureRoot root : nonFeatRoots()) {
+            FeatureRequestDTO request = scoreIncrease();
+            request.setGrantsSavingThrow(true);
+            assertBadRequest(ops.selectionProblem(root, request),
+                    "grantsSavingThrow is only supported on feats for now");
+        }
+    }
+
+    @Test
+    void validTwoCategories() {
+        FeatureRequestDTO request = twoCategories();
+        request.setPickCounts(List.of(row(1, 3)));
+
+        assertThat(ops.selectionProblem(homebrewFeat(), request)).isNull();
+    }
+
+    @Test
+    void savingThrowNeedsScoreIncrease() {
+        FeatureRequestDTO spellcasting = scoreIncrease();
+        spellcasting.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        spellcasting.setGrantsSavingThrow(true);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), spellcasting),
+                "grantsSavingThrow belongs to an Ability Selection that increases scores");
+
+        FeatureRequestDTO options = request(1, List.of(row(1, 1)));
+        options.setGrantsSavingThrow(true);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), options),
+                "grantsSavingThrow belongs to an Ability Selection that increases scores");
+    }
+
+    @Test
+    void validSavingThrow() {
+        FeatureRequestDTO request = scoreIncrease();
+        request.setGrantsSavingThrow(true);
+
+        assertThat(ops.selectionProblem(homebrewFeat(), request)).isNull();
+    }
+
+    @Test
+    void addAndEditStoreBothAndAnEditWithoutThemClears() {
+        stubFeatureSave();
+        Feat root = homebrewFeat();
+        assertThat(ops.addFeature(root, twoCategories())).isNull();
+        FeatureRequestDTO ability = scoreIncrease();
+        ability.setGrantsSavingThrow(true);
+        assertThat(ops.addFeature(root, ability)).isNull();
+        Feature proficiencyChoice = root.getFeatures().get(0);
+        Feature abilityChoice = root.getFeatures().get(1);
+
+        assertThat(proficiencyChoice.getSecondProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
+        assertThat(proficiencyChoice.isGrantsSavingThrow()).isFalse();
+        assertThat(abilityChoice.isGrantsSavingThrow()).isTrue();
+        assertThat(abilityChoice.getSecondProficiencyCategory()).isNull();
+
+        assertThat(ops.editFeature(root, proficiencyChoice.getId(), proficiency(ProficiencyCategory.SKILL))).isNull();
+        assertThat(ops.editFeature(root, abilityChoice.getId(), scoreIncrease())).isNull();
+
+        assertThat(proficiencyChoice.getSecondProficiencyCategory()).isNull();
+        assertThat(abilityChoice.isGrantsSavingThrow()).isFalse();
+    }
+
     @Test
     void anotherTypeStoresNoProficiencyChoiceFields() {
         stubFeatureSave();

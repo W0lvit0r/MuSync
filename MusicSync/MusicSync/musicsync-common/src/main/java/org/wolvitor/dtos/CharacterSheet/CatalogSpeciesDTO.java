@@ -20,4 +20,6 @@ public class CatalogSpeciesDTO {
     private boolean selectable;
     private List<SizeEnum> sizes;
     private List<FeatureDTO> features;
+    // B2b P3: the species has at least one spellcasting ability.
+    private boolean spellcaster;
 }

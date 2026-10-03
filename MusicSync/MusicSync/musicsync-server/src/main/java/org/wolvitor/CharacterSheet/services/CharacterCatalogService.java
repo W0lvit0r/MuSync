@@ -7,11 +7,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.FeatCatalog;
+import org.wolvitor.Classes.services.FeatService;
 import org.wolvitor.Classes.services.FeatureDtoMapper;
+import org.wolvitor.dtos.CharacterSheet.CatalogFeatDTO;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
@@ -41,6 +46,7 @@ public class CharacterCatalogService {
     private final SubclassCatalog subclassCatalog;
     private final SpeciesCatalog speciesCatalog;
     private final SkillDefinitionRepository skillDefinitionRepository;
+    private final FeatCatalog featCatalog;
 
     // Part A C10: what the editor needs, readable by every campaign member
     // (the DM-space list routes stay DM-only).
@@ -74,7 +80,26 @@ public class CharacterCatalogService {
                 .sorted(Comparator.comparing(SkillDefinition::getName))
                 .map(def -> new CatalogSkillDTO(def.getId(), def.getName()))
                 .toList());
+        dto.setFeats(featCatalog.visible(campaignId).stream().map(CharacterCatalogService::toDto).toList());
         return ResponseEntity.ok(dto);
+    }
+
+    // B2b: mapped as the DM feat routes map a feat (FeatService.toDto).
+    private static CatalogFeatDTO toDto(Feat feat) {
+        CatalogFeatDTO dto = new CatalogFeatDTO();
+        dto.setId(feat.getId());
+        dto.setName(feat.getName());
+        dto.setHomebrew(!feat.isGlobal());
+        dto.setDescription(feat.getDescription());
+        dto.setRepeatable(feat.isRepeatable());
+        dto.setPrerequisites(feat.getPrerequisites().stream().map(FeatService::prerequisiteDto).toList());
+        dto.setFeatures(feat.getFeatures().stream().map(FeatureDtoMapper::toDto).toList());
+        return dto;
+    }
+
+    // B2b P3: the caster progression is set and not NONE.
+    private static boolean spellcaster(CasterProgression progression) {
+        return progression != null && progression != CasterProgression.NONE;
     }
 
     private CatalogClassDTO toDto(CharacterClass cls, Long campaignId, List<Subclass> readable) {
@@ -87,8 +112,10 @@ public class CharacterCatalogService {
         dto.setFeatures(features(cls.getFeatures()));
         dto.setSubclasses(subclassCatalog.effectiveSet(cls, campaignId, readable).stream()
                 .map(SubclassCatalog.EffectiveSubclass::subclass)
-                .map(sub -> new CatalogSubclassDTO(sub.getId(), sub.getName(), !sub.isGlobal(), features(sub.getFeatures())))
+                .map(sub -> new CatalogSubclassDTO(sub.getId(), sub.getName(), !sub.isGlobal(), features(sub.getFeatures()),
+                        spellcaster(sub.getCasterProgression())))
                 .toList());
+        dto.setSpellcaster(spellcaster(cls.getCasterProgression()));
         return dto;
     }
 
@@ -101,6 +128,7 @@ public class CharacterCatalogService {
         dto.setSelectable(SpeciesCatalog.isLeaf(species));
         dto.setSizes(species.getSizes().stream().sorted().toList());
         dto.setFeatures(features(species.getFeatures()));
+        dto.setSpellcaster(!species.getSpellcastingAbilities().isEmpty());
         return dto;
     }
 

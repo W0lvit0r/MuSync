@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createCharacter,
   deleteImportAdjustment,
@@ -14,11 +14,14 @@ import type {
   CharacterDraft,
   CharacterEditorData,
   DraftFieldError,
+  EditorFeat,
   FeatScoreIncrease,
   ImportAdjustmentRow,
+  PickDraft,
+  StoredProficiencies,
 } from "@/types/CharacterEditorTypes";
-import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
-import { trimPicks } from "@/pages/CharacterEditor/picks";
+import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import { trimDraft, type FeatContext } from "@/pages/CharacterEditor/feats";
 import { ABILITIES, emptyDraft, validateDraft } from "@/pages/CharacterEditor/validateDraft";
 import { loadAuthData } from "@/utils/storage";
 
@@ -51,15 +54,29 @@ function draftFromEditor(data: CharacterEditorData): CharacterDraft {
     classes: (data.classes ?? []).map((c) => ({ classId: c.classId, level: c.level, subclassId: c.subclassId ?? null })),
     speciesId: data.speciesId ?? null,
     size: data.size ?? null,
-    picks: (data.picks ?? []).map((p) => ({
-      featureId: p.featureId,
-      optionIds: p.optionIds ?? [],
-      values: p.values ?? [],
-      skillIds: p.skillIds ?? [],
-      abilities: p.abilities ?? [],
+    picks: (data.picks ?? []).map(pickFromEditor),
+    // B2b: the row's name and unmet prerequisites stay in the feat context.
+    feats: (data.feats ?? []).map((f) => ({
+      id: f.id,
+      featId: f.featId ?? null,
+      choiceFeatureId: f.choiceFeatureId ?? null,
+      picks: (f.picks ?? []).map(pickFromEditor),
     })),
   };
 }
+
+function pickFromEditor(p: PickDraft): PickDraft {
+  return {
+    featureId: p.featureId,
+    optionIds: p.optionIds ?? [],
+    values: p.values ?? [],
+    skillIds: p.skillIds ?? [],
+    abilities: p.abilities ?? [],
+  };
+}
+
+const NO_PROFICIENCIES: StoredProficiencies = { armor: [], weapons: [], tools: [] };
+const NO_BONUSES: Partial<Record<Ability, number>> = {};
 
 // The labels only sharpen the client-side pick check; without them the
 // server stays the judge of an unknown constant.
@@ -94,7 +111,13 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   // B2a P7: the "+1" picks of the stored character's feats ([] when creating).
   const [featScoreIncreases, setFeatScoreIncreases] = useState<FeatScoreIncrease[]>([]);
   const [proficiencyLabels, setProficiencyLabels] = useState<ProficiencyLabelsDTO | null>(null);
-  // B6: what trimPicks dropped from the stored picks when the editor loaded.
+  // B2b: the stored feat rows, proficiency sets and spellcasting (empty when creating).
+  const [storedFeats, setStoredFeats] = useState<EditorFeat[]>([]);
+  const [storedProficiencies, setStoredProficiencies] = useState<StoredProficiencies>(NO_PROFICIENCIES);
+  const [importedSpellcasting, setImportedSpellcasting] = useState(false);
+  const [unlinkedClassLevels, setUnlinkedClassLevels] = useState(0);
+  const [manualScoreBonuses, setManualScoreBonuses] = useState<Partial<Record<Ability, number>>>(NO_BONUSES);
+  // B6: what trimPicks and trimFeats dropped from the stored draft when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -126,14 +149,28 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
         setProficiencyLabels(labels);
         if (editorData) {
           const loaded = draftFromEditor(editorData);
-          // B6/P12: stored picks the catalogue no longer allows are dropped
-          // once, here; the draft stays clean.
-          const trimmed = trimPicks(loaded, loadedCatalog);
-          setDraftState({ ...loaded, picks: trimmed.picks });
+          const context: FeatContext = {
+            imported: editorData.imported ?? false,
+            storedFeats: editorData.feats ?? [],
+            storedProficiencies: editorData.storedProficiencies ?? NO_PROFICIENCIES,
+            importedSpellcasting: editorData.importedSpellcasting ?? false,
+            adjustments: editorData.adjustments ?? [],
+            unlinkedClassLevels: editorData.unlinkedClassLevels ?? 0,
+            manualScoreBonuses: editorData.manualScoreBonuses ?? NO_BONUSES,
+          };
+          // B6/P12, F12: stored picks and feats the catalogue no longer
+          // allows are dropped once, here; the draft stays clean.
+          const trimmed = trimDraft(loaded, loadedCatalog, context);
+          setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
           setProficientSkillIds(editorData.proficientSkillIds ?? []);
-          setImported(editorData.imported ?? false);
+          setImported(context.imported);
+          setStoredFeats(context.storedFeats);
+          setStoredProficiencies(context.storedProficiencies);
+          setImportedSpellcasting(context.importedSpellcasting);
+          setUnlinkedClassLevels(context.unlinkedClassLevels);
+          setManualScoreBonuses(context.manualScoreBonuses);
           setFeatScoreIncreases(editorData.featScoreIncreases ?? []);
           setAdjustments(editorData.adjustments ?? []);
           setUnlinkedClassNames(editorData.unlinkedClassNames ?? []);
@@ -157,11 +194,23 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     setDirty(true);
   }, []);
 
+  // B2b: what the feat rules read from the stored character.
+  const featContext = useMemo<FeatContext>(() => ({
+    imported,
+    storedFeats,
+    storedProficiencies,
+    importedSpellcasting,
+    adjustments,
+    unlinkedClassLevels,
+    manualScoreBonuses,
+  }), [imported, storedFeats, storedProficiencies, importedSpellcasting, adjustments, unlinkedClassLevels,
+    manualScoreBonuses]);
+
   const save = useCallback(async (): Promise<SaveResult> => {
     if (catalog === null || userId === null) {
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
-    const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels);
+    const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels, featContext);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
@@ -179,7 +228,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     } finally {
       setSaving(false);
     }
-  }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, userId]);
+  }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
+    userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -202,6 +252,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     proficientSkillIds,
     imported,
     featScoreIncreases,
+    featContext,
     proficiencyLabels,
     loadNotices,
     removeAdjustment,

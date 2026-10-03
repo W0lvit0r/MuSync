@@ -9,7 +9,8 @@ import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.enums.Ability;
 
 // Feats D11: one value a character picked for one Selection of one of its
-// feats -- exactly one of optionFeature, ability, spell (V31 CHECK). The
+// feats -- exactly one of optionFeature, ability, spell, proficiencyValue,
+// skillDefinition (V31 CHECK, widened by V39). The
 // feature references are LAZY: readers match them by id against the feat
 // tree they have already loaded.
 @Entity
@@ -43,6 +44,15 @@ public class CharacterFeatPick {
     @JoinColumn(name = "spell_id")
     private Spell spell;
 
+    // B2b F1/F7: a PROFICIENCY pick -- a language, weapon, armor or tool name.
+    @Column(name = "proficiency_value", length = 64)
+    private String proficiencyValue;
+
+    // B2b F1/F7: a PROFICIENCY pick of a skill.
+    @ManyToOne
+    @JoinColumn(name = "skill_definition_id")
+    private SkillDefinition skillDefinition;
+
     private CharacterFeatPick(CharacterFeat characterFeat, Feature selectionFeature) {
         this.characterFeat = characterFeat;
         this.selectionFeature = selectionFeature;
@@ -63,6 +73,18 @@ public class CharacterFeatPick {
     public static CharacterFeatPick spell(CharacterFeat characterFeat, Feature selection, Spell spell) {
         CharacterFeatPick pick = new CharacterFeatPick(characterFeat, selection);
         pick.setSpell(spell);
+        return pick;
+    }
+
+    public static CharacterFeatPick value(CharacterFeat characterFeat, Feature selection, String proficiencyValue) {
+        CharacterFeatPick pick = new CharacterFeatPick(characterFeat, selection);
+        pick.setProficiencyValue(proficiencyValue);
+        return pick;
+    }
+
+    public static CharacterFeatPick skill(CharacterFeat characterFeat, Feature selection, SkillDefinition skill) {
+        CharacterFeatPick pick = new CharacterFeatPick(characterFeat, selection);
+        pick.setSkillDefinition(skill);
         return pick;
     }
 }

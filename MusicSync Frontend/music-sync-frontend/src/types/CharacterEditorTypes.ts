@@ -1,9 +1,10 @@
 import type { Ability, AlignmentEnum, Die, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
+import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
 
-// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1 and B2a).
+// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1, B2a and B2b).
 
-export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "BACKGROUND";
+export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "FEATS" | "BACKGROUND";
 
 // Index 0 of CharacterDraft.classes is the first class.
 export interface ClassEntryDraft {
@@ -20,6 +21,18 @@ export interface PickDraft {
   skillIds: number[];
   // B2a P5: ordered, repeats allowed (+2 is the same ability twice).
   abilities: Ability[];
+}
+
+// B2b: one feat of the draft.
+export interface FeatDraft {
+  // The stored row; null = a new feat.
+  id: number | null;
+  // Null only for a kept PDF row without a catalogue feat (P10).
+  featId: number | null;
+  // The FEAT choice the feat fills; null = not attached.
+  choiceFeatureId: number | null;
+  // The feat's own picks (P7): options, "+1" abilities, proficiencies.
+  picks: PickDraft[];
 }
 
 export interface CharacterDraft {
@@ -39,10 +52,12 @@ export interface CharacterDraft {
   size: SizeEnum | null;
   // B1 (P6): the client always sends an array; [] clears the stored picks.
   picks: PickDraft[];
+  // B2b: the client always sends an array; [] removes every stored feat.
+  feats: FeatDraft[];
 }
 
 // field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
-// (the choice feature's id).
+// (the choice feature's id), "feats[0]", "feats[0].picks[12]".
 export interface DraftFieldError {
   tab: Exclude<DraftTab, "BACKGROUND">;
   field: string;
@@ -54,6 +69,8 @@ export interface CatalogSubclass {
   name: string;
   homebrew: boolean;
   features: FeatureDTO[];
+  // B2b P3: the caster progression is set and not NONE.
+  spellcaster: boolean;
 }
 
 export interface CatalogClass {
@@ -67,6 +84,8 @@ export interface CatalogClass {
   // On a global class: the id of this campaign's homebrew class that
   // replaces it (amended P2); such a class is not offered for new picks.
   replacedById: number | null;
+  // B2b P3: the caster progression is set and not NONE.
+  spellcaster: boolean;
 }
 
 export interface CatalogSpecies {
@@ -78,6 +97,8 @@ export interface CatalogSpecies {
   selectable: boolean;
   sizes: SizeEnum[];
   features: FeatureDTO[];
+  // B2b P3: the species has at least one spellcasting ability.
+  spellcaster: boolean;
 }
 
 // A standard skill the editor can offer in a skill choice.
@@ -86,11 +107,24 @@ export interface CatalogSkill {
   name: string;
 }
 
+// B2b: a feat the campaign can see.
+export interface CatalogFeat {
+  id: number;
+  name: string;
+  homebrew: boolean;
+  description: string;
+  repeatable: boolean;
+  prerequisites: FeatPrerequisiteDTO[];
+  features: FeatureDTO[];
+}
+
 export interface CharacterCatalog {
   classes: CatalogClass[];
   species: CatalogSpecies[];
   // B1 P2: the standard skills, by name.
   skills: CatalogSkill[];
+  // B2b: the feats the campaign can see (globals, then its homebrew).
+  feats: CatalogFeat[];
 }
 
 export type AdjustmentKind = "VALUE" | "SAVE" | "SKILL" | "SPEED" | "SENSE";
@@ -109,6 +143,23 @@ export interface FeatScoreIncrease {
   amount: number;
 }
 
+// B2b: a stored feat row as the editor loads it.
+export interface EditorFeat extends FeatDraft {
+  // The stored row (always set here).
+  id: number;
+  // The row's name (the PDF text for an imported feat).
+  featName: string;
+  // F5: the prerequisites the character no longer meets, as text.
+  unmetPrerequisites: string[];
+}
+
+// B2b P2: the stored proficiency sets (enum constant names).
+export interface StoredProficiencies {
+  armor: string[];
+  weapons: string[];
+  tools: string[];
+}
+
 export interface CharacterEditorData extends CharacterDraft {
   id: number;
   campaignId: number;
@@ -121,6 +172,17 @@ export interface CharacterEditorData extends CharacterDraft {
   imported: boolean;
   // B2a P7: the "+1" picks of the character's linked feats, one row per increase.
   featScoreIncreases: FeatScoreIncrease[];
+  // B2b: every stored feat row in position order, attached or not.
+  feats: EditorFeat[];
+  // B2b P2: the stored proficiency sets, for the prerequisite mirror.
+  storedProficiencies: StoredProficiencies;
+  // B2b P2: a class entry carries imported spellcasting rows.
+  importedSpellcasting: boolean;
+  // B2b: the sum of the levels of the class entries without a linked class.
+  unlinkedClassLevels: number;
+  // B2b: per score, the sum of the player's own BONUS rows on its slot
+  // (abilities with 0 are left out).
+  manualScoreBonuses: Partial<Record<Ability, number>>;
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

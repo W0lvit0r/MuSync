@@ -249,6 +249,8 @@ public class SrdFeatSeedApplier {
         feature.setAllowRepeat(s != null && s.allowRepeat());
         feature.setSpellLevel(s == null ? null : s.spellLevel());
         feature.setSpellClass(s == null || s.spellClass() == null ? null : spellClass(s.spellClass()));
+        feature.setSecondProficiencyCategory(s == null ? null : s.secondProficiencyCategory());
+        feature.setGrantsSavingThrow(s != null && s.grantsSavingThrow());
     }
 
     private CharacterClass spellClass(String sourceKey) {

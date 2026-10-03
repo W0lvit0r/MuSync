@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -35,6 +36,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -167,12 +169,15 @@ public class CharacterConditionService {
         List<Class> linkedEntries = characterClassEntryRepository
                 .findLinkedEntriesWithConditionEffects(character.getId());
         Species species = character.getLinkedSpecies();
-        List<FeatureGrant> featGrants = featGrants(character);
-        // Character creation B8: built once, shared by the class and species walks.
+        // Character creation B8: built once, shared by the class, species and feat walks.
         PickIndex picks = PickIndex.of(character.getPicks());
+        // One level-sum query at most, shared by the species and feat walks.
+        IntSupplier totalLevel = SpeciesFeatures.memoizedTotalLevel(
+                () -> characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
+        List<FeatureGrant> featGrants = featGrants(character, linkedEntries, totalLevel, picks);
         List<FeatureGrant> unsorted = Stream.concat(Stream.concat(
                                 linkedEntries.stream().flatMap(classEntry -> featuresOf(classEntry, picks)),
-                                speciesGrants(character, species, picks)),
+                                speciesGrants(species, totalLevel, picks)),
                         featGrants.stream())
                 .toList();
         Map<Long, List<Passive>> passivesByFeatureId = passivesByFeatureId(linkedEntries, species, unsorted);
@@ -188,9 +193,12 @@ public class CharacterConditionService {
     }
 
     // Feats D18: every linked feat's GRANTED parts and picked options, no
-    // level gate; the feat's name is the source (A3).
-    private List<FeatureGrant> featGrants(Character character) {
-        return characterFeatRepository.findWithFeatByCharacterId(character.getId()).stream()
+    // level gate; the feat's name is the source (A3). B2b F4: only the active
+    // rows -- a feat on a FEAT choice counts while that choice is open.
+    private List<FeatureGrant> featGrants(Character character, List<Class> linkedEntries, IntSupplier totalLevel,
+                                          PickIndex picks) {
+        return CharacterChoices.activeFeats(characterFeatRepository.findWithFeatByCharacterId(character.getId()),
+                        linkedEntries, character.getLinkedSpecies(), totalLevel, picks).stream()
                 .filter(row -> row.getFeat() != null)
                 .flatMap(row -> FeatFeatures.grantedFeatures(row)
                         .map(feature -> new FeatureGrant(row.getFeat().getName(), feature)))
@@ -199,13 +207,11 @@ public class CharacterConditionService {
 
     // Species D13: the linked species' GRANTED features and picked options
     // (B8) up to the total level.
-    private Stream<FeatureGrant> speciesGrants(Character character, Species species, PickIndex picks) {
+    private Stream<FeatureGrant> speciesGrants(Species species, IntSupplier totalLevel, PickIndex picks) {
         if (species == null) {
             return Stream.empty();
         }
-        int totalLevel = SpeciesFeatures.totalLevel(
-                characterClassEntryRepository.sumLevelsByCharacterId(character.getId()));
-        return ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
+        return ActiveFeatureResolver.speciesFeatures(species, totalLevel.getAsInt(), picks)
                 .map(feature -> new FeatureGrant(species.getName(), feature));
     }
 

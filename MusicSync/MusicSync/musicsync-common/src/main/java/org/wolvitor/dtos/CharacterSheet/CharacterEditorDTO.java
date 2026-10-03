@@ -8,6 +8,7 @@ import org.wolvitor.enums.AlignmentEnum;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -48,4 +49,17 @@ public class CharacterEditorDTO {
     private boolean imported;
     // B2a P7: the "+1" picks of the character's linked feats, one row per increase.
     private List<FeatScoreIncreaseDTO> featScoreIncreases = new ArrayList<>();
+    // B2b: every stored feat row in position order, attached or not.
+    private List<EditorFeatDTO> feats = new ArrayList<>();
+    // B2b P2: the stored proficiency sets, for the client's prerequisite mirror.
+    private StoredProficienciesDTO storedProficiencies = new StoredProficienciesDTO();
+    // B2b P2: a class entry carries imported spellcasting rows.
+    private boolean importedSpellcasting;
+    // B2b (prerequisite mirror): the sum of the levels of the class entries
+    // without a linked class; they count for "level N+".
+    private int unlinkedClassLevels;
+    // B2b (prerequisite mirror): per score, the sum of the player's own BONUS
+    // rows on its slot (not the "Imported adjustment" rows); abilities with 0
+    // are left out.
+    private Map<Ability, Integer> manualScoreBonuses = new EnumMap<>(Ability.class);
 }

@@ -495,7 +495,7 @@ public class SpellbookAssembler {
             addClassEntryGrantedSpells(rows, entry, picks, usedByKey);
         }
         addSpeciesGrantedSpells(rows, character, characterLevel, picks, usedByKey);
-        addFeatGrantedSpells(rows, character.getId(), usedByKey);
+        addFeatGrantedSpells(rows, character, classEntries, characterLevel, picks, usedByKey);
         addItemGrantedSpells(rows, character.getId(), usedByKey);
         rows.sort(GRANTED_ORDER);
         return rows;
@@ -552,10 +552,15 @@ public class SpellbookAssembler {
     // / FeatFeatures.grantedFeatures): every linked feat's GRANTED parts plus
     // its picked options, no level gate, one CharacterFeat row per copy so a
     // repeatable feat taken twice contributes two independently-countered
-    // rows (characterFeatId tells them apart).
-    private void addFeatGrantedSpells(List<GrantedSpellDTO> rows, Long characterId,
-                                      Map<SpellUseKey, Integer> usedByKey) {
-        for (CharacterFeat row : characterFeatRepository.findWithFeatByCharacterId(characterId)) {
+    // rows (characterFeatId tells them apart). B2b F4: only the active rows
+    // -- a feat on a FEAT choice counts while that choice is open; the choice
+    // walk happens only for a character that has such a row.
+    private void addFeatGrantedSpells(List<GrantedSpellDTO> rows, Character character, List<Class> classEntries,
+                                      int characterLevel, PickIndex picks, Map<SpellUseKey, Integer> usedByKey) {
+        List<CharacterFeat> feats = CharacterChoices.activeFeats(
+                characterFeatRepository.findWithFeatByCharacterId(character.getId()), classEntries,
+                character.getLinkedSpecies(), SpeciesFeatures.totalLevel(characterLevel), picks);
+        for (CharacterFeat row : feats) {
             if (row.getFeat() == null) {
                 continue;
             }

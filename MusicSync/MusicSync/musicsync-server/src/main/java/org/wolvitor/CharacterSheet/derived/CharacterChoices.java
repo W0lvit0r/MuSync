@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.IntSupplier;
+import java.util.stream.Collectors;
 
 // Character creation B4/B12: which choices a character has and how many
 // picks each allows. Pure rules over the catalogue trees, shared by the
@@ -70,10 +72,14 @@ public final class CharacterChoices {
     }
 
     // B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
+    // B2b F2: FEAT choices (their pick is a feat row, not a pick row).
     // An OPTIONS choice whose every option nests a choice of a later part waits.
     public static boolean pickable(Feature selection) {
         SelectionType type = FeatureTreeOperations.currentType(selection);
         if (type == SelectionType.PROFICIENCY) {
+            return true;
+        }
+        if (type == SelectionType.FEAT) {
             return true;
         }
         if (type == SelectionType.ABILITY) {
@@ -168,8 +174,47 @@ public final class CharacterChoices {
                 .limit(choice.allowed()).toList();
     }
 
+    // B2b F4: the feat rows that count -- every unattached row, and every row
+    // whose FEAT choice is open. A character without attached feats costs nothing.
+    public static List<CharacterFeat> activeFeats(Character character) {
+        List<CharacterFeat> feats = character.getFeats() == null ? List.of() : character.getFeats();
+        List<Class> entries = character.getClasses() == null ? List.of() : character.getClasses();
+        return activeFeats(feats, entries, character.getLinkedSpecies(), ActiveFeatureResolver.totalLevel(entries),
+                feats.stream().anyMatch(CharacterChoices::attached) && character.getPicks() != null
+                        ? PickIndex.of(character.getPicks()) : PickIndex.EMPTY);
+    }
+
+    public static List<CharacterFeat> activeFeats(List<CharacterFeat> feats, List<Class> entries, Species species,
+                                                  int totalLevel, PickIndex picks) {
+        return activeFeats(feats, entries, species, () -> totalLevel, picks);
+    }
+
+    // For callers whose total level is a query: it is asked for only when a
+    // row is attached and a species (the one source it gates) is linked.
+    public static List<CharacterFeat> activeFeats(List<CharacterFeat> feats, List<Class> entries, Species species,
+                                                  IntSupplier totalLevel, PickIndex picks) {
+        if (feats.stream().noneMatch(CharacterChoices::attached)) {
+            return feats;
+        }
+        int speciesLevel = species == null ? 1 : totalLevel.getAsInt();
+        Set<Long> openFeatChoices = open(sources(entries, species, speciesLevel), picks).stream()
+                .map(OpenChoice::selection)
+                .filter(selection -> FeatureTreeOperations.currentType(selection) == SelectionType.FEAT)
+                .map(Feature::getId).collect(Collectors.toSet());
+        return feats.stream()
+                .filter(row -> !attached(row) || openFeatChoices.contains(row.getChoiceFeature().getId()))
+                .toList();
+    }
+
+    // B2b F1: the row fills a FEAT choice. The reference is a lazy proxy: only
+    // its id is ever read.
+    public static boolean attached(CharacterFeat row) {
+        return row.getChoiceFeature() != null;
+    }
+
     // P3: skills the stored character is proficient in whatever the draft says:
-    // its stored level, or a SKILL grant of one of its feats.
+    // its stored level, or a SKILL grant or skill pick of one of its active
+    // feats (B2b F4).
     public static Set<Long> proficientBaseline(Character character) {
         Set<Long> ids = new HashSet<>();
         if (character.getSkills() != null) {
@@ -180,9 +225,42 @@ public final class CharacterChoices {
                 }
             }
         }
-        if (character.getFeats() != null) {
-            for (CharacterFeat row : character.getFeats()) {
-                FeatFeatures.grantedFeatures(row).forEach(feature -> addSkillGrants(feature, true, ids));
+        List<CharacterFeat> feats = activeFeats(character);
+        for (CharacterFeat row : feats) {
+            FeatFeatures.grantedFeatures(row).forEach(feature -> addSkillGrants(feature, true, ids));
+        }
+        ids.addAll(featSkillPicks(feats));
+        return ids;
+    }
+
+    // B10: a PROFICIENCY choice whose skill picks grant the proficiency
+    // itself. An Expertise choice that requires proficiency does not: two of
+    // them must not justify each other.
+    public static boolean grantsSkillProficiency(Feature selection) {
+        return FeatureTreeOperations.currentType(selection) == SelectionType.PROFICIENCY
+                && (selection.getProficiencyCategory() == ProficiencyCategory.SKILL
+                        || selection.getSecondProficiencyCategory() == ProficiencyCategory.SKILL)
+                && !(selection.getProficiencyLevel() == ProficencyLevel.EXPERTISE && selection.isRequiresProficiency());
+    }
+
+    // B2b: the skills the stored feat rows pick in their active choices that
+    // grant the proficiency, up to each choice's pick count (as featPickGrants).
+    public static Set<Long> featSkillPicks(List<CharacterFeat> rows) {
+        Set<Long> ids = new HashSet<>();
+        for (CharacterFeat row : rows) {
+            if (row.getFeat() == null || row.getPicks().stream().noneMatch(pick -> pick.getSkillDefinition() != null)) {
+                continue;
+            }
+            for (Feature selection : FeatFeatures.activeSelections(row)) {
+                if (!grantsSkillProficiency(selection)) {
+                    continue;
+                }
+                row.getPicks().stream()
+                        .filter(pick -> (pick.getSkillDefinition() != null || pick.getProficiencyValue() != null)
+                                && ActiveFeatureResolver.sameFeature(pick.getSelectionFeature(), selection))
+                        .limit(FeatFeatures.picksNeeded(selection))
+                        .filter(pick -> pick.getSkillDefinition() != null)
+                        .forEach(pick -> ids.add(pick.getSkillDefinition().getId()));
             }
         }
         return ids;

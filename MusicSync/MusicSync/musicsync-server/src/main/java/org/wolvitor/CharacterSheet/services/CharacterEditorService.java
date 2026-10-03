@@ -5,9 +5,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -17,6 +21,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
@@ -24,6 +29,9 @@ import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.FeatCatalog;
+import org.wolvitor.Classes.services.FeatFeatures;
+import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.common.entitites.Campaign;
@@ -32,7 +40,14 @@ import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
+import org.wolvitor.dtos.CharacterSheet.EditorFeatDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.StoredProficienciesDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationType;
+import org.wolvitor.enums.AbilityPurpose;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
@@ -79,6 +94,8 @@ public class CharacterEditorService {
     private final CharacterInventoryService characterInventoryService;
     private final CharacterSpellRepository characterSpellRepository;
     private final FeatureRepository featureRepository;
+    private final FeatCatalog featCatalog;
+    private final SheetCalculator sheetCalculator;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -100,7 +117,13 @@ public class CharacterEditorService {
         // applyDraft, which adds a row for a picked skill only when it is missing.
         skillDefinitionRepository.findStandard().stream()
                 .forEach(def -> addSkillRow(character, def));
-        applyDraft(character, draft, campaignId);
+        List<NewFeat> newRows = applyDraft(character, draft, campaignId);
+        // B2b F5/P1: only feats that are new in this save must meet their prerequisites.
+        List<DraftFieldErrorDTO> unmet = newFeatPrerequisiteErrors(character, newRows);
+        if (!unmet.isEmpty()) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return CharacterDraftValidator.invalid(unmet);
+        }
         Character saved = characterRepository.save(character);
         return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
     }
@@ -126,6 +149,8 @@ public class CharacterEditorService {
 
     // Spec C8: an imported character's "Imported adjustment" rows stay fixed
     // deltas, so this never re-targets them (no ImportAdjustmentService here).
+    // B2b P1: the outermost transaction (the controller has none), so a
+    // rejected save is rolled back by setRollbackOnly alone.
     @Transactional
     public ResponseEntity<?> update(Long campaignId, Long userId, Long characterId, CharacterDraftDTO draft) {
         Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
@@ -139,11 +164,17 @@ public class CharacterEditorService {
         Character character = access.character();
         // An imported score above 20 stays saveable while unchanged.
         List<DraftFieldErrorDTO> errors = validator.validate(campaignId, draft, baseScores(character),
-                CharacterChoices.proficientBaseline(character));
+                CharacterChoices.proficientBaseline(character), character);
         if (!errors.isEmpty()) {
             return CharacterDraftValidator.invalid(errors);
         }
-        applyDraft(character, draft, campaignId);
+        List<NewFeat> newRows = applyDraft(character, draft, campaignId);
+        // B2b F5/P1: only feats that are new in this save must meet their prerequisites.
+        List<DraftFieldErrorDTO> unmet = newFeatPrerequisiteErrors(character, newRows);
+        if (!unmet.isEmpty()) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return CharacterDraftValidator.invalid(unmet);
+        }
         Character saved = characterRepository.save(character);
         return ResponseEntity.ok(characterDtoAssembler.toDto(saved));
     }
@@ -236,7 +267,112 @@ public class CharacterEditorService {
         dto.setFeatScoreIncreases(ActiveFeatureResolver.featScoreIncreases(c.getFeats()).stream()
                 .map(i -> new FeatScoreIncreaseDTO(i.source().sourceName(), i.ability(), i.amount()))
                 .toList());
+        dto.setFeats(c.getFeats().stream()
+                .sorted(Comparator.comparingInt(CharacterFeat::getPosition))
+                .map(row -> editorFeat(c, row)).toList());
+        dto.setStoredProficiencies(new StoredProficienciesDTO(names(c.getArmorProficiencies()),
+                names(c.getWeaponProficiencies()), names(c.getToolProficiencies())));
+        dto.setImportedSpellcasting(c.getClasses().stream()
+                .anyMatch(e -> e.getSpellcasting() != null && !e.getSpellcasting().isEmpty()));
+        dto.setUnlinkedClassLevels(c.getClasses().stream()
+                .filter(e -> e.getLinkedClass() == null && e.getLevel() != null)
+                .mapToInt(Class::getLevel).sum());
+        dto.setManualScoreBonuses(manualScoreBonuses(c));
         return dto;
+    }
+
+    // B2b: the player's own BONUS rows per score slot, which the server's
+    // derived score adds outside the cap; abilities without any are left out.
+    private static Map<Ability, Integer> manualScoreBonuses(Character c) {
+        Map<Ability, Integer> result = new EnumMap<>(Ability.class);
+        if (c.getValueModifications() == null) {
+            return result;
+        }
+        for (Ability ability : Ability.values()) {
+            AdjustableValue slot = AdjustableValue.ofScore(ability);
+            int sum = c.getValueModifications().stream()
+                    .filter(m -> m.getSlot() == slot && m.getType() == ModificationType.BONUS
+                            && m.getValue() != null && !ImportAdjustmentService.isAdjustment(m))
+                    .mapToInt(m -> m.getValue()).sum();
+            if (sum != 0) {
+                result.put(ability, sum);
+            }
+        }
+        return result;
+    }
+
+    private static List<String> names(Set<? extends Enum<?>> constants) {
+        return constants == null ? new ArrayList<>() : constants.stream().map(Enum::name).sorted().toList();
+    }
+
+    // B2b: every stored row, attached or not (the editor trims). Picks are
+    // grouped per choice like pickDrafts, P7's kinds only.
+    private EditorFeatDTO editorFeat(Character c, CharacterFeat row) {
+        EditorFeatDTO dto = new EditorFeatDTO();
+        dto.setId(row.getId());
+        dto.setFeatId(row.getFeat() == null ? null : row.getFeat().getId());
+        dto.setFeatName(row.getFeatName());
+        dto.setChoiceFeatureId(row.getChoiceFeature() == null ? null : row.getChoiceFeature().getId());
+        if (row.getFeat() == null) {
+            return dto;
+        }
+        Map<Long, Feature> choices = choicesById(row.getFeat());
+        Map<Long, PickDraftDTO> byFeature = new LinkedHashMap<>();
+        for (CharacterFeatPick pick : row.getPicks()) {
+            if (!draftKind(pick, choices)) {
+                continue;
+            }
+            PickDraftDTO draft = byFeature.computeIfAbsent(pick.getSelectionFeature().getId(), id -> {
+                PickDraftDTO created = new PickDraftDTO();
+                created.setFeatureId(id);
+                return created;
+            });
+            if (pick.getOptionFeature() != null) {
+                draft.getOptionIds().add(pick.getOptionFeature().getId());
+            } else if (pick.getProficiencyValue() != null) {
+                draft.getValues().add(pick.getProficiencyValue());
+            } else if (pick.getSkillDefinition() != null) {
+                draft.getSkillIds().add(pick.getSkillDefinition().getId());
+            } else {
+                draft.getAbilities().add(pick.getAbility().name());
+            }
+        }
+        dto.setPicks(new ArrayList<>(byFeature.values()));
+        dto.setUnmetPrerequisites(FeatPrerequisites.unmet(row.getFeat(),
+                FeatPrerequisites.derivedState(c, row, sheetCalculator)));
+        return dto;
+    }
+
+    // P7: the pick kinds a draft carries -- options, proficiencies and "+1"
+    // abilities; never a spell or a spellcasting ability.
+    private static boolean draftKind(CharacterFeatPick pick, Map<Long, Feature> choices) {
+        if (pick.getSpell() != null) {
+            return false;
+        }
+        if (pick.getAbility() == null) {
+            return true;
+        }
+        Feature selection = choices.get(pick.getSelectionFeature().getId());
+        return selection != null && selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
+    }
+
+    // Every choice of the feat's tree, nested ones included, by id: picks are
+    // matched against the loaded tree, so their LAZY references stay proxies.
+    private static Map<Long, Feature> choicesById(Feat feat) {
+        Map<Long, Feature> result = new HashMap<>();
+        for (Feature part : feat.getFeatures()) {
+            collectChoices(part, result);
+        }
+        return result;
+    }
+
+    private static void collectChoices(Feature feature, Map<Long, Feature> result) {
+        if (feature.getKind() == FeatureKind.CHOICE) {
+            result.put(feature.getId(), feature);
+        }
+        for (Feature child : feature.getOptions()) {
+            collectChoices(child, result);
+        }
     }
 
     // One entry per choice feature, in the order its first pick was stored.
@@ -304,8 +440,9 @@ public class CharacterEditorService {
         }
     }
 
-    // Shared by create and update. Assumes the draft is valid.
-    void applyDraft(Character character, CharacterDraftDTO draft, Long campaignId) {
+    // Shared by create and update. Assumes the draft is valid. Returns the feat
+    // rows that are new in this save (B2b F5).
+    List<NewFeat> applyDraft(Character character, CharacterDraftDTO draft, Long campaignId) {
         // The linker only runs when its inputs changed: re-running it on an
         // identical save would append a duplicate review note (e.g. a
         // spellcasting-ability tie). A fresh character has no linked species.
@@ -340,10 +477,165 @@ public class CharacterEditorService {
         }
         character.setSpecies(species.getName());
         applyPicks(character, draft.getPicks());
+        return applyFeats(character, draft.getFeats(), campaignId);
+    }
+
+    // B2b: a feat row that is new in this save -- a new entry, or a stored row
+    // whose feat changed -- with its index in the draft's feats.
+    record NewFeat(int index, CharacterFeat row) {
+    }
+
+    // B2b F13: the stored rows follow the draft's feats. A row no entry names
+    // is removed (its picks by orphan removal, its use counters by the
+    // database's cascade); a kept row keeps its id. null leaves feats alone.
+    private List<NewFeat> applyFeats(Character character, List<FeatDraftDTO> entries, Long campaignId) {
+        List<NewFeat> added = new ArrayList<>();
+        if (entries == null) {
+            return added;
+        }
+        Map<Long, CharacterFeat> stored = new HashMap<>();
+        character.getFeats().stream().filter(row -> row.getId() != null)
+                .forEach(row -> stored.put(row.getId(), row));
+        Set<Long> named = new HashSet<>();
+        entries.forEach(entry -> named.add(entry.getId()));
+        // Before the removal: a new row never reuses a removed row's position.
+        int nextPosition = character.getFeats().stream().mapToInt(CharacterFeat::getPosition).max().orElse(-1) + 1;
+        character.getFeats().removeIf(row -> !named.contains(row.getId()));
+        for (int i = 0; i < entries.size(); i++) {
+            FeatDraftDTO entry = entries.get(i);
+            Feature choice = entry.getChoiceFeatureId() == null ? null
+                    : featureRepository.getReferenceById(entry.getChoiceFeatureId());
+            CharacterFeat row = entry.getId() == null ? null : stored.get(entry.getId());
+            boolean fresh = true;
+            if (row == null) {
+                Feat feat = featCatalog.findVisible(campaignId, entry.getFeatId()).orElseThrow();
+                row = new CharacterFeat(null, character, feat.getName(), feat, nextPosition++);
+                character.getFeats().add(row);
+                added.add(new NewFeat(i, row));
+            } else if (entry.getFeatId() != null && !entry.getFeatId().equals(row.getFeat().getId())) {
+                // Another feat on the same row: its picks belonged to the old one.
+                Feat feat = featCatalog.findVisible(campaignId, entry.getFeatId()).orElseThrow();
+                row.setFeat(feat);
+                row.setFeatName(feat.getName());
+                row.getPicks().clear();
+                added.add(new NewFeat(i, row));
+            } else {
+                fresh = false;
+            }
+            row.setChoiceFeature(choice);
+            // picks null leaves a kept row's picks alone ([] clears them); on a
+            // new row it is [].
+            if (row.getFeat() != null && (fresh || entry.getPicks() != null)) {
+                applyFeatPicks(character, row, entry.getPicks());
+            }
+        }
+        return added;
+    }
+
+    // B2b P7: the entry's option, "+1" ability and proficiency picks replace
+    // the row's (unchanged ones keep their rows; an ability list per choice is
+    // replaced as a whole when it changed, as in applyAbilityPicks). Spell and
+    // spellcasting-ability picks are left alone unless their choice is no
+    // longer active; F10 then fills a spellcasting ability with one option.
+    private void applyFeatPicks(Character character, CharacterFeat row, List<PickDraftDTO> drafts) {
+        Map<Long, Feature> choices = choicesById(row.getFeat());
+        Set<PickKey> wanted = new LinkedHashSet<>();
+        Map<Long, List<Ability>> wantedAbilities = new LinkedHashMap<>();
+        for (PickDraftDTO draft : nullSafe(drafts)) {
+            if (draft == null || draft.getFeatureId() == null) {
+                continue;   // the validator ignores these too (PickIndex)
+            }
+            nullSafe(draft.getOptionIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), id, null, null)));
+            nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
+            nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
+            for (String name : nullSafe(draft.getAbilities())) {
+                if (name != null) {
+                    wantedAbilities.computeIfAbsent(draft.getFeatureId(), id -> new ArrayList<>())
+                            .add(Ability.valueOf(name));   // safe: the validator rejected unknown names
+                }
+            }
+        }
+        Map<Long, List<Ability>> storedAbilities = new LinkedHashMap<>();
+        for (CharacterFeatPick pick : row.getPicks()) {   // the collection is in id order
+            if (pick.getAbility() != null && draftKind(pick, choices)) {
+                storedAbilities.computeIfAbsent(pick.getSelectionFeature().getId(), id -> new ArrayList<>())
+                        .add(pick.getAbility());
+            }
+        }
+        row.getPicks().removeIf(pick -> {
+            if (!draftKind(pick, choices)) {
+                return false;
+            }
+            if (pick.getAbility() != null) {
+                Long selectionId = pick.getSelectionFeature().getId();
+                return !storedAbilities.get(selectionId).equals(wantedAbilities.get(selectionId));
+            }
+            return !wanted.contains(PickKey.of(pick));
+        });
+        Set<PickKey> kept = new HashSet<>();
+        row.getPicks().stream().filter(pick -> pick.getAbility() == null && pick.getSpell() == null)
+                .forEach(pick -> kept.add(PickKey.of(pick)));
+        for (PickKey key : wanted) {
+            if (kept.contains(key)) {
+                continue;
+            }
+            Feature selection = featureRepository.getReferenceById(key.selectionId());
+            if (key.optionId() != null) {
+                row.getPicks().add(CharacterFeatPick.option(row, selection,
+                        featureRepository.getReferenceById(key.optionId())));
+            } else if (key.value() != null) {
+                row.getPicks().add(CharacterFeatPick.value(row, selection, key.value()));
+            } else {
+                SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
+                row.getPicks().add(CharacterFeatPick.skill(row, selection, skill));
+                ensureSkillRow(character, skill);
+            }
+        }
+        wantedAbilities.forEach((selectionId, abilities) -> {
+            if (!abilities.equals(storedAbilities.get(selectionId))) {
+                Feature selection = featureRepository.getReferenceById(selectionId);
+                abilities.forEach(ability -> row.getPicks().add(CharacterFeatPick.ability(row, selection, ability)));
+            }
+        });
+
+        List<Feature> active = FeatFeatures.activeSelections(row);
+        Set<Long> activeIds = new HashSet<>();
+        active.forEach(selection -> activeIds.add(selection.getId()));
+        row.getPicks().removeIf(pick -> !activeIds.contains(pick.getSelectionFeature().getId()));
+        // F10: a spellcasting ability with exactly one allowed ability.
+        for (Feature selection : active) {
+            if (FeatFeatures.isSpellcastingSelection(selection) && selection.getSelectionAbilities().size() == 1
+                    && row.getPicks().stream()
+                            .noneMatch(pick -> selection.getId().equals(pick.getSelectionFeature().getId()))) {
+                row.getPicks().add(CharacterFeatPick.ability(row, selection,
+                        selection.getSelectionAbilities().iterator().next()));
+            }
+        }
+    }
+
+    // B2b P1: one error per new row whose prerequisites the derived character
+    // (without that row's own effects) doesn't meet.
+    private List<DraftFieldErrorDTO> newFeatPrerequisiteErrors(Character character, List<NewFeat> newRows) {
+        List<DraftFieldErrorDTO> errors = new ArrayList<>();
+        for (NewFeat added : newRows) {
+            if (!FeatPrerequisites.unmet(added.row().getFeat(),
+                    FeatPrerequisites.derivedState(character, added.row(), sheetCalculator)).isEmpty()) {
+                errors.add(new DraftFieldErrorDTO("FEATS", "feats[" + added.index() + "]",
+                        "You don't meet this feat's prerequisites."));
+            }
+        }
+        return errors;
     }
 
     private record PickKey(Long selectionId, Long optionId, String value, Long skillId) {
         static PickKey of(CharacterPick pick) {
+            return new PickKey(pick.getSelectionFeature().getId(),
+                    pick.getOptionFeature() == null ? null : pick.getOptionFeature().getId(),
+                    pick.getProficiencyValue(),
+                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId());
+        }
+
+        static PickKey of(CharacterFeatPick pick) {
             return new PickKey(pick.getSelectionFeature().getId(),
                     pick.getOptionFeature() == null ? null : pick.getOptionFeature().getId(),
                     pick.getProficiencyValue(),
@@ -383,14 +675,19 @@ public class CharacterEditorService {
             } else {
                 SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
                 character.getPicks().add(CharacterPick.skill(character, selection, skill));
-                if (character.getSkills().stream()
-                        .noneMatch(row -> row.getSkillDefinition() != null
-                                && skill.getId().equals(row.getSkillDefinition().getId()))) {
-                    addSkillRow(character, skill);   // P9
-                }
+                ensureSkillRow(character, skill);
             }
         }
         applyAbilityPicks(character, drafts);
+    }
+
+    // P9: a picked skill gets a skill row when the character has none.
+    private static void ensureSkillRow(Character character, SkillDefinition skill) {
+        if (character.getSkills().stream()
+                .noneMatch(row -> row.getSkillDefinition() != null
+                        && skill.getId().equals(row.getSkillDefinition().getId()))) {
+            addSkillRow(character, skill);
+        }
     }
 
     // B2a P9: ability picks are a list per choice (repeats allowed). An unchanged

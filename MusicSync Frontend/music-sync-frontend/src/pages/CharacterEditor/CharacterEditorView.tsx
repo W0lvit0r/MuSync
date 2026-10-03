@@ -13,7 +13,9 @@ import BackgroundTab from "./BackgroundTab";
 import AdjustmentList from "./AdjustmentList";
 import type { PickContext } from "./editorFields";
 import { scorePreviews } from "./scorePreview";
-import { openChoices, proficientSkillIds, trimPicks, unfinishedChoices } from "./picks";
+import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
+import { trimDraft, unfinishedFeatItems } from "./feats";
+import FeatsTab from "./FeatsTab";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -25,8 +27,8 @@ export default function CharacterEditorView() {
   const navigate = useNavigate();
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
-    adjustments, imported, featScoreIncreases, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices,
+    adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -41,7 +43,9 @@ export default function CharacterEditorView() {
   const notices = changeNotices ?? loadNotices;
 
   const errors: DraftFieldError[] =
-    serverErrors ?? (attempted && catalog ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels) : []);
+    serverErrors ?? (attempted && catalog
+      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext)
+      : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
   // the browser back button isn't -- HashRouter has no useBlocker.
@@ -80,8 +84,9 @@ export default function CharacterEditorView() {
   function update(change: DraftUpdate) {
     const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
     if (catalog) {
-      const trimmed = trimPicks(next, catalog);
-      setDraft({ ...next, picks: trimmed.picks });
+      // Picks and feats: a changed choice takes its feat entry along (F12).
+      const trimmed = trimDraft(next, catalog, featContext);
+      setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {
       setDraft(next);
@@ -101,7 +106,7 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -129,6 +134,13 @@ export default function CharacterEditorView() {
       proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
       errors,
       onChange: (picks) => update({ picks }),
+      feats: {
+        draft,
+        catalog,
+        context: featContext,
+        onChange: (feats) => update({ feats }),
+        onOpenFeatsTab: () => setActiveTab("FEATS"),
+      },
     }
     : null;
 
@@ -157,7 +169,10 @@ export default function CharacterEditorView() {
             activeTab={activeTab}
             errors={errors}
             saving={saving}
-            unfinished={unfinishedChoices(draft, catalog)}
+            unfinished={[
+              ...unfinishedChoices(draft, catalog),
+              ...unfinishedFeatItems(draft, catalog, featContext, proficiencyLabels),
+            ]}
             onSelect={setActiveTab}
             onFinish={finish}
           />
@@ -167,6 +182,7 @@ export default function CharacterEditorView() {
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
           <AdjustmentList
             adjustments={adjustments}
+            // The open choices include the FEAT choices (B2b).
             pickNotice={imported && openChoices(draft, catalog).length > 0}
             onRemove={removeAdjustment}
           />
@@ -202,11 +218,12 @@ export default function CharacterEditorView() {
             {activeTab === "ABILITIES" && (
               <AbilitiesTab
                 draft={draft}
-                previews={scorePreviews(draft, catalog, featScoreIncreases, adjustments)}
+                previews={scorePreviews(draft, catalog, [], adjustments)}
                 errors={errors}
                 onChange={update}
               />
             )}
+            {activeTab === "FEATS" && pickContext && <FeatsTab pickContext={pickContext} />}
             {activeTab === "BACKGROUND" && <BackgroundTab />}
           </div>
         </>

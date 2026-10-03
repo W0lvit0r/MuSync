@@ -177,6 +177,8 @@ class ClassCopierTest {
 
         cleric.getFeatures().add(expertiseChoice(cleric, religion, medicine));
         cleric.getFeatures().add(toolChoice(cleric));
+        cleric.getFeatures().add(twoCategoryChoice(cleric));
+        cleric.getFeatures().add(savingThrowChoice(cleric));
 
         return characterClassRepository.save(cleric);
     }
@@ -215,6 +217,40 @@ class ClassCopierTest {
         choice.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.TOOL);
         choice.getAllowedValues().add(FeatureSelectionValue.value(choice, "SMITHS_TOOLS"));
         choice.getAllowedValues().add(FeatureSelectionValue.value(choice, "ALCHEMISTS_SUPPLIES"));
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 1));
+        return choice;
+    }
+
+    // B2b choice properties, off their defaults.
+    private Feature twoCategoryChoice(CharacterClass owner) {
+        Feature choice = new Feature();
+        choice.setCharacterClass(owner);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Skilled");
+        choice.setLevel(1);
+        choice.setDescription("Skills or tools.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.setSelectionType(SelectionType.PROFICIENCY);
+        choice.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.SKILL);
+        choice.setSecondProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.TOOL);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 3));
+        return choice;
+    }
+
+    private Feature savingThrowChoice(CharacterClass owner) {
+        Feature choice = new Feature();
+        choice.setCharacterClass(owner);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Resilient");
+        choice.setLevel(1);
+        choice.setDescription("Raise one score and gain its save.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.setSelectionType(SelectionType.ABILITY);
+        choice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        choice.getSelectionAbilities().add(Ability.STR);
+        choice.setGrantsSavingThrow(true);
         choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 1));
         return choice;
     }

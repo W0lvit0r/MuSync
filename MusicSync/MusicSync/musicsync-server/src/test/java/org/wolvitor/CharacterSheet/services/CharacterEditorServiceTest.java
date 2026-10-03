@@ -22,6 +22,17 @@ import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
+import org.wolvitor.CharacterSheet.entities.CharacterUseState;
+import org.wolvitor.Classes.entities.FeatPrerequisite;
+import org.wolvitor.dtos.CharacterSheet.EditorFeatDTO;
+import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
+import org.wolvitor.enums.ArmorProficiency;
+import org.wolvitor.enums.FeatPrerequisiteType;
+import org.wolvitor.enums.ToolProficiency;
+import org.wolvitor.enums.WeaponProficiency;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
@@ -82,12 +93,13 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
-        SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
+        CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
 class CharacterEditorServiceTest {
 
     @Autowired
@@ -1245,6 +1257,56 @@ class CharacterEditorServiceTest {
                 .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId()));
     }
 
+    // B2b: the prerequisite mirror's total level counts unlinked entries.
+    @Test
+    void editorDataCarriesUnlinkedClassLevels() {
+        Character c = created(valid());
+        for (int level : new int[] {3, 2}) {
+            Class unlinked = new Class();
+            unlinked.setCharacter(c);
+            unlinked.setName("Artificer " + level);
+            unlinked.setLevel(level);
+            c.getClasses().add(unlinked);
+        }
+        Class withoutLevel = new Class();
+        withoutLevel.setCharacter(c);
+        withoutLevel.setName("Mystery");
+        c.getClasses().add(withoutLevel);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getUnlinkedClassLevels()).isEqualTo(5);
+        assertThat(load(player.getId(), created(valid()).getId()).getUnlinkedClassLevels()).isZero();
+    }
+
+    // B2b: the player's own BONUS rows on a score slot; an "Imported
+    // adjustment" row, a SET_BASE row and other slots are not counted.
+    @Test
+    void editorDataCarriesManualScoreBonuses() {
+        Character c = created(valid());
+        BiConsumer<CharacterValueModification, AdjustableValue> add = (m, slot) -> {
+            m.setCharacter(c);
+            m.setSlot(slot);
+            c.getValueModifications().add(m);
+        };
+        add.accept(row(new CharacterValueModification(), 2, "Belt", ModificationOrigin.MANUAL), AdjustableValue.STRENGTH);
+        add.accept(row(new CharacterValueModification(), 1, "Blessing", ModificationOrigin.MANUAL), AdjustableValue.STRENGTH);
+        add.accept(row(new CharacterValueModification(), -1, ImportAdjustmentService.LABEL, ModificationOrigin.MANUAL),
+                AdjustableValue.STRENGTH);
+        CharacterValueModification setBase = row(new CharacterValueModification(), 19, "Gauntlets", ModificationOrigin.MANUAL);
+        setBase.setType(ModificationType.SET_BASE);
+        add.accept(setBase, AdjustableValue.CONSTITUTION);
+        add.accept(row(new CharacterValueModification(), 1, "Ring", ModificationOrigin.MANUAL), AdjustableValue.ARMOR_CLASS);
+        add.accept(row(new CharacterValueModification(), -2, "Curse", ModificationOrigin.MANUAL), AdjustableValue.WISDOM);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getManualScoreBonuses())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(Ability.STR, 3, Ability.WIS, -2));
+    }
+
     @Test
     void editorDataCarriesPicks() {
         persistChoices();
@@ -1610,5 +1672,598 @@ class CharacterEditorServiceTest {
                 .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
                 .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
         assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(20);
+    }
+
+    // ---- character creation B2b Task 7: feats ----
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    private Species featHuman;
+    private Feature humanFeat;
+    private Feature bonusFeat;
+    private Feat alert;
+    private Feat lucky;
+    private Feat resilient;
+    private Feature resilientAbility;
+    private Feat versatile;
+    private Feature versatileFocus;
+    private Feature fireOption;
+    private Feature versatileAbility;
+    private Feature versatileProficiencies;
+    private Feat magicInitiate;
+    private Feature magicClass;
+    private Feature bardOption;
+    private Feature bardSpells;
+    private Feature bardCasting;
+    private Feature wizardOption;
+    private Feature wizardCasting;
+    private Feature sorcererOption;
+    private Feature sorcererCasting;
+    private Feat heavyHitter;
+
+    // A Variant-Human-like species with one FEAT choice, a second FEAT choice
+    // on the fighter, and the feats: two plain ones, Resilient, one with an
+    // option / "+1" / skill-or-tool choice each, a Magic-Initiate-shaped one
+    // and one needing STR 13.
+    private void persistFeats() {
+        athletics = persistSkill("Athletics", Ability.STR, Set.of(CharacterSheetView.COMBAT));
+        featHuman = persistSpecies("Feat Human", Set.of(SizeEnum.MEDIUM), Set.of());
+        humanFeat = choice(featHuman, "Feat", SelectionType.FEAT, 1);
+        bonusFeat = choice(fighter, "Bonus Feat", SelectionType.FEAT, 1);
+        List.of(humanFeat, bonusFeat).forEach(entityManager::persist);
+
+        alert = new Feat(null, null, "Alert");
+        lucky = new Feat(null, null, "Lucky");
+        resilient = new Feat(null, null, "Resilient");
+        resilientAbility = scoreIncrease(choice(resilient, "Ability", SelectionType.ABILITY, 1), Ability.values());
+        resilientAbility.setGrantsSavingThrow(true);
+
+        versatile = new Feat(null, null, "Versatile");
+        versatileFocus = choice(versatile, "Focus", SelectionType.OPTIONS, 1);
+        fireOption = option(versatileFocus, "Fire");
+        option(versatileFocus, "Cold");
+        versatileAbility = scoreIncrease(choice(versatile, "Ability", SelectionType.ABILITY, 1), Ability.STR, Ability.DEX);
+        versatileProficiencies = choice(versatile, "Proficiencies", SelectionType.PROFICIENCY, 2);
+        versatileProficiencies.setProficiencyCategory(ProficiencyCategory.SKILL);
+        versatileProficiencies.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+
+        magicInitiate = new Feat(null, null, "Magic Initiate");
+        magicClass = choice(magicInitiate, "Class", SelectionType.OPTIONS, 1);
+        bardOption = option(magicClass, "Bard");
+        bardSpells = nested(bardOption, "Spell", SelectionType.SPELLS, 1);
+        bardCasting = spellcasting(nested(bardOption, "Spellcasting Ability", SelectionType.ABILITY, 1), Ability.CHA);
+        wizardOption = option(magicClass, "Wizard");
+        nested(wizardOption, "Spell", SelectionType.SPELLS, 1);
+        wizardCasting = spellcasting(nested(wizardOption, "Spellcasting Ability", SelectionType.ABILITY, 1), Ability.INT);
+        sorcererOption = option(magicClass, "Sorcerer");
+        sorcererCasting = spellcasting(nested(sorcererOption, "Spellcasting Ability", SelectionType.ABILITY, 1),
+                Ability.CHA, Ability.WIS);
+
+        heavyHitter = new Feat(null, null, "Heavy Hitter");
+        FeatPrerequisite strength = new FeatPrerequisite(null, heavyHitter, 0, FeatPrerequisiteType.MIN_ABILITY);
+        strength.setValue(13);
+        strength.getAbilities().add(Ability.STR);
+        heavyHitter.getPrerequisites().add(strength);
+
+        for (Feat feat : List.of(alert, lucky, resilient, versatile, magicInitiate, heavyHitter)) {
+            entityManager.persist(feat);
+        }
+        entityManager.flush();
+    }
+
+    private static Feature nested(Feature option, String name, SelectionType type, int picks) {
+        Feature nested = new Feature();
+        nested.setName(name);
+        nested.setLevel(1);
+        nested.setKind(FeatureKind.CHOICE);
+        nested.setSelectionType(type);
+        nested.getPickCounts().add(new FeaturePickCount(null, nested, 1, picks));
+        nested.setParentFeature(option);
+        option.getOptions().add(nested);
+        return nested;
+    }
+
+    private static Feature scoreIncrease(Feature choice, Ability... allowed) {
+        choice.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        choice.getSelectionAbilities().addAll(List.of(allowed));
+        return choice;
+    }
+
+    private static Feature spellcasting(Feature choice, Ability... allowed) {
+        choice.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        choice.getSelectionAbilities().addAll(List.of(allowed));
+        return choice;
+    }
+
+    private static FeatDraftDTO featEntry(Long rowId, Feat feat, Feature choice, PickDraftDTO... picks) {
+        FeatDraftDTO entry = new FeatDraftDTO();
+        entry.setId(rowId);
+        entry.setFeatId(feat == null ? null : feat.getId());
+        entry.setChoiceFeatureId(choice == null ? null : choice.getId());
+        entry.setPicks(new ArrayList<>(List.of(picks)));
+        return entry;
+    }
+
+    // The valid() fighter 3 as a Feat Human, with these feats.
+    private CharacterDraftDTO featDraft(FeatDraftDTO... feats) {
+        CharacterDraftDTO draft = valid();
+        draft.setSpeciesId(featHuman.getId());
+        draft.setFeats(new ArrayList<>(List.of(feats)));
+        return draft;
+    }
+
+    private List<CharacterFeat> storedFeats(Long characterId) {
+        return characterRepository.findById(characterId).orElseThrow().getFeats();
+    }
+
+    private static CharacterFeat rowOf(List<CharacterFeat> rows, Feat feat) {
+        return rows.stream().filter(row -> row.getFeat() != null && row.getFeat().getId().equals(feat.getId()))
+                .findFirst().orElseThrow();
+    }
+
+    private CharacterFeat storeRow(Long characterId, String name, Feat feat, Feature choice) {
+        Character c = characterRepository.findById(characterId).orElseThrow();
+        CharacterFeat row = new CharacterFeat(null, c, name, feat, c.getFeats().size());
+        row.setChoiceFeature(choice);
+        c.getFeats().add(row);
+        entityManager.persist(row);
+        entityManager.flush();
+        return row;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<DraftFieldErrorDTO> fieldErrors(ResponseEntity<?> response) {
+        return (List<DraftFieldErrorDTO>) ((Map<?, ?>) response.getBody()).get("fieldErrors");
+    }
+
+    // The test's own transaction: what the service's setRollbackOnly marks.
+    private boolean transactionIsRollbackOnly() {
+        TransactionStatus status = transactionManager.getTransaction(new DefaultTransactionDefinition());
+        boolean rollbackOnly = status.isRollbackOnly();
+        transactionManager.rollback(status);
+        return rollbackOnly;
+    }
+
+    @Test
+    void createStoresAFeatOnItsChoice() {
+        persistFeats();
+
+        Character saved = created(featDraft(featEntry(null, resilient, humanFeat, abilityPick(resilientAbility, "CON"))));
+
+        assertThat(saved.getFeats()).singleElement().satisfies(row -> {
+            assertThat(row.getFeatName()).isEqualTo("Resilient");
+            assertThat(row.getFeat().getId()).isEqualTo(resilient.getId());
+            assertThat(row.getChoiceFeature().getId()).isEqualTo(humanFeat.getId());
+            assertThat(row.getPicks()).singleElement().satisfies(pick -> {
+                assertThat(pick.getSelectionFeature().getId()).isEqualTo(resilientAbility.getId());
+                assertThat(pick.getAbility()).isEqualTo(Ability.CON);
+            });
+        });
+    }
+
+    @Test
+    void updateAddsRemovesAndKeepsFeats() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, alert, humanFeat),
+                featEntry(null, resilient, bonusFeat, abilityPick(resilientAbility, "CON"))));
+        Long alertId = rowOf(saved.getFeats(), alert).getId();
+        CharacterFeat kept = rowOf(saved.getFeats(), resilient);
+        Long keptPickId = kept.getPicks().get(0).getId();
+
+        assertThat(update(saved.getId(), featDraft(
+                featEntry(kept.getId(), resilient, bonusFeat, abilityPick(resilientAbility, "CON")),
+                featEntry(null, lucky, humanFeat))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeat> rows = storedFeats(saved.getId());
+        assertThat(entityManager.find(CharacterFeat.class, alertId)).isNull();
+        assertThat(rows).hasSize(2);
+        assertThat(rowOf(rows, resilient).getId()).isEqualTo(kept.getId());
+        assertThat(rowOf(rows, resilient).getPicks()).extracting(CharacterFeatPick::getId).containsExactly(keptPickId);
+        CharacterFeat added = rowOf(rows, lucky);
+        assertThat(added.getId()).isNotIn(alertId, kept.getId());
+        assertThat(added.getChoiceFeature().getId()).isEqualTo(humanFeat.getId());
+        assertThat(added.getPosition()).isGreaterThan(rowOf(rows, resilient).getPosition());
+    }
+
+    @Test
+    void keptRowKeepsItsUseCounters() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, alert, humanFeat)));
+        CharacterFeat row = saved.getFeats().get(0);
+        CharacterUseState counter = entityManager.persist(
+                new CharacterUseState(null, saved, resilientAbility, null, row, 1));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(row.getId(), alert, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        CharacterUseState survivor = entityManager.find(CharacterUseState.class, counter.getId());
+        assertThat(survivor).isNotNull();
+        assertThat(survivor.getCharacterFeat().getId()).isEqualTo(row.getId());
+        assertThat(survivor.getUsed()).isEqualTo(1);
+    }
+
+    @Test
+    void attachAndDetach() {
+        persistFeats();
+        importedCharacter();
+        Long rowId = storeRow(editorId, "Alert", alert, null).getId();
+        entityManager.clear();
+
+        assertThat(update(editorId, featDraft(featEntry(rowId, alert, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(editorId)).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(rowId);
+            assertThat(row.getChoiceFeature().getId()).isEqualTo(humanFeat.getId());
+        });
+
+        assertThat(update(editorId, featDraft(featEntry(rowId, alert, null))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(editorId)).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(rowId);
+            assertThat(row.getChoiceFeature()).isNull();
+            assertThat(row.getFeatName()).isEqualTo("Alert");
+        });
+    }
+
+    @Test
+    void featPicksAreReplaced() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, versatile, humanFeat,
+                optionPick(versatileFocus, fireOption),
+                abilityPick(versatileAbility, "STR"),
+                pick(versatileProficiencies, List.of(), List.of("SMITHS_TOOLS"), List.of(athletics.getId())))));
+        List<CharacterFeatPick> before = saved.getFeats().get(0).getPicks();
+        Long optionPickId = before.stream().filter(p -> p.getOptionFeature() != null).findFirst().orElseThrow().getId();
+        Long skillPickId = before.stream().filter(p -> p.getSkillDefinition() != null).findFirst().orElseThrow().getId();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(saved.getFeats().get(0).getId(), versatile, humanFeat,
+                optionPick(versatileFocus, fireOption),
+                abilityPick(versatileAbility, "DEX"),
+                pick(versatileProficiencies, List.of(), List.of("MASONS_TOOLS"), List.of(athletics.getId()))))
+        ).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeatPick> after = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(after).hasSize(4);
+        assertThat(after).filteredOn(p -> p.getOptionFeature() != null).singleElement()
+                .satisfies(p -> assertThat(p.getId()).isEqualTo(optionPickId));
+        assertThat(after).filteredOn(p -> p.getSkillDefinition() != null).singleElement()
+                .satisfies(p -> assertThat(p.getId()).isEqualTo(skillPickId));
+        assertThat(after).filteredOn(p -> p.getAbility() != null).extracting(CharacterFeatPick::getAbility)
+                .containsExactly(Ability.DEX);
+        assertThat(after).filteredOn(p -> p.getProficiencyValue() != null)
+                .extracting(CharacterFeatPick::getProficiencyValue).containsExactly("MASONS_TOOLS");
+    }
+
+    // B2b final review: picks null on an entry leaves the row's picks alone; [] clears them.
+    @Test
+    void entryWithNullPicksKeepsThem() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, versatile, humanFeat,
+                optionPick(versatileFocus, fireOption),
+                abilityPick(versatileAbility, "STR"),
+                pick(versatileProficiencies, List.of(), List.of("SMITHS_TOOLS"), List.of(athletics.getId())))));
+        Long rowId = saved.getFeats().get(0).getId();
+        List<Long> ids = saved.getFeats().get(0).getPicks().stream().map(CharacterFeatPick::getId).toList();
+        assertThat(ids).hasSize(4);
+        FeatDraftDTO untouched = featEntry(rowId, versatile, humanFeat);
+        untouched.setPicks(null);
+
+        assertThat(update(saved.getId(), featDraft(untouched)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).extracting(CharacterFeatPick::getId)
+                .containsExactlyInAnyOrderElementsOf(ids);
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, versatile, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).isEmpty();
+    }
+
+    // Magic Initiate as a Bard, with a spell pick the import stored.
+    private Character bardInitiate() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, magicInitiate, humanFeat, optionPick(magicClass, bardOption))));
+        CharacterFeat row = saved.getFeats().get(0);
+        row.getPicks().add(CharacterFeatPick.spell(row, bardSpells, persistSpell("Vicious Mockery")));
+        entityManager.persist(row);
+        entityManager.flush();
+        entityManager.clear();
+        return saved;
+    }
+
+    @Test
+    void spellPicksOfAKeptFeatAreNotTouched() {
+        Character saved = bardInitiate();
+        CharacterFeat row = storedFeats(saved.getId()).get(0);
+        List<Long> ids = row.getPicks().stream().map(CharacterFeatPick::getId).toList();
+        assertThat(ids).hasSize(3);
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(row.getId(), magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(picks).extracting(CharacterFeatPick::getId).containsExactlyElementsOf(ids);
+        assertThat(picks).filteredOn(p -> p.getSpell() != null).hasSize(1);
+        assertThat(picks).filteredOn(p -> p.getAbility() != null).singleElement()
+                .satisfies(p -> assertThat(p.getAbility()).isEqualTo(Ability.CHA));
+    }
+
+    @Test
+    void picksUnderAnUnpickedOptionAreDeleted() {
+        Character saved = bardInitiate();
+        Long rowId = storedFeats(saved.getId()).get(0).getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, wizardOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(picks).filteredOn(p -> p.getSpell() != null).isEmpty();
+        assertThat(picks).filteredOn(p -> p.getOptionFeature() != null).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(wizardOption.getId()));
+        assertThat(picks).filteredOn(p -> p.getAbility() != null).singleElement().satisfies(p -> {
+            assertThat(p.getAbility()).isEqualTo(Ability.INT);
+            assertThat(p.getSelectionFeature().getId()).isEqualTo(wizardCasting.getId());
+        });
+    }
+
+    @Test
+    void spellcastingAbilityIsFilledAutomatically() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, magicInitiate, humanFeat, optionPick(magicClass, bardOption))));
+        CharacterFeat row = saved.getFeats().get(0);
+        assertThat(row.getPicks()).filteredOn(p -> p.getAbility() != null).singleElement().satisfies(p -> {
+            assertThat(p.getAbility()).isEqualTo(Ability.CHA);
+            assertThat(p.getSelectionFeature().getId()).isEqualTo(bardCasting.getId());
+        });
+
+        assertThat(update(saved.getId(), featDraft(featEntry(row.getId(), magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(sorcererOption.getId()));
+    }
+
+    @Test
+    void nullFeatsLeaveStoredFeatsAlone() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, alert, humanFeat)));
+        CharacterDraftDTO draft = featDraft();
+        draft.setFeats(null);
+
+        assertThat(update(saved.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId())).singleElement()
+                .satisfies(row -> assertThat(row.getFeat().getId()).isEqualTo(alert.getId()));
+    }
+
+    @Test
+    void emptyFeatsRemoveThem() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, alert, humanFeat),
+                featEntry(null, resilient, bonusFeat, abilityPick(resilientAbility, "CON"))));
+
+        assertThat(update(saved.getId(), featDraft()).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId())).isEmpty();
+    }
+
+    // The rollback itself is proven on real transactions in
+    // NativeCharacterRoundTripTest: here the service joins the test's own
+    // transaction, so only the rollback mark can be checked.
+    @Test
+    void newFeatWithUnmetPrerequisiteIs400AndNothingIsStored() {
+        persistFeats();
+        long before = characterRepository.count();
+
+        ResponseEntity<?> created = service.create(campaign.getId(), player.getId(),
+                featDraft(featEntry(null, heavyHitter, humanFeat)));
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(created)).singleElement().satisfies(e -> {
+            assertThat(e.getTab()).isEqualTo("FEATS");
+            assertThat(e.getField()).isEqualTo("feats[0]");
+            assertThat(e.getMessage()).isEqualTo("You don't meet this feat's prerequisites.");
+        });
+        assertThat(characterRepository.count()).isEqualTo(before);
+        assertThat(transactionIsRollbackOnly()).isTrue();
+    }
+
+    @Test
+    void updateWithANewFeatWithUnmetPrerequisiteIs400() {
+        persistFeats();
+        Character saved = created(featDraft());
+        CharacterDraftDTO draft = featDraft(featEntry(null, alert, bonusFeat), featEntry(null, heavyHitter, humanFeat));
+        draft.setName("Changed");
+
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), saved.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(response)).singleElement().satisfies(e -> {
+            assertThat(e.getField()).isEqualTo("feats[1]");
+            assertThat(e.getMessage()).isEqualTo("You don't meet this feat's prerequisites.");
+        });
+        assertThat(transactionIsRollbackOnly()).isTrue();
+    }
+
+    @Test
+    void existingFeatWithUnmetPrerequisiteIsKept() {
+        persistFeats();
+        Character saved = created(featDraft());
+        Long rowId = storeRow(saved.getId(), "Heavy Hitter", heavyHitter, humanFeat).getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, heavyHitter, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId())).singleElement()
+                .satisfies(row -> assertThat(row.getId()).isEqualTo(rowId));
+    }
+
+    @Test
+    void changingTheFeatOfARowCountsAsNew() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, alert, humanFeat)));
+        Long rowId = saved.getFeats().get(0).getId();
+
+        ResponseEntity<?> response = update(saved.getId(), featDraft(featEntry(rowId, heavyHitter, humanFeat)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(response)).singleElement().satisfies(e -> {
+            assertThat(e.getField()).isEqualTo("feats[0]");
+            assertThat(e.getMessage()).isEqualTo("You don't meet this feat's prerequisites.");
+        });
+    }
+
+    @Test
+    void changingTheFeatOfARowReplacesItsPicks() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, resilient, humanFeat, abilityPick(resilientAbility, "CON"))));
+        Long rowId = saved.getFeats().get(0).getId();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, alert, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(rowId);
+            assertThat(row.getFeat().getId()).isEqualTo(alert.getId());
+            assertThat(row.getFeatName()).isEqualTo("Alert");
+            assertThat(row.getPicks()).isEmpty();
+        });
+    }
+
+    @Test
+    void prerequisiteMetThroughTheSameDraft() {
+        persistFeats();
+        CharacterDraftDTO draft = featDraft(featEntry(null, heavyHitter, humanFeat));
+        draft.getAbilities().put(Ability.STR, 13);
+
+        assertThat(created(draft).getFeats()).singleElement()
+                .satisfies(row -> assertThat(row.getFeat().getId()).isEqualTo(heavyHitter.getId()));
+    }
+
+    private static EditorFeatDTO editorFeat(CharacterEditorDTO dto, String featName) {
+        return dto.getFeats().stream().filter(f -> f.getFeatName().equals(featName)).findFirst().orElseThrow();
+    }
+
+    private static PickDraftDTO picksOf(EditorFeatDTO feat, Feature selection) {
+        return feat.getPicks().stream().filter(p -> p.getFeatureId().equals(selection.getId())).findFirst().orElseThrow();
+    }
+
+    @Test
+    void editorDataCarriesFeats() {
+        Character saved = bardInitiate();
+        CharacterDraftDTO draft = featDraft(
+                featEntry(storedFeats(saved.getId()).get(0).getId(), magicInitiate, humanFeat,
+                        optionPick(magicClass, bardOption)),
+                featEntry(null, versatile, bonusFeat, optionPick(versatileFocus, fireOption),
+                        abilityPick(versatileAbility, "STR"),
+                        pick(versatileProficiencies, List.of(), List.of("SMITHS_TOOLS"), List.of(athletics.getId()))));
+        entityManager.clear();
+        assertThat(update(saved.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+        storeRow(saved.getId(), "Homebrew Thing", null, null);
+        storeRow(saved.getId(), "Heavy Hitter", heavyHitter, null);
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), saved.getId());
+
+        assertThat(dto.getFeats()).extracting(EditorFeatDTO::getFeatName)
+                .containsExactly("Magic Initiate", "Versatile", "Homebrew Thing", "Heavy Hitter");
+        EditorFeatDTO initiate = editorFeat(dto, "Magic Initiate");
+        assertThat(initiate.getId()).isNotNull();
+        assertThat(initiate.getFeatId()).isEqualTo(magicInitiate.getId());
+        assertThat(initiate.getChoiceFeatureId()).isEqualTo(humanFeat.getId());
+        // The spell and the spellcasting-ability pick are left out.
+        assertThat(initiate.getPicks()).singleElement().satisfies(p -> {
+            assertThat(p.getFeatureId()).isEqualTo(magicClass.getId());
+            assertThat(p.getOptionIds()).containsExactly(bardOption.getId());
+            assertThat(p.getAbilities()).isEmpty();
+        });
+        assertThat(initiate.getUnmetPrerequisites()).isEmpty();
+        EditorFeatDTO versatileDto = editorFeat(dto, "Versatile");
+        assertThat(versatileDto.getChoiceFeatureId()).isEqualTo(bonusFeat.getId());
+        assertThat(picksOf(versatileDto, versatileFocus).getOptionIds()).containsExactly(fireOption.getId());
+        assertThat(picksOf(versatileDto, versatileAbility).getAbilities()).containsExactly("STR");
+        assertThat(picksOf(versatileDto, versatileProficiencies).getSkillIds()).containsExactly(athletics.getId());
+        assertThat(picksOf(versatileDto, versatileProficiencies).getValues()).containsExactly("SMITHS_TOOLS");
+        EditorFeatDTO unlinked = editorFeat(dto, "Homebrew Thing");
+        assertThat(unlinked.getFeatId()).isNull();
+        assertThat(unlinked.getChoiceFeatureId()).isNull();
+        assertThat(unlinked.getPicks()).isEmpty();
+        assertThat(unlinked.getUnmetPrerequisites()).isEmpty();
+        assertThat(editorFeat(dto, "Heavy Hitter").getUnmetPrerequisites()).containsExactly("STR 13+");
+    }
+
+    @Test
+    void editorDataCarriesStoredProficienciesAndSpellcasting() {
+        Character plain = created(valid());
+        Character c = created(valid());
+        c.getArmorProficiencies().addAll(Set.of(ArmorProficiency.SHIELDS, ArmorProficiency.LIGHT_ARMOR));
+        c.getWeaponProficiencies().add(WeaponProficiency.SIMPLE_WEAPONS);
+        c.getToolProficiencies().add(ToolProficiency.SMITHS_TOOLS);
+        Class entry = entryOf(c, fighter);
+        SpellClass spellClass = new SpellClass();
+        spellClass.setCharacterClass(entry);
+        spellClass.setName("Fighter casting");
+        entry.getSpellcasting().add(spellClass);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), c.getId());
+
+        assertThat(dto.getStoredProficiencies().getArmor()).containsExactly("LIGHT_ARMOR", "SHIELDS");
+        assertThat(dto.getStoredProficiencies().getWeapons()).containsExactly("SIMPLE_WEAPONS");
+        assertThat(dto.getStoredProficiencies().getTools()).containsExactly("SMITHS_TOOLS");
+        assertThat(dto.isImportedSpellcasting()).isTrue();
+        CharacterEditorDTO none = load(player.getId(), plain.getId());
+        assertThat(none.getStoredProficiencies().getArmor()).isEmpty();
+        assertThat(none.getStoredProficiencies().getWeapons()).isEmpty();
+        assertThat(none.getStoredProficiencies().getTools()).isEmpty();
+        assertThat(none.isImportedSpellcasting()).isFalse();
+    }
+
+    @Test
+    void removingAPdfFeatLeavesAdjustmentsAlone() {
+        persistFeats();
+        importedCharacter();
+        CharacterFeat row = storeRow(editorId, "Resilient (PDF)", resilient, null);
+        row.getPicks().add(CharacterFeatPick.ability(row, resilientAbility, Ability.CON));
+        entityManager.persist(row);
+        assertThat(update(editorId, valid()).getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<org.assertj.core.groups.Tuple> adjustments = load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList();
+        int conBefore = derivedScore(editorId, Ability.CON);
+        CharacterDraftDTO draft = valid();
+        draft.setFeats(new ArrayList<>());
+
+        assertThat(update(editorId, draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(editorId)).isEmpty();
+        assertThat(load(player.getId(), editorId).getAdjustments().stream()
+                .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
+                .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
+        assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(conBefore - 1);
+    }
+
+    @Test
+    void responseShowsTheFeat() {
+        persistFeats();
+        CharacterDTO without = (CharacterDTO) service.create(campaign.getId(), player.getId(), featDraft()).getBody();
+
+        CharacterDTO with = (CharacterDTO) service.create(campaign.getId(), player.getId(),
+                featDraft(featEntry(null, resilient, humanFeat, abilityPick(resilientAbility, "CON")))).getBody();
+
+        assertThat(without.getConstitution().getValue()).isEqualTo(12);
+        assertThat(without.isSavingThrowConstitutionProficient()).isFalse();
+        assertThat(with.getConstitution().getValue()).isEqualTo(13);
+        assertThat(with.isSavingThrowConstitutionProficient()).isTrue();
+        assertThat(with.getFeats()).singleElement().satisfies(f -> {
+            assertThat(f.getFeatName()).isEqualTo("Resilient");
+            assertThat(f.getFeatId()).isEqualTo(resilient.getId());
+        });
     }
 }

@@ -1,10 +1,12 @@
 package org.wolvitor.CharacterSheet.derived;
 
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatFeatures;
+import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.FeatureTreeOperations;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.enums.Ability;
@@ -16,9 +18,11 @@ import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 // Which features a character actually has -- the one gating rule shared by
@@ -226,8 +230,86 @@ public final class ActiveFeatureResolver {
         return result;
     }
 
+    // B2b F7/F9: a feat's proficiency picks are grants, up to each Selection's
+    // pick count. With a second category a skill pick is a SKILL grant and a
+    // value pick belongs to whichever of the two categories it is a constant
+    // of. A feat without such a pick loads nothing.
+    public static List<PassiveEffects.Grant> featPickGrants(List<CharacterFeat> activeFeats) {
+        List<PassiveEffects.Grant> result = new ArrayList<>();
+        for (CharacterFeat row : activeFeats) {
+            if (row.getFeat() == null || row.getPicks().stream().noneMatch(ActiveFeatureResolver::proficiencyPick)) {
+                continue;
+            }
+            for (Feature selection : FeatFeatures.activeSelections(row)) {
+                if (FeatureTreeOperations.currentType(selection) != SelectionType.PROFICIENCY) {
+                    continue;
+                }
+                ActiveFeature source = new ActiveFeature(selection, row.getFeat().getName(), 0, false);
+                // As addPickGrants: the choice's grant level, FULL when unset.
+                ProficencyLevel level = selection.getProficiencyLevel() == null
+                        ? ProficencyLevel.FULL : selection.getProficiencyLevel();
+                row.getPicks().stream()
+                        .filter(pick -> proficiencyPick(pick) && sameFeature(pick.getSelectionFeature(), selection))
+                        .limit(FeatFeatures.picksNeeded(selection))
+                        .forEach(pick -> {
+                            if (pick.getSkillDefinition() != null) {
+                                result.add(new PassiveEffects.Grant(source, ProficiencyCategory.SKILL, null,
+                                        pick.getSkillDefinition(), level));
+                            } else {
+                                ProficiencyCategory category = valueCategory(selection, pick.getProficiencyValue());
+                                if (category != null) {
+                                    result.add(new PassiveEffects.Grant(source, category, pick.getProficiencyValue(),
+                                            null, null));
+                                }
+                            }
+                        });
+            }
+        }
+        return result;
+    }
+
+    private static boolean proficiencyPick(CharacterFeatPick pick) {
+        return pick.getSkillDefinition() != null || pick.getProficiencyValue() != null;
+    }
+
+    // The one of the Selection's two categories `value` is a constant of.
+    public static ProficiencyCategory valueCategory(Feature selection, String value) {
+        for (ProficiencyCategory category : new ProficiencyCategory[] {
+                selection.getProficiencyCategory(), selection.getSecondProficiencyCategory()}) {
+            if (category != null && FeatPrerequisites.isProficiency(category, value)) {
+                return category;
+            }
+        }
+        return null;   // unknown value: never throws, grants nothing
+    }
+
+    // B2b F8: the abilities picked in the active feats' score-increase
+    // Selections that also grant the saving throw (Resilient), up to each
+    // Selection's pick count.
+    public static Set<Ability> featSaveProficiencies(List<CharacterFeat> activeFeats) {
+        Set<Ability> result = EnumSet.noneOf(Ability.class);
+        for (CharacterFeat row : activeFeats) {
+            if (row.getFeat() == null || row.getPicks().stream().noneMatch(pick -> pick.getAbility() != null)) {
+                continue;
+            }
+            for (Feature selection : FeatFeatures.activeSelections(row)) {
+                if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY
+                        || selection.getAbilityPurpose() != AbilityPurpose.SCORE_INCREASE
+                        || !selection.isGrantsSavingThrow()) {
+                    continue;
+                }
+                row.getPicks().stream()
+                        .filter(pick -> pick.getAbility() != null
+                                && sameFeature(pick.getSelectionFeature(), selection))
+                        .limit(FeatFeatures.picksNeeded(selection))
+                        .forEach(pick -> result.add(pick.getAbility()));
+            }
+        }
+        return result;
+    }
+
     // Ids when both are persisted, identity otherwise (in-memory fixtures).
-    private static boolean sameFeature(Feature a, Feature b) {
+    static boolean sameFeature(Feature a, Feature b) {
         if (a.getId() != null && b.getId() != null) {
             return a.getId().equals(b.getId());
         }

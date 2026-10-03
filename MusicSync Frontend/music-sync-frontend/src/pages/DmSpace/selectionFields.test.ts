@@ -104,6 +104,7 @@ describe("selectionFieldsOf", () => {
       selectionType: "SPELLS", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
       spellLevel: 1, spellClassId: 4, proficiencyCategory: null,
       allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
+      secondProficiencyCategory: null, grantsSavingThrow: false,
     });
   });
 
@@ -117,6 +118,7 @@ describe("selectionFieldsOf", () => {
       selectionType: "PROFICIENCY", abilities: [], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
       spellLevel: 0, spellClassId: null, proficiencyCategory: "TOOL",
       allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
+      secondProficiencyCategory: null, grantsSavingThrow: false,
     });
   });
 });
@@ -268,5 +270,80 @@ describe("proficiency choice fields", () => {
     expect(selectionSummary(choice({ classScope: "MULTICLASS", proficiencyCategory: "TOOL", allowedValues: ["A"] }), [])).toBe(
       "Pick 2 proficiencies · Tool · multiclass · 1 allowed",
     );
+  });
+});
+
+describe("second category and saving-throw grant", () => {
+  const base = {
+    id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+    actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }],
+  };
+
+  it("readsTheTwoNewFields", () => {
+    expect(defaultSelectionFields()).toMatchObject({ secondProficiencyCategory: null, grantsSavingThrow: false });
+    expect(
+      selectionFieldsOf({
+        ...base, selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL",
+      } as FeatureDTO),
+    ).toMatchObject({ secondProficiencyCategory: "TOOL", grantsSavingThrow: false });
+    expect(
+      selectionFieldsOf({
+        ...base, selectionType: "ABILITY", abilities: ["CON"], grantsSavingThrow: true,
+      } as FeatureDTO),
+    ).toMatchObject({ secondProficiencyCategory: null, grantsSavingThrow: true });
+  });
+
+  it("twoCategoryRequestSendsNoListFields", () => {
+    const v: SelectionFieldsValue = {
+      ...PROFICIENCY, secondProficiencyCategory: "TOOL", allowedSkillIds: [3], allowedValues: ["A"],
+      proficiencyLevel: "EXPERTISE", requiresProficiency: true, classScope: "FIRST_CLASS",
+    };
+    expect(selectionRequestFields(v, true)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL",
+    });
+    expect(selectionRequestFields({ ...v, secondProficiencyCategory: null }, true)).not.toHaveProperty(
+      "secondProficiencyCategory",
+    );
+  });
+
+  // B2b final review: both properties are feat-only (the server 400s them elsewhere).
+  it("secondCategoryIsSentInFeatModeOnly", () => {
+    const v: SelectionFieldsValue = { ...PROFICIENCY, secondProficiencyCategory: "TOOL", allowedSkillIds: [3] };
+    expect(selectionRequestFields(v, false, true)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", allowedSkillIds: [3],
+    });
+  });
+
+  it("savingThrowIsSentInFeatModeOnly", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "ABILITY", abilities: ["CON"], grantsSavingThrow: true,
+    };
+    expect(selectionRequestFields(v, false)).not.toHaveProperty("grantsSavingThrow");
+  });
+
+  it("savingThrowOnlyWithScoreIncrease", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "ABILITY", abilities: ["CON"], grantsSavingThrow: true,
+    };
+    expect(selectionRequestFields(v, true)).toEqual({
+      selectionType: "ABILITY", abilities: ["CON"], abilityPurpose: "SCORE_INCREASE", allowRepeat: false,
+      grantsSavingThrow: true,
+    });
+    expect(selectionRequestFields({ ...v, grantsSavingThrow: false }, true)).not.toHaveProperty("grantsSavingThrow");
+    expect(selectionRequestFields({ ...v, abilityPurpose: "SPELLCASTING" }, true)).not.toHaveProperty(
+      "grantsSavingThrow",
+    );
+  });
+
+  it("summaryNamesBoth", () => {
+    const summary = (o: Partial<FeatureDTO>) => selectionSummary({ ...base, ...o } as FeatureDTO, []);
+    expect(
+      summary({ selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL" }),
+    ).toBe("Pick 1 proficiency · Skill or Tool");
+    expect(
+      summary({
+        selectionType: "ABILITY", abilities: ["CON"], abilityPurpose: "SCORE_INCREASE", grantsSavingThrow: true,
+      }),
+    ).toBe("Pick 1 of CON · Score increase · grants the saving throw");
   });
 });

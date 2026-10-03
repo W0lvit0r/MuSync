@@ -13,6 +13,7 @@ import {
   togglePick,
   trimPicks,
   unfinishedChoices,
+  validatePicks,
   type ChoiceSource,
   type OpenChoice,
 } from "./picks";
@@ -21,6 +22,8 @@ import {
   buildCatalogClass,
   buildCatalogSpecies,
   buildChoice,
+  buildFeatCatalog,
+  buildFeatDraft,
   buildFeature,
   buildOption,
   buildPick,
@@ -28,13 +31,15 @@ import {
   buildScoreChoice,
   buildSkillGrant,
   buildValidDraft,
+  FEAT_PARTS,
+  FEATS,
   FEATURES,
   HALF_ELF,
   SKILLS,
   VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, ClassEntryDraft, PickDraft } from "@/types/CharacterEditorTypes";
-import type { Ability } from "@/types/CharacterSheetTypes";
+import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 
 const FIGHTER = 1;
@@ -63,6 +68,7 @@ function catalogOf(features: FeatureDTO[]): CharacterCatalog {
     classes: [buildCatalogClass({ features, subclasses: [] })],
     species: [buildCatalogSpecies()],
     skills: buildCatalog().skills,
+    feats: [],
   };
 }
 
@@ -113,10 +119,25 @@ describe("choice rules", () => {
     }
   });
 
-  it("abilityFeatSpellsAreNotPickable", () => {
+  it("abilityAndSpellsAreNotPickable", () => {
     expect(isPickable(buildChoice(1, "A", 1, "ABILITY", { 1: 1 }))).toBe(false);
-    expect(isPickable(buildChoice(2, "F", 1, "FEAT", { 1: 1 }))).toBe(false);
     expect(isPickable(buildChoice(3, "S", 1, "SPELLS", { 1: 1 }))).toBe(false);
+  });
+
+  // B2b F2
+  it("featChoiceIsPickable", () => {
+    expect(isPickable(buildChoice(2, "F", 1, "FEAT", { 1: 1 }))).toBe(true);
+  });
+
+  // B2b F2: a feat option no longer defers its choice.
+  it("choiceWithAFeatOptionIsPickable", () => {
+    const choice = buildChoice(1, "Choice", 4, "OPTIONS", { 4: 1 }, {
+      options: [
+        buildOption(2, "Feat", 4, [buildChoice(4, "Feat", 4, "FEAT", { 4: 1 })]),
+        buildOption(3, "Spells", 4, [buildChoice(5, "Spells", 4, "SPELLS", { 4: 1 })]),
+      ],
+    });
+    expect(isPickable(choice)).toBe(true);
   });
 
   it("a choice without a selection type is an OPTIONS choice", () => {
@@ -152,10 +173,12 @@ describe("choice rules", () => {
     expect(open[1].allowed).toBe(2);
   });
 
-  it("asiFeatChoiceStaysClosed", () => {
+  // B2b F2
+  it("asiFeatChoiceOpensWhenTheFeatOptionIsPicked", () => {
     const open = openChoices(draftOf([entry(FIGHTER, 4)], [asiFeat], CHANGELING), catalog).slice(3);
 
-    expect(names(open)).toEqual(["Ability Score Improvement"]);
+    expect(names(open)).toEqual(["Ability Score Improvement", "Feat"]);
+    expect(open[1].allowed).toBe(1);
   });
 
   it("optionsWithOneSpellNestIsPickable", () => {
@@ -656,6 +679,89 @@ describe("unfinishedChoices", () => {
       { tab: "SPECIES", featureId: FEATURES.toolChoice, text: "Hill Dwarf: Tool Proficiency (0/1)" },
     ]);
   });
+
+  // B2b: feat choices are listed by unfinishedFeatItems.
+  it("omits a feat choice", () => {
+    expect(unfinishedChoices(draftOf([entry(FIGHTER, 4)], [asiFeat], CHANGELING), catalog).slice(3)).toEqual([]);
+  });
+});
+
+// B2b P6 and F9: the pick rules the feats share (the server's PickRules).
+describe("validatePicks (B2b)", () => {
+  const labels: ProficiencyLabelsDTO = {
+    armorProficiencies: { LIGHT_ARMOR: "Light Armor" },
+    weaponProficiencies: {},
+    toolProficiencies: { THIEVES_TOOLS: "Thieves' tools", SMITHS_TOOLS: "Smith's tools" },
+    languages: {},
+  };
+  const TWO = 600;
+  const twoCategory = (second: "TOOL" | "ARMOR", first: "SKILL" | "TOOL" = "SKILL") =>
+    catalogOf([buildChoice(TWO, "Training", 1, "PROFICIENCY", { 1: 3 }, {
+      proficiencyCategory: first,
+      secondProficiencyCategory: second,
+    })]);
+  const validateOn = (source: CharacterCatalog, picks: PickDraft[]) =>
+    validatePicks(draftOf([entry(FIGHTER, 1)], picks), source, [], labels);
+  const error = (message: string) => [{ tab: "CLASS", field: `picks[${TWO}]`, message }];
+
+  it("pickEntryOnAFeatChoice", () => {
+    const feat = buildPick(FEATURES.asiFeatChoice, { optionIds: [FEATURES.defense] });
+    const values = buildPick(FEATURES.asiFeatChoice, { values: ["LUTE", "FLUTE"] });
+    for (const pick of [feat, values]) {
+      expect(validatePicks(draftOf([entry(FIGHTER, 4)], [asiFeat, pick]), catalog, [], labels)).toEqual([
+        { tab: "CLASS", field: `picks[${FEATURES.asiFeatChoice}]`, message: "Unknown option." },
+      ]);
+    }
+  });
+
+  it("twoCategoryChoiceTakesSkillsAndValues", () => {
+    expect(validateOn(twoCategory("TOOL"), [
+      buildPick(TWO, { skillIds: [SKILLS.arcana, SKILLS.history], values: ["THIEVES_TOOLS"] }),
+    ])).toEqual([]);
+  });
+
+  it("twoCategoryChoiceRejectsAnUnknownValue", () => {
+    expect(validateOn(twoCategory("TOOL"), [buildPick(TWO, { values: ["BANJO"] })]))
+      .toEqual(error("Unknown proficiency."));
+    expect(validateOn(twoCategory("TOOL"), [buildPick(TWO, { values: ["LIGHT_ARMOR"] })]))
+      .toEqual(error("Unknown proficiency."));
+  });
+
+  it("twoCategoryChoiceWithoutSkillRejectsASkill", () => {
+    expect(validateOn(twoCategory("ARMOR", "TOOL"), [buildPick(TWO, { values: ["LIGHT_ARMOR", "SMITHS_TOOLS"] })]))
+      .toEqual([]);
+    expect(validateOn(twoCategory("ARMOR", "TOOL"), [buildPick(TWO, { skillIds: [SKILLS.arcana] })]))
+      .toEqual(error("Unknown proficiency."));
+  });
+
+  it("twoCategoryChoiceRejectsADuplicate", () => {
+    expect(validateOn(twoCategory("TOOL"), [buildPick(TWO, { skillIds: [SKILLS.arcana, SKILLS.arcana] })]))
+      .toEqual(error("This is already picked."));
+    expect(validateOn(twoCategory("TOOL"), [buildPick(TWO, { values: ["SMITHS_TOOLS", "SMITHS_TOOLS"] })]))
+      .toEqual(error("This is already picked."));
+  });
+
+  it("twoCategoryChoiceCountsEveryPick", () => {
+    expect(validateOn(twoCategory("TOOL"), [
+      buildPick(TWO, { skillIds: [SKILLS.arcana, SKILLS.history], values: ["THIEVES_TOOLS", "SMITHS_TOOLS"] }),
+    ])).toEqual(error("Pick at most 3."));
+  });
+
+  it("trimPicks keeps both kinds of a two-category choice", () => {
+    const pick = buildPick(TWO, { skillIds: [SKILLS.arcana, 999], values: ["THIEVES_TOOLS"] });
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], [pick]), twoCategory("TOOL"))).toEqual({
+      picks: [buildPick(TWO, { skillIds: [SKILLS.arcana], values: ["THIEVES_TOOLS"] })],
+      notices: ["Removed 1 pick from Training: no longer allowed."],
+    });
+  });
+
+  it("trimPicks drops a pick on a feat choice", () => {
+    const pick = buildPick(FEATURES.asiFeatChoice, { optionIds: [FEATURES.defense] });
+    expect(trimPicks(draftOf([entry(FIGHTER, 4)], [asiFeat, pick]), catalog)).toEqual({
+      picks: [asiFeat],
+      notices: ["Removed 1 pick from Feat: no longer allowed."],
+    });
+  });
 });
 
 describe("proficientSkillIds", () => {
@@ -736,6 +842,34 @@ describe("proficientSkillIds", () => {
     const draft = draftOf([entry(FIGHTER, 1)], [buildPick(10, { optionIds: [11] })]);
 
     expect(ids(draft, [], undefined, catalogOf([reached, later, style]))).toEqual([SKILLS.athletics, SKILLS.history]);
+  });
+
+  // B2b final review: a Variant Human Rogue whose Skilled picks Stealth may
+  // take Expertise in Stealth.
+  it("expertiseAcceptsASkillPickedThroughAFeat", () => {
+    const featCatalog = buildFeatCatalog();
+    const expertise = buildPick(FEATURES.expertise, { skillIds: [SKILLS.stealth] });
+    const skilled = (skillIds: number[]) => buildFeatDraft(FEATS.skilled, FEAT_PARTS.variantFeat,
+      [buildPick(FEAT_PARTS.skilledPicks, { skillIds })]);
+    const draft = buildValidDraft({
+      classes: [entry(ROGUE, 1)], speciesId: VARIANT_HUMAN, picks: [expertise], feats: [skilled([SKILLS.stealth])],
+    });
+
+    expect(ids(draft, [], undefined, featCatalog)).toEqual([SKILLS.stealth]);
+    expect(validatePicks(draft, featCatalog, [])).toEqual([]);
+    expect(validatePicks({ ...draft, feats: [skilled([])] }, featCatalog, [])).toEqual([
+      { tab: "CLASS", field: `picks[${FEATURES.expertise}]`, message: "You need proficiency in this skill first." },
+    ]);
+  });
+
+  it("leaves out a feat's skill picks on a closed feat choice", () => {
+    const draft = buildValidDraft({
+      classes: [entry(ROGUE, 1)], speciesId: CHANGELING,
+      feats: [buildFeatDraft(FEATS.skilled, FEAT_PARTS.variantFeat,
+        [buildPick(FEAT_PARTS.skilledPicks, { skillIds: [SKILLS.stealth] })])],
+    });
+
+    expect(ids(draft, [], undefined, buildFeatCatalog())).toEqual([]);
   });
 });
 

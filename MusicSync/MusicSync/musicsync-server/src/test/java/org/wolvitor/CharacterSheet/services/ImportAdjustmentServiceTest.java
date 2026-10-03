@@ -6,6 +6,7 @@ import org.wolvitor.CharacterSheet.derived.DerivedSheet;
 import org.wolvitor.CharacterSheet.derived.ImportedValues;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SenseEntry;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
@@ -16,6 +17,7 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.Modification;
+import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.Die;
@@ -789,6 +791,172 @@ class ImportAdjustmentServiceTest {
         assertThat(c.getValueModifications()).extracting(CharacterValueModification::getSlot, Modification::getValue)
                 .containsExactly(tuple(AdjustableValue.INITIATIVE, 1));
         assertThat(calculator.derive(c).initiative().value()).isEqualTo(6);
+    }
+
+    // ---- B2b F15: saves made proficient by a feat (backfill version 3) ------
+
+    // Resilient: +1 to the picked ability and proficiency in its saving throw.
+    private static CharacterFeat resilient(Character c, Ability picked) {
+        Feature ability = scoreChoice("Ability", 50L, 1, 1);
+        ability.setGrantsSavingThrow(true);
+        CharacterFeat row = feat(c, "Resilient", ability);
+        featAbilityPick(row, ability, picked);
+        return row;
+    }
+
+    private static SavingThrowModification ownSaveRow(Character c, Ability ability, int value) {
+        SavingThrowModification row = new SavingThrowModification();
+        row.setCharacter(c);
+        row.setAbility(ability);
+        row.setType(ModificationType.BONUS);
+        row.setOrigin(ModificationOrigin.MANUAL);
+        row.setValue(value);
+        row.setLabel("Ring");
+        c.getSavingThrowModifications().add(row);
+        return row;
+    }
+
+    @Test
+    void resilientSaveKeepsItsPdfValue() {
+        Character c = consistentCharacter(); // CON save 1, flag false: the PDF showed no proficiency
+        resilient(c, Ability.CON);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(3);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).singleElement().satisfies(m -> {
+            assertThat(m.getAbility()).isEqualTo(Ability.CON);
+            assertThat(m.getType()).isEqualTo(ModificationType.BONUS);
+            assertThat(m.getOrigin()).isEqualTo(ModificationOrigin.MANUAL);
+            assertThat(m.getLabel()).isEqualTo(ImportAdjustmentService.LABEL);
+            assertThat(m.getValue()).isEqualTo(-2);
+            assertThat(m.getCharacter()).isSameAs(c);
+        });
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(1);
+    }
+
+    private static SavingThrowModification adjustmentRow(Character c, Ability ability, int value) {
+        SavingThrowModification row = ownSaveRow(c, ability, value);
+        row.setLabel(ImportAdjustmentService.LABEL);
+        return row;
+    }
+
+    @Test
+    void noAdjustmentRowYetGetsOne() {
+        Character c = consistentCharacter();
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).singleElement()
+                .satisfies(m -> assertThat(m.getValue()).isEqualTo(-2));
+    }
+
+    // The feat's proficiency is offset, the player's own row keeps its effect.
+    @Test
+    void flagFalseSaveWithAnOwnRowKeepsIt() {
+        Character c = consistentCharacter(); // PDF CON save 1, PB 2, flag false
+        SavingThrowModification ring = ownSaveRow(c, Ability.CON, 1);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 3);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(5);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(ring, adjustment);
+        assertThat(adjustment.getValue()).isEqualTo(1);
+        assertThat(ring.getValue()).isEqualTo(1);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(5);
+    }
+
+    @Test
+    void flagTrueSaveIsNotTouched() {
+        Character c = consistentCharacter();
+        c.setSavingThrowConstitutionProficient(true); // the PDF showed 1 + 2
+        SavingThrowModification ring = ownSaveRow(c, Ability.CON, 1);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 4);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(ring, adjustment);
+        assertThat(ring.getValue()).isEqualTo(1);
+        assertThat(adjustment.getValue()).isEqualTo(4);
+    }
+
+    @Test
+    void firstClassSaveIsNotTouched() {
+        Character c = consistentCharacter();
+        c.getClasses().get(0).getLinkedClass().getSavingThrowProficiencies().add(Ability.CON);
+        SavingThrowModification adjustment = adjustmentRow(c, Ability.CON, 4);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(adjustment);
+        assertThat(adjustment.getValue()).isEqualTo(4);
+    }
+
+    @Test
+    void rowThatReachesZeroIsDeleted() {
+        Character c = consistentCharacter();
+        adjustmentRow(c, Ability.CON, 2);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).isEmpty();
+    }
+
+    @Test
+    void otherSavesAndValuesAreUntouched() {
+        Character c = consistentCharacter();
+        c.setArmorClass(18);
+        c.setSavingThrowWisdom(3);
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+        SavingThrowModification wisdomRow = c.getSavingThrowModifications().get(0);
+        CharacterValueModification armorRow = c.getValueModifications().get(0);
+        SavingThrowModification ring = ownSaveRow(c, Ability.CON, 1);
+        resilient(c, Ability.CON);
+        List<Modification> before = labelRows(c);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(before).containsExactlyInAnyOrder(wisdomRow, armorRow);
+        assertThat(labelRows(c)).hasSize(3).contains(wisdomRow, armorRow);
+        assertThat(c.getSavingThrowModifications()).hasSize(3).contains(wisdomRow, ring);
+        assertThat(wisdomRow.getValue()).isEqualTo(2);
+        assertThat(armorRow.getValue()).isEqualTo(6);
+        assertThat(ring.getValue()).isEqualTo(1);
+        // Only the feat's proficiency (PB 2) is offset: PDF 1 + the player's +1.
+        assertThat(c.getSavingThrowModifications()).filteredOn(m -> m.getAbility() == Ability.CON
+                && ImportAdjustmentService.isAdjustment(m)).singleElement()
+                .satisfies(m -> assertThat(m.getValue()).isEqualTo(-2));
+        assertThat(calculator.derive(c).savingThrows().get(Ability.CON).value()).isEqualTo(2);
+        assertThat(calculator.derive(c).savingThrows().get(Ability.WIS).value()).isEqualTo(3);
+    }
+
+    @Test
+    void aCharacterWithoutSaveGrantingFeatsIsLeftAlone() {
+        Character c = consistentCharacter();
+        c.setSavingThrowWisdom(3);
+        service.apply(c, ImportedValues.fromStoredColumns(c));
+        SavingThrowModification wisdomRow = c.getSavingThrowModifications().get(0);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).containsExactly(wisdomRow);
+    }
+
+    @Test
+    void aNativeCharacterIsNeverTouched() {
+        Character c = consistentCharacter();
+        c.setImported(false);
+        resilient(c, Ability.CON);
+
+        service.retargetFeatSaves(c);
+
+        assertThat(c.getSavingThrowModifications()).isEmpty();
     }
 
     // ---- helpers ---------------------------------------------------------

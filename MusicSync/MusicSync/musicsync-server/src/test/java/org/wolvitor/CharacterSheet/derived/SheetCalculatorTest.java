@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.derived;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
@@ -866,6 +867,105 @@ class SheetCalculatorTest {
         assertEquals(1, con.modifications().size());
         assertEquals("Resilient", con.modifications().get(0).getLabel());
         assertEquals(1, con.modifications().get(0).getValue());
+    }
+
+    // ---- feats (character creation B2b) --------------------------------------
+
+    // Resilient: +1 to the picked ability and proficiency in its saving throw.
+    private static CharacterFeat resilient(Character c, Ability picked) {
+        Feature ability = scoreChoice("Ability", 50L, 1, 1);
+        ability.setGrantsSavingThrow(true);
+        CharacterFeat row = feat(c, "Resilient", ability);
+        SheetFixtures.featAbilityPick(row, ability, picked);
+        return row;
+    }
+
+    // Skilled: any combination of skills and tools.
+    private static Feature skilledChoice() {
+        Feature selection = pickCount(choice("Proficiencies", 60L, 1, SelectionType.PROFICIENCY), 1, 3);
+        selection.setProficiencyCategory(ProficiencyCategory.SKILL);
+        selection.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        return selection;
+    }
+
+    @Test
+    void resilientMakesTheSaveProficient() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        resilient(c, Ability.CON);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertTrue(sheet.savingThrowProficient().get(Ability.CON));
+        // CON 15: +2, plus the proficiency bonus.
+        assertEquals(2 + 2, sheet.savingThrows().get(Ability.CON).value());
+        assertFalse(sheet.savingThrowProficient().get(Ability.WIS));
+        assertEquals(0, sheet.savingThrows().get(Ability.WIS).value());
+    }
+
+    @Test
+    void skilledSkillAndToolPicksShow() {
+        Character c = tens();
+        SkillDefinition stealthDef = skillDefinition("Stealth", Ability.DEX);
+        CharacterSkill stealth = skill(c, stealthDef, ProficencyLevel.NONE);
+        Feature selection = skilledChoice();
+        CharacterFeat row = feat(c, "Skilled", selection);
+        SheetFixtures.featSkillPick(row, selection, stealthDef);
+        SheetFixtures.featValuePick(row, selection, "LUTE");
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(ProficencyLevel.FULL, sheet.skillProficiency().get(stealth));
+        assertEquals(2, sheet.skills().get(stealth).value());
+        assertEquals(EnumSet.of(ToolProficiency.LUTE), sheet.toolProficiencies());
+    }
+
+    // F4: a Fighter of `level` whose ASI's "Feat" option is picked, with
+    // Resilient (CON) and Skilled (Stealth, Lute) on its FEAT choice.
+    private static CharacterSkill featsOnTheAsi(Character c, int level) {
+        CharacterClass fighter = characterClass("Fighter");
+        Feature asi = pickCount(choice("Ability Score Improvement", 1L, 4, SelectionType.OPTIONS), 4, 1);
+        Feature featOption = option(asi, "Feat", 2L);
+        Feature featChoice = SheetFixtures.featChoice(featOption, 3L, 4);
+        fighter.getFeatures().add(asi);
+        entry(c, fighter, level, true);
+        c.getPicks().add(CharacterPick.option(c, asi, featOption));
+        SkillDefinition stealthDef = skillDefinition("Stealth", Ability.DEX);
+        CharacterSkill stealth = skill(c, stealthDef, ProficencyLevel.NONE);
+        resilient(c, Ability.CON).setChoiceFeature(featChoice);
+        Feature selection = skilledChoice();
+        CharacterFeat skilled = feat(c, "Skilled", selection);
+        skilled.setChoiceFeature(featChoice);
+        SheetFixtures.featSkillPick(skilled, selection, stealthDef);
+        SheetFixtures.featValuePick(skilled, selection, "LUTE");
+        return stealth;
+    }
+
+    @Test
+    void featOnAClosedChoiceChangesNothing() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        CharacterSkill stealth = featsOnTheAsi(c, 3);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(14, sheet.abilityScores().get(Ability.CON).value());
+        assertTrue(sheet.abilityScores().get(Ability.CON).modifications().isEmpty());
+        assertFalse(sheet.savingThrowProficient().get(Ability.CON));
+        assertEquals(2, sheet.savingThrows().get(Ability.CON).value());
+        assertEquals(ProficencyLevel.NONE, sheet.skillProficiency().get(stealth));
+        assertTrue(sheet.toolProficiencies().isEmpty());
+    }
+
+    @Test
+    void featOnAnOpenChoiceCounts() {
+        Character c = character(10, 10, 14, 10, 10, 10);
+        CharacterSkill stealth = featsOnTheAsi(c, 4);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(15, sheet.abilityScores().get(Ability.CON).value());
+        assertTrue(sheet.savingThrowProficient().get(Ability.CON));
+        assertEquals(ProficencyLevel.FULL, sheet.skillProficiency().get(stealth));
+        assertEquals(EnumSet.of(ToolProficiency.LUTE), sheet.toolProficiencies());
     }
 
     @Test

@@ -1,6 +1,9 @@
 import { cn } from "@/lib/utils";
-import type { CatalogSkill, CharacterDraft, DraftFieldError, PickDraft } from "@/types/CharacterEditorTypes";
+import type {
+  CatalogSkill, CharacterCatalog, CharacterDraft, DraftFieldError, FeatDraft, PickDraft,
+} from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO, SizeEnum } from "@/types/CharacterSheetTypes";
+import type { FeatContext } from "./feats";
 import type { OpenChoice } from "./picks";
 import type { DraftUpdate } from "@/hooks/useCharacterDraft";
 
@@ -55,4 +58,12 @@ export interface PickContext {
   proficient: (exceptFeatureId: number) => Set<number>;
   errors: DraftFieldError[];
   onChange: (picks: PickDraft[]) => void;
+  // B2b: what the feat picker of a FEAT choice needs.
+  feats: {
+    draft: CharacterDraft;
+    catalog: CharacterCatalog;
+    context: FeatContext;
+    onChange: (feats: FeatDraft[]) => void;
+    onOpenFeatsTab: () => void;
+  };
 }

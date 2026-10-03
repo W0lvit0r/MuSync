@@ -27,6 +27,7 @@ import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.PickCountRowDTO;
 import org.wolvitor.dtos.Classes.UseRowDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
@@ -331,6 +332,15 @@ public class FeatureTreeOperations {
         if (type != SelectionType.ABILITY && abilityFields) {
             return badRequest("abilities, abilityPurpose and allowRepeat belong to an Ability Selection");
         }
+        // B2b F8: only a score-increasing Ability Selection can grant the save.
+        if (Boolean.TRUE.equals(request.getGrantsSavingThrow())
+                && !(type == SelectionType.ABILITY && request.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE)) {
+            return badRequest("grantsSavingThrow belongs to an Ability Selection that increases scores");
+        }
+        // B2b: only the feat derivation honours it (as spellClassId below).
+        if (!feat && Boolean.TRUE.equals(request.getGrantsSavingThrow())) {
+            return badRequest("grantsSavingThrow is only supported on feats for now");
+        }
         if (type != SelectionType.SPELLS && spellFields) {
             return badRequest("spellLevel and spellClassId belong to a Spells Selection");
         }
@@ -351,6 +361,12 @@ public class FeatureTreeOperations {
         }
         if (type == SelectionType.PROFICIENCY && request.getProficiencyCategory() == null) {
             return badRequest("a Proficiency Selection needs a proficiencyCategory");
+        }
+        if (type != SelectionType.PROFICIENCY && request.getSecondProficiencyCategory() != null) {
+            return badRequest("secondProficiencyCategory belongs to a Proficiency Selection");
+        }
+        if (!feat && request.getSecondProficiencyCategory() != null) {
+            return badRequest("secondProficiencyCategory is only supported on feats for now");
         }
         boolean pickFields = (request.getAllowedValues() != null && !request.getAllowedValues().isEmpty())
                 || (request.getAllowedSkillIds() != null && !request.getAllowedSkillIds().isEmpty())
@@ -410,6 +426,16 @@ public class FeatureTreeOperations {
         ProficiencyCategory category = request.getProficiencyCategory();
         List<String> values = request.getAllowedValues() == null ? List.of() : request.getAllowedValues();
         List<Long> skillIds = request.getAllowedSkillIds() == null ? List.of() : request.getAllowedSkillIds();
+        // B2b P4: a two-category choice is checked first so its message wins
+        // over the allowed-list rules below.
+        ProficiencyCategory second = request.getSecondProficiencyCategory();
+        if (second == category) {
+            return badRequest("secondProficiencyCategory must differ from proficiencyCategory");
+        }
+        if (second != null && (!values.isEmpty() || !skillIds.isEmpty() || request.getProficiencyLevel() != null
+                || request.getClassScope() != null || Boolean.TRUE.equals(request.getRequiresProficiency()))) {
+            return badRequest("a two-category Proficiency Selection has no allowed list, grant level or class scope");
+        }
         boolean skill = category == ProficiencyCategory.SKILL;
         if (skill && !values.isEmpty()) {
             return badRequest("a Skill Selection's allowed list uses allowedSkillIds");
@@ -493,6 +519,10 @@ public class FeatureTreeOperations {
         feature.setSpellClass(type == SelectionType.SPELLS ? spellClass : null);
         feature.setProficiencyCategory(type == SelectionType.PROFICIENCY ? request.getProficiencyCategory() : null);
         boolean proficiency = type == SelectionType.PROFICIENCY;
+        feature.setSecondProficiencyCategory(proficiency ? request.getSecondProficiencyCategory() : null);
+        feature.setGrantsSavingThrow(type == SelectionType.ABILITY
+                && request.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE
+                && Boolean.TRUE.equals(request.getGrantsSavingThrow()));
         feature.setProficiencyLevel(proficiency ? request.getProficiencyLevel() : null);
         feature.setClassScope(proficiency ? request.getClassScope() : null);
         feature.setRequiresProficiency(proficiency && Boolean.TRUE.equals(request.getRequiresProficiency()));

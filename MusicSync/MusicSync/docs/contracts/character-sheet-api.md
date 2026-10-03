@@ -591,9 +591,20 @@ under `/classes` and `/species` stay DM-only). Read-only.
     { "id": 8, "name": "Hill Dwarf", "homebrew": false, "parentId": 7,
       "selectable": true, "sizes": ["MEDIUM"], "features": [] }
   ],
-  "skills": [ { "id": 1, "name": "Athletics" }, { "id": 5, "name": "Stealth" } ]
+  "skills": [ { "id": 1, "name": "Athletics" }, { "id": 5, "name": "Stealth" } ],
+  "feats": [
+    { "id": 3, "name": "Heavy Armor Master", "homebrew": false, "description": "...",
+      "repeatable": false,
+      "prerequisites": [ { "id": 9, "type": "PROFICIENCY", "value": null, "abilities": [],
+                           "proficiencyCategory": "ARMOR", "proficiencyValue": "HEAVY_ARMOR",
+                           "requiredFeatId": null, "requiredFeatName": null, "text": null } ],
+      "features": [] }
+  ]
 }
 ```
+
+(B2b) Classes and subclasses also carry `spellcaster`, species carry
+`spellcaster` (see Rules).
 
 (`features[]` entries are the full `FeatureDTO` shape used by the `/classes`
 routes; abbreviated above.)
@@ -624,6 +635,16 @@ Rules:
   skill choice mean this list. `features[]` entries also carry the choice
   fields `allowedValues` (tool/language/... values), `allowedSkillIds`,
   `proficiencyLevel`, `classScope` and `requiresProficiency`.
+- **Feats** (B2b) are the feats the campaign can see: the global feats, then
+  the campaign's homebrew feats (`homebrew: true`), each in id order; other
+  campaigns' feats never appear. `prerequisites` and `features` have the same
+  shape as the DM feat routes (`FeatPrerequisiteDTO`, `FeatureDTO` trees with
+  options and nested choices; `FeatureDTO` carries `secondProficiencyCategory`
+  and `grantsSavingThrow`). The client mirrors the prerequisite check from
+  this list and the draft.
+- **`spellcaster`** (B2b P2/P3): on a class or subclass, its caster
+  progression is set and not `NONE`; on a species, it has at least one
+  spellcasting ability. Used by the client's "spellcasting" prerequisite.
 
 ### 5b. Create a character
 
@@ -652,6 +673,10 @@ Request body (`CharacterDraftDTO`):
     { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5], "abilities": [] },
     { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [], "abilities": [] },
     { "featureId": 52, "optionIds": [], "values": [], "skillIds": [], "abilities": ["STR", "STR"] }
+  ],
+  "feats": [
+    { "id": null, "featId": 3, "choiceFeatureId": 60,
+      "picks": [ { "featureId": 61, "optionIds": [], "values": [], "skillIds": [], "abilities": ["CON"] } ] }
   ]
 }
 ```
@@ -671,6 +696,40 @@ Request body (`CharacterDraftDTO`):
   absent and `[]` both mean no picks. Entries without any value are ignored.
 - Saving a skill pick ensures the character has a skill row for that skill
   (unproficient, governed by the skill's main ability), so the grant lands.
+- `feats` (B2b): the character's feats, one entry per feat. `id` is the
+  stored feat row (`null` for a new feat), `featId` the catalogue feat
+  (`null` only to keep a PDF feat the import did not find in the catalogue,
+  P10), `choiceFeatureId` the FEAT choice it fills (`null` = not attached;
+  only imported characters may have unattached feats), `picks` the feat's own
+  picks in the `picks` shape. **`feats: null` (or absent) leaves the stored
+  feats alone and skips feat validation; `feats: []` removes them all.** The
+  stored rows follow the list: a row no entry names is removed (with its picks
+  and use counters); a kept row keeps its id, its use counters and its
+  unchanged picks; an entry whose `featId` differs from its row's feat
+  replaces the feat on that row and drops the old feat's picks.
+- A feat's `picks` cover options, "+1" abilities (`SCORE_INCREASE` choices)
+  and proficiencies (P7). They replace the row's stored picks of those kinds
+  (an unchanged pick keeps its row; an ability list per choice is replaced
+  as a whole when it changed). Spell picks and spellcasting-ability picks are
+  never sent and never touched, except that every pick of a choice that is no
+  longer active (its option was unpicked) is deleted. A spellcasting-ability
+  choice with exactly one allowed ability is filled by the server (F10); one
+  with several stays unpicked. A feat's skill pick ensures a skill row as above.
+  **An entry's `picks: null` (or absent) leaves its stored row's picks alone;
+  `picks: []` clears them.** On a new entry (or one whose `featId` changes
+  the row's feat) `null` means `[]`.
+- **Prerequisites (P1).** The draft is validated structurally first, then
+  applied; then every feat that is **new in this save** (a new entry, or a row
+  whose feat changed) must meet its prerequisites on the derived character
+  without that feat's own effects (total level, derived scores, derived armor /
+  weapon / tool proficiencies, spellcasting, other feats). A raise of a score
+  in the same draft counts. On failure the response is the usual `400` with
+  `{ "tab": "FEATS", "field": "feats[<index>]", "message": "You don't meet this feat's prerequisites." }`
+  and the whole save is rolled back: nothing of the draft is stored (on create,
+  no character). A feat the character already had is never rejected for its
+  prerequisites (F5); the editor data lists what it no longer meets.
+- Removing a PDF feat removes its effects (a "+1" lowers the score); the
+  import adjustments are not re-targeted (F14).
 - `classes[0]` is the first class (it grants the saving-throw proficiencies);
   the order of the rest is not stored.
 - `size` is required only when the species allows several sizes; a species
@@ -692,8 +751,9 @@ Responses:
 }
 ```
 
-  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`. Pick
-  errors are described under "Pick validation" below. General text
+  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`, `FEATS`. Pick
+  errors are described under "Pick validation" below, feat errors under
+  "Feat validation". General text
   fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
   limited to 255 characters (`Max 255 characters.`); a missing class entry
   in the list is reported as `Unknown class.`.
@@ -724,9 +784,44 @@ derived values). Only the character's owner or the campaign's DM.
   "picks": [ { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] } ],
   "proficientSkillIds": [ 1, 7 ],
   "imported": false,
-  "featScoreIncreases": [ { "featName": "Resilient", "ability": "CON", "amount": 1 } ]
+  "featScoreIncreases": [ { "featName": "Resilient", "ability": "CON", "amount": 1 } ],
+  "feats": [
+    { "id": 70, "featId": 3, "featName": "Resilient", "choiceFeatureId": 60,
+      "picks": [ { "featureId": 61, "optionIds": [], "values": [], "skillIds": [], "abilities": ["CON"] } ],
+      "unmetPrerequisites": [] },
+    { "id": 71, "featId": null, "featName": "Dragon Hide (PDF)", "choiceFeatureId": null,
+      "picks": [], "unmetPrerequisites": [] }
+  ],
+  "storedProficiencies": { "armor": ["LIGHT_ARMOR"], "weapons": [], "tools": ["SMITHS_TOOLS"] },
+  "importedSpellcasting": false,
+  "unlinkedClassLevels": 3,
+  "manualScoreBonuses": { "STR": 2 }
 }
 ```
+
+- `feats` (B2b) are every stored feat row in position order, attached or not
+  (the editor trims rows whose choice closed). `featId` is `null` for a PDF
+  feat the import did not find in the catalogue; `featName` is the row's name
+  (the PDF text for an imported feat). `picks` are the row's option, "+1"
+  ability and proficiency picks grouped per choice in pick order, like
+  `picks`; spell and spellcasting-ability picks are left out (they cannot be
+  sent). `unmetPrerequisites` are the prerequisite texts (`"STR 13+"`,
+  `"spellcasting"`, `"proficiency with Medium Armor"`, `"level 4+"`,
+  `"feat 'X'"`) the character no longer meets for that feat, evaluated as on
+  save without the feat's own effects; empty for a PDF feat without a link.
+- `storedProficiencies` (B2b P2) are the character's stored armor, weapon and
+  tool proficiency sets (an imported character's PDF sets) as constant names,
+  sorted; `importedSpellcasting` is `true` when a class entry carries imported
+  spellcasting rows. Both feed the client's prerequisite mirror.
+- `unlinkedClassLevels` (B2b) is the sum of the levels of the class entries
+  without a linked class (they are not in `classes`, but count for a
+  `"level N+"` prerequisite); `0` when there are none. `manualScoreBonuses`
+  (B2b) maps an ability to the sum of the player's own BONUS rows on its score
+  slot ("Imported adjustment" rows and SET_BASE / OVERRIDE rows are not
+  counted); abilities with a sum of 0 are left out. Both feed the client's
+  prerequisite mirror, which adds the bonuses after the cap at 20, as the
+  derived score does. SET_BASE / OVERRIDE / non-flat score effects are not
+  mirrored: the server stays authoritative.
 
 - `imported` (B2a) is `true` for a character the PDF import created. Its
   stored scores (`abilities`) are the PDF's **final** numbers, so the increases
@@ -798,7 +893,9 @@ PUT /api/{campaignId}/characters/{characterId}?userId={userId}
 
 Body is the same `CharacterDraftDTO` as 5b (the whole draft); same access
 rule and `403`/`404` as 5c. `400` with `fieldErrors` as in 5b leaves the
-character unchanged. `200` returns the derived sheet (`CharacterDTO`).
+character unchanged (also for a prerequisite failure found after the draft
+was applied: the save is rolled back). `200` returns the derived sheet
+(`CharacterDTO`).
 
 - A class that stays keeps its entry row (its spell rows survive); a class
   the draft drops has its entry removed; unlinked imported entries are never
@@ -841,12 +938,37 @@ owns the feature, `CLASS` if unknown).
 | 3 | On an ability choice: a name that is not an ability, or an option/value/skill pick | `Unknown ability.` |
 | 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list | `Not an allowed pick.` |
 | 5 | A repeated value or skill id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
-| 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices; two such Expertise choices do not justify each other) | `You need proficiency in this skill first.` |
+| 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices and in its active feats' skill choices -- the stored feats' when `feats` is null; two such Expertise choices do not justify each other). The same rule applies to a feat's own Expertise choice. | `You need proficiency in this skill first.` |
 
 **Too few picks is never an error**: a choice may stay partly or fully open
 and the character is still saved; only surplus picks are rejected, and the
 sheet derivation ignores picks beyond the allowed count or of closed choices
 (P10).
+
+A `picks[...]` entry on a FEAT choice is answered with `Unknown option.`
+(B2b P6): the feat goes in `feats`.
+
+### Feat validation (create and update, B2b)
+
+Runs only when `feats` is sent, and only when the draft has no `CLASS` or
+`SPECIES` errors. `tab` is `FEATS`; `field` is `feats[<index>]` for the feat
+and `feats[<index>].picks[<selectionFeatureId>]` for its own picks. One error
+per feat entry (the first failing rule below), then one per choice of its
+picks. The open FEAT choices come from the draft's classes, species and
+`picks` (with `picks: null`, from the stored picks).
+
+| Order | Rule | Message |
+|---|---|---|
+| 1 | The feat is not visible in the campaign, a row `id` that is not one of the character's rows, or a `featId` of `null` on anything but a kept PDF row without a catalogue feat | `Unknown feat.` |
+| 2 | `choiceFeatureId` is not an open FEAT choice of the draft | `This choice isn't available.` |
+| 3 | A second feat on the same choice | `This choice already has a feat.` |
+| 4 | A non-repeatable feat twice (only a feat new in this save is rejected) | `This feat can only be taken once.` |
+| 5 | A native character's feat without a choice | `Attach this feat to a choice.` |
+| 6 | A feat new in this save whose prerequisites the character does not meet (checked after the draft is applied, see 5b) | `You don't meet this feat's prerequisites.` |
+| picks | A feat's own picks: the pick-validation messages above (`Pick at most N.`, `Unknown option.`, `Unknown proficiency.`, `Unknown ability.`, `Not an allowed pick.`, `This is already picked.`, `This option is already picked.`, `This choice isn't available.`); a spell or spellcasting-ability choice is `This choice isn't available.` | |
+
+Too few picks on a feat, an empty feat choice and a stored feat whose
+prerequisites are no longer met never block a save.
 
 ### 5e. Delete an import adjustment
 

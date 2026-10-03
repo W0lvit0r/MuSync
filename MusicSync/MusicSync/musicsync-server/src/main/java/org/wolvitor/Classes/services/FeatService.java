@@ -576,7 +576,8 @@ public class FeatService {
                 feat.getDescription(), feat.isRepeatable(), prerequisites, features);
     }
 
-    private static FeatPrerequisiteDTO prerequisiteDto(FeatPrerequisite p) {
+    // Also the member-readable creation catalogue's mapping (B2b).
+    public static FeatPrerequisiteDTO prerequisiteDto(FeatPrerequisite p) {
         Feat required = p.getRequiredFeat();
         return new FeatPrerequisiteDTO(p.getId(), p.getType(), p.getValue(),
                 p.getAbilities().stream().sorted().toList(), p.getProficiencyCategory(), p.getProficiencyValue(),

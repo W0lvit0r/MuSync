@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import CharacterEditorView from "./CharacterEditorView";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import {
-  buildCatalog, buildEditorData, buildPick, buildPickCatalog, FEATURES, SKILLS,
+  buildCatalog, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
+  FEAT_PARTS, FEATS, FEATURES, PDF_FEATS, SKILLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
+import type { CharacterEditorData, EditorFeat, PickDraft } from "@/types/CharacterEditorTypes";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 
 vi.mock("@/services/characterSheetService", async (importOriginal) => {
@@ -63,11 +65,11 @@ beforeEach(() => {
 });
 
 describe("CharacterEditorView", () => {
-  it("shows the five tabs in order with General active", async () => {
+  it("shows the six tabs in order with General active", async () => {
     await renderCreate();
 
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "General", "Class", "Species", "Abilities", "Background",
+      "General", "Class", "Species", "Abilities", "Feats", "Background",
     ]);
     expect(tab("General")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
@@ -486,6 +488,175 @@ describe("CharacterEditorView", () => {
       expect(screen.getByRole("status")).toHaveTextContent(
         "Removed the picks of Maneuvers: the choice is no longer available.",
       );
+    });
+  });
+
+  describe("feats", () => {
+    const savedDraft = () => vi.mocked(service.updateCharacter).mock.calls[0][3];
+    const ASI_FEAT_PICKED = [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })];
+    const status = () => screen.getAllByRole("status").map((s) => s.textContent);
+
+    // A stored row of a native character.
+    function storedRow(featId: number, featName: string, choiceFeatureId: number | null, picks: PickDraft[] = []): EditorFeat {
+      return { id: 81, featId, featName, choiceFeatureId, picks, unmetPrerequisites: [] };
+    }
+
+    // A Variant Human Fighter 4 (Champion).
+    function loadVariantHuman(overrides: Partial<CharacterEditorData> = {}) {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 4, subclassId: 11 }],
+        speciesId: VARIANT_HUMAN,
+        size: "MEDIUM",
+        ...overrides,
+      }));
+    }
+
+    it("showsTheEmptyFeatsTab", async () => {
+      await renderCreate();
+
+      fireEvent.click(tab("Feats"));
+      expect(
+        screen.getByText("No feats yet. Take one at an Ability Score Improvement or a species feat choice."),
+      ).toBeInTheDocument();
+    });
+
+    it("takingAFeatShowsItInTheFeatsTab", async () => {
+      loadVariantHuman();
+      await renderEdit();
+      fireEvent.click(tab("Species"));
+      const choice = screen.getByRole("group", { name: "Feat" });
+
+      const alert = within(choice).getByText("Alert", { selector: "span" }).closest("li") as HTMLElement;
+      fireEvent.click(within(alert).getByRole("button", { name: "Take" }));
+      fireEvent.click(screen.getByRole("button", { name: "Open Feats tab" }));
+
+      expect(tab("Feats")).toHaveAttribute("aria-selected", "true");
+      expect(within(screen.getByRole("region", { name: "Alert" })).getByText("Variant Human")).toBeInTheDocument();
+    });
+
+    it("loweringTheLevelRemovesTheFeatWithANotice", async () => {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 4, subclassId: 11 }],
+        picks: ASI_FEAT_PICKED,
+        feats: [storedRow(FEATS.alert, "Alert", FEATURES.asiFeatChoice)],
+      }));
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.change(screen.getByLabelText("Fighter level"), { target: { value: "3" } });
+
+      expect(status()).toContain("Removed Alert: its choice is no longer available.");
+      fireEvent.click(tab("Feats"));
+      expect(screen.queryByRole("region", { name: "Alert" })).not.toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().feats).toEqual([]);
+    });
+
+    it("loweringTheLevelDetachesAPdfFeat", async () => {
+      const data = buildImportedEditorData();
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildFeatCatalog());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildImportedEditorData({
+        picks: ASI_FEAT_PICKED,
+        feats: [{ ...data.feats[0], choiceFeatureId: FEATURES.asiFeatChoice }, data.feats[1]],
+      }));
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.change(screen.getByLabelText("Fighter level"), { target: { value: "3" } });
+
+      expect(status()).toContain("Alert is no longer attached to a choice.");
+      fireEvent.click(tab("Feats"));
+      expect(within(screen.getByRole("region", { name: "Alert" })).getByText("from the PDF, not attached"))
+        .toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().feats).toEqual([
+        { id: PDF_FEATS.alert, featId: FEATS.alert, choiceFeatureId: null, picks: [] },
+        { id: PDF_FEATS.unlinked, featId: null, choiceFeatureId: null, picks: [] },
+      ]);
+    });
+
+    it("unfinishedListsTheEmptyFeatChoiceAndTheFeatsPick", async () => {
+      loadVariantHuman({
+        picks: ASI_FEAT_PICKED,
+        feats: [storedRow(FEATS.resilient, "Resilient", FEAT_PARTS.variantFeat)],
+      });
+      await renderEdit();
+
+      fireEvent.click(screen.getByRole("button", { name: "Resilient: Ability Score Increase (0/1)" }));
+      expect(tab("Feats")).toHaveAttribute("aria-selected", "true");
+
+      fireEvent.click(screen.getByRole("button", { name: "Fighter: Ability Score Improvement — Feat (0/1)" }));
+      expect(tab("Class")).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("featsAreSentOnFinish", async () => {
+      loadVariantHuman({ feats: [storedRow(FEATS.resilient, "Resilient", FEAT_PARTS.variantFeat)] });
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Feats"));
+
+      fireEvent.click(within(screen.getByRole("region", { name: "Resilient" })).getByRole("radio", { name: "Constitution" }));
+      finish();
+
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().feats).toEqual([{
+        id: 81, featId: FEATS.resilient, choiceFeatureId: FEAT_PARTS.variantFeat,
+        picks: [buildPick(FEAT_PARTS.resilientScore, { abilities: ["CON"] })],
+      }]);
+    });
+
+    it("serverFeatErrorMarksTheFeatsTab", async () => {
+      loadVariantHuman({ feats: [storedRow(FEATS.resilient, "Resilient", FEAT_PARTS.variantFeat)] });
+      vi.mocked(service.updateCharacter).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            message: "The character has 1 problem(s).",
+            fieldErrors: [{ tab: "FEATS", field: "feats[0]", message: "You don't meet this feat's prerequisites." }],
+          },
+        },
+      });
+      await renderEdit();
+
+      finish();
+
+      expect(await screen.findByText("You don't meet this feat's prerequisites.")).toBeInTheDocument();
+      expect(tab("Feats")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByTestId("tab-error-FEATS")).toBeInTheDocument();
+    });
+
+    it("clientFeatErrorJumpsToTheFeatsTab", async () => {
+      // A native character's feat outside any choice.
+      loadVariantHuman({ feats: [storedRow(FEATS.alert, "Alert", null)] });
+      await renderEdit();
+      fireEvent.click(tab("Abilities"));
+
+      finish();
+
+      expect(tab("Feats")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByTestId("tab-error-FEATS")).toBeInTheDocument();
+      expect(within(screen.getByRole("region", { name: "Alert" })).getByText("Attach this feat to a choice."))
+        .toBeInTheDocument();
+      expect(service.updateCharacter).not.toHaveBeenCalled();
+    });
+
+    it("resilientRaisesTheScoreInTheAbilitiesTab", async () => {
+      loadVariantHuman({
+        feats: [storedRow(FEATS.resilient, "Resilient", FEAT_PARTS.variantFeat,
+          [buildPick(FEAT_PARTS.resilientScore, { abilities: ["CON"] })])],
+      });
+      await renderEdit();
+      fireEvent.click(tab("Abilities"));
+
+      expect(screen.getByText("Resilient +1", { selector: "[data-testid=parts-CON] li" })).toBeInTheDocument();
+      expect(screen.getByTestId("modifier-CON")).toHaveTextContent("15 (+2)");
     });
   });
 

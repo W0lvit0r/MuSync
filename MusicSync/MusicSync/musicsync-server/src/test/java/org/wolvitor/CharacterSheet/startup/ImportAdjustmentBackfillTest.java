@@ -9,13 +9,17 @@ import org.wolvitor.CharacterSheet.derived.DerivedSheet;
 import org.wolvitor.CharacterSheet.derived.ImportedValues;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.entities.SpeedEntry;
 import org.wolvitor.CharacterSheet.services.ImportAdjustmentService;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.Modification;
 import org.wolvitor.Modifications.entities.SpeedModification;
@@ -29,6 +33,7 @@ import org.wolvitor.Classes.startup.SrdFeatSeedApplier;
 import org.wolvitor.Classes.startup.SrdSpeciesSeedApplier;
 import org.wolvitor.Classes.startup.SrdSubclassSeedApplier;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.AdjustableValue;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.FeatureKind;
@@ -65,6 +70,7 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.speedEntry;
 // sheet then shows the pre-backfill stored numbers.
 // B2a: version 2 adds the ability-score rows of imported characters to a
 // database that ran version 1, and touches nothing else.
+// B2b: version 3 re-targets the one save a feat (Resilient) makes proficient.
 @Import({ImportAdjustmentBackfillApplier.class, ImportAdjustmentService.class, SheetCalculator.class})
 class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
 
@@ -216,7 +222,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
                 .singleElement().satisfies(e -> assertThat(e.derived().value()).isEqualTo(targetWalking));
 
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     @Test
@@ -236,7 +242,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         assertThat(adjustmentRows(entityManager.find(Character.class, first)).count()).isEqualTo(afterFirstRun);
         assertThat(adjustmentRows(entityManager.find(Character.class, late)).count()).isZero();
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     // ---- gate: never run against a partial catalogue (seeders log and
@@ -278,7 +284,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
 
         assertThat(adjustmentRows(entityManager.find(Character.class, id)).count()).isGreaterThan(0);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     // ---- B2a: version 2 ----------------------------------------------------
@@ -412,7 +418,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         assertThat(entityManager.find(Character.class, id).getSavingThrowModifications()).isEmpty();
         assertThat(shown(id)).isEqualTo(shownBefore);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     // Final-review ruling: right below 20 the whole increase is offset (the
@@ -489,7 +495,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         assertThat(adjustmentRows(entityManager.find(Character.class, id)).count()).isZero();
         assertThat(shown(id)).isEqualTo(shownBefore);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     // P8: a database that never ran version 1.
@@ -519,7 +525,7 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         assertThat(adjustmentRows(entityManager.find(Character.class, nativeId)).count()).isZero();
         assertThat(shown(nativeId)).isEqualTo(nativeBefore);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
-                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 
     @Test
@@ -563,6 +569,198 @@ class ImportAdjustmentBackfillTest extends PostgresMigrationTestBase {
         assertThat(adjustmentKeys(id)).isEqualTo(rows);
         assertThat(shown(id)).isEqualTo(shown);
         assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
+    }
+
+    // ---- B2b F15: version 3 ------------------------------------------------
+
+    // Resilient as the feat seed v3 had it: the ability pick grants no save yet.
+    private Feat persistResilient() {
+        Feat feat = new Feat(null, null, "Backfill Resilient");
+        Feature ability = new Feature();
+        ability.setName("Ability Score Increase");
+        ability.setLevel(1);
+        ability.setKind(FeatureKind.CHOICE);
+        ability.setSelectionType(SelectionType.ABILITY);
+        ability.setAbilityPurpose(AbilityPurpose.SCORE_INCREASE);
+        ability.getSelectionAbilities().addAll(List.of(Ability.values()));
+        ability.getPickCounts().add(new FeaturePickCount(null, ability, 1, 1));
+        feat.adopt(ability);
+        feat.getFeatures().add(ability);
+        feat = entityManager.persist(feat);
+        entityManager.flush();
+        return feat;
+    }
+
+    // The PDF lists Resilient for the character (an unattached row), with this pick.
+    private void giveResilient(Long characterId, Feat feat, Ability picked) {
+        Character c = entityManager.find(Character.class, characterId);
+        Feat resilient = entityManager.find(Feat.class, feat.getId());
+        CharacterFeat row = new CharacterFeat(null, c, resilient.getName(), resilient, 0);
+        row.getPicks().add(CharacterFeatPick.ability(row, resilient.getFeatures().get(0), picked));
+        c.getFeats().add(row);
+        flushAndClear();
+    }
+
+    // The feat seed that makes the pick grant the saving throw (feat seed v4).
+    private void seedGrantsTheSave(Feat feat) {
+        entityManager.find(Feature.class, feat.getFeatures().get(0).getId()).setGrantsSavingThrow(true);
+        flushAndClear();
+    }
+
+    private void versionTwoApplied() {
+        seedStateRepository.save(new SeedState("import-adjustments", 2));
+        flushAndClear();
+    }
+
+    private static boolean isSaveRow(String key) {
+        return key.startsWith("SavingThrowModification#");
+    }
+
+    private List<String> saveRows(Long id) {
+        return adjustmentKeys(id).stream().filter(ImportAdjustmentBackfillTest::isSaveRow).toList();
+    }
+
+    // The imported STR save is the stored 10; the feat's proficiency adds PB 5.
+    @Test
+    void versionTwoDatabaseGetsTheSaveRetargetOnly() {
+        Feat resilient = persistResilient();
+        Long id = importedCharacter("Version Two").getId();
+        flushAndClear();
+        giveResilient(id, resilient, Ability.STR);
+        Character atVersionTwo = entityManager.find(Character.class, id);
+        importAdjustmentService.apply(atVersionTwo, ImportedValues.fromStoredColumns(atVersionTwo));
+        versionTwoApplied();
+        List<String> rowsBefore = adjustmentKeys(id);
+        Map<String, Integer> shownBefore = shown(id);
+        assertThat(shownBefore).containsEntry("save STR", 10).containsEntry("proficiency bonus", 5);
+        assertThat(saveRows(id)).hasSize(1);
+        // Feat seed v4: without the backfill the sheet would move.
+        seedGrantsTheSave(resilient);
+        assertThat(shown(id)).containsEntry("save STR", 15);
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(shown(id)).isEqualTo(shownBefore);
+        assertThat(saveRows(id)).singleElement().asString().endsWith("=5");
+        assertThat(adjustmentKeys(id).stream().filter(k -> !isSaveRow(k)).toList())
+                .isEqualTo(rowsBefore.stream().filter(k -> !isSaveRow(k)).toList());
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
+    }
+
+    // P9: the missing steps run in sequence -- score rows, then the save.
+    @Test
+    void versionOneDatabaseGetsScoresThenSaves() {
+        Feat resilient = persistResilient();
+        Long dwarf = persistSpecies("Backfill Hill Dwarf").getId();
+        Long id = importedWith("Version One Resilient", dwarf);
+        giveResilient(id, resilient, Ability.STR);
+        Character atVersionOne = entityManager.find(Character.class, id);
+        importAdjustmentService.apply(atVersionOne, ImportedValues.fromStoredColumns(atVersionOne));
+        versionOneApplied();
+        Map<String, Integer> shownBefore = shown(id);
+        assertThat(shownBefore).containsEntry("score CON", 12).containsEntry("save STR", 10);
+        // Species seed v5 and feat seed v4: without the backfill the sheet would move.
+        addScoreIncreases(dwarf);
+        seedGrantsTheSave(resilient);
+        assertThat(shown(id)).containsEntry("score CON", 14).containsEntry("save STR", 15);
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(scoreRows(id)).contains("CONSTITUTION -2", "WISDOM -1");
+        assertThat(saveRows(id)).singleElement().asString().endsWith("=5");
+        assertThat(shown(id)).isEqualTo(shownBefore);
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
+    }
+
+    @Test
+    void freshDatabaseRunsTheFullComputationWithTheFeatSave() {
+        Feat resilient = persistResilient();
+        seedGrantsTheSave(resilient);
+        Long id = importedCharacter("Fresh Resilient").getId();
+        flushAndClear();
+        giveResilient(id, resilient, Ability.STR);
+        assertThat(seedStateRepository.findById("import-adjustments")).isEmpty();
+
+        applier.apply();
+        flushAndClear();
+
+        // The stored columns: STR save 10, proficiency bonus 5.
+        assertThat(shown(id)).containsEntry("save STR", 10).containsEntry("proficiency bonus", 5);
+        assertThat(saveRows(id)).singleElement().asString().endsWith("=5");
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
+    }
+
+    @Test
+    void versionThreeLeavesNativeCharactersAlone() {
+        Feat resilient = persistResilient();
+        seedGrantsTheSave(resilient);
+        Long dwarf = persistSpecies("Backfill Hill Dwarf").getId();
+        Long id = nativeWith("Native Resilient", dwarf);
+        giveResilient(id, resilient, Ability.STR);
+        versionTwoApplied();
+        Map<String, Integer> shownBefore = shown(id);
+        assertThat(shownBefore).containsEntry("save STR", 2); // PB 2, STR 10 + 1
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(adjustmentRows(entityManager.find(Character.class, id)).count()).isZero();
+        assertThat(shown(id)).isEqualTo(shownBefore);
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
+    }
+
+    @Test
+    void waitsForTheFeatSeed() {
+        Feat resilient = persistResilient();
+        Long id = importedCharacter("Waiting For Feats").getId();
+        flushAndClear();
+        giveResilient(id, resilient, Ability.STR);
+        Character atVersionTwo = entityManager.find(Character.class, id);
+        importAdjustmentService.apply(atVersionTwo, ImportedValues.fromStoredColumns(atVersionTwo));
+        versionTwoApplied();
+        List<String> rowsBefore = adjustmentKeys(id);
+        seedGrantsTheSave(resilient);
+        seedAt(SrdFeatSeedApplier.SEED_NAME, SrdFeatSeedApplier.DEFAULT_RESOURCE_PATH, -1);
+        flushAndClear();
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(adjustmentKeys(id)).isEqualTo(rowsBefore);
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
                 .satisfies(s -> assertThat(s.getVersion()).isEqualTo(2));
+    }
+
+    // The save step is not meant to run twice: seed_state 3 makes the second apply() return early.
+    @Test
+    void aSecondApplyReturnsEarlyOnceVersionThreeIsStored() {
+        Feat resilient = persistResilient();
+        Long id = importedCharacter("Resilient Twice").getId();
+        flushAndClear();
+        giveResilient(id, resilient, Ability.STR);
+        Character atVersionTwo = entityManager.find(Character.class, id);
+        importAdjustmentService.apply(atVersionTwo, ImportedValues.fromStoredColumns(atVersionTwo));
+        versionTwoApplied();
+        seedGrantsTheSave(resilient);
+        applier.apply();
+        flushAndClear();
+        Map<String, Integer> shown = shown(id);
+        List<String> keysAfterFirst = adjustmentKeys(id);
+
+        applier.apply();
+        flushAndClear();
+
+        assertThat(adjustmentKeys(id)).isEqualTo(keysAfterFirst);
+        assertThat(saveRows(id)).hasSize(1);
+        assertThat(shown(id)).isEqualTo(shown);
+        assertThat(seedStateRepository.findById("import-adjustments")).get()
+                .satisfies(s -> assertThat(s.getVersion()).isEqualTo(3));
     }
 }

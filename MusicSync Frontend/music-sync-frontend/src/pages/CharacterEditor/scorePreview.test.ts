@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { scorePreviews } from "./scorePreview";
 import {
-  buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft, FEATURES, HALF_ELF,
+  buildFeatCatalog, buildFeatDraft, buildFeature, buildPick, buildPickCatalog, buildScoreBonuses, buildValidDraft,
+  FEAT_PARTS, FEATS, FEATURES, HALF_ELF,
 } from "@/test/characterEditorFixtures";
 import type { ImportAdjustmentRow } from "@/types/CharacterEditorTypes";
 
@@ -48,6 +49,47 @@ describe("scorePreviews", () => {
 
     expect(previews.CON.parts).toEqual([{ label: "Resilient", amount: 1 }]);
     expect(previews.CON.total).toBe(15);
+  });
+
+  // B2b: a flat score bonus of an active feat's part is an increase inside the cap.
+  it("featFlatScoreEffectIsAnIncrease", () => {
+    const featCatalog = buildFeatCatalog();
+    featCatalog.feats.push({
+      id: 351, name: "Strong", homebrew: true, description: "", repeatable: false, prerequisites: [],
+      features: [buildFeature({ id: 952, name: "Might", passives: [buildScoreBonuses(8, { STRENGTH: 2 })] })],
+    });
+    const draft = buildValidDraft({
+      classes: [{ classId: 1, level: 4, subclassId: null }],
+      speciesId: null,
+      abilities: { STR: 19, DEX: 12, CON: 14, INT: 8, WIS: 13, CHA: 15 },
+      picks: [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })],
+      feats: [buildFeatDraft(351, FEATURES.asiFeatChoice)],
+    });
+
+    expect(scorePreviews(draft, featCatalog, [], []).STR).toEqual({
+      base: 19,
+      parts: [{ label: "Strong", amount: 2 }, { label: "Maximum 20", amount: -1 }],
+      total: 20,
+      capped: true,
+    });
+  });
+
+  // B2b: the "+1" of a draft feat on an open choice; inactive feats add nothing.
+  it("featIncreaseComesFromTheDraft", () => {
+    const resilient = buildFeatDraft(FEATS.resilient, FEATURES.asiFeatChoice, [
+      buildPick(FEAT_PARTS.resilientScore, { abilities: ["CON"] }),
+    ]);
+    const draftAt = (level: number) => buildValidDraft({
+      classes: [{ classId: 1, level, subclassId: null }],
+      speciesId: null,
+      picks: [buildPick(FEATURES.abilityScoreImprovement, { optionIds: [FEATURES.asiFeat] })],
+      feats: [resilient],
+    });
+
+    const previews = scorePreviews(draftAt(4), buildFeatCatalog(), [], []);
+    expect(previews.CON.parts).toEqual([{ label: "Resilient", amount: 1 }]);
+    expect(previews.CON.total).toBe(15);
+    expect(scorePreviews(draftAt(3), buildFeatCatalog(), [], []).CON.parts).toEqual([]);
   });
 
   it("capAddsAMaximumLine", () => {

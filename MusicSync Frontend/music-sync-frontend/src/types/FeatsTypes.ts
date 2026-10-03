@@ -97,8 +97,9 @@ export function toggleInOrder<T>(all: T[], selected: T[], item: T): T[] {
 // Feats D18 + backend A9: the character payload's read-only feats list.
 // picks come in tree order. A Selection short of its count has one MISSING
 // row (value null) per missing pick. An OPTION or SPELL value is a name; an
-// ABILITY value is the enum name ("CON").
-export type FeatPickValueType = "OPTION" | "ABILITY" | "SPELL" | "MISSING";
+// ABILITY value is the enum name ("CON"). A PROFICIENCY value (B2b) is the
+// skill's or the constant's display name.
+export type FeatPickValueType = "OPTION" | "ABILITY" | "SPELL" | "PROFICIENCY" | "MISSING";
 
 export interface CharacterFeatPickDTO {
   selectionId: number;

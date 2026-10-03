@@ -10,9 +10,9 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DraftFieldErrorDTO {
-    // GENERAL | CLASS | SPECIES | ABILITIES
+    // GENERAL | CLASS | SPECIES | ABILITIES | FEATS
     private String tab;
-    // e.g. "name", "classes[1].level", "abilities.STR"
+    // e.g. "name", "classes[1].level", "abilities.STR", "feats[0].picks[12]"
     private String field;
     private String message;
 }

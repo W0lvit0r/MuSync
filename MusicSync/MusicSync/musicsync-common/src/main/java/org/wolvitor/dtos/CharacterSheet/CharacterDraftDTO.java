@@ -32,4 +32,6 @@ public class CharacterDraftDTO {
     private SizeEnum size;
     // Character creation B1 (P6): null leaves the stored picks alone, [] clears them.
     private List<PickDraftDTO> picks;
+    // B2b: null leaves the stored feats alone.
+    private List<FeatDraftDTO> feats;
 }

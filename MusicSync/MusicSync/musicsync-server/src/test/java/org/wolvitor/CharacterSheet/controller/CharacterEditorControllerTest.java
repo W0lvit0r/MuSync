@@ -196,6 +196,77 @@ class CharacterEditorControllerTest {
     }
 
     @Test
+    void updateReadsFeatsFromTheBody() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        doReturn(ResponseEntity.ok(new CharacterDTO())).when(characterEditorService)
+                .update(org.mockito.ArgumentMatchers.eq(4L), org.mockito.ArgumentMatchers.eq(9L),
+                        org.mockito.ArgumentMatchers.eq(12L),
+                        org.mockito.ArgumentMatchers.argThat(d -> d != null && d.getFeats() != null
+                                && d.getFeats().size() == 1 && d.getFeats().get(0).getId() == 3L
+                                && d.getFeats().get(0).getFeatId() == 5L
+                                && d.getFeats().get(0).getChoiceFeatureId() == 6L
+                                && d.getFeats().get(0).getPicks().get(0).getAbilities().equals(List.of("CON"))));
+
+        mockMvc.perform(put("/api/4/characters/12").param("userId", "9")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"feats\":[{\"id\":3,\"featId\":5,\"choiceFeatureId\":6,"
+                                + "\"picks\":[{\"featureId\":7,\"abilities\":[\"CON\"]}]}]}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void editorLoadCarriesFeatsProficienciesAndSpellcasting() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO dto = new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO();
+        org.wolvitor.dtos.CharacterSheet.EditorFeatDTO feat = new org.wolvitor.dtos.CharacterSheet.EditorFeatDTO();
+        feat.setId(3L);
+        feat.setFeatId(5L);
+        feat.setFeatName("Resilient");
+        feat.setChoiceFeatureId(6L);
+        feat.setUnmetPrerequisites(List.of("STR 13+"));
+        dto.setFeats(List.of(feat));
+        dto.setStoredProficiencies(new org.wolvitor.dtos.CharacterSheet.StoredProficienciesDTO(
+                List.of("SHIELDS"), List.of(), List.of("SMITHS_TOOLS")));
+        dto.setImportedSpellcasting(true);
+        doReturn(ResponseEntity.ok(dto)).when(characterEditorService).getForEdit(4L, 9L, 12L);
+
+        mockMvc.perform(get("/api/4/characters/12/editor").param("userId", "9"))
+                .andExpect(jsonPath("$.feats[0].id").value(3))
+                .andExpect(jsonPath("$.feats[0].featId").value(5))
+                .andExpect(jsonPath("$.feats[0].featName").value("Resilient"))
+                .andExpect(jsonPath("$.feats[0].choiceFeatureId").value(6))
+                .andExpect(jsonPath("$.feats[0].picks").isArray())
+                .andExpect(jsonPath("$.feats[0].unmetPrerequisites[0]").value("STR 13+"))
+                .andExpect(jsonPath("$.storedProficiencies.armor[0]").value("SHIELDS"))
+                .andExpect(jsonPath("$.storedProficiencies.tools[0]").value("SMITHS_TOOLS"))
+                .andExpect(jsonPath("$.importedSpellcasting").value(true));
+    }
+
+    @Test
+    void catalogCarriesFeatsAndSpellcasterFlags() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        org.wolvitor.dtos.CharacterSheet.CatalogFeatDTO feat = new org.wolvitor.dtos.CharacterSheet.CatalogFeatDTO();
+        feat.setId(5L);
+        feat.setName("Resilient");
+        feat.setRepeatable(false);
+        CatalogClassDTO wizard = new CatalogClassDTO();
+        wizard.setName("Wizard");
+        wizard.setSpellcaster(true);
+        CharacterCatalogDTO dto = new CharacterCatalogDTO();
+        dto.setClasses(List.of(wizard));
+        dto.setSpecies(List.of());
+        dto.setFeats(List.of(feat));
+        doReturn(ResponseEntity.ok(dto)).when(characterCatalogService).catalog(4L, 9L);
+
+        mockMvc.perform(get("/api/4/character-catalog").param("userId", "9"))
+                .andExpect(jsonPath("$.feats[0].id").value(5))
+                .andExpect(jsonPath("$.feats[0].name").value("Resilient"))
+                .andExpect(jsonPath("$.feats[0].repeatable").value(false))
+                .andExpect(jsonPath("$.feats[0].prerequisites").isArray())
+                .andExpect(jsonPath("$.classes[0].spellcaster").value(true));
+    }
+
+    @Test
     void deleteAdjustmentPassesKindAndIdThrough() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.ok(new org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO()))

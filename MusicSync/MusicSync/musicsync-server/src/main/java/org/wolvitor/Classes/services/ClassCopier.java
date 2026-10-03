@@ -71,6 +71,8 @@ public class ClassCopier {
         copy.setProficiencyLevel(source.getProficiencyLevel());
         copy.setClassScope(source.getClassScope());
         copy.setRequiresProficiency(source.isRequiresProficiency());
+        copy.setSecondProficiencyCategory(source.getSecondProficiencyCategory());
+        copy.setGrantsSavingThrow(source.isGrantsSavingThrow());
         copy.setAllowedValues(copyAll(source.getAllowedValues(), v -> v.getSkillDefinition() != null
                 ? FeatureSelectionValue.skill(copy, v.getSkillDefinition())
                 : FeatureSelectionValue.value(copy, v.getProficiencyValue())));

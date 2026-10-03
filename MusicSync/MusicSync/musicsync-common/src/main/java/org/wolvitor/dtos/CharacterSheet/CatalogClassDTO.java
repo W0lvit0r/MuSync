@@ -23,4 +23,6 @@ public class CatalogClassDTO {
     // For a global class: this campaign's homebrew class that replaces it
     // (amended P2). Listed so existing links stay valid; not offered for new picks.
     private Long replacedById;
+    // B2b P3: the caster progression is set and not NONE.
+    private boolean spellcaster;
 }

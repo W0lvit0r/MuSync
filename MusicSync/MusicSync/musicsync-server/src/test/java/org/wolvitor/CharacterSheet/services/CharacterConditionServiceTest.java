@@ -48,6 +48,9 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -288,6 +291,77 @@ class CharacterConditionServiceTest {
         assertThat(frightened.getSourceFeatureId()).isEqualTo(40L);
         assertThat(frightened.getSourceFeatureName()).isEqualTo("Rage");
         assertThat(frightened.getSourceClassName()).isEqualTo("Barbarian");
+    }
+
+    // Character creation B2b F4: a feat counts only while the FEAT choice it
+    // fills is open -- its condition is not granted and its feature never
+    // reaches the passives query.
+    @Test
+    void aFeatOnAClosedChoiceGrantsNoCondition() {
+        givenCampaignAndCharacter();
+        givenNoLinkedClasses();
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = feature(71L, "Luck Points", 1, passive(710L, "Fortunate",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)));
+        granted.setFeat(lucky);
+        lucky.getFeatures().add(granted);
+        CharacterFeat row = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        // No class of the character has this choice.
+        Feature featChoice = feature(90L, "Feat", 4);
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        row.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(row));
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(row(rows, Conditions.FRIGHTENED).isApplied()).isFalse();
+        verify(characterClassEntryRepository, never()).findPassivesWithConditionEffectsByFeatureIds(any());
+    }
+
+    // B2b F4, the positive side: Fighter 4 picked the ASI's "Feat" option, so
+    // the feat on its FEAT choice grants its condition. No species: the level
+    // sum is never queried.
+    @Test
+    void aFeatOnAnOpenChoiceGrantsItsCondition() {
+        Character character = givenCampaignAndCharacter();
+        Feature asi = feature(91L, "Ability Score Improvement", 4);
+        asi.setKind(FeatureKind.CHOICE);
+        asi.setSelectionType(SelectionType.OPTIONS);
+        asi.getPickCounts().add(new FeaturePickCount(null, asi, 4, 1));
+        Feature featOption = feature(92L, "Feat", 4);
+        featOption.setKind(FeatureKind.OPTION);
+        featOption.setParentFeature(asi);
+        asi.getOptions().add(featOption);
+        Feature featChoice = feature(93L, "Feat", 4);
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        featChoice.getPickCounts().add(new FeaturePickCount(null, featChoice, 4, 1));
+        featChoice.setParentFeature(featOption);
+        featOption.getOptions().add(featChoice);
+        when(characterClassEntryRepository.findLinkedEntriesWithConditionEffects(CHARACTER_ID))
+                .thenReturn(List.of(classEntry(60L, "Fighter", 4, asi)));
+        character.getPicks().add(CharacterPick.option(character, asi, featOption));
+        Feat lucky = new Feat(70L, 1L, "Lucky (Nox)");
+        Feature granted = feature(71L, "Luck Points", 1, passive(710L, "Fortunate",
+                conditionEffect(Conditions.FRIGHTENED, ConditionEffectMode.APPLY)));
+        granted.setFeat(lucky);
+        lucky.getFeatures().add(granted);
+        CharacterFeat row = new CharacterFeat(80L, null, "Lucky", lucky, 0);
+        row.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(row));
+        when(characterClassEntryRepository.findPassivesWithConditionEffectsByFeatureIds(any()))
+                .thenReturn(granted.getPassives());
+
+        List<CharacterConditionDTO> rows = body(
+                service().listCharacterConditions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        CharacterConditionDTO frightened = row(rows, Conditions.FRIGHTENED);
+        assertThat(frightened.isApplied()).isTrue();
+        assertThat(frightened.getSourceFeatureId()).isEqualTo(71L);
+        assertThat(frightened.getSourceClassName()).isEqualTo("Lucky (Nox)");
+        verify(characterClassEntryRepository, never()).sumLevelsByCharacterId(CHARACTER_ID);
     }
 
     // Controller ruling for Task 8: A3's condition rule (a feat-granted

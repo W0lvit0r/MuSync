@@ -5,6 +5,8 @@ import org.wolvitor.CharacterSheet.derived.CharacterChoices.OpenChoice;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices.Owner;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices.Source;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -17,18 +19,23 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
+import java.util.AbstractList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.IntSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featSkillPick;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grants;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
@@ -91,20 +98,36 @@ class CharacterChoicesTest {
     }
 
     @Test
-    void abilityFeatSpellsAreNotPickable() {
+    void abilityAndSpellsAreNotPickable() {
         assertFalse(CharacterChoices.pickable(choice("A", 1L, 1, SelectionType.ABILITY)));
-        assertFalse(CharacterChoices.pickable(choice("F", 2L, 1, SelectionType.FEAT)));
         assertFalse(CharacterChoices.pickable(choice("S", 3L, 1, SelectionType.SPELLS)));
+    }
+
+    // B2b F2
+    @Test
+    void featChoiceIsPickable() {
+        assertTrue(CharacterChoices.pickable(choice("F", 2L, 1, SelectionType.FEAT)));
     }
 
     @Test
     void choiceOfOnlyLaterOptionsIsDeferred() {
         Feature later = choice("Later", 1L, 4, SelectionType.OPTIONS);
-        Feature feat = option(later, "Feat", 2L);
+        Feature cantrips = option(later, "Cantrips", 2L);
         Feature spells = option(later, "Spells", 3L);
-        feat.getOptions().add(choice("Feat", 4L, 4, SelectionType.FEAT));
+        cantrips.getOptions().add(choice("Cantrips", 4L, 4, SelectionType.SPELLS));
         spells.getOptions().add(choice("Spells", 5L, 4, SelectionType.SPELLS));
         assertFalse(CharacterChoices.pickable(later));
+    }
+
+    // B2b F2: a feat option no longer defers its choice.
+    @Test
+    void choiceWithAFeatOptionIsPickable() {
+        Feature choice = choice("Choice", 1L, 4, SelectionType.OPTIONS);
+        Feature feat = option(choice, "Feat", 2L);
+        Feature spells = option(choice, "Spells", 3L);
+        feat.getOptions().add(choice("Feat", 4L, 4, SelectionType.FEAT));
+        spells.getOptions().add(choice("Spells", 5L, 4, SelectionType.SPELLS));
+        assertTrue(CharacterChoices.pickable(choice));
     }
 
     private static Feature abilityChoice(String name, long id, AbilityPurpose purpose) {
@@ -152,10 +175,131 @@ class CharacterChoicesTest {
         assertEquals(2, open.get(1).allowed());
     }
 
+    // B2b F2
     @Test
-    void asiFeatChoiceStaysClosed() {
-        assertEquals(List.of("Ability Score Improvement"),
-                names(CharacterChoices.open(List.of(classSource(asi(), 4, true)), picksOf(1L, 3L))));
+    void asiFeatChoiceOpensWhenTheFeatOptionIsPicked() {
+        List<OpenChoice> open = CharacterChoices.open(List.of(classSource(asi(), 4, true)), picksOf(1L, 3L));
+
+        assertEquals(List.of("Ability Score Improvement", "Feat"), names(open));
+        assertEquals(1, open.get(1).allowed());
+    }
+
+    // ---- active feats (B2b F4) -----------------------------------------------
+
+    // A Fighter of `level` with the ASI; returns the ASI's nested FEAT choice (id 5).
+    private static Feature fighterWithAsi(Character c, int level) {
+        Feature asi = asi();
+        CharacterClass fighter = characterClass("Fighter");
+        fighter.getFeatures().add(asi);
+        entry(c, fighter, level, true);
+        return asi.getOptions().get(1).getOptions().get(0);
+    }
+
+    // Picks the ASI's option with the given id (2 = scores, 3 = feat).
+    private static void pickAsiOption(Character c, long optionId) {
+        Feature asi = c.getClasses().get(0).getLinkedClass().getFeatures().get(0);
+        Feature option = asi.getOptions().stream().filter(o -> o.getId() == optionId).findFirst().orElseThrow();
+        c.getPicks().add(CharacterPick.option(c, asi, option));
+    }
+
+    private static CharacterFeat attached(Character c, String name, Feature featChoice) {
+        CharacterFeat row = feat(c, name);
+        row.setChoiceFeature(featChoice);
+        return row;
+    }
+
+    @Test
+    void activeFeatsKeepsUnattachedRows() {
+        Character c = new Character();
+        Feature featChoice = fighterWithAsi(c, 3);
+        CharacterFeat fromThePdf = feat(c, "Alert");
+        attached(c, "Tough", featChoice);
+
+        assertEquals(List.of(fromThePdf), CharacterChoices.activeFeats(c));
+    }
+
+    @Test
+    void activeFeatsKeepsRowsOnAnOpenChoice() {
+        Character c = new Character();
+        Feature featChoice = fighterWithAsi(c, 4);
+        pickAsiOption(c, 3L);
+        CharacterFeat fromThePdf = feat(c, "Alert");
+        CharacterFeat picked = attached(c, "Tough", featChoice);
+
+        assertEquals(List.of(fromThePdf, picked), CharacterChoices.activeFeats(c));
+    }
+
+    @Test
+    void activeFeatsDropsRowsOnAClosedChoice() {
+        // The entry is below the ASI's level.
+        Character belowLevel = new Character();
+        attached(belowLevel, "Tough", fighterWithAsi(belowLevel, 3));
+        pickAsiOption(belowLevel, 3L);
+        assertTrue(CharacterChoices.activeFeats(belowLevel).isEmpty());
+
+        // The "Feat" option is not the picked one.
+        Character otherOption = new Character();
+        attached(otherOption, "Tough", fighterWithAsi(otherOption, 4));
+        pickAsiOption(otherOption, 2L);
+        assertTrue(CharacterChoices.activeFeats(otherOption).isEmpty());
+
+        Character noPick = new Character();
+        attached(noPick, "Tough", fighterWithAsi(noPick, 4));
+        assertTrue(CharacterChoices.activeFeats(noPick).isEmpty());
+    }
+
+    // A character without attached feats costs nothing: the same list comes
+    // back and neither the entries nor the species are looked at.
+    @Test
+    void activeFeatsWithoutAttachedRowsWalksNothing() {
+        Character c = new Character();
+        List<CharacterFeat> feats = List.of(feat(c, "Alert"), feat(c, "Tough"));
+        List<Class> neverWalked = new AbstractList<>() {
+            @Override
+            public Class get(int index) {
+                throw new AssertionError("the entries were walked");
+            }
+
+            @Override
+            public int size() {
+                throw new AssertionError("the entries were walked");
+            }
+        };
+
+        assertSame(feats, CharacterChoices.activeFeats(feats, neverWalked, null, 1, PickIndex.EMPTY));
+        assertSame(feats, CharacterChoices.activeFeats(feats, neverWalked, new Species(), NEVER_ASKED, PickIndex.EMPTY));
+    }
+
+    private static final IntSupplier NEVER_ASKED = () -> {
+        throw new AssertionError("the total level was asked for");
+    };
+
+    // The total level gates the species' choices only: without a species it
+    // is not asked for even when a row is attached.
+    @Test
+    void activeFeatsAsksForTheLevelOnlyWithASpecies() {
+        Character c = new Character();
+        Feature featChoice = fighterWithAsi(c, 4);
+        pickAsiOption(c, 3L);
+        CharacterFeat picked = attached(c, "Tough", featChoice);
+        PickIndex picks = PickIndex.of(c.getPicks());
+
+        assertEquals(List.of(picked),
+                CharacterChoices.activeFeats(c.getFeats(), c.getClasses(), null, NEVER_ASKED, picks));
+
+        // A species FEAT choice at level 3: open at total level 4, asked once.
+        Species human = new Species();
+        human.setName("Variant Human");
+        Feature speciesChoice = pickCount(choice("Feat", 9L, 3, SelectionType.FEAT), 3, 1);
+        human.setFeatures(new java.util.ArrayList<>(List.of(speciesChoice)));
+        CharacterFeat onTheSpecies = attached(c, "Alert", speciesChoice);
+        int[] asked = {0};
+        assertEquals(List.of(picked, onTheSpecies), CharacterChoices.activeFeats(c.getFeats(), c.getClasses(), human,
+                () -> {
+                    asked[0]++;
+                    return 4;
+                }, picks));
+        assertEquals(1, asked[0]);
     }
 
     @Test
@@ -300,6 +444,36 @@ class CharacterChoicesTest {
                 grants("Skilled", skillGrant(skillWithId(5L, "Arcana"), ProficencyLevel.FULL))));
 
         assertEquals(Set.of(1L, 2L, 5L), CharacterChoices.proficientBaseline(c));
+    }
+
+    // B2b F4: a feat on a closed choice grants the baseline nothing.
+    @Test
+    void proficientBaselineIgnoresAFeatOnAClosedChoice() {
+        Character c = new Character();
+        Feature featChoice = fighterWithAsi(c, 3);
+        feat(c, "Skilled", feature("Skilled", 1,
+                grants("Skilled", skillGrant(skillWithId(5L, "Arcana"), ProficencyLevel.FULL))))
+                .setChoiceFeature(featChoice);
+
+        assertTrue(CharacterChoices.proficientBaseline(c).isEmpty());
+    }
+
+    // B2b final review: a feat's skill pick makes the character proficient,
+    // unless its choice is an Expertise that requires the proficiency.
+    @Test
+    void proficientBaselineIncludesFeatSkillPicks() {
+        Character c = new Character();
+        Feature skilled = pickCount(choice("Proficiencies", 10L, 1, SelectionType.PROFICIENCY), 1, 3);
+        skilled.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skilled.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        featSkillPick(feat(c, "Skilled", skilled), skilled, skillWithId(5L, "Stealth"));
+        Feature expertise = pickCount(choice("Expertise", 20L, 1, SelectionType.PROFICIENCY), 1, 1);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        featSkillPick(feat(c, "Skill Expert", expertise), expertise, skillWithId(6L, "Arcana"));
+
+        assertEquals(Set.of(5L), CharacterChoices.proficientBaseline(c));
     }
 
     @Test

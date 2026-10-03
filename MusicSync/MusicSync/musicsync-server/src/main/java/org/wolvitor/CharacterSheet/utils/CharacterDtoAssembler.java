@@ -2,6 +2,7 @@ package org.wolvitor.CharacterSheet.utils;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.Derived;
 import org.wolvitor.CharacterSheet.derived.DerivedSheet;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
@@ -133,8 +134,9 @@ public class CharacterDtoAssembler {
         dto.setAttunedItems(entity.getAttunedItems());
 
         // Feats D18: read-only here. Their score-increase picks are applied to the
-        // scores above by SheetCalculator (character creation B2a D2).
-        dto.setFeats(CharacterFeatsMapper.toDtos(entity.getFeats()));
+        // scores above by SheetCalculator (character creation B2a D2). B2b P8:
+        // only the active feats are on the sheet.
+        dto.setFeats(CharacterFeatsMapper.toDtos(CharacterChoices.activeFeats(entity)));
         dto.setManualReview(entity.isManualReview());
         dto.setManualReviewReason(entity.getManualReviewReason());
 
