@@ -12,7 +12,6 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
 import org.wolvitor.Classes.entities.Feature;
-import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatPrerequisiteRepository;
 import org.wolvitor.Classes.repos.FeatRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -39,7 +38,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -54,7 +52,6 @@ public class FeatService {
     private final CampaignRepository campaignRepository;
     private final FeatRepository featRepository;
     private final FeatPrerequisiteRepository featPrerequisiteRepository;
-    private final CharacterClassRepository characterClassRepository;
     private final CharacterFeatPickRepository characterFeatPickRepository;
     private final FeatPickRules pickRules;
     private final CharacterFeatRepository characterFeatRepository;
@@ -188,7 +185,7 @@ public class FeatService {
     public ResponseEntity<?> addFeature(Long campaignId, Long userId, Long featId, FeatureRequestDTO request) {
         return onWritable(campaignId, userId, featId, HttpStatus.CREATED,
                 () -> validatePart(request),
-                feat -> withSpellClass(feat, request,
+                feat -> featureTree.withSpellClass(feat, request,
                         spellClass -> featureTree.addFeature(feat, request, spellClass)));
     }
 
@@ -211,7 +208,7 @@ public class FeatService {
                             return typeChange;
                         }
                     }
-                    return withSpellClass(feat, request,
+                    return featureTree.withSpellClass(feat, request,
                             spellClass -> {
                                 if (existing.isPresent()) {
                                     ResponseEntity<?> narrowing = narrowingProblem(feat, existing.get(), request, spellClass);
@@ -254,7 +251,7 @@ public class FeatService {
                                           FeatureRequestDTO request) {
         return onWritable(campaignId, userId, featId, HttpStatus.CREATED,
                 () -> validatePart(request),
-                feat -> withSpellClass(feat, request,
+                feat -> featureTree.withSpellClass(feat, request,
                         spellClass -> featureTree.addSelection(feat, optionId, request, spellClass)));
     }
 
@@ -342,27 +339,6 @@ public class FeatService {
         }
         request.setLevel(1);
         return featureTree.validateFeatureRequest(request);
-    }
-
-    // The shared first step of every Selection write: the Selection rules
-    // (D6-D8), then D7/D9's Spells class -- a global class or one of the
-    // feat's campaign (a global feat could only use global classes). The
-    // operation gets the class, or null for none.
-    private ResponseEntity<?> withSpellClass(Feat feat, FeatureRequestDTO request,
-                                             Function<CharacterClass, ResponseEntity<?>> operation) {
-        ResponseEntity<?> selection = featureTree.selectionProblem(feat, request);
-        if (selection != null) {
-            return selection;
-        }
-        if (request.getKind() != FeatureKind.CHOICE || request.getSpellClassId() == null) {
-            return operation.apply(null);
-        }
-        Optional<CharacterClass> found = characterClassRepository.findById(request.getSpellClassId())
-                .filter(c -> c.isGlobal() || Objects.equals(c.getCampaignId(), feat.getCampaignId()));
-        if (found.isEmpty()) {
-            return badRequest("spellClassId must be a global class or a class of this campaign");
-        }
-        return operation.apply(found.get());
     }
 
     // D20: an edit may not strand an existing pick. Only a same-type CHOICE

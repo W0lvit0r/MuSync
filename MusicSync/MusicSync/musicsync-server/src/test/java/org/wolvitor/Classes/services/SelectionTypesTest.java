@@ -17,6 +17,7 @@ import org.wolvitor.Classes.entities.FeatureSelectionValue;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.repos.ActionRepository;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.ConditionEffectRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.ModificationEffectRepository;
@@ -32,11 +33,14 @@ import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -72,6 +76,8 @@ class SelectionTypesTest {
     private SpellRepository spellRepository;
     @Mock
     private SubclassCatalog catalog;
+    @Mock
+    private CharacterClassRepository characterClassRepository;
 
     private long nextId;
     private FeatureTreeOperations ops;
@@ -81,7 +87,8 @@ class SelectionTypesTest {
         nextId = 100L;
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository,
+                characterClassRepository);
     }
 
     private void stubFeatureSave() {
@@ -190,25 +197,240 @@ class SelectionTypesTest {
                 "picks can't exceed twice the number of allowed abilities, even with allowRepeat on");
     }
 
-    // --- I2: spellClassId is feat-only for now ---
+    // --- B3a: spellClassId on every root ---
+
+    private static FeatureRequestDTO spells(int level, List<PickCountRowDTO> rows) {
+        FeatureRequestDTO r = request(level, rows);
+        r.setSelectionType(SelectionType.SPELLS);
+        r.setSpellLevel(0);
+        return r;
+    }
+
+    private static CharacterClass globalClass(long id) {
+        return new CharacterClass(id, null, "Warlock", new ArrayList<>());
+    }
 
     @Test
-    void spellClassIdRejectedOnNonFeatRoots() {
-        FeatureRequestDTO onClass = request(1, List.of(row(1, 1), row(5, 2)));
-        onClass.setSelectionType(SelectionType.SPELLS);
-        onClass.setSpellLevel(0);
-        onClass.setSpellClassId(5L);
+    void spellClassOnAClassFeature() {
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1), row(5, 2)));
+        request.setSpellClassId(5L);
 
-        assertBadRequest(ops.selectionProblem(homebrewClass(), onClass),
-                "spellClassId is only supported on feats for now");
+        assertThat(ops.selectionProblem(homebrewClass(), request)).isNull();
+    }
 
-        FeatureRequestDTO onSpecies = request(1, List.of(row(1, 1), row(5, 2)));
-        onSpecies.setSelectionType(SelectionType.SPELLS);
-        onSpecies.setSpellLevel(0);
-        onSpecies.setSpellClassId(5L);
+    @Test
+    void spellClassOnASpeciesAndSubclassFeature() {
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1), row(5, 2)));
+        request.setSpellClassId(5L);
 
-        assertBadRequest(ops.selectionProblem(homebrewSpecies(), onSpecies),
-                "spellClassId is only supported on feats for now");
+        assertThat(ops.selectionProblem(homebrewSpecies(), request)).isNull();
+        assertThat(ops.selectionProblem(new Subclass(40L, homebrewClass(), 1L, "Champion (Homebrew)"), request))
+                .isNull();
+    }
+
+    @Test
+    void everyRootStoresAGlobalSpellClass() {
+        stubFeatureSave();
+        CharacterClass warlock = globalClass(5L);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(warlock));
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1)));
+        request.setSpellClassId(5L);
+
+        for (FeatureRoot root : List.of(homebrewClass(), new Subclass(40L, homebrewClass(), 1L, "Champion (Homebrew)"),
+                homebrewSpecies(), homebrewFeat())) {
+            assertThat(ops.addFeature(root, request)).isNull();
+            assertThat(root.getFeatures().get(0).getSpellClass()).isSameAs(warlock);
+        }
+    }
+
+    @Test
+    void spellClassOfAnotherCampaign() {
+        CharacterClass elsewhere = new CharacterClass(6L, 2L, "Warlock (Elsewhere)", new ArrayList<>());
+        when(characterClassRepository.findById(6L)).thenReturn(Optional.of(elsewhere));
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1), row(5, 2)));
+        request.setSpellClassId(6L);
+
+        for (FeatureRoot root : List.of(homebrewClass(), homebrewSpecies())) {
+            assertBadRequest(ops.addFeature(root, request),
+                    "spellClassId must be a global class or a class of this campaign");
+        }
+        assertBadRequest(ops.withSpellClass(homebrewClass(), request, c -> null),
+                "spellClassId must be a global class or a class of this campaign");
+    }
+
+    @Test
+    void spellClassOfTheRootsOwnCampaignIsFine() {
+        stubFeatureSave();
+        CharacterClass own = new CharacterClass(6L, 1L, "Warlock (Own)", new ArrayList<>());
+        when(characterClassRepository.findById(6L)).thenReturn(Optional.of(own));
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1)));
+        request.setSpellClassId(6L);
+        CharacterClass root = homebrewClass();
+
+        assertThat(ops.addFeature(root, request)).isNull();
+
+        assertThat(root.getFeatures().get(0).getSpellClass()).isSameAs(own);
+    }
+
+    @Test
+    void anUnknownSpellClassIsRejected() {
+        when(characterClassRepository.findById(7L)).thenReturn(Optional.empty());
+        FeatureRequestDTO request = spells(1, List.of(row(1, 1)));
+        request.setSpellClassId(7L);
+
+        assertBadRequest(ops.addFeature(homebrewClass(), request),
+                "spellClassId must be a global class or a class of this campaign");
+    }
+
+    // --- B3a: ritual / attack-roll filters and availability ---
+
+    private static final String SPELL_SETTINGS_MESSAGE =
+            "ritualOnly, attackRollOnly, spellAccess, spellUses and spellRegainAt belong to a Spells Selection";
+
+    private static FeatureRequestDTO limited(int uses, RegainAt regain) {
+        FeatureRequestDTO r = spells(6, List.of(row(6, 1)));
+        r.setSpellAccess(SpellChoiceAccess.LIMITED);
+        r.setSpellUses(uses);
+        r.setSpellRegainAt(regain);
+        return r;
+    }
+
+    @Test
+    void spellSettingsNeedSpells() {
+        List<java.util.function.Consumer<FeatureRequestDTO>> settings = List.of(
+                r -> r.setRitualOnly(true),
+                r -> r.setAttackRollOnly(true),
+                r -> r.setSpellAccess(SpellChoiceAccess.AT_WILL),
+                r -> r.setSpellUses(1),
+                r -> r.setSpellRegainAt(RegainAt.LONG_REST));
+        for (java.util.function.Consumer<FeatureRequestDTO> setting : settings) {
+            FeatureRequestDTO request = request(1, List.of(row(1, 1)));
+            setting.accept(request);
+
+            assertBadRequest(ops.selectionProblem(homebrewClass(), request), SPELL_SETTINGS_MESSAGE);
+        }
+    }
+
+    @Test
+    void falseFiltersAreNotSettings() {
+        FeatureRequestDTO request = request(1, List.of(row(1, 1)));
+        request.setRitualOnly(false);
+        request.setAttackRollOnly(false);
+
+        assertThat(ops.selectionProblem(homebrewClass(), request)).isNull();
+    }
+
+    @Test
+    void limitedNeedsUsesAndRest() {
+        String message = "a limited Spells Selection needs spellUses of at least 1 and a spellRegainAt";
+
+        assertBadRequest(ops.selectionProblem(homebrewClass(), limited(1, null)), message);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), limited(0, RegainAt.LONG_REST)), message);
+        FeatureRequestDTO noUses = limited(1, RegainAt.LONG_REST);
+        noUses.setSpellUses(null);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), noUses), message);
+    }
+
+    @Test
+    void regainIsShortOrLong() {
+        assertBadRequest(ops.selectionProblem(homebrewClass(), limited(1, RegainAt.DAWN)),
+                "spellRegainAt must be SHORT_REST or LONG_REST");
+    }
+
+    @Test
+    void usesOnlyWithLimited() {
+        String message = "spellUses and spellRegainAt are only allowed with spellAccess LIMITED";
+        FeatureRequestDTO atWill = spells(1, List.of(row(1, 1)));
+        atWill.setSpellAccess(SpellChoiceAccess.AT_WILL);
+        atWill.setSpellUses(1);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), atWill), message);
+
+        FeatureRequestDTO noAccess = spells(1, List.of(row(1, 1)));
+        noAccess.setSpellRegainAt(RegainAt.SHORT_REST);
+        assertBadRequest(ops.selectionProblem(homebrewClass(), noAccess), message);
+    }
+
+    @Test
+    void validLimitedChoice() {
+        FeatureRequestDTO request = limited(1, RegainAt.LONG_REST);
+        request.setSpellClassId(5L);
+
+        for (FeatureRoot root : List.of(homebrewClass(), homebrewSpecies(), homebrewFeat())) {
+            assertThat(ops.selectionProblem(root, request)).isNull();
+        }
+    }
+
+    @Test
+    void validAtWillAndFilteredChoices() {
+        FeatureRequestDTO atWill = spells(1, List.of(row(1, 1)));
+        atWill.setSpellAccess(SpellChoiceAccess.AT_WILL);
+        atWill.setRitualOnly(true);
+        atWill.setAttackRollOnly(true);
+
+        assertThat(ops.selectionProblem(homebrewClass(), atWill)).isNull();
+    }
+
+    @Test
+    void addAndEditStoreTheSpellSettingsAndAnEditWithoutThemClears() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO create = limited(2, RegainAt.SHORT_REST);
+        create.setRitualOnly(true);
+        create.setAttackRollOnly(true);
+        assertThat(ops.addFeature(root, create)).isNull();
+        Feature stored = root.getFeatures().get(0);
+
+        assertThat(stored.isRitualOnly()).isTrue();
+        assertThat(stored.isAttackRollOnly()).isTrue();
+        assertThat(stored.getSpellAccess()).isEqualTo(SpellChoiceAccess.LIMITED);
+        assertThat(stored.getSpellUses()).isEqualTo(2);
+        assertThat(stored.getSpellRegainAt()).isEqualTo(RegainAt.SHORT_REST);
+
+        FeatureRequestDTO atWill = spells(6, List.of(row(6, 1)));
+        atWill.setSpellAccess(SpellChoiceAccess.AT_WILL);
+        assertThat(ops.editFeature(root, stored.getId(), atWill)).isNull();
+
+        assertThat(stored.isRitualOnly()).isFalse();
+        assertThat(stored.isAttackRollOnly()).isFalse();
+        assertThat(stored.getSpellAccess()).isEqualTo(SpellChoiceAccess.AT_WILL);
+        assertThat(stored.getSpellUses()).isNull();
+        assertThat(stored.getSpellRegainAt()).isNull();
+
+        assertThat(ops.editFeature(root, stored.getId(), spells(6, List.of(row(6, 1))))).isNull();
+
+        assertThat(stored.getSpellAccess()).isNull();
+    }
+
+    @Test
+    void editFeatureStoresTheSpellClassAndAnEditWithoutItClears() {
+        stubFeatureSave();
+        CharacterClass warlock = globalClass(5L);
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(warlock));
+        CharacterClass root = homebrewClass();
+        FeatureRequestDTO create = spells(1, List.of(row(1, 1)));
+        create.setSpellClassId(5L);
+        assertThat(ops.addFeature(root, create)).isNull();
+        Feature stored = root.getFeatures().get(0);
+        assertThat(stored.getSpellClass()).isSameAs(warlock);
+
+        assertThat(ops.editFeature(root, stored.getId(), spells(1, List.of(row(1, 1))))).isNull();
+
+        assertThat(stored.getSpellClass()).isNull();
+    }
+
+    @Test
+    void anotherTypeStoresNoSpellSettings() {
+        stubFeatureSave();
+        CharacterClass root = homebrewClass();
+
+        assertThat(ops.addFeature(root, request(1, List.of(row(1, 1))))).isNull();
+
+        Feature stored = root.getFeatures().get(0);
+        assertThat(stored.isRitualOnly()).isFalse();
+        assertThat(stored.isAttackRollOnly()).isFalse();
+        assertThat(stored.getSpellAccess()).isNull();
+        assertThat(stored.getSpellUses()).isNull();
+        assertThat(stored.getSpellRegainAt()).isNull();
     }
 
     @Test

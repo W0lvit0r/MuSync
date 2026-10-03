@@ -704,7 +704,7 @@ answered on the feature response (`null` / `false` when unused):
 
 A two-category choice has no allowed list, grant level or class scope.
 
-Both fields are **feat-only** (as `spellClassId`): only the feat derivation
+Both fields are **feat-only**: only the feat derivation
 honours them, so a class, subclass or species Selection (nested ones
 included) that sets either is answered 400.
 
@@ -719,6 +719,33 @@ included) that sets either is answered 400.
 
 The two-category rule is checked before the allowed-list rules above, so its
 message wins.
+
+#### Spell choice settings and a class on every root (B3a)
+
+A SPELLS Selection takes five more fields, replaced like the rest (absent =
+cleared) and answered on the feature response (`false` / `null` when unused):
+
+| Request field | Response field | Meaning |
+|---|---|---|
+| `ritualOnly: boolean` | `ritualOnly: boolean` | Only ritual spells can be picked. |
+| `attackRollOnly: boolean` | `attackRollOnly: boolean` | Only spells that need an attack roll can be picked. |
+| `spellAccess: SpellChoiceAccess` | `spellAccess` (raw) | How the picked spells are available: `ALWAYS`, `AT_WILL` or `LIMITED`. Absent = `ALWAYS`. |
+| `spellUses: integer` | `spellUses: integer \| null` | `LIMITED` only: uses of each picked spell, at least 1. |
+| `spellRegainAt: RegainAt` | `spellRegainAt` (raw) | `LIMITED` only: `SHORT_REST` or `LONG_REST`. |
+
+`spellClassId` (with `spellLevel`) is now accepted on **every** root: a class,
+subclass, species or feat Selection, nested ones included. It must name a
+global class or a class of the root's own campaign (a global root can only use
+global classes); anything else is answered 400. Unlike the feat-only fields
+above, no root is fenced from it.
+
+| Condition | Message |
+|---|---|
+| `ritualOnly: true`, `attackRollOnly: true`, `spellAccess`, `spellUses` or `spellRegainAt` on a Selection that isn't SPELLS | ritualOnly, attackRollOnly, spellAccess, spellUses and spellRegainAt belong to a Spells Selection |
+| `spellAccess: "LIMITED"` without `spellUses` of at least 1, or without `spellRegainAt` | a limited Spells Selection needs spellUses of at least 1 and a spellRegainAt |
+| `spellAccess: "LIMITED"` with a `spellRegainAt` other than `SHORT_REST` / `LONG_REST` | spellRegainAt must be SHORT_REST or LONG_REST |
+| `spellUses` or `spellRegainAt` without `spellAccess: "LIMITED"` | spellUses and spellRegainAt are only allowed with spellAccess LIMITED |
+| `spellClassId` of a class that is neither global nor of the root's campaign (or unknown) | spellClassId must be a global class or a class of this campaign |
 
 ## 10. Add / edit / remove an Action
 

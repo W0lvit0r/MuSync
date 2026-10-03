@@ -11,6 +11,7 @@ import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.enums.UsesSource;
 
 import java.util.List;
@@ -87,6 +88,14 @@ public class FeatureRequestDTO {
     // above (absent = cleared).
     private ProficiencyCategory secondProficiencyCategory;
     private Boolean grantsSavingThrow;
+
+    // Character creation B3a: a Spells Selection's filters and availability.
+    // Replaced like the fields above (absent = cleared).
+    private Boolean ritualOnly;
+    private Boolean attackRollOnly;
+    private SpellChoiceAccess spellAccess;
+    private Integer spellUses;
+    private RegainAt spellRegainAt;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

@@ -54,7 +54,7 @@ class FeatureUsesValidationTest {
 
     @BeforeEach
     void setUp() {
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, actionPassiveRules, catalog, skillDefinitionRepository);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, actionPassiveRules, catalog, skillDefinitionRepository, null);
     }
 
     private static FeatureRequestDTO base() {

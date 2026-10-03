@@ -65,6 +65,11 @@ public final class FeatureDtoMapper {
         dto.setRequiresProficiency(entity.isRequiresProficiency());
         dto.setSecondProficiencyCategory(entity.getSecondProficiencyCategory());
         dto.setGrantsSavingThrow(entity.isGrantsSavingThrow());
+        dto.setRitualOnly(entity.isRitualOnly());
+        dto.setAttackRollOnly(entity.isAttackRollOnly());
+        dto.setSpellAccess(entity.getSpellAccess());
+        dto.setSpellUses(entity.getSpellUses());
+        dto.setSpellRegainAt(entity.getSpellRegainAt());
         // Read only on a Proficiency Selection, so other trees never load the collection.
         if (entity.getSelectionType() == SelectionType.PROFICIENCY) {
             dto.setAllowedValues(entity.getAllowedValues().stream()

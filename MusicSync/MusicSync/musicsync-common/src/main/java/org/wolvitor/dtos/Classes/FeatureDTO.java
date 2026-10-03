@@ -11,6 +11,7 @@ import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
@@ -78,6 +79,15 @@ public class FeatureDTO {
     // "also grants the saving throw" flag.
     private ProficiencyCategory secondProficiencyCategory;
     private boolean grantsSavingThrow;
+
+    // Character creation B3a: a Spells Selection's filters (rituals only,
+    // attack-roll spells only) and how its picks are available (raw: null =
+    // ALWAYS; spellUses and spellRegainAt only with LIMITED).
+    private boolean ritualOnly;
+    private boolean attackRollOnly;
+    private SpellChoiceAccess spellAccess;
+    private Integer spellUses;
+    private RegainAt spellRegainAt;
 
     // Hand-written instead of @AllArgsConstructor: keeps the parameter list
     // existing callers use; name is set via its setter.

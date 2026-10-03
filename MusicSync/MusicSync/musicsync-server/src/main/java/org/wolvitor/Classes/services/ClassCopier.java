@@ -73,6 +73,11 @@ public class ClassCopier {
         copy.setRequiresProficiency(source.isRequiresProficiency());
         copy.setSecondProficiencyCategory(source.getSecondProficiencyCategory());
         copy.setGrantsSavingThrow(source.isGrantsSavingThrow());
+        copy.setRitualOnly(source.isRitualOnly());
+        copy.setAttackRollOnly(source.isAttackRollOnly());
+        copy.setSpellAccess(source.getSpellAccess());
+        copy.setSpellUses(source.getSpellUses());
+        copy.setSpellRegainAt(source.getSpellRegainAt());
         copy.setAllowedValues(copyAll(source.getAllowedValues(), v -> v.getSkillDefinition() != null
                 ? FeatureSelectionValue.skill(copy, v.getSkillDefinition())
                 : FeatureSelectionValue.value(copy, v.getProficiencyValue())));

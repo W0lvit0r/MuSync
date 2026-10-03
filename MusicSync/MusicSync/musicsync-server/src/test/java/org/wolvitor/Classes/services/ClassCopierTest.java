@@ -179,6 +179,7 @@ class ClassCopierTest {
         cleric.getFeatures().add(toolChoice(cleric));
         cleric.getFeatures().add(twoCategoryChoice(cleric));
         cleric.getFeatures().add(savingThrowChoice(cleric));
+        cleric.getFeatures().add(spellChoice(cleric));
 
         return characterClassRepository.save(cleric);
     }
@@ -255,6 +256,27 @@ class ClassCopierTest {
         return choice;
     }
 
+    // B3a spell choice settings, off their defaults.
+    private Feature spellChoice(CharacterClass owner) {
+        Feature choice = new Feature();
+        choice.setCharacterClass(owner);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setName("Ritual Caster");
+        choice.setLevel(1);
+        choice.setDescription("Pick a ritual spell.");
+        choice.setActions(new ArrayList<>());
+        choice.setPassives(new ArrayList<>());
+        choice.setSelectionType(SelectionType.SPELLS);
+        choice.setSpellLevel(1);
+        choice.setRitualOnly(true);
+        choice.setAttackRollOnly(true);
+        choice.setSpellAccess(org.wolvitor.enums.SpellChoiceAccess.LIMITED);
+        choice.setSpellUses(2);
+        choice.setSpellRegainAt(org.wolvitor.enums.RegainAt.SHORT_REST);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, 1));
+        return choice;
+    }
+
     private Action action(Feature feature, String name, ActionType type) {
         Action action = new Action();
         action.setFeature(feature);
@@ -327,6 +349,19 @@ class ClassCopierTest {
     // parents), and parentAction is checked by id in the test above. Names
     // are compared. Collection order is ignored because the reload query has
     // no ORDER BY, so the two action lists may come back in either order.
+    @Test
+    void copyCarriesTheSpellChoiceSettings() {
+        CharacterClass copy = copyAndReload(globalCleric());
+
+        Feature spells = copy.getFeatures().stream().filter(f -> "Ritual Caster".equals(f.getName()))
+                .findFirst().orElseThrow();
+        assertThat(spells.isRitualOnly()).isTrue();
+        assertThat(spells.isAttackRollOnly()).isTrue();
+        assertThat(spells.getSpellAccess()).isEqualTo(org.wolvitor.enums.SpellChoiceAccess.LIMITED);
+        assertThat(spells.getSpellUses()).isEqualTo(2);
+        assertThat(spells.getSpellRegainAt()).isEqualTo(org.wolvitor.enums.RegainAt.SHORT_REST);
+    }
+
     @Test
     void copyMatchesTheOriginalInEveryFieldButIdsAndOwners() {
         CharacterClass original = globalCleric();
