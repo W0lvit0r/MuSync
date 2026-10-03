@@ -7,7 +7,11 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -17,6 +21,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AreaOfEffectShape;
@@ -27,7 +32,9 @@ import org.wolvitor.enums.SpellClassification;
 import org.wolvitor.enums.SpellSchool;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -129,6 +136,14 @@ public class Spell {
     @Fetch(FetchMode.SUBSELECT)
     @OrderBy("level ASC")
     private List<SpellUpcastRow> upcastRows = new ArrayList<>();
+
+    // B3a S1: the standard class lists this spell is on (class_spells); global.
+    // Spell owns the join table; a class's side is never navigated.
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "class_spells",
+            joinColumns = @JoinColumn(name = "spell_id"),
+            inverseJoinColumns = @JoinColumn(name = "class_id"))
+    private Set<CharacterClass> castingClasses = new HashSet<>();
 
     // Hand-written rather than @AllArgsConstructor: the previous all-args
     // constructor's shape is relied on by existing callers and tests

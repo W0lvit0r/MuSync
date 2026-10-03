@@ -49,7 +49,9 @@ class EnumCheckConstraintDriftTest extends PostgresMigrationTestBase {
             // NONE is not a grant. ActionPassiveRules enforces the same rule.
             "proficiency_effects.proficiency_effects_level_check", Set.of("FULL", "EXPERTISE"),
             // Character creation B2: a PROFICIENCY choice grants FULL or EXPERTISE, as a proficiency grant does.
-            "features.features_proficiency_level_check", Set.of("FULL", "EXPERTISE")
+            "features.features_proficiency_level_check", Set.of("FULL", "EXPERTISE"),
+            // Character creation B3a P5: a limited spell choice regains on a short or long rest only.
+            "features.features_spell_regain_at_check", Set.of("SHORT_REST", "LONG_REST")
     );
 
     private static final Path HIBERNATE_CREATE_SCRIPT = createTempFile();

@@ -1,7 +1,6 @@
 package org.wolvitor.CharacterSheet.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -16,7 +15,6 @@ import org.wolvitor.Classes.entities.SpellEffect;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
 @Table(name = "character_use_state")
 public class CharacterUseState {
 
@@ -40,6 +38,27 @@ public class CharacterUseState {
     @JoinColumn(name = "character_feat_id")
     private CharacterFeat characterFeat;
 
+    // B3a S12: the counter of a picked spell; then feature and spellEffect are null.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "character_pick_id")
+    private CharacterPick characterPick;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "character_feat_pick_id")
+    private CharacterFeatPick characterFeatPick;
+
     @Column(name = "used", nullable = false)
     private int used;
+
+    // Hand-written rather than @AllArgsConstructor: keeps the six-argument shape
+    // existing callers use; the pick owners are set with setters.
+    public CharacterUseState(Long id, Character character, Feature feature, SpellEffect spellEffect,
+                             CharacterFeat characterFeat, int used) {
+        this.id = id;
+        this.character = character;
+        this.feature = feature;
+        this.spellEffect = spellEffect;
+        this.characterFeat = characterFeat;
+        this.used = used;
+    }
 }

@@ -14,6 +14,7 @@ import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.enums.UsesSource;
 
 import java.io.Serializable;
@@ -191,6 +192,26 @@ public class Feature implements Serializable {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "spell_class_id")
     private CharacterClass spellClass;
+
+    // B3a S6: Spells Selection only; the pickable spells are limited to rituals / attack-roll spells.
+    @Column(name = "ritual_only", nullable = false)
+    private boolean ritualOnly;
+
+    @Column(name = "attack_roll_only", nullable = false)
+    private boolean attackRollOnly;
+
+    // B3a S8: how the picked spells are available. null = ALWAYS.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "spell_access", length = 16)
+    private SpellChoiceAccess spellAccess;
+
+    // LIMITED only: uses per pick and when they come back (SHORT_REST or LONG_REST, V40 CHECK).
+    @Column(name = "spell_uses")
+    private Integer spellUses;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "spell_regain_at", length = 16)
+    private RegainAt spellRegainAt;
 
     // The class, subclass, species or feat at the top of this feature's tree.
     public FeatureRoot root() {
