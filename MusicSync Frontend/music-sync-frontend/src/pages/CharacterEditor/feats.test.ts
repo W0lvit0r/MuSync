@@ -22,6 +22,7 @@ import {
   buildPrerequisite,
   buildScoreBonuses,
   buildCatalogSpecies,
+  buildChoice,
   buildValidDraft,
   FEAT_PARTS,
   FEATS,
@@ -254,6 +255,32 @@ describe("validateFeats", () => {
       buildPick(FEAT_PARTS.wizardCantrips, { values: ["Fire Bolt"] }),
     ])]);
     expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.wizardCantrips}]`, "This choice isn't available.");
+  });
+
+  // B2b final review: an Expertise choice that requires proficiency accepts
+  // a skill the character is proficient in -- the baseline, or another
+  // feat's skill pick.
+  it("featExpertiseChoiceAcceptsAProficientSkill", () => {
+    const SKILL_EXPERT = 320;
+    const EXPERTISE = 321;
+    const withExpert: CharacterCatalog = {
+      ...catalog,
+      feats: [...(catalog.feats ?? []), {
+        id: SKILL_EXPERT, name: "Skill Expert", homebrew: false, description: "", repeatable: false,
+        prerequisites: [],
+        features: [buildChoice(EXPERTISE, "Expertise", 1, "PROFICIENCY", { 1: 1 }, {
+          proficiencyCategory: "SKILL", proficiencyLevel: "EXPERTISE", requiresProficiency: true,
+        })],
+      }],
+    };
+    const expert = onAsi(SKILL_EXPERT, [buildPick(EXPERTISE, { skillIds: [SKILLS.stealth] })]);
+    const field = `feats[0].picks[${EXPERTISE}]`;
+
+    expectSingle(validateFeats(asiDraft([expert]), withExpert, buildFeatContext(), labels, []),
+      field, "You need proficiency in this skill first.");
+    expect(validateFeats(asiDraft([expert]), withExpert, buildFeatContext(), labels, [SKILLS.stealth])).toEqual([]);
+    const skilled = onVariant(FEATS.skilled, [buildPick(FEAT_PARTS.skilledPicks, { skillIds: [SKILLS.stealth] })]);
+    expect(validateFeats(asiDraft([expert, skilled]), withExpert, buildFeatContext(), labels, [])).toEqual([]);
   });
 
   it("tooFewFeatPicksIsFine", () => {
@@ -536,6 +563,15 @@ describe("trimFeats", () => {
     expect(trimFeats(draft, catalog, context)).toEqual({
       feats: [buildFeatDraft(FEATS.alert, null, [], PDF_FEATS.alert)],
       notices: ["Alert is no longer attached to a choice."],
+    });
+  });
+
+  // B2b final review: only a stored row is detached; a new entry has none.
+  it("newEntryOnAClosedChoiceIsRemovedOnImportedCharacters", () => {
+    const draft = draftOf([entry(FIGHTER, 3)], [asiFeat], [onAsi(FEATS.alert)]);
+    expect(trimFeats(draft, catalog, imported())).toEqual({
+      feats: [],
+      notices: ["Removed Alert: its choice is no longer available."],
     });
   });
 

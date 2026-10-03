@@ -27,6 +27,8 @@ import {
   pickCount,
   pickOf,
   pickProblem,
+  proficientSkillIds,
+  requiresProficiency,
   selectionIds,
   topFeature,
   trimPicks,
@@ -82,6 +84,30 @@ export function activeFeats(draft: CharacterDraft, catalog: CharacterCatalog): F
   if (!feats.some((entry) => entry.choiceFeatureId != null)) return draft.feats ?? [];
   const open = new Set(openFeatChoices(draft, catalog).map((choice) => choice.feature.id));
   return feats.filter((entry) => entry.choiceFeatureId == null || open.has(entry.choiceFeatureId));
+}
+
+// B2b (CharacterChoices.grantsSkillProficiency): a PROFICIENCY choice with a
+// SKILL category (either of two) whose picks grant the proficiency itself;
+// not an Expertise choice that requires proficiency.
+function grantsSkillProficiency(selection: FeatureDTO): boolean {
+  return currentType(selection) === "PROFICIENCY"
+    && (selection.proficiencyCategory === "SKILL" || selection.secondProficiencyCategory === "SKILL")
+    && !requiresProficiency(selection);
+}
+
+// B2b (CharacterFeatValidator.skillPicks): the skills the draft's active
+// feats pick in choices that grant the proficiency. They count for an
+// Expertise choice like the baseline.
+export function featSkillPickIds(draft: CharacterDraft, catalog: CharacterCatalog): number[] {
+  const ids: number[] = [];
+  for (const entry of activeFeats(draft, catalog)) {
+    const feat = entry == null ? undefined : catalogFeat(catalog, entry.featId);
+    if (!feat) continue;
+    for (const selection of featSelections(feat, entry)) {
+      if (grantsSkillProficiency(selection)) ids.push(...pickOf(entry.picks ?? [], selection.id).skillIds);
+    }
+  }
+  return ids;
 }
 
 // ---- a feat's parts (FeatFeatures) -----------------------------------------
@@ -364,12 +390,15 @@ interface Known {
 // The structural rules of the draft's feats, one error per entry (the first
 // failing rule, then the prerequisites of a new feat), then one per choice of
 // the entry's own picks. labels: the proficiency constants a value pick is
-// checked against, when they are loaded.
+// checked against, when they are loaded. proficientBaseline (P3): as for
+// the character's picks; an Expertise choice of a feat sees the same
+// proficient skills as one of a class.
 export function validateFeats(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: FeatContext,
   labels?: ProficiencyLabelsDTO | null,
+  proficientBaseline?: number[],
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   const feats = draft.feats ?? [];
@@ -388,6 +417,8 @@ export function validateFeats(
   const usedChoices = new Set<number>();
   const newFeats = new Set<number>();
   const standardSkills = new Set((catalog.skills ?? []).map((skill) => skill.id));
+  // Asked only by an Expertise choice that requires proficiency.
+  const proficient = () => proficientSkillIds(draft, catalog, proficientBaseline ?? []);
   feats.forEach((entry, i) => {
     const field = `feats[${i}]`;
     const k = resolved[i];
@@ -432,7 +463,7 @@ export function validateFeats(
       const selection = active.get(selectionId);
       const problem = !selection || !isFeatPickable(selection)
         ? UNAVAILABLE
-        : pickProblem(selection, picksNeeded(selection), picked, standardSkills, labels ?? null, () => new Set());
+        : pickProblem(selection, picksNeeded(selection), picked, standardSkills, labels ?? null, proficient);
       if (problem !== null) errors.push({ tab: "FEATS", field: `${field}.picks[${selectionId}]`, message: problem });
     }
   });
@@ -472,7 +503,8 @@ function featName(entry: FeatDraft, catalog: CharacterCatalog, context: FeatCont
 }
 
 // F12: an entry whose choice is no longer an open FEAT choice is removed
-// (native) or detached (imported); an entry's picks are trimmed as trimPicks
+// (native, or a new entry without a stored row) or detached (a stored row
+// of an imported character); an entry's picks are trimmed as trimPicks
 // trims the character's, the feat's name leading the choice's. Returns the
 // same list when there is nothing to change.
 export function trimFeats(
@@ -495,7 +527,7 @@ export function trimFeats(
     let next = entry;
     if (entry.choiceFeatureId != null && !openIds.has(entry.choiceFeatureId)) {
       changed = true;
-      if (!context.imported) {
+      if (!context.imported || entry.id == null) {
         notices.push(`Removed ${name}: its choice is no longer available.`);
         continue;
       }

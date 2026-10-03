@@ -176,7 +176,7 @@ describe("SelectionFieldsEditor", () => {
         ...skill, allowedSkillIds: [1], allowedValues: ["X"], proficiencyLevel: "EXPERTISE" as const,
         requiresProficiency: true, classScope: "FIRST_CLASS" as const,
       };
-      const onChange = renderEditor(loaded, false, false, true);
+      const onChange = renderEditor(loaded);
       fireEvent.change(screen.getByLabelText("Second category"), { target: { value: "TOOL" } });
       expect(onChange).toHaveBeenLastCalledWith({
         ...loaded, secondProficiencyCategory: "TOOL", allowedSkillIds: [], allowedValues: [],
@@ -185,7 +185,7 @@ describe("SelectionFieldsEditor", () => {
     });
 
     it("secondCategoryHidesTheListFieldsWhenSet", () => {
-      renderEditor({ ...skill, secondProficiencyCategory: "TOOL" }, false, false, true);
+      renderEditor({ ...skill, secondProficiencyCategory: "TOOL" });
       expect(screen.queryByText("Allowed")).toBeNull();
       expect(screen.queryByLabelText("Grants")).toBeNull();
       expect(screen.queryByLabelText("Class scope")).toBeNull();
@@ -201,6 +201,15 @@ describe("SelectionFieldsEditor", () => {
       expect(options[0]).toBe("None");
       expect(options).not.toContain("Skill");
       expect(options).toContain("Tool");
+    });
+
+    // B2b final review: feat-only, as the server rules.
+    it("secondCategoryOnlyInFeatMode", () => {
+      renderEditor({ ...skill, secondProficiencyCategory: "TOOL" }, false, false, true);
+      expect(screen.queryByLabelText("Second category")).toBeNull();
+      expect(screen.queryByText("A two-category choice has no allowed list.")).toBeNull();
+      expect(screen.getByLabelText("Grants")).toBeInTheDocument();
+      expect(screen.getByLabelText("Class scope")).toBeInTheDocument();
     });
 
     it("changingTheFirstCategoryToTheSecondClearsTheSecond", () => {
@@ -222,6 +231,11 @@ describe("SelectionFieldsEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...v, grantsSavingThrow: false });
     fireEvent.change(screen.getByLabelText("Purpose"), { target: { value: "SPELLCASTING" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...v, abilityPurpose: "SPELLCASTING", grantsSavingThrow: false });
+  });
+
+  it("savingThrowCheckboxOnlyInFeatMode", () => {
+    renderEditor({ ...defaultSelectionFields(), selectionType: "ABILITY", abilities: ["CON"] }, false, false);
+    expect(screen.queryByLabelText("Also grants the saving throw")).toBeNull();
   });
 
   it("savingThrowCheckboxIsHiddenForOtherPurposes", () => {

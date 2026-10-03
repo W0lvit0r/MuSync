@@ -939,10 +939,12 @@ describe("FeatureFormModal in feat mode", () => {
       );
     });
 
+    // B2b final review: the two fields are feat-only.
     it("submitsAndLoadsTheTwoFields", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { unmount } = render(
-        <FeatureFormModal allowedKinds={["CHOICE"]} skills={SKILLS} onClose={vi.fn()} onSubmit={onSubmit} />,
+        <FeatureFormModal featMode={FEAT_MODE} allowedKinds={["CHOICE"]} skills={SKILLS} onClose={vi.fn()}
+          onSubmit={onSubmit} />,
       );
       fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Skilled" } });
       fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick one." } });
@@ -967,10 +969,22 @@ describe("FeatureFormModal in feat mode", () => {
         allowRepeat: false, grantsSavingThrow: true,
       };
       const loadedSubmit = vi.fn().mockResolvedValue(undefined);
-      render(<FeatureFormModal initial={feature} onClose={vi.fn()} onSubmit={loadedSubmit} />);
+      const { unmount: unmountFeat } = render(
+        <FeatureFormModal featMode={FEAT_MODE} initial={feature} onClose={vi.fn()} onSubmit={loadedSubmit} />,
+      );
       expect(screen.getByLabelText("Also grants the saving throw")).toBeChecked();
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(loadedSubmit).toHaveBeenCalledWith(expect.objectContaining({ grantsSavingThrow: true }));
+      unmountFeat();
+    });
+
+    it("offersNeitherFieldOutsideFeatMode", () => {
+      render(<FeatureFormModal allowedKinds={["CHOICE"]} skills={SKILLS} onClose={vi.fn()} onSubmit={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "SKILL" } });
+      expect(screen.queryByLabelText("Second category")).toBeNull();
+      fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "ABILITY" } });
+      expect(screen.queryByLabelText("Also grants the saving throw")).toBeNull();
     });
   });
 });

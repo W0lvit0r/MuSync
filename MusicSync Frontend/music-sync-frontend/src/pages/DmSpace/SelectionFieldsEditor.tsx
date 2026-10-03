@@ -70,7 +70,9 @@ export default function SelectionFieldsEditor({
   classFeature,
 }: SelectionFieldsEditorProps) {
   const isSkill = value.proficiencyCategory === "SKILL";
-  const twoCategories = value.secondProficiencyCategory !== null;
+  // B2b: the second category and the saving-throw grant are feat-only (the
+  // backend 400s them elsewhere, like spellClassId).
+  const twoCategories = featMode && value.secondProficiencyCategory !== null;
   const skillOptions = [...skills].sort((a, b) => a.name.localeCompare(b.name));
   const labelMap =
     value.proficiencyCategory === null || isSkill
@@ -158,7 +160,7 @@ export default function SelectionFieldsEditor({
             />
             Allow the same ability twice
           </label>
-          {value.abilityPurpose === "SCORE_INCREASE" && (
+          {featMode && value.abilityPurpose === "SCORE_INCREASE" && (
             <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
               <input
                 type="checkbox"
@@ -245,36 +247,38 @@ export default function SelectionFieldsEditor({
             </select>
           </label>
 
-          <label className="text-xs tracking-wide text-gray-500">
-            Second category
-            <select
-              aria-label="Second category"
-              value={value.secondProficiencyCategory ?? ""}
-              onChange={(e) =>
-                onChange(
-                  e.target.value === ""
-                    ? { ...value, secondProficiencyCategory: null }
-                    : {
-                        ...value,
-                        secondProficiencyCategory: e.target.value as ProficiencyCategory,
-                        allowedValues: [],
-                        allowedSkillIds: [],
-                        proficiencyLevel: "FULL",
-                        requiresProficiency: false,
-                        classScope: "ANY",
-                      },
-                )
-              }
-              className={FIELD}
-            >
-              <option value="">None</option>
-              {PROFICIENCY_CATEGORIES.filter((c) => c !== value.proficiencyCategory).map((c) => (
-                <option key={c} value={c}>
-                  {PROFICIENCY_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
-          </label>
+          {featMode && (
+            <label className="text-xs tracking-wide text-gray-500">
+              Second category
+              <select
+                aria-label="Second category"
+                value={value.secondProficiencyCategory ?? ""}
+                onChange={(e) =>
+                  onChange(
+                    e.target.value === ""
+                      ? { ...value, secondProficiencyCategory: null }
+                      : {
+                          ...value,
+                          secondProficiencyCategory: e.target.value as ProficiencyCategory,
+                          allowedValues: [],
+                          allowedSkillIds: [],
+                          proficiencyLevel: "FULL",
+                          requiresProficiency: false,
+                          classScope: "ANY",
+                        },
+                  )
+                }
+                className={FIELD}
+              >
+                <option value="">None</option>
+                {PROFICIENCY_CATEGORIES.filter((c) => c !== value.proficiencyCategory).map((c) => (
+                  <option key={c} value={c}>
+                    {PROFICIENCY_CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
 
           {twoCategories && <p className="text-xs text-gray-500">A two-category choice has no allowed list.</p>}
 

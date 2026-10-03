@@ -22,6 +22,8 @@ import {
   buildCatalogClass,
   buildCatalogSpecies,
   buildChoice,
+  buildFeatCatalog,
+  buildFeatDraft,
   buildFeature,
   buildOption,
   buildPick,
@@ -29,6 +31,8 @@ import {
   buildScoreChoice,
   buildSkillGrant,
   buildValidDraft,
+  FEAT_PARTS,
+  FEATS,
   FEATURES,
   HALF_ELF,
   SKILLS,
@@ -838,6 +842,34 @@ describe("proficientSkillIds", () => {
     const draft = draftOf([entry(FIGHTER, 1)], [buildPick(10, { optionIds: [11] })]);
 
     expect(ids(draft, [], undefined, catalogOf([reached, later, style]))).toEqual([SKILLS.athletics, SKILLS.history]);
+  });
+
+  // B2b final review: a Variant Human Rogue whose Skilled picks Stealth may
+  // take Expertise in Stealth.
+  it("expertiseAcceptsASkillPickedThroughAFeat", () => {
+    const featCatalog = buildFeatCatalog();
+    const expertise = buildPick(FEATURES.expertise, { skillIds: [SKILLS.stealth] });
+    const skilled = (skillIds: number[]) => buildFeatDraft(FEATS.skilled, FEAT_PARTS.variantFeat,
+      [buildPick(FEAT_PARTS.skilledPicks, { skillIds })]);
+    const draft = buildValidDraft({
+      classes: [entry(ROGUE, 1)], speciesId: VARIANT_HUMAN, picks: [expertise], feats: [skilled([SKILLS.stealth])],
+    });
+
+    expect(ids(draft, [], undefined, featCatalog)).toEqual([SKILLS.stealth]);
+    expect(validatePicks(draft, featCatalog, [])).toEqual([]);
+    expect(validatePicks({ ...draft, feats: [skilled([])] }, featCatalog, [])).toEqual([
+      { tab: "CLASS", field: `picks[${FEATURES.expertise}]`, message: "You need proficiency in this skill first." },
+    ]);
+  });
+
+  it("leaves out a feat's skill picks on a closed feat choice", () => {
+    const draft = buildValidDraft({
+      classes: [entry(ROGUE, 1)], speciesId: CHANGELING,
+      feats: [buildFeatDraft(FEATS.skilled, FEAT_PARTS.variantFeat,
+        [buildPick(FEAT_PARTS.skilledPicks, { skillIds: [SKILLS.stealth] })])],
+    });
+
+    expect(ids(draft, [], undefined, buildFeatCatalog())).toEqual([]);
   });
 });
 

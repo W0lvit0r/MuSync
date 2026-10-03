@@ -8,6 +8,7 @@ import type {
 import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
 import type { ProficiencyCategory } from "@/types/FeatsTypes";
+import { featSkillPickIds } from "./feats";
 
 // Character creation B4/B12: which choices a draft has and how many picks
 // each allows, and the pick rules of the spec's validation table. Mirrors the
@@ -478,15 +479,15 @@ function grantsSkillProficiency(feature: FeatureDTO): boolean {
   return currentType(feature) === "PROFICIENCY" && feature.proficiencyCategory === "SKILL" && !requiresProficiency(feature);
 }
 
-function requiresProficiency(feature: FeatureDTO): boolean {
+export function requiresProficiency(feature: FeatureDTO): boolean {
   return feature.proficiencyLevel === "EXPERTISE" && feature.requiresProficiency === true;
 }
 
 // P3/B10: the skills the draft's character is proficient in, as an Expertise
 // choice sees them: the baseline (the stored character's own proficiencies),
-// the SKILL grants of the draft's active features and the skills picked in
-// every open SKILL choice that grants the proficiency itself, except the
-// choice asking.
+// the skills the draft's active feats pick (B2b), the SKILL grants of the
+// draft's active features and the skills picked in every open SKILL choice
+// that grants the proficiency itself, except the choice asking.
 export function proficientSkillIds(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -494,7 +495,14 @@ export function proficientSkillIds(
   exceptFeatureId?: number,
 ): Set<number> {
   const sources = choiceSources(draft, catalog);
-  return proficient(exceptFeatureId, openById(sources, draft.picks), draft.picks, baseline, grantedSkillIds(sources, draft.picks));
+  return proficient(exceptFeatureId, openById(sources, draft.picks), draft.picks,
+    withFeatSkills(draft, catalog, baseline), grantedSkillIds(sources, draft.picks));
+}
+
+// The baseline plus the skills of the draft's feats (the server's
+// CharacterDraftValidator adds CharacterFeatValidator.skillPicks).
+function withFeatSkills(draft: CharacterDraft, catalog: CharacterCatalog, baseline: number[]): number[] {
+  return [...(baseline ?? []), ...featSkillPickIds(draft, catalog)];
 }
 
 function proficient(
@@ -550,7 +558,7 @@ export function validatePicks(
     const tab = choice ? choice.source.tab : speciesFeatureIds.has(featureId) ? "SPECIES" : "CLASS";
     const message = choice
       ? pickProblem(choice.feature, choice.allowed, entry, standardSkills, knownValues ?? null,
-        () => proficient(featureId, openChoicesById, picks, baseline, granted))
+        () => proficient(featureId, openChoicesById, picks, withFeatSkills(draft, catalog, baseline), granted))
       : UNAVAILABLE;
     if (message !== null) errors.push({ tab, field: `picks[${featureId}]`, message });
   }

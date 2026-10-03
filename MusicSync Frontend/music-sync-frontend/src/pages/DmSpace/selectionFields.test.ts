@@ -298,12 +298,27 @@ describe("second category and saving-throw grant", () => {
       ...PROFICIENCY, secondProficiencyCategory: "TOOL", allowedSkillIds: [3], allowedValues: ["A"],
       proficiencyLevel: "EXPERTISE", requiresProficiency: true, classScope: "FIRST_CLASS",
     };
-    expect(selectionRequestFields(v, false, true)).toEqual({
+    expect(selectionRequestFields(v, true)).toEqual({
       selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", secondProficiencyCategory: "TOOL",
     });
-    expect(selectionRequestFields({ ...v, secondProficiencyCategory: null }, false, true)).not.toHaveProperty(
+    expect(selectionRequestFields({ ...v, secondProficiencyCategory: null }, true)).not.toHaveProperty(
       "secondProficiencyCategory",
     );
+  });
+
+  // B2b final review: both properties are feat-only (the server 400s them elsewhere).
+  it("secondCategoryIsSentInFeatModeOnly", () => {
+    const v: SelectionFieldsValue = { ...PROFICIENCY, secondProficiencyCategory: "TOOL", allowedSkillIds: [3] };
+    expect(selectionRequestFields(v, false, true)).toEqual({
+      selectionType: "PROFICIENCY", proficiencyCategory: "SKILL", allowedSkillIds: [3],
+    });
+  });
+
+  it("savingThrowIsSentInFeatModeOnly", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "ABILITY", abilities: ["CON"], grantsSavingThrow: true,
+    };
+    expect(selectionRequestFields(v, false)).not.toHaveProperty("grantsSavingThrow");
   });
 
   it("savingThrowOnlyWithScoreIncrease", () => {

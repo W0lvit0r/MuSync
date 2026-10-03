@@ -95,7 +95,8 @@ export type SelectionRequestFields = Pick<
 // Only the chosen type's fields; the others are omitted, not sent as null.
 // featMode: the E1 ruling -- the backend 400s "spellClassId is only
 // supported on feats for now" -- so a non-feat SPELLS Selection never sends
-// the key at all, not even as null.
+// the key at all, not even as null. B2b: the same goes for
+// secondProficiencyCategory and grantsSavingThrow.
 // classFeature: the class scope is offered (and sent) on class features only.
 export function selectionRequestFields(
   value: SelectionFieldsValue,
@@ -111,7 +112,9 @@ export function selectionRequestFields(
         abilities: value.abilities,
         abilityPurpose: value.abilityPurpose,
         allowRepeat: value.allowRepeat,
-        ...(value.grantsSavingThrow && value.abilityPurpose === "SCORE_INCREASE" ? { grantsSavingThrow: true } : {}),
+        ...(featMode && value.grantsSavingThrow && value.abilityPurpose === "SCORE_INCREASE"
+          ? { grantsSavingThrow: true }
+          : {}),
       };
     case "SPELLS":
       return featMode
@@ -119,7 +122,7 @@ export function selectionRequestFields(
         : { selectionType: "SPELLS", spellLevel: value.spellLevel };
     case "PROFICIENCY": {
       // A two-category choice has no allowed list, level, precondition or scope.
-      if (value.secondProficiencyCategory !== null) {
+      if (featMode && value.secondProficiencyCategory !== null) {
         return {
           selectionType: "PROFICIENCY",
           proficiencyCategory: value.proficiencyCategory,

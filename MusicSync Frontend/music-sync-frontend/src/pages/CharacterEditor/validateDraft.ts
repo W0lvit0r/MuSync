@@ -86,7 +86,7 @@ export function validateDraft(
     errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels));
   }
   if (draft.feats != null && sourcesValid) {
-    errors.push(...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels));
+    errors.push(...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels, proficientBaseline ?? []));
   }
   return errors;
 }
