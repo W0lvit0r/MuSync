@@ -201,6 +201,9 @@ export function validateDamageScalingRows(rows: DamageScalingRowDTO[]): string |
 // PROFICIENCY choices (character creation B1).
 export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS" | "PROFICIENCY" | "FEAT";
 export type AbilityPurpose = "SPELLCASTING" | "SCORE_INCREASE";
+// Character creation B3a: how the spells picked for a SPELLS choice are
+// available.
+export type SpellChoiceAccess = "ALWAYS" | "AT_WILL" | "LIMITED";
 
 export const SELECTION_TYPES: SelectionType[] = ["OPTIONS", "ABILITY", "SPELLS", "PROFICIENCY", "FEAT"];
 export const SELECTION_TYPE_LABELS: Record<SelectionType, string> = {
@@ -265,6 +268,14 @@ export interface FeatureDTO {
   // "also grants the saving throw" flag.
   secondProficiencyCategory?: ProficiencyCategory | null;
   grantsSavingThrow?: boolean;
+  // Character creation B3a: a Spells Selection's filters (rituals only,
+  // attack-roll spells only) and how its picks are available (raw: null =
+  // ALWAYS; spellUses and spellRegainAt only with LIMITED).
+  ritualOnly?: boolean;
+  attackRollOnly?: boolean;
+  spellAccess?: SpellChoiceAccess | null;
+  spellUses?: number | null;
+  spellRegainAt?: RegainAt | null;
 }
 
 // A homebrew class has no SRD definition to derive spell slots from, so the
@@ -448,6 +459,13 @@ export interface FeatureRequestDTO {
   // grant level or class scope).
   secondProficiencyCategory?: ProficiencyCategory | null;
   grantsSavingThrow?: boolean;
+  // Character creation B3a, a Spells Selection only; replaced like the
+  // fields above (absent = cleared).
+  ritualOnly?: boolean;
+  attackRollOnly?: boolean;
+  spellAccess?: SpellChoiceAccess | null;
+  spellUses?: number | null;
+  spellRegainAt?: RegainAt | null;
   // Edit only: explicitly removes the feature's uses. Needed because the
   // backend rejects an edit of a formula-based feature that sends no uses
   // fields (I3); must never be sent together with any uses field.

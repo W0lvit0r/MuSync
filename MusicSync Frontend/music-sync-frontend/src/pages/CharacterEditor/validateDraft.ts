@@ -1,6 +1,7 @@
 import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type {
   CatalogClass,
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   ClassEntryDraft,
@@ -65,7 +66,8 @@ const NEW_CHARACTER: FeatContext = {
 // whatever the draft says; omitted when creating. labels: the proficiency
 // constants a value pick is checked against, when they are loaded.
 // featContext (B2b): the stored character's feats and what the prerequisite
-// mirror reads from it; omitted when creating.
+// mirror reads from it; omitted when creating. spells (B3a): the member
+// spell list a spell pick is checked against, when it is loaded.
 export function validateDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -73,6 +75,7 @@ export function validateDraft(
   proficientBaseline?: number[],
   labels?: ProficiencyLabelsDTO | null,
   featContext?: FeatContext,
+  spells?: CatalogSpell[] | null,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
@@ -83,10 +86,12 @@ export function validateDraft(
   // sources are valid; feat errors come after the pick errors.
   const sourcesValid = !errors.some((e) => e.tab === "CLASS" || e.tab === "SPECIES");
   if (draft.picks != null && sourcesValid) {
-    errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels));
+    errors.push(...validatePicks(draft, catalog, proficientBaseline ?? [], labels, spells));
   }
   if (draft.feats != null && sourcesValid) {
-    errors.push(...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels, proficientBaseline ?? []));
+    errors.push(
+      ...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels, proficientBaseline ?? [], spells),
+    );
   }
   return errors;
 }

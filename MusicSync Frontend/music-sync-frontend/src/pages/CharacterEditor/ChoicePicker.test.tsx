@@ -296,7 +296,9 @@ describe("ChoicePicker", () => {
       expect(screen.getByText("Its choices are in the Feats tab.")).toBeInTheDocument();
     });
 
-    it("spellChoiceStillShowsTheLaterNote", () => {
+    // B3a: a spell choice is an open choice, so it gets a pick block (its
+    // spell picker follows with the picker itself).
+    it("nestedSpellChoiceIsAPickBlock", () => {
       const catalog = buildFeatCatalog();
       catalog.classes[0].subclasses[0].features = [
         buildChoice(160, "Gift", 3, "OPTIONS", { 3: 1 }, {
@@ -307,7 +309,8 @@ describe("ChoicePicker", () => {
         }),
       ];
       setup(160, [buildPick(160, { optionIds: [161] })], { catalog });
-      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Cantrips" })).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Search feats")).not.toBeInTheDocument();
     });
 

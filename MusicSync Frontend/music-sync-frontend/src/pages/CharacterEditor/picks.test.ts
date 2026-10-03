@@ -30,12 +30,19 @@ import {
   buildPickCatalog,
   buildScoreChoice,
   buildSkillGrant,
+  buildSpellCatalog,
+  buildSpellPick,
+  buildSpells,
   buildValidDraft,
   FEAT_PARTS,
   FEATS,
   FEATURES,
   HALF_ELF,
+  HIGH_ELF,
   SKILLS,
+  SPELL_CHOICES,
+  SPELL_CLASSES,
+  SPELLS,
   VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, ClassEntryDraft, PickDraft } from "@/types/CharacterEditorTypes";
@@ -48,6 +55,8 @@ const CHAMPION = 11;
 const CHANGELING = 22;
 
 const catalog = buildPickCatalog();
+// B3a: plus a Warlock and a High Elf with spell choices.
+const spellCatalog = buildSpellCatalog();
 
 function entry(classId: number, level: number, subclassId: number | null = null): ClassEntryDraft {
   return { classId, level, subclassId };
@@ -119,9 +128,13 @@ describe("choice rules", () => {
     }
   });
 
-  it("abilityAndSpellsAreNotPickable", () => {
+  it("abilityChoiceWithoutAPurposeIsNotPickable", () => {
     expect(isPickable(buildChoice(1, "A", 1, "ABILITY", { 1: 1 }))).toBe(false);
-    expect(isPickable(buildChoice(3, "S", 1, "SPELLS", { 1: 1 }))).toBe(false);
+  });
+
+  // B3a
+  it("spellChoiceIsPickable", () => {
+    expect(isPickable(buildChoice(3, "S", 1, "SPELLS", { 1: 1 }))).toBe(true);
   });
 
   // B2b F2
@@ -146,17 +159,49 @@ describe("choice rules", () => {
     expect(isPickable(buildChoice(2, "Skills", 1, "PROFICIENCY", { 1: 1 }))).toBe(true);
   });
 
+  // B3a: only a choice nobody picks (a one-ability spellcasting choice) still defers.
   it("choiceOfOnlyLaterOptionsIsDeferred", () => {
     const later = catalog.classes[0].features.find((f) => f.id === FEATURES.laterChoice)!;
     expect(isPickable(later)).toBe(false);
+  });
+
+  // B3a: Spell Mastery's shape -- the only option nests spell choices.
+  it("spellMasteryIsNoLongerDeferred", () => {
+    const mastery = buildChoice(1, "Spell Mastery", 18, "OPTIONS", { 18: 1 }, {
+      options: [buildOption(2, "Spells", 18, [
+        buildChoice(3, "1st-level spell", 18, "SPELLS", { 18: 1 }),
+        buildChoice(4, "2nd-level spell", 18, "SPELLS", { 18: 1 }),
+      ])],
+    });
+    expect(isPickable(mastery)).toBe(true);
   });
 
   it("scoreIncreaseAbilityChoiceIsPickable", () => {
     expect(isPickable(buildChoice(1, "Scores", 4, "ABILITY", { 4: 2 }, { abilityPurpose: "SCORE_INCREASE" }))).toBe(true);
   });
 
-  it("spellcastingAbilityChoiceIsNot", () => {
-    expect(isPickable(buildChoice(1, "Casting", 4, "ABILITY", { 4: 1 }, { abilityPurpose: "SPELLCASTING" }))).toBe(false);
+  // B3a P6: a spellcasting ability picked among several.
+  it("multiAbilitySpellcastingChoiceIsPickable", () => {
+    expect(isPickable(buildChoice(1, "Casting", 4, "ABILITY", { 4: 1 }, {
+      abilityPurpose: "SPELLCASTING", abilities: ["INT", "WIS", "CHA"],
+    }))).toBe(true);
+  });
+
+  // One ability is no choice: nothing to pick.
+  it("oneAbilitySpellcastingChoiceIsNot", () => {
+    expect(isPickable(buildChoice(1, "Casting", 4, "ABILITY", { 4: 1 }, {
+      abilityPurpose: "SPELLCASTING", abilities: ["CHA"],
+    }))).toBe(false);
+    expect(isPickable(buildChoice(2, "Casting", 4, "ABILITY", { 4: 1 }, { abilityPurpose: "SPELLCASTING" }))).toBe(false);
+  });
+
+  it("spellChoiceOpensUnderItsPickedOption", () => {
+    const warlock = [entry(SPELL_CLASSES.warlock, 3)];
+    const open = (picks: PickDraft[]) => names(openChoices(draftOf(warlock, picks, CHANGELING), spellCatalog));
+
+    expect(open([])).toEqual(["Book of Ancient Secrets", "Eldritch Spear", "Pact Boon"]);
+    expect(open([buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] })]))
+      .toEqual(["Book of Ancient Secrets", "Eldritch Spear", "Pact Boon", "Cantrips"]);
   });
 
   // The real Ability Score Improvement shape: "Ability Score Increase" nests
@@ -292,23 +337,26 @@ describe("choice rules", () => {
 
 describe("pickOf / pickCount", () => {
   it("answers an empty entry for a choice without picks", () => {
-    expect(pickOf([], 7)).toEqual({ featureId: 7, optionIds: [], values: [], skillIds: [], abilities: [] });
+    expect(pickOf([], 7)).toEqual({
+      featureId: 7, optionIds: [], values: [], skillIds: [], abilities: [], spellIds: [],
+    });
     expect(pickCount(pickOf([], 7))).toBe(0);
   });
 
-  it("merges the entries of one feature in order and counts all four lists", () => {
+  it("merges the entries of one feature in order and counts all five lists", () => {
     const picks = [
-      buildPick(7, { skillIds: [1], abilities: ["STR"] }),
-      buildPick(8, { optionIds: [3] }),
-      buildPick(7, { skillIds: [2], values: ["LUTE"], abilities: ["STR", "CON"] }),
+      buildPick(7, { skillIds: [1], abilities: ["STR"], spellIds: [SPELLS.guidance] }),
+      buildPick(8, { optionIds: [3], spellIds: [SPELLS.eyebite] }),
+      buildPick(7, { skillIds: [2], values: ["LUTE"], abilities: ["STR", "CON"], spellIds: [SPELLS.fireBolt] }),
     ];
     expect(pickOf(picks, 7)).toEqual({
       featureId: 7, optionIds: [], values: ["LUTE"], skillIds: [1, 2], abilities: ["STR", "STR", "CON"],
+      spellIds: [SPELLS.guidance, SPELLS.fireBolt],
     });
-    expect(pickCount(pickOf(picks, 7))).toBe(6);
+    expect(pickCount(pickOf(picks, 7))).toBe(8);
   });
 
-  it("reads an entry without abilities as having none", () => {
+  it("reads an entry without abilities or spells as having none", () => {
     const stored = { featureId: 7, optionIds: [3], values: [], skillIds: [] } as unknown as PickDraft;
     expect(pickOf([stored], 7)).toEqual(buildPick(7, { optionIds: [3] }));
   });
@@ -401,6 +449,51 @@ describe("togglePick", () => {
     const choice = openChoice(draftOf([entry(FIGHTER, 1)]), 1, catalogOf([score]));
 
     expect(togglePick([abilities(1, "STR")], choice, { ability: "WIS" })).toEqual([abilities(1, "WIS")]);
+  });
+
+  // B3a
+  it("toggles a spell pick, keeping the other entries' spells", () => {
+    const boon = buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] });
+    const ritual = buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic);
+    const warlock = draftOf([entry(SPELL_CLASSES.warlock, 3)], [boon], CHANGELING);
+    const tome = openChoice(warlock, SPELL_CHOICES.tomeCantrips, spellCatalog);
+
+    const one = togglePick([boon, ritual], tome, { spellId: SPELLS.fireBolt });
+    expect(one).toEqual([boon, ritual, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt)]);
+    const three = togglePick(togglePick(one, tome, { spellId: SPELLS.guidance }), tome, { spellId: SPELLS.eldritchBlast });
+    expect(three).toEqual([
+      boon, ritual,
+      buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast),
+    ]);
+    expect(togglePick(three, tome, { spellId: SPELLS.frostBolt })).toBe(three);
+    expect(togglePick(three, tome, { spellId: SPELLS.guidance })).toEqual([
+      boon, ritual, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.eldritchBlast),
+    ]);
+    expect(togglePick(one, tome, { spellId: SPELLS.fireBolt })).toEqual([boon, ritual]);
+  });
+
+  it("replaces the spell when one is allowed (radio)", () => {
+    const elf = draftOf([entry(FIGHTER, 1)], [], HIGH_ELF);
+    const cantrip = openChoice(elf, SPELL_CHOICES.highElfCantrip, spellCatalog);
+
+    expect(togglePick([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt)], cantrip, { spellId: SPELLS.guidance }))
+      .toEqual([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance)]);
+  });
+
+  // The server replaces the stored picks with the sent ones: toggling one
+  // choice must not lose the spells of another.
+  it("togglingAnotherChoiceKeepsTheSpellPicks", () => {
+    const stored = [
+      buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt),
+      buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.archery] }),
+    ];
+
+    expect(togglePick(stored, style, { optionId: FEATURES.defense })).toEqual([
+      buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt),
+      buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }),
+    ]);
+    expect(togglePick(stored, skills, { skillId: SKILLS.athletics })[0])
+      .toEqual(buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt));
   });
 });
 
@@ -636,7 +729,156 @@ describe("trimPicks", () => {
   });
 });
 
+// B3a S15: stored spell picks the choice no longer takes.
+describe("trimPicks (spells)", () => {
+  const spells = buildSpells();
+  const boon = buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] });
+  const warlock = (level: number, picks: PickDraft[], speciesId: number = CHANGELING) =>
+    draftOf([entry(SPELL_CLASSES.warlock, level)], picks, speciesId);
+
+  it("keepsFittingSpellPicks", () => {
+    const picks = [
+      buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic),
+      buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.eldritchBlast),
+      boon,
+      buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance, SPELLS.frostBolt),
+      buildSpellPick(SPELL_CHOICES.mysticArcanum, SPELLS.eyebite),
+      buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt),
+    ];
+    const result = trimPicks(warlock(11, picks, HIGH_ELF), spellCatalog, spells);
+
+    expect(result.picks).toBe(picks);
+    expect(result.notices).toEqual([]);
+  });
+
+  it("storedSpellThatNoLongerFitsIsTrimmed", () => {
+    const picks = [
+      // The import and the DM's edit guard don't check the two filters.
+      buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.magicMissile, SPELLS.detectMagic),
+      buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.guidance),
+      // A spell of another level; a spell that is not on the class's list.
+      buildSpellPick(SPELL_CHOICES.mysticArcanum, SPELLS.fireBolt),
+      buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance),
+    ];
+
+    expect(trimPicks(warlock(11, picks, HIGH_ELF), spellCatalog, spells)).toEqual({
+      picks: [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic)],
+      notices: [
+        "Removed 1 pick from Book of Ancient Secrets: no longer allowed.",
+        "Removed 1 pick from Eldritch Spear: no longer allowed.",
+        "Removed 1 pick from Mystic Arcanum (6th level): no longer allowed.",
+        "Removed 1 pick from Cantrip: no longer allowed.",
+      ],
+    });
+  });
+
+  it("drops a spell that is not in the member list", () => {
+    const picks = [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.foreign, SPELLS.fireBolt)];
+
+    expect(trimPicks(warlock(3, picks), spellCatalog, spells)).toEqual({
+      picks: [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt)],
+      notices: ["Removed 1 pick from Cantrips: no longer allowed."],
+    });
+  });
+
+  it("drops the unfitting spells first, then the newest surplus", () => {
+    const picks = [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips,
+      SPELLS.eyebite, SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast, SPELLS.frostBolt)];
+
+    expect(trimPicks(warlock(3, picks), spellCatalog, spells)).toEqual({
+      picks: [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast)],
+      notices: [
+        "Removed 1 pick from Cantrips: no longer allowed.",
+        "Removed 1 pick from Cantrips: the level allows 3.",
+      ],
+    });
+  });
+
+  it("drops the spell picks of a closed choice (fixpoint)", () => {
+    const blade = buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.blade] });
+    const picks = [
+      blade,
+      buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt),
+      buildSpellPick(SPELL_CHOICES.mysticArcanum, SPELLS.eyebite),
+    ];
+
+    expect(trimPicks(warlock(10, picks), spellCatalog, spells)).toEqual({
+      picks: [blade],
+      notices: [
+        "Removed the picks of Cantrips: the choice is no longer available.",
+        "Removed the picks of Mystic Arcanum (6th level): the choice is no longer available.",
+      ],
+    });
+  });
+
+  it("drops picks of another kind from a spell choice, and spells from the other kinds", () => {
+    const picks = [
+      buildPick(SPELL_CHOICES.highElfCantrip, { spellIds: [SPELLS.fireBolt], values: ["Fire Bolt"] }),
+      buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense], spellIds: [SPELLS.fireBolt] }),
+    ];
+
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], picks, HIGH_ELF), spellCatalog, spells)).toEqual({
+      picks: [
+        buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt),
+        buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }),
+      ],
+      notices: [
+        "Removed 1 pick from Cantrip: no longer allowed.",
+        "Removed 1 pick from Fighting Style: no longer allowed.",
+      ],
+    });
+  });
+
+  // Without the member list nothing says which spells fit: every stored
+  // spell pick is kept (and sent) as it is; only the count is trimmed.
+  it("spellTrimmingIsSkippedWithoutTheList", () => {
+    const picks = [
+      buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.magicMissile),
+      buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.foreign),
+    ];
+    for (const list of [null, undefined]) {
+      const result = trimPicks(warlock(1, picks, HIGH_ELF), spellCatalog, list);
+      expect(result.picks).toBe(picks);
+      expect(result.notices).toEqual([]);
+    }
+
+    const surplus = [buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.foreign, SPELLS.guidance)];
+    expect(trimPicks(warlock(1, surplus, HIGH_ELF), spellCatalog, null)).toEqual({
+      picks: [buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.foreign)],
+      notices: ["Removed 1 pick from Cantrip: the level allows 1."],
+    });
+  });
+
+  it("keeps the pick of a spellcasting ability chosen among several", () => {
+    const casting = buildChoice(1, "Casting", 1, "ABILITY", { 1: 1 }, {
+      abilityPurpose: "SPELLCASTING", abilities: ["INT", "WIS", "CHA"],
+    });
+    const kept = [abilities(1, "WIS")];
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], kept), catalogOf([casting]), spells).picks).toBe(kept);
+    expect(trimPicks(draftOf([entry(FIGHTER, 1)], [abilities(1, "STR")]), catalogOf([casting]), spells)).toEqual({
+      picks: [],
+      notices: ["Removed 1 pick from Casting: no longer allowed."],
+    });
+  });
+});
+
 describe("unfinishedChoices", () => {
+  // B3a: spell choices are open choices.
+  it("lists a spell choice with picks left", () => {
+    const picks = [
+      buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] }),
+      buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt),
+      buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.eldritchBlast),
+    ];
+    const draft = draftOf([entry(SPELL_CLASSES.warlock, 3)], picks, HIGH_ELF);
+
+    expect(unfinishedChoices(draft, spellCatalog)).toEqual([
+      { tab: "CLASS", featureId: SPELL_CHOICES.ritualBook, text: "Warlock: Book of Ancient Secrets (0/2)" },
+      { tab: "CLASS", featureId: SPELL_CHOICES.tomeCantrips, text: "Warlock: Pact Boon (1/3)" },
+      { tab: "SPECIES", featureId: SPELL_CHOICES.highElfCantrip, text: "High Elf: Cantrip (0/1)" },
+    ]);
+  });
+
   it("lists the choices with picks left, and omits finished and deferred ones", () => {
     const picks = [
       buildPick(FEATURES.fighterSkills, { skillIds: [SKILLS.athletics] }),
@@ -899,6 +1141,17 @@ describe("abilityPickIncreases", () => {
 
     expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], picks, CHANGELING), catalog)).toEqual([]);
     expect(abilityPickIncreases(draftOf([entry(FIGHTER, 4)], [asiFeat, ...picks], CHANGELING), catalog)).toEqual([]);
+  });
+
+  // B3a: a picked spellcasting ability is an open ABILITY choice too.
+  it("spellcastingAbilityPickIsNoIncrease", () => {
+    const casting = buildChoice(1, "Casting", 1, "ABILITY", { 1: 1 }, {
+      abilityPurpose: "SPELLCASTING", abilities: ["INT", "WIS", "CHA"],
+    });
+    const draft = draftOf([entry(FIGHTER, 1)], [abilities(1, "WIS")]);
+
+    expect(names(openChoices(draft, catalogOf([casting])))).toEqual(["Casting"]);
+    expect(abilityPickIncreases(draft, catalogOf([casting]))).toEqual([]);
   });
 
   it("closedChoiceAbilityPicksAreIgnored", () => {

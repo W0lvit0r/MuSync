@@ -10,6 +10,7 @@ import {
 } from "@/types/CharacterSheetTypes";
 import {
   AdjustmentKind,
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   CharacterEditorData,
@@ -234,6 +235,19 @@ export async function getCharacterCatalog(
 ): Promise<CharacterCatalog> {
   const response = await api.get<CharacterCatalog>(
     `/${campaignId}/character-catalog`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// Character creation B3a: the member spell list -- every spell the campaign
+// can see, with the classes whose list holds it there.
+export async function getCatalogSpells(
+  campaignId: number,
+  userId: number,
+): Promise<CatalogSpell[]> {
+  const response = await api.get<CatalogSpell[]>(
+    `/${campaignId}/character-catalog/spells`,
     { params: { userId } },
   );
   return response.data;

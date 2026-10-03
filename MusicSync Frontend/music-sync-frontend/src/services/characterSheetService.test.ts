@@ -17,6 +17,7 @@ import {
   putUseState,
   postRest,
   getCharacterCatalog,
+  getCatalogSpells,
   createCharacter,
   getCharacterForEdit,
   updateCharacter,
@@ -258,7 +259,7 @@ const draft: CharacterDraft = {
   abilities: { STR: 15, DEX: 10, CON: 14, INT: 10, WIS: 12, CHA: null },
   classes: [{ classId: 4, level: 3, subclassId: null }],
   speciesId: 8, size: null,
-  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [] }],
+  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [], spellIds: [7] }],
   feats: [],
 };
 
@@ -268,6 +269,17 @@ describe("character editor service calls", () => {
     const result = await getCharacterCatalog(7, 5);
     expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog", { params: { userId: 5 } });
     expect(result).toEqual({ classes: [], species: [] });
+  });
+
+  it("getCatalogSpells GETs the member spell list", async () => {
+    const spells = [{
+      id: 3, name: "Fire Bolt", level: 0, school: "EVOCATION", ritual: false, attackRoll: true, homebrew: false,
+      classIds: [2, 8],
+    }];
+    mockedApi.get.mockResolvedValue({ data: spells });
+    const result = await getCatalogSpells(7, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog/spells", { params: { userId: 5 } });
+    expect(result).toEqual(spells);
   });
 
   it("createCharacter POSTs the draft as-is", async () => {

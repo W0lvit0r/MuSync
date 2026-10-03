@@ -3,6 +3,7 @@ import type {
   CatalogFeat,
   CatalogSkill,
   CatalogSpecies,
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   CharacterEditorData,
@@ -172,11 +173,11 @@ export const FEATURES = {
   asiFeat: 111, // nests asiFeatChoice
   asiFeatChoice: 112, // FEAT, 1 pick (B2b)
   // Fighter (buildPickCatalog only)
-  laterChoice: 117, // level 4; deferred (P4): both options nest a choice of a later part
-  laterCantrips: 118,
-  laterCantripsChoice: 119,
-  laterSpells: 120,
-  laterSpellsChoice: 121,
+  laterChoice: 117, // level 4; deferred (P4): both options nest a choice nobody picks
+  laterBard: 118,
+  laterBardCasting: 119, // ABILITY, spellcasting, one ability
+  laterWizard: 120,
+  laterWizardCasting: 121, // ABILITY, spellcasting, one ability
   // Champion
   additionalTraining: 113, // OPTIONS, level 3, 1 pick
   scholar: 114, // nests scholarSkill
@@ -236,16 +237,20 @@ function fighterFeatures(): FeatureDTO[] {
   ];
 }
 
-// P4: every option nests a choice of a later part, so the choice waits.
-// (A FEAT choice is no later part since B2b.)
+// P4: every option nests a choice nobody picks, so the choice waits. Since
+// B3a that is only a one-ability spellcasting choice (the server fills it).
 function laterChoice(): FeatureDTO {
   return buildChoice(FEATURES.laterChoice, "Later", 4, "OPTIONS", { 4: 1 }, {
     options: [
-      buildOption(FEATURES.laterCantrips, "Cantrips", 4, [
-        buildChoice(FEATURES.laterCantripsChoice, "Cantrips", 4, "SPELLS", { 4: 1 }),
+      buildOption(FEATURES.laterBard, "Bard", 4, [
+        buildChoice(FEATURES.laterBardCasting, "Casting", 4, "ABILITY", { 4: 1 }, {
+          abilityPurpose: "SPELLCASTING", abilities: ["CHA"],
+        }),
       ]),
-      buildOption(FEATURES.laterSpells, "Spells", 4, [
-        buildChoice(FEATURES.laterSpellsChoice, "Spells", 4, "SPELLS", { 4: 1 }),
+      buildOption(FEATURES.laterWizard, "Wizard", 4, [
+        buildChoice(FEATURES.laterWizardCasting, "Casting", 4, "ABILITY", { 4: 1 }, {
+          abilityPurpose: "SPELLCASTING", abilities: ["INT"],
+        }),
       ]),
     ],
   });
@@ -362,7 +367,7 @@ export function buildPickCatalog(): CharacterCatalog {
 
 // One pick entry; the lists a test doesn't name stay empty.
 export function buildPick(featureId: number, lists: Partial<Omit<PickDraft, "featureId">> = {}): PickDraft {
-  return { featureId, optionIds: [], values: [], skillIds: [], abilities: [], ...lists };
+  return { featureId, optionIds: [], values: [], skillIds: [], abilities: [], spellIds: [], ...lists };
 }
 
 // A draft that passes every rule against buildCatalog().
@@ -416,12 +421,15 @@ export const FEATS = {
   resilient: 302, // "+1" to any score, 1 pick, grants the save
   skilled: 303, // skills or tools, 3 picks
   elementalAdept: 304, // repeatable; OPTIONS 1 of 5
-  magicInitiate: 305, // OPTIONS: Wizard / Cleric, each nesting SPELLS and a one-ability SPELLCASTING choice
+  // OPTIONS: Wizard / Cleric, each nesting two cantrips and a 1st-level spell
+  // of that class and a one-ability SPELLCASTING choice
+  magicInitiate: 305,
   grappler: 306, // STR 13+
   warCaster: 307, // spellcasting
   mediumArmorMaster: 308, // proficiency with Medium Armor
   athlete: 309, // "+1" to STR or DEX
   moderatelyArmored: 310, // grants Medium Armor
+  feyTouched: 311, // a spellcasting ability picked among INT / WIS / CHA (B3a)
   foreign: 399, // a homebrew feat of another campaign: never in the catalogue
 } as const;
 
@@ -433,14 +441,17 @@ export const FEAT_PARTS = {
   cold: 405,
   fire: 406,
   spellList: 410,
-  wizardList: 411, // nests wizardCantrips, wizardCasting
-  wizardCantrips: 412,
+  wizardList: 411, // nests wizardCantrips, wizardSpell, wizardCasting
+  wizardCantrips: 412, // SPELLS: 2 Wizard cantrips
   wizardCasting: 413,
-  clericList: 414, // nests clericCantrips, clericCasting
-  clericCantrips: 415,
+  clericList: 414, // nests clericCantrips, clericSpell, clericCasting
+  clericCantrips: 415, // SPELLS: 2 Cleric cantrips
   clericCasting: 416,
+  wizardSpell: 417, // SPELLS: 1 Wizard spell of 1st level
+  clericSpell: 418, // SPELLS: 1 Cleric spell of 1st level
   athleteScore: 420,
   armorGrant: 421,
+  feyCasting: 430, // ABILITY, spellcasting, INT / WIS / CHA, 1 pick
   variantFeat: 182, // Variant Human's FEAT choice, level 1
 } as const;
 
@@ -461,11 +472,15 @@ export function buildPrerequisite(overrides: Partial<FeatPrerequisiteDTO>): Feat
   };
 }
 
-// An option of Magic Initiate: a spell list nesting its cantrips and its
-// one-ability spellcasting choice.
-function spellListOption(id: number, name: string, ability: MainAbility): FeatureDTO {
+// An option of Magic Initiate: a spell list nesting its cantrips, its
+// 1st-level spell (both of the class `classId`) and its one-ability
+// spellcasting choice.
+function spellListOption(id: number, spellId: number, name: string, ability: MainAbility, classId: number): FeatureDTO {
   return buildOption(id, name, 1, [
-    buildChoice(id + 1, "Cantrips", 1, "SPELLS", { 1: 2 }),
+    buildChoice(id + 1, "Cantrips", 1, "SPELLS", { 1: 2 }, { spellLevel: 0, spellClassId: classId }),
+    buildChoice(spellId, "1st-level Spell", 1, "SPELLS", { 1: 1 }, {
+      spellLevel: 1, spellClassId: classId, spellAccess: "LIMITED", spellUses: 1, spellRegainAt: "LONG_REST",
+    }),
     buildChoice(id + 2, "Spellcasting Ability", 1, "ABILITY", { 1: 1 }, {
       abilityPurpose: "SPELLCASTING",
       abilities: [ability],
@@ -519,8 +534,8 @@ function buildFeats(): CatalogFeat[] {
       name: "Magic Initiate",
       features: [buildChoice(FEAT_PARTS.spellList, "Spell List", 1, "OPTIONS", { 1: 1 }, {
         options: [
-          spellListOption(FEAT_PARTS.wizardList, "Wizard", "INT"),
-          spellListOption(FEAT_PARTS.clericList, "Cleric", "WIS"),
+          spellListOption(FEAT_PARTS.wizardList, FEAT_PARTS.wizardSpell, "Wizard", "INT", SPELL_CLASSES.wizard),
+          spellListOption(FEAT_PARTS.clericList, FEAT_PARTS.clericSpell, "Cleric", "WIS", SPELL_CLASSES.cleric),
         ],
       })],
     }),
@@ -552,6 +567,13 @@ function buildFeats(): CatalogFeat[] {
       id: FEATS.moderatelyArmored,
       name: "Moderately Armored",
       features: [buildFeature({ id: FEAT_PARTS.armorGrant, name: "Armor Training", passives: [armorGrant] })],
+    }),
+    buildCatalogFeat({
+      id: FEATS.feyTouched,
+      name: "Fey Touched",
+      features: [buildChoice(FEAT_PARTS.feyCasting, "Spellcasting Ability", 1, "ABILITY", { 1: 1 }, {
+        abilityPurpose: "SPELLCASTING", abilities: ["INT", "WIS", "CHA"],
+      })],
     }),
   ];
 }
@@ -588,6 +610,113 @@ export function buildFeatContext(overrides: Partial<FeatContext> = {}): FeatCont
     manualScoreBonuses: {},
     ...overrides,
   };
+}
+
+// ---- spells (character creation B3a) ---------------------------------------
+
+// The classes a spell or a spell choice names. Only the Wizard (buildCatalog)
+// and the Warlock (buildSpellCatalog) are catalogue classes.
+export const SPELL_CLASSES = { wizard: 2, cleric: 7, sorcerer: 8, warlock: 9, druid: 10 } as const;
+
+// The species buildSpellCatalog() adds.
+export const HIGH_ELF = 25;
+
+// The member spell list of buildSpells().
+export const SPELLS = {
+  fireBolt: 501, // cantrip, attack roll; Wizard, Sorcerer
+  guidance: 502, // cantrip; Cleric, Druid
+  eldritchBlast: 503, // cantrip, attack roll; Warlock
+  eyebite: 504, // 6th level; Warlock
+  detectMagic: 505, // 1st level, ritual; Wizard, Cleric
+  magicMissile: 506, // 1st level; Wizard, Sorcerer
+  frostBolt: 507, // homebrew cantrip; on the Cleric's list through a DM list
+  foreign: 599, // a homebrew spell of another campaign: never in the list
+} as const;
+
+// The spell choices buildSpellCatalog() adds.
+export const SPELL_CHOICES = {
+  // Warlock
+  pactBoon: 201, // OPTIONS, level 3, 1 pick
+  blade: 202,
+  tome: 203, // nests tomeCantrips
+  tomeCantrips: 204, // SPELLS: 3 cantrips of any class
+  mysticArcanum: 205, // SPELLS, level 11: 1 Warlock spell of 6th level
+  ritualBook: 206, // SPELLS, level 1: 2 rituals of 1st level, any class
+  attackCantrip: 207, // SPELLS, level 1: 1 attack-roll cantrip, any class
+  // High Elf
+  highElfCantrip: 210, // SPELLS: 1 Wizard cantrip
+} as const;
+
+export function buildCatalogSpell(overrides: Partial<CatalogSpell> & Pick<CatalogSpell, "id" | "name">): CatalogSpell {
+  return {
+    level: 0, school: "EVOCATION", ritual: false, attackRoll: false, homebrew: false, classIds: [], ...overrides,
+  };
+}
+
+// The member spell list, in the server's order (level, then name).
+export function buildSpells(): CatalogSpell[] {
+  const { wizard, cleric, sorcerer, warlock, druid } = SPELL_CLASSES;
+  return [
+    buildCatalogSpell({ id: SPELLS.eldritchBlast, name: "Eldritch Blast", attackRoll: true, classIds: [warlock] }),
+    buildCatalogSpell({ id: SPELLS.fireBolt, name: "Fire Bolt", attackRoll: true, classIds: [wizard, sorcerer] }),
+    buildCatalogSpell({ id: SPELLS.frostBolt, name: "Frost Bolt", homebrew: true, classIds: [cleric] }),
+    buildCatalogSpell({ id: SPELLS.guidance, name: "Guidance", school: "DIVINATION", classIds: [cleric, druid] }),
+    buildCatalogSpell({
+      id: SPELLS.detectMagic, name: "Detect Magic", level: 1, school: "DIVINATION", ritual: true,
+      classIds: [wizard, cleric],
+    }),
+    buildCatalogSpell({ id: SPELLS.magicMissile, name: "Magic Missile", level: 1, classIds: [wizard, sorcerer] }),
+    buildCatalogSpell({ id: SPELLS.eyebite, name: "Eyebite", level: 6, school: "NECROMANCY", classIds: [warlock] }),
+  ];
+}
+
+function warlockFeatures(): FeatureDTO[] {
+  return [
+    buildChoice(SPELL_CHOICES.ritualBook, "Book of Ancient Secrets", 1, "SPELLS", { 1: 2 }, {
+      spellLevel: 1, ritualOnly: true,
+    }),
+    buildChoice(SPELL_CHOICES.attackCantrip, "Eldritch Spear", 1, "SPELLS", { 1: 1 }, {
+      spellLevel: 0, attackRollOnly: true, spellAccess: "AT_WILL",
+    }),
+    buildChoice(SPELL_CHOICES.pactBoon, "Pact Boon", 3, "OPTIONS", { 3: 1 }, {
+      options: [
+        buildOption(SPELL_CHOICES.blade, "Pact of the Blade", 3),
+        buildOption(SPELL_CHOICES.tome, "Pact of the Tome", 3, [
+          buildChoice(SPELL_CHOICES.tomeCantrips, "Cantrips", 3, "SPELLS", { 3: 3 }, { spellLevel: 0 }),
+        ]),
+      ],
+    }),
+    buildChoice(SPELL_CHOICES.mysticArcanum, "Mystic Arcanum (6th level)", 11, "SPELLS", { 11: 1 }, {
+      spellLevel: 6, spellClassId: SPELL_CLASSES.warlock, spellAccess: "LIMITED", spellUses: 1,
+      spellRegainAt: "LONG_REST",
+    }),
+  ];
+}
+
+// buildFeatCatalog() plus a Warlock (id 9, no subclasses) with a ritual-only
+// and an attack-roll-only spell choice, the Pact Boon (the Tome nests three
+// cantrips of any class) and a Mystic Arcanum at level 11, and the leaf
+// species High Elf with a Wizard cantrip choice.
+export function buildSpellCatalog(): CharacterCatalog {
+  const catalog = buildFeatCatalog();
+  catalog.classes.push(buildCatalogClass({
+    id: SPELL_CLASSES.warlock, name: "Warlock", hitDie: "D8", spellcaster: true, features: warlockFeatures(),
+    subclasses: [],
+  }));
+  catalog.species.push(buildCatalogSpecies({
+    id: HIGH_ELF,
+    name: "High Elf",
+    parentId: null,
+    features: [buildChoice(SPELL_CHOICES.highElfCantrip, "Cantrip", 1, "SPELLS", { 1: 1 }, {
+      spellLevel: 0, spellClassId: SPELL_CLASSES.wizard,
+    })],
+  }));
+  return catalog;
+}
+
+// A spell pick entry.
+export function buildSpellPick(featureId: number, ...spellIds: number[]): PickDraft {
+  return buildPick(featureId, { spellIds });
 }
 
 // Stored rows of the imported character below.

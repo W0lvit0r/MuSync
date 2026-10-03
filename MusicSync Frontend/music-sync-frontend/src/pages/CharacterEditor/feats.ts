@@ -1,6 +1,7 @@
 import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
 import type {
   CatalogFeat,
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   DraftFieldError,
@@ -22,6 +23,7 @@ import {
   countText,
   currentType,
   firstPicks,
+  isPickedSpellcastingSelection,
   openChoices,
   optionsOf,
   pickCount,
@@ -35,8 +37,10 @@ import {
   UNAVAILABLE,
   type OpenChoice,
   type ScoreIncrease,
+  type SpellIndex,
 } from "./picks";
 import { scorePreviews } from "./scorePreview";
+import { spellsById } from "./spells";
 
 // Character creation B2b: the feat rules of a draft. Mirrors the server's
 // CharacterChoices.activeFeats, FeatFeatures (draft side), FeatPrerequisites
@@ -122,12 +126,14 @@ function isSpellcastingSelection(feature: FeatureDTO): boolean {
   return feature.kind === "CHOICE" && feature.selectionType === "ABILITY" && feature.abilityPurpose === "SPELLCASTING";
 }
 
-// P7: what a draft picks on a feat -- options, "+1" abilities and
-// proficiencies; never spells or a spellcasting ability.
+// B2b P7 / B3a P6 (FeatFeatures.draftPickable): what a draft picks on a
+// feat -- options, "+1" abilities, proficiencies, spells and a spellcasting
+// ability with several allowed abilities; never the one-ability
+// spellcasting pick.
 export function isFeatPickable(feature: FeatureDTO): boolean {
   const type = currentType(feature);
-  if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE";
-  return type === "OPTIONS" || type === "PROFICIENCY";
+  if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE" || isPickedSpellcastingSelection(feature);
+  return type === "OPTIONS" || type === "PROFICIENCY" || type === "SPELLS";
 }
 
 // draftSelections: the feat's own Selections, each followed by those under
@@ -392,17 +398,20 @@ interface Known {
 // the entry's own picks. labels: the proficiency constants a value pick is
 // checked against, when they are loaded. proficientBaseline (P3): as for
 // the character's picks; an Expertise choice of a feat sees the same
-// proficient skills as one of a class.
+// proficient skills as one of a class. spells (B3a): the member spell list
+// a spell pick is checked against, when it is loaded.
 export function validateFeats(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: FeatContext,
   labels?: ProficiencyLabelsDTO | null,
   proficientBaseline?: number[],
+  spells?: CatalogSpell[] | null,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   const feats = draft.feats ?? [];
   if (feats.length === 0) return errors;
+  const knownSpells = spellsById(spells);
   const openIds = new Set(openFeatChoices(draft, catalog).map((choice) => choice.feature.id));
   const storedRows = new Map((context.storedFeats ?? []).map((row) => [row.id, row]));
   const nativeCharacter = !context.imported;
@@ -463,7 +472,8 @@ export function validateFeats(
       const selection = active.get(selectionId);
       const problem = !selection || !isFeatPickable(selection)
         ? UNAVAILABLE
-        : pickProblem(selection, picksNeeded(selection), picked, standardSkills, labels ?? null, proficient);
+        : pickProblem(selection, picksNeeded(selection), picked, standardSkills, labels ?? null, proficient,
+          knownSpells);
       if (problem !== null) errors.push({ tab: "FEATS", field: `${field}.picks[${selectionId}]`, message: problem });
     }
   });
@@ -505,16 +515,19 @@ function featName(entry: FeatDraft, catalog: CharacterCatalog, context: FeatCont
 // F12: an entry whose choice is no longer an open FEAT choice is removed
 // (native, or a new entry without a stored row) or detached (a stored row
 // of an imported character); an entry's picks are trimmed as trimPicks
-// trims the character's, the feat's name leading the choice's. Returns the
-// same list when there is nothing to change.
+// trims the character's (spells: the member spell list, as for trimPicks),
+// the feat's name leading the choice's. Returns the same list when there is
+// nothing to change.
 export function trimFeats(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: FeatContext,
+  spells?: CatalogSpell[] | null,
 ): { feats: FeatDraft[]; notices: string[] } {
   const feats = draft.feats ?? [];
   const openIds = new Set(openFeatChoices(draft, catalog).map((choice) => choice.feature.id));
   const skillIds = new Set((catalog.skills ?? []).map((skill) => skill.id));
+  const knownSpells = spellsById(spells);
   const notices: string[] = [];
   const result: FeatDraft[] = [];
   let changed = false;
@@ -536,7 +549,7 @@ export function trimFeats(
     }
     const feat = catalogFeat(catalog, entry.featId);
     if (feat) {
-      const picks = trimFeatPicks(feat, next.picks ?? [], skillIds, notices);
+      const picks = trimFeatPicks(feat, next.picks ?? [], skillIds, notices, knownSpells);
       if (picks !== next.picks) {
         next = { ...next, picks };
         changed = true;
@@ -550,7 +563,13 @@ export function trimFeats(
 // trimPicks for one feat's picks: the picks of a choice that is not active
 // (or not picked in the draft, P7), those no longer allowed, and the surplus
 // go. Repeated until nothing changes; the same array when nothing goes.
-function trimFeatPicks(feat: CatalogFeat, picks: PickDraft[], skillIds: Set<number>, notices: string[]): PickDraft[] {
+function trimFeatPicks(
+  feat: CatalogFeat,
+  picks: PickDraft[],
+  skillIds: Set<number>,
+  notices: string[],
+  spells: SpellIndex,
+): PickDraft[] {
   let current = picks;
   for (;;) {
     const active = new Map<number, FeatureDTO>();
@@ -570,7 +589,7 @@ function trimFeatPicks(feat: CatalogFeat, picks: PickDraft[], skillIds: Set<numb
         continue;
       }
       const choiceName = `${feat.name} — ${selection.name}`;
-      const allowed = allowedPicks(selection, entry, skillIds);
+      const allowed = allowedPicks(selection, entry, skillIds, spells);
       const disallowed = pickCount(entry) - pickCount(allowed);
       if (disallowed > 0) notices.push(`Removed ${countText(disallowed)} from ${choiceName}: no longer allowed.`);
       const needed = picksNeeded(selection);
@@ -605,18 +624,19 @@ export function trimDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: FeatContext,
+  spells?: CatalogSpell[] | null,
 ): { draft: CharacterDraft; notices: string[] } {
-  const picks = trimPicks(draft, catalog);
+  const picks = trimPicks(draft, catalog, spells);
   const withPicks = picks.picks === draft.picks ? draft : { ...draft, picks: picks.picks };
-  const feats = trimFeats(withPicks, catalog, context);
+  const feats = trimFeats(withPicks, catalog, context, spells);
   const result = feats.feats === withPicks.feats ? withPicks : { ...withPicks, feats: feats.feats };
   return { draft: result, notices: [...picks.notices, ...feats.notices] };
 }
 
 // The feat items of the unfinished list (never an error): every empty open
 // feat choice ("Fighter: Ability Score Improvement — Feat (0/1)"), every
-// choice of a feat with picks left, and every unmet prerequisite of a kept
-// feat (a new feat's is an error instead).
+// choice of a feat with picks left (B3a: its spell choices too), and every
+// unmet prerequisite of a kept feat (a new feat's is an error instead).
 export function unfinishedFeatItems(
   draft: CharacterDraft,
   catalog: CharacterCatalog,

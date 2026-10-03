@@ -131,13 +131,17 @@ describe("FeatsTab", () => {
     expect(within(group).getByRole("checkbox", { name: "Arcana" })).toBeChecked();
   });
 
-  it("spellChoiceShowsTheLaterNote", () => {
+  // B3a: a feat's spell choices are pick blocks (their spell picker follows
+  // with the picker itself); the one-ability spellcasting choice is still
+  // the server's.
+  it("spellChoicesArePickBlocksAndTheOneAbilityChoiceKeepsTheNote", () => {
     setup([buildFeatDraft(FEATS.magicInitiate, FEAT_PARTS.variantFeat, [
       buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
     ])]);
     const magic = card("Magic Initiate");
     expect(within(magic).getByRole("radio", { name: "Wizard" })).toBeChecked();
-    expect(within(magic).getByText("Cantrips")).toHaveTextContent(`Cantrips ${LATER_UPDATE_NOTE}`);
+    expect(within(magic).getByRole("group", { name: "Cantrips" })).toBeInTheDocument();
+    expect(within(magic).getByRole("group", { name: "1st-level Spell" })).toBeInTheDocument();
     expect(within(magic).getByText("Spellcasting Ability")).toHaveTextContent(`Spellcasting Ability ${LATER_UPDATE_NOTE}`);
   });
 
