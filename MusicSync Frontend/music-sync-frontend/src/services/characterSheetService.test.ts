@@ -26,7 +26,7 @@ import {
 } from "./characterSheetService";
 
 import { apiError } from "@/test/itemFixtures";
-import type { CharacterDraft } from "@/types/CharacterEditorTypes";
+import type { CharacterDraftRequest } from "@/types/CharacterEditorTypes";
 
 vi.mock("@/services/authService", () => ({
   api: {
@@ -273,7 +273,7 @@ describe("characterSheetService", () => {
   });
 });
 
-const draft: CharacterDraft = {
+const draft: CharacterDraftRequest = {
   name: "Thorin", age: "", faith: "", hair: "", skin: "", eyes: "",
   height: "", weight: "", gender: "", alignment: "LAWFUL_GOOD",
   abilities: { STR: 15, DEX: 10, CON: 14, INT: 10, WIS: 12, CHA: null },
@@ -281,6 +281,7 @@ const draft: CharacterDraft = {
   speciesId: 8, size: null,
   picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [], spellIds: [7] }],
   feats: [],
+  spellPicks: true,
 };
 
 describe("character editor service calls", () => {

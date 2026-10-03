@@ -679,8 +679,8 @@ describe("trimFeats", () => {
     expect(trimFeats(draft, catalog, buildFeatContext(), spells)).toEqual({
       feats: [onAsi(FEATS.magicInitiate, [clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance)])],
       notices: [
-        "Removed 1 pick from Magic Initiate — Cantrips: no longer allowed.",
-        "Removed 1 pick from Magic Initiate — 1st-level Spell: no longer allowed.",
+        "Removed Fire Bolt from Magic Initiate — Cantrips: no longer allowed.",
+        "Removed Magic Missile from Magic Initiate — 1st-level Spell: no longer allowed.",
       ],
     });
   });

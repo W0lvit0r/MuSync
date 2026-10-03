@@ -74,6 +74,14 @@ describe("SelectionFieldsEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...v, spellLevel: 1 });
   });
 
+  // B3a: a class's list is the standard list plus the campaign's lists.
+  it("classHelpTextNamesTheStandardListAndTheCampaignLists", () => {
+    renderEditor({ ...defaultSelectionFields(), selectionType: "SPELLS" }, false, false, true);
+
+    expect(screen.getByText(/on that class's spell list: the standard list plus the campaign's spell lists/))
+      .toBeInTheDocument();
+  });
+
   it("edits the ritual filter and the availability", () => {
     const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 1 };
     const onChange = renderEditor(v, false, false);

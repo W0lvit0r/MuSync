@@ -14,6 +14,7 @@ import type {
   CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
+  CharacterDraftRequest,
   CharacterEditorData,
   DraftFieldError,
   EditorFeat,
@@ -74,8 +75,8 @@ function pickFromEditor(p: PickDraft): PickDraft {
     values: p.values ?? [],
     skillIds: p.skillIds ?? [],
     abilities: p.abilities ?? [],
-    // B3a: the server replaces the stored picks with the sent ones, so the
-    // stored spell picks travel with the draft.
+    // B3a: the server replaces the stored picks with the sent ones (the save
+    // sends spellPicks: true), so the stored spell picks travel with the draft.
     spellIds: p.spellIds ?? [],
   };
 }
@@ -239,9 +240,12 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
 
     setSaving(true);
     try {
+      // B3a: the one place every save passes through. The flag tells the
+      // server the sent picks replace the stored spell picks too.
+      const body: CharacterDraftRequest = { ...draft, spellPicks: true };
       const saved = characterId === null
-        ? await createCharacter(campaignId, userId, draft)
-        : await updateCharacter(campaignId, characterId, userId, draft);
+        ? await createCharacter(campaignId, userId, body)
+        : await updateCharacter(campaignId, characterId, userId, body);
       setDirty(false);
       return { ok: true, characterId: saved.id };
     } catch (err) {

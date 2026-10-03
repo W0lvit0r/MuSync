@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import SpellPicker from "./SpellPicker";
@@ -33,6 +34,23 @@ function setup(
 }
 
 const names = () => screen.getAllByRole("checkbox").map((box) => (box as HTMLInputElement).labels?.[0].textContent);
+const radioNames = () => screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).labels?.[0].textContent);
+
+// The picker with picks that follow its toggles, as in the editor.
+function Live({ featureId, initial }: { featureId: number; initial: PickDraft[] }) {
+  const [picks, setPicks] = useState<PickDraft[]>([
+    buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] }), ...initial,
+  ]);
+  const draft = buildValidDraft({
+    classes: [{ classId: SPELL_CLASSES.warlock, level: 3, subclassId: null }],
+    speciesId: HIGH_ELF,
+    size: "MEDIUM",
+    picks,
+  });
+  const pickContext = buildPickContext(draft, buildSpellCatalog(), { onChange: setPicks });
+  const choice = pickContext.open.find((c) => c.feature.id === featureId)!;
+  return <SpellPicker choice={choice} context={pickContext} />;
+}
 
 describe("SpellPicker", () => {
   it("listsOnlyFittingSpells", () => {
@@ -58,6 +76,46 @@ describe("SpellPicker", () => {
     setup(SPELL_CHOICES.tomeCantrips, [buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.guidance)]);
     expect(names()).toEqual(["Guidance", "Eldritch Blast", "Fire Bolt", "Frost Bolt"]);
     expect(screen.getByRole("checkbox", { name: "Guidance" })).toBeChecked();
+  });
+
+  // Keyboard: a toggle must not move rows under the cursor.
+  it("pickingARowKeepsItsPosition", () => {
+    render(<Live featureId={SPELL_CHOICES.tomeCantrips} initial={[]} />);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Guidance" }));
+
+    expect(screen.getByRole("checkbox", { name: "Guidance" })).toBeChecked();
+    expect(names()).toEqual(["Eldritch Blast", "Fire Bolt", "Frost Bolt", "Guidance"]);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Guidance" }));
+
+    expect(screen.getByRole("checkbox", { name: "Guidance" })).not.toBeChecked();
+    expect(names()).toEqual(["Eldritch Blast", "Fire Bolt", "Frost Bolt", "Guidance"]);
+  });
+
+  it("pickingAnotherRadioKeepsTheOrder", () => {
+    render(<Live
+      featureId={SPELL_CHOICES.attackCantrip}
+      initial={[buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.fireBolt)]}
+    />);
+    expect(radioNames()).toEqual(["Fire Bolt", "Eldritch Blast"]);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Eldritch Blast" }));
+
+    expect(screen.getByRole("radio", { name: "Eldritch Blast" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Fire Bolt" })).not.toBeChecked();
+    expect(radioNames()).toEqual(["Fire Bolt", "Eldritch Blast"]);
+  });
+
+  it("changingTheSearchPutsThePickedRowsFirstAgain", () => {
+    render(<Live featureId={SPELL_CHOICES.tomeCantrips} initial={[]} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Guidance" }));
+    expect(names()).toEqual(["Eldritch Blast", "Fire Bolt", "Frost Bolt", "Guidance"]);
+
+    fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "o" } });
+    fireEvent.change(screen.getByLabelText("Search spells"), { target: { value: "" } });
+
+    expect(names()).toEqual(["Guidance", "Eldritch Blast", "Fire Bolt", "Frost Bolt"]);
   });
 
   it("togglingCallsOnChangeWithSpellIds", () => {
@@ -122,7 +180,8 @@ describe("SpellPicker", () => {
 
   it("couldNotLoadState", () => {
     setup(SPELL_CHOICES.tomeCantrips, [], { spells: null });
-    expect(screen.getByText("Could not load the spell list.")).toBeInTheDocument();
+    expect(screen.getByText("Could not load the spell list. Reload the page to pick or check spells."))
+      .toBeInTheDocument();
     expect(screen.queryByText("No spell fits this choice.")).not.toBeInTheDocument();
   });
 
@@ -130,7 +189,8 @@ describe("SpellPicker", () => {
     const { onChange } = setup(
       SPELL_CHOICES.tomeCantrips, [buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.guidance)], { spells: null },
     );
-    expect(screen.getByText("Could not load the spell list.")).toBeInTheDocument();
+    expect(screen.getByText("Could not load the spell list. Reload the page to pick or check spells."))
+      .toBeInTheDocument();
     const row = screen.getByRole("checkbox", { name: `Spell #${SPELLS.guidance}` });
     expect(row).toBeChecked();
 

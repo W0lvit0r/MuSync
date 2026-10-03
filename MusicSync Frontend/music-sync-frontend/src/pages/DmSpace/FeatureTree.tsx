@@ -157,6 +157,7 @@ export default function FeatureTree({
             onError={setActionError}
             featMode={featMode}
             allowFirstClassOnly={allowFirstClassOnly}
+            spellClasses={spellClasses}
             onAddSelection={featMode ? (option) => setOptionForNewSelection(option) : undefined}
           />
         ))}

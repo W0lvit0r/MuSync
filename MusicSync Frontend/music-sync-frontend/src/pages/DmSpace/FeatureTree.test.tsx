@@ -389,6 +389,35 @@ describe("FeatureTree", () => {
     expect(screen.getByText("Pick 1 option")).toBeInTheDocument();
   });
 
+  // B3a: on a class, subclass or species tree a spell choice says what it
+  // allows, read-only (seeded) ones included.
+  it("outside feat mode a SPELLS choice shows its summary next to its pick counts", () => {
+    const cantrip: FeatureDTO = {
+      id: 12, kind: "CHOICE", name: "Cantrip", level: 1, description: "One Wizard cantrip.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 1 }], selectionType: "SPELLS", spellLevel: 0, spellClassId: 4,
+      attackRollOnly: true, spellAccess: "LIMITED", spellUses: 1, spellRegainAt: "LONG_REST",
+    };
+    render(<FeatureTree {...baseProps()} features={[cantrip]} readOnly spellClasses={[{ id: 4, name: "Wizard" }]} />);
+
+    fireEvent.click(screen.getByText("Level 1 — Cantrip"));
+
+    expect(screen.getByText("Pick 1 cantrip from Wizard · attack-roll cantrips · 1/long rest")).toBeInTheDocument();
+  });
+
+  it("outside feat mode the other choice types show no summary line", () => {
+    const style: FeatureDTO = {
+      id: 12, kind: "CHOICE", name: "Fighting Style", level: 1, description: "Pick a style.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+    };
+    render(<FeatureTree {...baseProps()} features={[style]} />);
+
+    fireEvent.click(screen.getByText("Level 1 — Fighting Style"));
+
+    expect(screen.queryByText("Pick 1 option")).toBeNull();
+  });
+
   it("in feat mode the edit modal has no level field", () => {
     render(<FeatureTree {...baseProps()} featMode={{ classes: [] }} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit feature Rage" }));

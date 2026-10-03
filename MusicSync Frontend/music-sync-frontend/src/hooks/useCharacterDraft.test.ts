@@ -248,7 +248,8 @@ describe("useCharacterDraft", () => {
       outcome = await result.current.save();
     });
 
-    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, buildValidDraft());
+    // spellPicks: the server then replaces the stored spell picks with the sent ones.
+    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, { ...buildValidDraft(), spellPicks: true });
     expect(outcome).toEqual({ ok: true, characterId: 42 });
     expect(result.current.dirty).toBe(false);
     expect(result.current.saving).toBe(false);
@@ -264,7 +265,7 @@ describe("useCharacterDraft", () => {
       outcome = await result.current.save();
     });
 
-    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, buildValidDraft());
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...buildValidDraft(), spellPicks: true });
     expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
@@ -283,7 +284,9 @@ describe("useCharacterDraft", () => {
     });
 
     expect(outcome).toEqual({ ok: true, characterId: 9 });
-    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...valid, abilities: { ...valid.abilities, STR: 24 } });
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, {
+      ...valid, abilities: { ...valid.abilities, STR: 24 }, spellPicks: true,
+    });
   });
 
   it("edit mode rejects changing an imported score above 20", async () => {
@@ -551,8 +554,8 @@ describe("useCharacterDraft", () => {
     expect(result.current.draft.picks[0]).toEqual(buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic));
     expect(result.current.draft.feats[0].picks).toEqual(data.feats[0].picks.slice(0, 2));
     expect(result.current.loadNotices).toEqual([
-      "Removed 1 pick from Book of Ancient Secrets: no longer allowed.",
-      "Removed 1 pick from Magic Initiate — 1st-level Spell: no longer allowed.",
+      "Removed Magic Missile from Book of Ancient Secrets: no longer allowed.",
+      "Removed Magic Missile from Magic Initiate — 1st-level Spell: no longer allowed.",
     ]);
     expect(result.current.dirty).toBe(false);
   });

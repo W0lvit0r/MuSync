@@ -224,7 +224,8 @@ export default function SelectionFieldsEditor({
             </select>
           </label>
           <p className="text-xs text-gray-500">
-            With a class, a spell qualifies when it is on any of the campaign&apos;s spell lists linked to that class.
+            With a class, a spell qualifies when it is on that class&apos;s spell list: the standard list plus the
+            campaign&apos;s spell lists for that class.
           </p>
           <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
             <input

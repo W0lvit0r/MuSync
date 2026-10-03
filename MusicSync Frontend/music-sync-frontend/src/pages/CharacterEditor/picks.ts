@@ -310,7 +310,7 @@ export function trimPicks(
       const allowed = allowedPicks(choice.feature, entry, skillIds, knownSpells);
       const disallowed = pickCount(entry) - pickCount(allowed);
       if (disallowed > 0) {
-        notices.push(`Removed ${countText(disallowed)} from ${choice.feature.name}: no longer allowed.`);
+        notices.push(`Removed ${removedText(entry, allowed, knownSpells)} from ${choice.feature.name}: no longer allowed.`);
       }
       const kept = firstPicks(allowed, choice.allowed);
       const surplus = pickCount(allowed) - pickCount(kept);
@@ -384,6 +384,19 @@ export function firstPicks(entry: PickDraft, count: number): PickDraft {
 
 export function countText(count: number): string {
   return count === 1 ? "1 pick" : `${count} picks`;
+}
+
+// What a "no longer allowed" notice says went from `entry` (`allowed` is what
+// allowedPicks kept of it): the removed spells by name ("Magic Missile,
+// Shield") when only spells went and the member list names every one of
+// them, else the count ("2 picks").
+export function removedText(entry: PickDraft, allowed: PickDraft, spells: SpellIndex): string {
+  const removed = pickCount(entry) - pickCount(allowed);
+  const kept = new Set(allowed.spellIds);
+  const removedSpellIds = entry.spellIds.filter((id) => !kept.has(id));
+  const names = removedSpellIds.map((id) => spells?.get(id)?.name);
+  if (removedSpellIds.length !== removed || names.some((name) => name === undefined)) return countText(removed);
+  return [...new Set(names)].join(", ");
 }
 
 // The name of every feature in the catalogue, for the notice of a closed choice.

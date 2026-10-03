@@ -38,7 +38,7 @@ export function featPickCounterKey(characterFeatPickId: number): string {
 export function grantedCounterKey(row: GrantedSpell): string {
   if (row.spellEffectId != null) return spellEffectCounterKey(row.spellEffectId, row.characterFeatId);
   if (row.characterPickId != null) return pickCounterKey(row.characterPickId);
-  return `featPick:${row.characterFeatPickId}`;
+  return featPickCounterKey(row.characterFeatPickId as number);
 }
 
 // The three granted-row key spaces, as opposed to "feature:".

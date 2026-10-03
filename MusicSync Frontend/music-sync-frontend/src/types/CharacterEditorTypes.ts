@@ -61,6 +61,14 @@ export interface CharacterDraft {
   feats: FeatDraft[];
 }
 
+// The body of a save (CharacterDraftDTO). B3a: `spellPicks` tells the server
+// this client sends spell picks and picked spellcasting abilities, so the
+// sent picks replace the stored ones of those kinds too; a client without it
+// never deletes them by leaving them out.
+export interface CharacterDraftRequest extends CharacterDraft {
+  spellPicks: true;
+}
+
 // field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
 // (the choice feature's id), "feats[0]", "feats[0].picks[12]".
 export interface DraftFieldError {

@@ -440,7 +440,8 @@ describe("CharacterEditorView", () => {
         await renderEdit();
         fireEvent.click(tab("Species"));
 
-        expect(screen.getByText("Could not load the spell list.")).toBeInTheDocument();
+        expect(screen.getByText("Could not load the spell list. Reload the page to pick or check spells."))
+          .toBeInTheDocument();
       });
     });
 

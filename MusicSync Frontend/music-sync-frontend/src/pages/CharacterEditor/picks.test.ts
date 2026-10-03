@@ -764,14 +764,24 @@ describe("trimPicks (spells)", () => {
     expect(trimPicks(warlock(11, picks, HIGH_ELF), spellCatalog, spells)).toEqual({
       picks: [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic)],
       notices: [
-        "Removed 1 pick from Book of Ancient Secrets: no longer allowed.",
-        "Removed 1 pick from Eldritch Spear: no longer allowed.",
-        "Removed 1 pick from Mystic Arcanum (6th level): no longer allowed.",
-        "Removed 1 pick from Cantrip: no longer allowed.",
+        "Removed Magic Missile from Book of Ancient Secrets: no longer allowed.",
+        "Removed Guidance from Eldritch Spear: no longer allowed.",
+        "Removed Fire Bolt from Mystic Arcanum (6th level): no longer allowed.",
+        "Removed Guidance from Cantrip: no longer allowed.",
       ],
     });
   });
 
+  it("namesEveryRemovedSpellOfAChoice", () => {
+    const picks = [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.magicMissile, SPELLS.detectMagic, SPELLS.eyebite)];
+
+    expect(trimPicks(warlock(1, picks), spellCatalog, spells)).toEqual({
+      picks: [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic)],
+      notices: ["Removed Magic Missile, Eyebite from Book of Ancient Secrets: no longer allowed."],
+    });
+  });
+
+  // A spell the member list does not hold has no name: the count is said instead.
   it("drops a spell that is not in the member list", () => {
     const picks = [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.foreign, SPELLS.fireBolt)];
 
@@ -788,7 +798,7 @@ describe("trimPicks (spells)", () => {
     expect(trimPicks(warlock(3, picks), spellCatalog, spells)).toEqual({
       picks: [boon, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast)],
       notices: [
-        "Removed 1 pick from Cantrips: no longer allowed.",
+        "Removed Eyebite from Cantrips: no longer allowed.",
         "Removed 1 pick from Cantrips: the level allows 3.",
       ],
     });
@@ -823,8 +833,9 @@ describe("trimPicks (spells)", () => {
         buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }),
       ],
       notices: [
+        // A value went: the count. A spell went: its name.
         "Removed 1 pick from Cantrip: no longer allowed.",
-        "Removed 1 pick from Fighting Style: no longer allowed.",
+        "Removed Fire Bolt from Fighting Style: no longer allowed.",
       ],
     });
   });

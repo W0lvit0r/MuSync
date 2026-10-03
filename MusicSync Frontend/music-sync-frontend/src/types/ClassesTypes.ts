@@ -197,8 +197,10 @@ export function validateDamageScalingRows(rows: DamageScalingRowDTO[]): string |
 
 // Feats D7: a CHOICE's Selection type, fixed at creation. OPTIONS is the
 // backend default when the field is absent (D22). Class, subclass and species
-// trees carry every type; the character editor lets a player pick OPTIONS and
-// PROFICIENCY choices (character creation B1).
+// trees carry every type; the character editor lets a player pick them all
+// (OPTIONS and PROFICIENCY since character creation B1, score-increase
+// ABILITY since B2a, FEAT since B2b, SPELLS and a spellcasting ABILITY with
+// several allowed abilities since B3a).
 export type SelectionType = "OPTIONS" | "ABILITY" | "SPELLS" | "PROFICIENCY" | "FEAT";
 export type AbilityPurpose = "SPELLCASTING" | "SCORE_INCREASE";
 // Character creation B3a: how the spells picked for a SPELLS choice are

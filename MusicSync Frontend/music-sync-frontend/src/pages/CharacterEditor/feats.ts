@@ -30,6 +30,7 @@ import {
   pickOf,
   pickProblem,
   proficientSkillIds,
+  removedText,
   requiresProficiency,
   selectionIds,
   topFeature,
@@ -591,7 +592,9 @@ function trimFeatPicks(
       const choiceName = `${feat.name} — ${selection.name}`;
       const allowed = allowedPicks(selection, entry, skillIds, spells);
       const disallowed = pickCount(entry) - pickCount(allowed);
-      if (disallowed > 0) notices.push(`Removed ${countText(disallowed)} from ${choiceName}: no longer allowed.`);
+      if (disallowed > 0) {
+        notices.push(`Removed ${removedText(entry, allowed, spells)} from ${choiceName}: no longer allowed.`);
+      }
       const needed = picksNeeded(selection);
       const kept = firstPicks(allowed, needed);
       const surplus = pickCount(allowed) - pickCount(kept);

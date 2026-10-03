@@ -12,7 +12,7 @@ import {
   AdjustmentKind,
   CatalogSpell,
   CharacterCatalog,
-  CharacterDraft,
+  CharacterDraftRequest,
   CharacterEditorData,
   DraftFieldError,
 } from "@/types/CharacterEditorTypes";
@@ -258,7 +258,7 @@ export async function getCatalogSpells(
 export async function createCharacter(
   campaignId: number,
   userId: number,
-  draft: CharacterDraft,
+  draft: CharacterDraftRequest,
 ): Promise<CharacterDTO> {
   const response = await api.post<CharacterDTO>(
     `/${campaignId}/characters/native`,
@@ -284,7 +284,7 @@ export async function updateCharacter(
   campaignId: number,
   characterId: number,
   userId: number,
-  draft: CharacterDraft,
+  draft: CharacterDraftRequest,
 ): Promise<CharacterDTO> {
   const response = await api.put<CharacterDTO>(
     `/${campaignId}/characters/${characterId}`,

@@ -8,7 +8,7 @@ import {
   SkillDefinitionDTO,
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
-import type { FeatTreeContext } from "@/types/FeatsTypes";
+import type { FeatTreeContext, SelectionClassOption } from "@/types/FeatsTypes";
 import { formatUsesFormula } from "@/pages/CharacterSheet/BattleView/useFormula";
 import ActionList from "./ActionList";
 import PassiveSection from "./PassiveSection";
@@ -88,6 +88,9 @@ export interface FeatureCardProps {
   onAddSelection?: (option: FeatureDTO) => void;
   // Only a class's own tree may flag a proficiency grant first-class-only (A11).
   allowFirstClassOnly?: boolean;
+  // B3a: the classes a SPELLS choice's summary names on a class, subclass or
+  // species tree (a feat's tree gets them through featMode).
+  spellClasses?: SelectionClassOption[];
 }
 
 export default function FeatureCard(props: FeatureCardProps) {
@@ -112,6 +115,7 @@ export default function FeatureCard(props: FeatureCardProps) {
     selectionDepth = 0,
     onAddSelection,
     allowFirstClassOnly = false,
+    spellClasses = [],
   } = props;
   const expanded = expandedIds.has(feature.id);
   const label = featMode
@@ -174,7 +178,13 @@ export default function FeatureCard(props: FeatureCardProps) {
                 {featMode ? (
                   <p className="text-xs text-gray-400">{selectionSummary(feature, featMode.classes)}</p>
                 ) : (
-                  <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
+                  <>
+                    {/* B3a: a spell choice says its class, restrictions and availability. */}
+                    {feature.selectionType === "SPELLS" && (
+                      <p className="pb-2 text-xs text-gray-400">{selectionSummary(feature, spellClasses)}</p>
+                    )}
+                    <PickCountsEditor readOnly rows={feature.pickCounts} featureLevel={feature.level} />
+                  </>
                 )}
               </div>
               {/* P4: ABILITY and SPELLS Selections have no options. */}
