@@ -7,6 +7,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
 import org.wolvitor.Spells.entities.Spell;
@@ -62,6 +63,8 @@ class SpellUpcastEditFlushTest extends PostgresMigrationTestBase {
     @Autowired
     private CharacterFeatPickRepository characterFeatPickRepository;
     @Autowired
+    private CharacterPickRepository characterPickRepository;
+    @Autowired
     private TestEntityManager entityManager;
 
     private SpellManagementService service;
@@ -69,7 +72,8 @@ class SpellUpcastEditFlushTest extends PostgresMigrationTestBase {
     @BeforeEach
     void buildService() {
         service = new SpellManagementService(spellRepository, campaignRepository, spellListRepository,
-                characterSpellRepository, spellEffectRepository, characterFeatPickRepository);
+                characterSpellRepository, spellEffectRepository, characterFeatPickRepository,
+                characterPickRepository);
     }
 
     private User dm;

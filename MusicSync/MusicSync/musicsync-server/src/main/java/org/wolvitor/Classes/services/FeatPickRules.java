@@ -2,6 +2,7 @@ package org.wolvitor.Classes.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.services.SpellChoiceRules;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.Spells.entities.Spell;
@@ -32,18 +33,13 @@ public class FeatPickRules {
 
     // D7: a spell qualifies when the campaign can see it, its level is
     // exactly `level`, and -- with a class -- it is on that class's list in
-    // the campaign (seeded list plus the DM's, ClassSpellLists).
+    // the campaign (seeded list plus the DM's, ClassSpellLists). The level
+    // and class rule is the spell choices' own (B3a S6, SpellChoiceRules).
     public boolean spellPassesFilter(Long campaignId, Spell spell, Integer level, Long classId) {
         if (spell.getCampaignId() != null && !spell.getCampaignId().equals(campaignId)) {
             return false;
         }
-        if (level == null || spell.getLevel() != level) {
-            return false;
-        }
-        if (classId == null) {
-            return true;
-        }
-        return classSpellLists.onClassList(campaignId, classId, spell.getId());
+        return SpellChoiceRules.fitsLevelAndClass(classSpellLists, campaignId, spell, level, classId);
     }
 
     // D14: the first visible spell (globals first) with this exact name that

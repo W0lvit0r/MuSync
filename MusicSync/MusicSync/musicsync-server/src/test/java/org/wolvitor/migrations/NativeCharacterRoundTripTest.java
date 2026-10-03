@@ -78,7 +78,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // A native character stores inputs only; the sheet is derived on read. This
 // runs the real schema: create, flush, reload from the database, derive.
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
-        CharacterFeatValidator.class, FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
+        CharacterFeatValidator.class, FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
+        org.wolvitor.CharacterSheet.services.SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
         "spring.datasource.hikari.minimum-idle=1"

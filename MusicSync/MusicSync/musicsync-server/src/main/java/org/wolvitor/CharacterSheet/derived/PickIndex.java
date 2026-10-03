@@ -24,14 +24,15 @@ public final class PickIndex {
     private final Map<Long, List<String>> values = new HashMap<>();
     private final Map<Long, List<Long>> skillIds = new HashMap<>();
     private final Map<Long, List<String>> abilities = new HashMap<>();
+    private final Map<Long, List<Long>> spellIds = new HashMap<>();
     private final Map<Long, SkillDefinition> skills = new HashMap<>();
     private final Set<Long> selectionIds = new LinkedHashSet<>();
 
     private PickIndex() {
     }
 
-    // Stored rows in id order; unsaved rows (null id) last. The feature
-    // references are lazy proxies: only their ids are read.
+    // Stored rows in id order; unsaved rows (null id) last. The feature and
+    // spell references are lazy proxies: only their ids are read.
     public static PickIndex of(Collection<CharacterPick> picks) {
         PickIndex index = new PickIndex();
         picks.stream()
@@ -55,6 +56,10 @@ public final class PickIndex {
                     if (pick.getAbility() != null) {
                         index.abilities.computeIfAbsent(selectionId, k -> new ArrayList<>())
                                 .add(pick.getAbility().name());
+                    }
+                    if (pick.getSpell() != null) {
+                        index.spellIds.computeIfAbsent(selectionId, k -> new ArrayList<>())
+                                .add(pick.getSpell().getId());
                     }
                 });
         return index;
@@ -85,6 +90,9 @@ public final class PickIndex {
                 List<String> names = pick.getAbilities().stream().filter(Objects::nonNull).toList();
                 index.abilities.computeIfAbsent(selectionId, k -> new ArrayList<>()).addAll(names);
             }
+            if (pick.getSpellIds() != null) {
+                index.spellIds.computeIfAbsent(selectionId, k -> new ArrayList<>()).addAll(pick.getSpellIds());
+            }
         }
         return index;
     }
@@ -106,6 +114,11 @@ public final class PickIndex {
         return abilities.getOrDefault(selectionId, List.of());
     }
 
+    // B3a: spell ids in pick order.
+    public List<Long> spellIds(Long selectionId) {
+        return spellIds.getOrDefault(selectionId, List.of());
+    }
+
     public boolean hasOptions(Long selectionId) {
         return !optionIds(selectionId).isEmpty();
     }
@@ -119,6 +132,11 @@ public final class PickIndex {
     // Any ability pick at all.
     public boolean hasAbilities() {
         return abilities.values().stream().anyMatch(list -> !list.isEmpty());
+    }
+
+    // Any spell pick at all.
+    public boolean hasSpells() {
+        return spellIds.values().stream().anyMatch(list -> !list.isEmpty());
     }
 
     // Entity-built indexes only; null otherwise.

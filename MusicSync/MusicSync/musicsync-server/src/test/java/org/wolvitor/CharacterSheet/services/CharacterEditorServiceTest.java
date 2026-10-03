@@ -99,7 +99,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
-        CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
+        CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
+        SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class CharacterEditorServiceTest {
 
     @Autowired
@@ -1701,6 +1702,7 @@ class CharacterEditorServiceTest {
     private Feature sorcererOption;
     private Feature sorcererCasting;
     private Feat heavyHitter;
+    private Spell mockery;
 
     // A Variant-Human-like species with one FEAT choice, a second FEAT choice
     // on the fighter, and the feats: two plain ones, Resilient, one with an
@@ -1732,9 +1734,10 @@ class CharacterEditorServiceTest {
         magicClass = choice(magicInitiate, "Class", SelectionType.OPTIONS, 1);
         bardOption = option(magicClass, "Bard");
         bardSpells = nested(bardOption, "Spell", SelectionType.SPELLS, 1);
+        bardSpells.setSpellLevel(0);
         bardCasting = spellcasting(nested(bardOption, "Spellcasting Ability", SelectionType.ABILITY, 1), Ability.CHA);
         wizardOption = option(magicClass, "Wizard");
-        nested(wizardOption, "Spell", SelectionType.SPELLS, 1);
+        nested(wizardOption, "Spell", SelectionType.SPELLS, 1).setSpellLevel(0);
         wizardCasting = spellcasting(nested(wizardOption, "Spellcasting Ability", SelectionType.ABILITY, 1), Ability.INT);
         sorcererOption = option(magicClass, "Sorcerer");
         sorcererCasting = spellcasting(nested(sorcererOption, "Spellcasting Ability", SelectionType.ABILITY, 1),
@@ -1749,6 +1752,7 @@ class CharacterEditorServiceTest {
         for (Feat feat : List.of(alert, lucky, resilient, versatile, magicInitiate, heavyHitter)) {
             entityManager.persist(feat);
         }
+        mockery = persistSpell("Vicious Mockery");
         entityManager.flush();
     }
 
@@ -1965,29 +1969,104 @@ class CharacterEditorServiceTest {
         persistFeats();
         Character saved = created(featDraft(featEntry(null, magicInitiate, humanFeat, optionPick(magicClass, bardOption))));
         CharacterFeat row = saved.getFeats().get(0);
-        row.getPicks().add(CharacterFeatPick.spell(row, bardSpells, persistSpell("Vicious Mockery")));
+        row.getPicks().add(CharacterFeatPick.spell(row, bardSpells, mockery));
         entityManager.persist(row);
         entityManager.flush();
         entityManager.clear();
         return saved;
     }
 
+    private static CharacterFeatPick spellPickOf(List<CharacterFeatPick> picks) {
+        return picks.stream().filter(p -> p.getSpell() != null).findFirst().orElseThrow();
+    }
+
+    // B3a P6: a feat's spell picks follow the draft like its other picks; the
+    // automatic one-ability spellcasting pick stays the server's.
     @Test
-    void spellPicksOfAKeptFeatAreNotTouched() {
+    void featSpellPicksFollowTheDraft() {
+        Character saved = bardInitiate();
+        CharacterFeat row = storedFeats(saved.getId()).get(0);
+        assertThat(row.getPicks()).hasSize(3);
+        Long rowId = row.getId();
+        Long spellPickId = spellPickOf(row.getPicks()).getId();
+        Long castingPickId = row.getPicks().stream().filter(p -> p.getAbility() != null).findFirst().orElseThrow().getId();
+        Spell friends = persistSpell("Friends");
+        entityManager.flush();
+        entityManager.clear();
+
+        // Unchanged: the row stays.
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption), spellPick(bardSpells, mockery)))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(spellPickOf(storedFeats(saved.getId()).get(0).getPicks()).getId()).isEqualTo(spellPickId);
+        entityManager.clear();
+
+        // Another spell: the old pick goes, the new one is added.
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption), spellPick(bardSpells, friends)))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        List<CharacterFeatPick> replaced = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(replaced).filteredOn(p -> p.getSpell() != null).singleElement().satisfies(p -> {
+            assertThat(p.getSpell().getId()).isEqualTo(friends.getId());
+            assertThat(p.getSelectionFeature().getId()).isEqualTo(bardSpells.getId());
+            assertThat(p.getId()).isNotEqualTo(spellPickId);
+        });
+        entityManager.clear();
+
+        // Not in the draft: removed.
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(picks).filteredOn(p -> p.getSpell() != null).isEmpty();
+        assertThat(picks).filteredOn(p -> p.getAbility() != null).singleElement().satisfies(p -> {
+            assertThat(p.getAbility()).isEqualTo(Ability.CHA);
+            assertThat(p.getId()).isEqualTo(castingPickId);
+        });
+    }
+
+    @Test
+    void entryWithNullPicksKeepsSpellPicks() {
         Character saved = bardInitiate();
         CharacterFeat row = storedFeats(saved.getId()).get(0);
         List<Long> ids = row.getPicks().stream().map(CharacterFeatPick::getId).toList();
         assertThat(ids).hasSize(3);
+        FeatDraftDTO untouched = featEntry(row.getId(), magicInitiate, humanFeat);
+        untouched.setPicks(null);
         entityManager.clear();
 
-        assertThat(update(saved.getId(), featDraft(featEntry(row.getId(), magicInitiate, humanFeat,
-                optionPick(magicClass, bardOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(update(saved.getId(), featDraft(untouched)).getStatusCode()).isEqualTo(HttpStatus.OK);
 
         List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
-        assertThat(picks).extracting(CharacterFeatPick::getId).containsExactlyElementsOf(ids);
+        assertThat(picks).extracting(CharacterFeatPick::getId).containsExactlyInAnyOrderElementsOf(ids);
         assertThat(picks).filteredOn(p -> p.getSpell() != null).hasSize(1);
-        assertThat(picks).filteredOn(p -> p.getAbility() != null).singleElement()
-                .satisfies(p -> assertThat(p.getAbility()).isEqualTo(Ability.CHA));
+    }
+
+    // B3a P6: a spellcasting ability with several allowed abilities is the draft's.
+    @Test
+    void featSpellcastingAbilityPickFollowsTheDraft() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption), abilityPick(sorcererCasting, "WIS"))));
+        Long rowId = saved.getFeats().get(0).getId();
+        assertThat(saved.getFeats().get(0).getPicks()).filteredOn(p -> p.getAbility() != null).singleElement()
+                .satisfies(p -> {
+                    assertThat(p.getAbility()).isEqualTo(Ability.WIS);
+                    assertThat(p.getSelectionFeature().getId()).isEqualTo(sorcererCasting.getId());
+                });
+        EditorFeatDTO dto = editorFeat(load(player.getId(), saved.getId()), "Magic Initiate");
+        assertThat(picksOf(dto, sorcererCasting).getAbilities()).containsExactly("WIS");
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption), abilityPick(sorcererCasting, "CHA")))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).filteredOn(p -> p.getAbility() != null)
+                .extracting(CharacterFeatPick::getAbility).containsExactly(Ability.CHA);
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption)))).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).filteredOn(p -> p.getAbility() != null).isEmpty();
     }
 
     @Test
@@ -2157,7 +2236,7 @@ class CharacterEditorServiceTest {
         Character saved = bardInitiate();
         CharacterDraftDTO draft = featDraft(
                 featEntry(storedFeats(saved.getId()).get(0).getId(), magicInitiate, humanFeat,
-                        optionPick(magicClass, bardOption)),
+                        optionPick(magicClass, bardOption), spellPick(bardSpells, mockery)),
                 featEntry(null, versatile, bonusFeat, optionPick(versatileFocus, fireOption),
                         abilityPick(versatileAbility, "STR"),
                         pick(versatileProficiencies, List.of(), List.of("SMITHS_TOOLS"), List.of(athletics.getId()))));
@@ -2175,12 +2254,12 @@ class CharacterEditorServiceTest {
         assertThat(initiate.getId()).isNotNull();
         assertThat(initiate.getFeatId()).isEqualTo(magicInitiate.getId());
         assertThat(initiate.getChoiceFeatureId()).isEqualTo(humanFeat.getId());
-        // The spell and the spellcasting-ability pick are left out.
-        assertThat(initiate.getPicks()).singleElement().satisfies(p -> {
-            assertThat(p.getFeatureId()).isEqualTo(magicClass.getId());
-            assertThat(p.getOptionIds()).containsExactly(bardOption.getId());
-            assertThat(p.getAbilities()).isEmpty();
-        });
+        // B3a P6: the spell pick is listed; the automatic spellcasting-ability pick is not.
+        assertThat(initiate.getPicks()).extracting(PickDraftDTO::getFeatureId)
+                .containsExactly(magicClass.getId(), bardSpells.getId());
+        assertThat(picksOf(initiate, magicClass).getOptionIds()).containsExactly(bardOption.getId());
+        assertThat(picksOf(initiate, magicClass).getAbilities()).isEmpty();
+        assertThat(picksOf(initiate, bardSpells).getSpellIds()).containsExactly(mockery.getId());
         assertThat(initiate.getUnmetPrerequisites()).isEmpty();
         EditorFeatDTO versatileDto = editorFeat(dto, "Versatile");
         assertThat(versatileDto.getChoiceFeatureId()).isEqualTo(bonusFeat.getId());
@@ -2247,6 +2326,129 @@ class CharacterEditorServiceTest {
                 .map(r -> org.assertj.core.groups.Tuple.tuple(r.getKind(), r.getId(), r.getTarget(), r.getValue()))
                 .toList()).containsExactlyInAnyOrderElementsOf(adjustments);
         assertThat(derivedScore(editorId, Ability.CON)).isEqualTo(conBefore - 1);
+    }
+
+    // ---- character creation B3a Task 6: spell picks ----
+
+    private Feature boon;
+    private Feature bladeOption;
+    private Feature tomeOption;
+    private Feature tomeCantrips;
+    private Feature fighterCasting;
+    private Spell bolt;
+    private Spell guidance;
+    private Spell light;
+
+    // Fighter: a Pact-Boon-shaped choice whose Tome option nests three
+    // cantrips, and a spellcasting ability picked among three.
+    private void persistSpellChoices() {
+        boon = choice(fighter, "Pact Boon", SelectionType.OPTIONS, 1);
+        bladeOption = option(boon, "Blade");
+        tomeOption = option(boon, "Tome");
+        tomeCantrips = nested(tomeOption, "Cantrips", SelectionType.SPELLS, 3);
+        tomeCantrips.setSpellLevel(0);
+        fighterCasting = spellcasting(choice(fighter, "Spellcasting Ability", SelectionType.ABILITY, 1),
+                Ability.INT, Ability.WIS, Ability.CHA);
+        List.of(boon, fighterCasting).forEach(entityManager::persist);
+        bolt = persistSpell("Fire Bolt");
+        guidance = persistSpell("Guidance");
+        light = persistSpell("Light");
+        entityManager.flush();
+    }
+
+    private static PickDraftDTO spellPick(Feature choice, Spell... spells) {
+        PickDraftDTO pick = pick(choice, List.of(), List.of(), List.of());
+        pick.setSpellIds(java.util.Arrays.stream(spells).map(Spell::getId).toList());
+        return pick;
+    }
+
+    private static List<CharacterPick> spellPicks(List<CharacterPick> picks) {
+        return picks.stream().filter(p -> p.getSpell() != null).toList();
+    }
+
+    @Test
+    void spellPicksAreStoredAndReplaced() {
+        persistSpellChoices();
+        Character saved = created(level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, guidance)));
+        List<CharacterPick> before = spellPicks(saved.getPicks());
+        assertThat(before).extracting(p -> p.getSpell().getId()).containsExactly(bolt.getId(), guidance.getId());
+        assertThat(before).extracting(p -> p.getSelectionFeature().getId()).containsOnly(tomeCantrips.getId());
+        Long boltPickId = before.get(0).getId();
+        Long guidancePickId = before.get(1).getId();
+
+        assertThat(update(saved.getId(), level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, light)))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterPick> after = spellPicks(storedPicks(saved.getId()));
+        assertThat(after).extracting(p -> p.getSpell().getId()).containsExactly(bolt.getId(), light.getId());
+        assertThat(after.get(0).getId()).isEqualTo(boltPickId);
+        assertThat(entityManager.find(CharacterPick.class, guidancePickId)).isNull();
+    }
+
+    @Test
+    void changingTheClassOptionDropsItsSpellPicks() {
+        persistSpellChoices();
+        Character saved = created(level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, guidance)));
+
+        // The nested choice is closed: its picks can't be kept ...
+        assertThat(update(saved.getId(), level1(optionPick(boon, bladeOption), spellPick(tomeCantrips, bolt)))
+                .getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(spellPicks(storedPicks(saved.getId()))).hasSize(2);
+        entityManager.clear();
+
+        // ... and go with the option.
+        assertThat(update(saved.getId(), level1(optionPick(boon, bladeOption))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(bladeOption.getId()));
+    }
+
+    @Test
+    void invalidSpellPickIs400() {
+        persistSpellChoices();
+        Spell first = persistSpell("Magic Missile");
+        first.setLevel(1);
+        entityManager.flush();
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(),
+                level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, first)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(response)).singleElement().satisfies(e -> {
+            assertThat(e.getTab()).isEqualTo("CLASS");
+            assertThat(e.getField()).isEqualTo("picks[" + tomeCantrips.getId() + "]");
+            assertThat(e.getMessage()).isEqualTo("Not an allowed pick.");
+        });
+    }
+
+    @Test
+    void editorDataCarriesSpellPicks() {
+        persistFeats();
+        persistSpellChoices();
+        CharacterDraftDTO draft = featDraft(featEntry(null, magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption), spellPick(bardSpells, mockery)));
+        draft.setPicks(new ArrayList<>(List.of(optionPick(boon, tomeOption),
+                spellPick(tomeCantrips, guidance, bolt), abilityPick(fighterCasting, "WIS"))));
+        Character saved = created(draft);
+
+        CharacterEditorDTO dto = load(player.getId(), saved.getId());
+
+        // The class side: spells in pick order, and the picked spellcasting ability.
+        assertThat(dto.getPicks()).extracting(PickDraftDTO::getFeatureId)
+                .containsExactlyInAnyOrder(boon.getId(), tomeCantrips.getId(), fighterCasting.getId());
+        PickDraftDTO cantrips = dto.getPicks().stream()
+                .filter(p -> p.getFeatureId().equals(tomeCantrips.getId())).findFirst().orElseThrow();
+        assertThat(cantrips.getSpellIds()).containsExactly(guidance.getId(), bolt.getId());
+        assertThat(cantrips.getOptionIds()).isEmpty();
+        assertThat(dto.getPicks().stream().filter(p -> p.getFeatureId().equals(fighterCasting.getId()))
+                .findFirst().orElseThrow().getAbilities()).containsExactly("WIS");
+        // The feat side: the spell, not the automatic one-ability pick.
+        EditorFeatDTO initiate = editorFeat(dto, "Magic Initiate");
+        assertThat(initiate.getPicks()).extracting(PickDraftDTO::getFeatureId)
+                .containsExactly(magicClass.getId(), bardSpells.getId());
+        assertThat(picksOf(initiate, bardSpells).getSpellIds()).containsExactly(mockery.getId());
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).filteredOn(p -> p.getAbility() != null)
+                .singleElement().satisfies(p -> assertThat(p.getAbility()).isEqualTo(Ability.CHA));
     }
 
     @Test

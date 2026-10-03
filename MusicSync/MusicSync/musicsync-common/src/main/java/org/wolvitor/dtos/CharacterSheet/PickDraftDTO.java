@@ -19,4 +19,6 @@ public class PickDraftDTO {
     // B2a P5: "STR" ...; ordered, repeats allowed. Strings so an unknown value
     // reaches the validator instead of failing JSON binding.
     private List<String> abilities = new ArrayList<>();
+    // B3a: the spells picked in a spell choice, in pick order.
+    private List<Long> spellIds = new ArrayList<>();
 }

@@ -153,8 +153,10 @@ DM-only. Same "homebrew spell in this campaign only" `404` rule as
 update.
 
 `409` if the spell is still referenced — by a SpellList, as a
-character's known/prepared spell, or by a class passive's `SPELL`
-effect. Each case has its own message. The reference is **not** cleaned
+character's known/prepared spell, by a class passive's `SPELL`
+effect, by a pick of a character's feat, or (B3a) by a character's pick
+in a class, subclass or species spell choice (`this spell is still
+picked by one or more characters`). Each case has its own message. The reference is **not** cleaned
 up automatically: silently editing a DM's spell lists, deleting a
 player's `CharacterSpell` rows or changing a class passive would be
 destructive, so the caller has to remove the spell from those places

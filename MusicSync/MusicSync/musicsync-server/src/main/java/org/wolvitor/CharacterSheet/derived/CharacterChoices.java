@@ -73,7 +73,9 @@ public final class CharacterChoices {
 
     // B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
     // B2b F2: FEAT choices (their pick is a feat row, not a pick row).
-    // An OPTIONS choice whose every option nests a choice of a later part waits.
+    // B3a: SPELLS choices, and a spellcasting ability with several allowed
+    // abilities. An OPTIONS choice whose every option nests a choice nobody
+    // picks (a one-ability spellcasting choice) waits.
     public static boolean pickable(Feature selection) {
         SelectionType type = FeatureTreeOperations.currentType(selection);
         if (type == SelectionType.PROFICIENCY) {
@@ -82,8 +84,12 @@ public final class CharacterChoices {
         if (type == SelectionType.FEAT) {
             return true;
         }
+        if (type == SelectionType.SPELLS) {
+            return true;
+        }
         if (type == SelectionType.ABILITY) {
-            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
+            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE
+                    || FeatFeatures.isPickedSpellcastingSelection(selection);
         }
         if (type != SelectionType.OPTIONS) {
             return false;

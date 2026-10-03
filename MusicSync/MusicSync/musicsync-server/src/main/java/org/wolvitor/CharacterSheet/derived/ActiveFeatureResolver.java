@@ -188,7 +188,9 @@ public final class ActiveFeatureResolver {
                                          List<PassiveEffects.Increase> result) {
         for (CharacterChoices.OpenChoice choice : open) {
             Feature selection = choice.selection();
-            if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY) {
+            // B3a: a picked spellcasting ability is an open ABILITY choice too.
+            if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY
+                    || selection.getAbilityPurpose() != AbilityPurpose.SCORE_INCREASE) {
                 continue;
             }
             ActiveFeature source = new ActiveFeature(selection, sourceName, choice.source().levelBasis(),

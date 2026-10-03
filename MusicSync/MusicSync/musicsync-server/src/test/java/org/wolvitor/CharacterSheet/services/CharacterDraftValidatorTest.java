@@ -52,7 +52,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterDraftValidator.class, CharacterPickValidator.class, CharacterFeatValidator.class, FeatCatalog.class,
-        SubclassCatalog.class, SpeciesCatalog.class})
+        SubclassCatalog.class, SpeciesCatalog.class, SpellChoiceRules.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 class CharacterDraftValidatorTest {
 
     @Autowired

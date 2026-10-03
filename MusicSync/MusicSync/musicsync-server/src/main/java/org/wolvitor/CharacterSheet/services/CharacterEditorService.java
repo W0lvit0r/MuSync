@@ -34,6 +34,7 @@ import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
@@ -96,6 +97,7 @@ public class CharacterEditorService {
     private final FeatureRepository featureRepository;
     private final FeatCatalog featCatalog;
     private final SheetCalculator sheetCalculator;
+    private final SpellRepository spellRepository;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -306,7 +308,7 @@ public class CharacterEditorService {
     }
 
     // B2b: every stored row, attached or not (the editor trims). Picks are
-    // grouped per choice like pickDrafts, P7's kinds only.
+    // grouped per choice like pickDrafts, the draft kinds only (draftKind).
     private EditorFeatDTO editorFeat(Character c, CharacterFeat row) {
         EditorFeatDTO dto = new EditorFeatDTO();
         dto.setId(row.getId());
@@ -333,6 +335,8 @@ public class CharacterEditorService {
                 draft.getValues().add(pick.getProficiencyValue());
             } else if (pick.getSkillDefinition() != null) {
                 draft.getSkillIds().add(pick.getSkillDefinition().getId());
+            } else if (pick.getSpell() != null) {
+                draft.getSpellIds().add(pick.getSpell().getId());
             } else {
                 draft.getAbilities().add(pick.getAbility().name());
             }
@@ -343,17 +347,16 @@ public class CharacterEditorService {
         return dto;
     }
 
-    // P7: the pick kinds a draft carries -- options, proficiencies and "+1"
-    // abilities; never a spell or a spellcasting ability.
+    // B2b P7 / B3a P6: the pick kinds a draft carries -- options,
+    // proficiencies, spells, "+1" abilities and a spellcasting ability picked
+    // among several; never the automatic one-ability spellcasting pick (F10).
     private static boolean draftKind(CharacterFeatPick pick, Map<Long, Feature> choices) {
-        if (pick.getSpell() != null) {
-            return false;
-        }
         if (pick.getAbility() == null) {
             return true;
         }
         Feature selection = choices.get(pick.getSelectionFeature().getId());
-        return selection != null && selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
+        return selection != null && (selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE
+                || FeatFeatures.isPickedSpellcastingSelection(selection));
     }
 
     // Every choice of the feat's tree, nested ones included, by id: picks are
@@ -392,6 +395,8 @@ public class CharacterEditorService {
                 draft.getSkillIds().add(pick.getSkillDefinition().getId());
             } else if (pick.getAbility() != null) {
                 draft.getAbilities().add(pick.getAbility().name());
+            } else if (pick.getSpell() != null) {
+                draft.getSpellIds().add(pick.getSpell().getId());
             }
         }
         return new ArrayList<>(byFeature.values());
@@ -532,11 +537,11 @@ public class CharacterEditorService {
         return added;
     }
 
-    // B2b P7: the entry's option, "+1" ability and proficiency picks replace
-    // the row's (unchanged ones keep their rows; an ability list per choice is
-    // replaced as a whole when it changed, as in applyAbilityPicks). Spell and
-    // spellcasting-ability picks are left alone unless their choice is no
-    // longer active; F10 then fills a spellcasting ability with one option.
+    // B2b P7 / B3a P6: the entry's picks replace the row's (unchanged ones
+    // keep their rows; an ability list per choice is replaced as a whole when
+    // it changed, as in applyAbilityPicks). Only the automatic one-ability
+    // spellcasting pick is left alone unless its choice is no longer active;
+    // F10 then fills a spellcasting ability with one option.
     private void applyFeatPicks(Character character, CharacterFeat row, List<PickDraftDTO> drafts) {
         Map<Long, Feature> choices = choicesById(row.getFeat());
         Set<PickKey> wanted = new LinkedHashSet<>();
@@ -545,9 +550,7 @@ public class CharacterEditorService {
             if (draft == null || draft.getFeatureId() == null) {
                 continue;   // the validator ignores these too (PickIndex)
             }
-            nullSafe(draft.getOptionIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), id, null, null)));
-            nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
-            nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
+            wanted.addAll(PickKey.of(draft));
             for (String name : nullSafe(draft.getAbilities())) {
                 if (name != null) {
                     wantedAbilities.computeIfAbsent(draft.getFeatureId(), id -> new ArrayList<>())
@@ -573,7 +576,7 @@ public class CharacterEditorService {
             return !wanted.contains(PickKey.of(pick));
         });
         Set<PickKey> kept = new HashSet<>();
-        row.getPicks().stream().filter(pick -> pick.getAbility() == null && pick.getSpell() == null)
+        row.getPicks().stream().filter(pick -> pick.getAbility() == null)
                 .forEach(pick -> kept.add(PickKey.of(pick)));
         for (PickKey key : wanted) {
             if (kept.contains(key)) {
@@ -585,6 +588,9 @@ public class CharacterEditorService {
                         featureRepository.getReferenceById(key.optionId())));
             } else if (key.value() != null) {
                 row.getPicks().add(CharacterFeatPick.value(row, selection, key.value()));
+            } else if (key.spellId() != null) {
+                row.getPicks().add(CharacterFeatPick.spell(row, selection,
+                        spellRepository.getReferenceById(key.spellId())));
             } else {
                 SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
                 row.getPicks().add(CharacterFeatPick.skill(row, selection, skill));
@@ -627,24 +633,41 @@ public class CharacterEditorService {
         return errors;
     }
 
-    private record PickKey(Long selectionId, Long optionId, String value, Long skillId) {
+    // One pick that is no ability: an option, a proficiency value, a skill or
+    // (B3a) a spell of a choice. The spell reference is a lazy proxy: only its
+    // id is read.
+    private record PickKey(Long selectionId, Long optionId, String value, Long skillId, Long spellId) {
         static PickKey of(CharacterPick pick) {
             return new PickKey(pick.getSelectionFeature().getId(),
                     pick.getOptionFeature() == null ? null : pick.getOptionFeature().getId(),
                     pick.getProficiencyValue(),
-                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId());
+                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId(),
+                    pick.getSpell() == null ? null : pick.getSpell().getId());
         }
 
         static PickKey of(CharacterFeatPick pick) {
             return new PickKey(pick.getSelectionFeature().getId(),
                     pick.getOptionFeature() == null ? null : pick.getOptionFeature().getId(),
                     pick.getProficiencyValue(),
-                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId());
+                    pick.getSkillDefinition() == null ? null : pick.getSkillDefinition().getId(),
+                    pick.getSpell() == null ? null : pick.getSpell().getId());
+        }
+
+        // The keys a draft entry asks for, in the order options, values, skills, spells.
+        static List<PickKey> of(PickDraftDTO draft) {
+            Long selectionId = draft.getFeatureId();
+            List<PickKey> keys = new ArrayList<>();
+            nullSafe(draft.getOptionIds()).forEach(id -> keys.add(new PickKey(selectionId, id, null, null, null)));
+            nullSafe(draft.getValues()).forEach(value -> keys.add(new PickKey(selectionId, null, value, null, null)));
+            nullSafe(draft.getSkillIds()).forEach(id -> keys.add(new PickKey(selectionId, null, null, id, null)));
+            nullSafe(draft.getSpellIds()).forEach(id -> keys.add(new PickKey(selectionId, null, null, null, id)));
+            return keys;
         }
     }
 
-    // B3/B11: the draft's picks replace the stored ones. Rows that stay keep
-    // their id (pick order = id order); P6: null leaves them alone.
+    // B3/B11: the draft's picks replace the stored ones, spell picks (B3a)
+    // included. Rows that stay keep their id (pick order = id order); P6: null
+    // leaves them alone.
     private void applyPicks(Character character, List<PickDraftDTO> drafts) {
         if (drafts == null) {
             return;
@@ -654,9 +677,7 @@ public class CharacterEditorService {
             if (draft == null || draft.getFeatureId() == null) {
                 continue;   // the validator ignores these too (PickIndex)
             }
-            nullSafe(draft.getOptionIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), id, null, null)));
-            nullSafe(draft.getValues()).forEach(value -> wanted.add(new PickKey(draft.getFeatureId(), null, value, null)));
-            nullSafe(draft.getSkillIds()).forEach(id -> wanted.add(new PickKey(draft.getFeatureId(), null, null, id)));
+            wanted.addAll(PickKey.of(draft));
         }
         character.getPicks().removeIf(pick -> pick.getAbility() == null && !wanted.contains(PickKey.of(pick)));
         Set<PickKey> stored = new HashSet<>();
@@ -672,6 +693,9 @@ public class CharacterEditorService {
                         featureRepository.getReferenceById(key.optionId())));
             } else if (key.value() != null) {
                 character.getPicks().add(CharacterPick.value(character, selection, key.value()));
+            } else if (key.spellId() != null) {
+                character.getPicks().add(CharacterPick.spell(character, selection,
+                        spellRepository.getReferenceById(key.spellId())));
             } else {
                 SkillDefinition skill = skillDefinitionRepository.findById(key.skillId()).orElseThrow();
                 character.getPicks().add(CharacterPick.skill(character, selection, skill));

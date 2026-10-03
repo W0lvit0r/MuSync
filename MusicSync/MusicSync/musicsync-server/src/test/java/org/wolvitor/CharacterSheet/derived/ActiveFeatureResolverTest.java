@@ -386,6 +386,18 @@ class ActiveFeatureResolverTest {
         }
     }
 
+    // B3a: a picked spellcasting ability is an open ABILITY choice too, but no increase.
+    @Test
+    void spellcastingAbilityPicksOfAnOpenChoiceAreNot() {
+        Feature casting = pickCount(choice("Spellcasting Ability", 1L, 1, SelectionType.ABILITY), 1, 1);
+        casting.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        casting.getSelectionAbilities().addAll(List.of(Ability.INT, Ability.WIS, Ability.CHA));
+        Species elf = speciesWith("High Elf", casting);
+
+        assertTrue(ActiveFeatureResolver.scoreIncreases(List.of(), elf, 1,
+                picks(abilityPick(10L, casting, Ability.WIS)), List.of()).isEmpty());
+    }
+
     @Test
     void asiPicksAreIncreasesLabelledByTheTopFeature() {
         Feature asi = options("Ability Score Improvement", 1L, 4, 1);

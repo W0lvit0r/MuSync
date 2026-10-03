@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.repos.SpellEffectRepository;
@@ -53,6 +54,8 @@ public class SpellManagementService {
     // deleteSpell can answer 409 instead of letting the
     // character_feat_picks.spell_id FK throw (feats D20).
     private final CharacterFeatPickRepository characterFeatPickRepository;
+    // The same for character_picks.spell_id (B3a S16).
+    private final CharacterPickRepository characterPickRepository;
 
     static final int MAX_PAGE_SIZE = 100;
     static final Sort SPELL_ORDER = Sort.by(Sort.Order.asc("level"), Sort.Order.asc("name").ignoreCase(), Sort.Order.asc("id"));
@@ -196,6 +199,11 @@ public class SpellManagementService {
         if (characterFeatPickRepository.existsBySpell_Id(spellOptional.get().getId())) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "this spell is still picked by one or more characters' feats"));
+        }
+        // B3a S16: a character picked this spell in a class, subclass or species choice.
+        if (characterPickRepository.existsBySpell_Id(spellOptional.get().getId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "this spell is still picked by one or more characters"));
         }
         spellRepository.delete(spellOptional.get());
         return ResponseEntity.ok().build();
