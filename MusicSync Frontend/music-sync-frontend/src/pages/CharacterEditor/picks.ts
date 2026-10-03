@@ -17,9 +17,10 @@ import type { ProficiencyCategory } from "@/types/FeatsTypes";
 
 // One list of features choices can come from: a class entry's class, its
 // subclass, or the species. levelBasis is the entry's level, or the total
-// level for the species.
+// level for the species. B2b: the Feats tab builds one per feat for the pick
+// blocks of the feat's own choices (tab FEATS).
 export interface ChoiceSource {
-  tab: "CLASS" | "SPECIES";
+  tab: "CLASS" | "SPECIES" | "FEATS";
   label: string;
   features: FeatureDTO[];
   levelBasis: number;
@@ -363,8 +364,8 @@ function featureNames(catalog: CharacterCatalog): Map<number, string> {
 export function unfinishedChoices(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
-): { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] {
-  const result: { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[] = [];
+): { tab: ChoiceSource["tab"]; featureId: number; text: string }[] {
+  const result: { tab: ChoiceSource["tab"]; featureId: number; text: string }[] = [];
   for (const choice of openChoices(draft, catalog)) {
     if (currentType(choice.feature) === "FEAT") continue;
     const picked = pickCount(pickOf(draft.picks, choice.feature.id));

@@ -14,7 +14,8 @@ import AdjustmentList from "./AdjustmentList";
 import type { PickContext } from "./editorFields";
 import { scorePreviews } from "./scorePreview";
 import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
-import { trimDraft } from "./feats";
+import { trimDraft, unfinishedFeatItems } from "./feats";
+import FeatsTab from "./FeatsTab";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -168,7 +169,10 @@ export default function CharacterEditorView() {
             activeTab={activeTab}
             errors={errors}
             saving={saving}
-            unfinished={unfinishedChoices(draft, catalog)}
+            unfinished={[
+              ...unfinishedChoices(draft, catalog),
+              ...unfinishedFeatItems(draft, catalog, featContext, proficiencyLabels),
+            ]}
             onSelect={setActiveTab}
             onFinish={finish}
           />
@@ -178,6 +182,7 @@ export default function CharacterEditorView() {
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
           <AdjustmentList
             adjustments={adjustments}
+            // The open choices include the FEAT choices (B2b).
             pickNotice={imported && openChoices(draft, catalog).length > 0}
             onRemove={removeAdjustment}
           />
@@ -218,6 +223,7 @@ export default function CharacterEditorView() {
                 onChange={update}
               />
             )}
+            {activeTab === "FEATS" && pickContext && <FeatsTab pickContext={pickContext} />}
             {activeTab === "BACKGROUND" && <BackgroundTab />}
           </div>
         </>

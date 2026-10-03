@@ -797,7 +797,7 @@ describe("firstErrorTab / errorFor", () => {
   ];
 
   it("follows TAB_ORDER, not the list order", () => {
-    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES"]);
+    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS"]);
     expect(firstErrorTab(errors)).toBe("CLASS");
     expect(firstErrorTab([])).toBeNull();
   });

@@ -16,7 +16,7 @@ import { validateFeats, type FeatContext } from "./feats";
 // rules (CharacterPickValidator) are in picks.ts, the feat rules
 // (CharacterFeatValidator) in feats.ts.
 
-export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES"];
+export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS"];
 
 export const ABILITIES: Ability[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 

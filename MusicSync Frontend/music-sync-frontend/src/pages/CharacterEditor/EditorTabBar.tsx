@@ -6,14 +6,22 @@ export const EDITOR_TABS: { id: DraftTab; label: string }[] = [
   { id: "CLASS", label: "Class" },
   { id: "SPECIES", label: "Species" },
   { id: "ABILITIES", label: "Abilities" },
+  { id: "FEATS", label: "Feats" },
   { id: "BACKGROUND", label: "Background" },
 ];
+
+// One entry of the unfinished list: the choices with picks left
+// (unfinishedChoices) and the feat items (unfinishedFeatItems).
+export interface UnfinishedItem {
+  tab: DraftTab;
+  text: string;
+}
 
 export interface EditorTabBarProps {
   activeTab: DraftTab;
   errors: DraftFieldError[];
   saving: boolean;
-  unfinished: { tab: "CLASS" | "SPECIES"; featureId: number; text: string }[];
+  unfinished: UnfinishedItem[];
   onSelect: (tab: DraftTab) => void;
   onFinish: () => void;
 }
@@ -58,9 +66,9 @@ export default function EditorTabBar({ activeTab, errors, saving, unfinished, on
         {unfinished.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
             <span>Unfinished choices</span>
-            {unfinished.map((entry) => (
+            {unfinished.map((entry, index) => (
               <button
-                key={entry.featureId}
+                key={`${index}-${entry.text}`}
                 onClick={() => onSelect(entry.tab)}
                 className="border border-[#2A2A2A] px-2 py-1 text-gray-400 transition hover:text-[#EDEDED]"
               >
