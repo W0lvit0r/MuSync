@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 // Character creation B2b: the structural rules of a draft's feats, one error
@@ -53,14 +54,22 @@ public class CharacterFeatValidator {
     // the draft's, which decide the open FEAT choices.
     public List<DraftFieldErrorDTO> validate(Long campaignId, List<FeatDraftDTO> feats, Character stored,
                                              List<CharacterChoices.Source> sources, PickIndex picks) {
+        return validate(campaignId, feats, stored, sources, picks, Set.of());
+    }
+
+    // proficientBaseline: as for the character's own picks (P3), including
+    // the skills the draft's feats pick (skillPicks). An Expertise choice
+    // that requires proficiency never adds its own picks to it.
+    public List<DraftFieldErrorDTO> validate(Long campaignId, List<FeatDraftDTO> feats, Character stored,
+                                             List<CharacterChoices.Source> sources, PickIndex picks,
+                                             Set<Long> proficientBaseline) {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         if (feats == null || feats.isEmpty()) {
             return errors;
         }
-        Set<Long> openFeatChoices = CharacterChoices.open(sources, picks).stream()
-                .map(CharacterChoices.OpenChoice::selection)
-                .filter(selection -> FeatureTreeOperations.currentType(selection) == SelectionType.FEAT)
-                .map(Feature::getId).collect(Collectors.toSet());
+        Set<Long> openFeatChoices = openFeatChoices(sources, picks);
+        // Asked only by an Expertise choice that requires proficiency.
+        Supplier<Set<Long>> proficient = () -> CharacterPickValidator.proficient(sources, picks, proficientBaseline);
         Map<Long, CharacterFeat> storedRows = new HashMap<>();
         if (stored != null) {
             stored.getFeats().stream().filter(row -> row.getId() != null)
@@ -129,7 +138,7 @@ public class CharacterFeatValidator {
                                 .map(SkillDefinition::getId).collect(Collectors.toSet());
                     }
                     problem = PickRules.problem(selection, FeatFeatures.picksNeeded(selection), own, standardSkills,
-                            Set::of);
+                            proficient);
                 }
                 if (problem != null) {
                     errors.add(new DraftFieldErrorDTO(FEATS, field + ".picks[" + selectionId + "]", problem));
@@ -137,6 +146,62 @@ public class CharacterFeatValidator {
             }
         }
         return errors;
+    }
+
+    // B2b: the skills the saved character's feats pick in choices that grant
+    // the proficiency (CharacterChoices.grantsSkillProficiency) -- those of
+    // the draft's catalogue entries that are unattached or on an open FEAT
+    // choice, a kept row's stored ones when its entry's picks are null; the
+    // stored active feats' when the draft's feats are null.
+    public Set<Long> skillPicks(Long campaignId, List<FeatDraftDTO> feats, Character stored,
+                                List<CharacterChoices.Source> sources, PickIndex picks) {
+        if (feats == null) {
+            return stored == null ? Set.of() : CharacterChoices.featSkillPicks(CharacterChoices.activeFeats(stored));
+        }
+        Set<Long> ids = new HashSet<>();
+        Set<Long> openFeatChoices = null;
+        for (FeatDraftDTO entry : feats) {
+            if (entry == null || entry.getFeatId() == null) {
+                continue;
+            }
+            if (entry.getChoiceFeatureId() != null) {
+                if (openFeatChoices == null) {
+                    openFeatChoices = openFeatChoices(sources, picks);
+                }
+                if (!openFeatChoices.contains(entry.getChoiceFeatureId())) {
+                    continue;
+                }
+            }
+            CharacterFeat row = keptRow(entry, stored);
+            if (entry.getPicks() == null && row != null) {
+                ids.addAll(CharacterChoices.featSkillPicks(List.of(row)));
+                continue;
+            }
+            PickIndex own = PickIndex.ofDraft(entry.getPicks());
+            featCatalog.findVisible(campaignId, entry.getFeatId()).ifPresent(feat ->
+                    FeatFeatures.draftSelections(feat, own).stream()
+                            .filter(CharacterChoices::grantsSkillProficiency)
+                            .forEach(selection -> ids.addAll(own.skillIds(selection.getId()))));
+        }
+        return ids;
+    }
+
+    // The stored row the entry keeps with its feat, or null.
+    private static CharacterFeat keptRow(FeatDraftDTO entry, Character stored) {
+        if (entry.getId() == null || stored == null) {
+            return null;
+        }
+        return stored.getFeats().stream()
+                .filter(row -> entry.getId().equals(row.getId()) && row.getFeat() != null
+                        && entry.getFeatId().equals(row.getFeat().getId()))
+                .findFirst().orElse(null);
+    }
+
+    private static Set<Long> openFeatChoices(List<CharacterChoices.Source> sources, PickIndex picks) {
+        return CharacterChoices.open(sources, picks).stream()
+                .map(CharacterChoices.OpenChoice::selection)
+                .filter(selection -> FeatureTreeOperations.currentType(selection) == SelectionType.FEAT)
+                .map(Feature::getId).collect(Collectors.toSet());
     }
 
     // Rule 1: a row id names a row of the stored character; a stored row

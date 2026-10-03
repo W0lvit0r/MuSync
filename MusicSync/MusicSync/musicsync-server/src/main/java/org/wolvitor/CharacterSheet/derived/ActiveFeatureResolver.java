@@ -245,13 +245,16 @@ public final class ActiveFeatureResolver {
                     continue;
                 }
                 ActiveFeature source = new ActiveFeature(selection, row.getFeat().getName(), 0, false);
+                // As addPickGrants: the choice's grant level, FULL when unset.
+                ProficencyLevel level = selection.getProficiencyLevel() == null
+                        ? ProficencyLevel.FULL : selection.getProficiencyLevel();
                 row.getPicks().stream()
                         .filter(pick -> proficiencyPick(pick) && sameFeature(pick.getSelectionFeature(), selection))
                         .limit(FeatFeatures.picksNeeded(selection))
                         .forEach(pick -> {
                             if (pick.getSkillDefinition() != null) {
                                 result.add(new PassiveEffects.Grant(source, ProficiencyCategory.SKILL, null,
-                                        pick.getSkillDefinition(), ProficencyLevel.FULL));
+                                        pick.getSkillDefinition(), level));
                             } else {
                                 ProficiencyCategory category = valueCategory(selection, pick.getProficiencyValue());
                                 if (category != null) {
@@ -306,7 +309,7 @@ public final class ActiveFeatureResolver {
     }
 
     // Ids when both are persisted, identity otherwise (in-memory fixtures).
-    private static boolean sameFeature(Feature a, Feature b) {
+    static boolean sameFeature(Feature a, Feature b) {
         if (a.getId() != null && b.getId() != null) {
             return a.getId().equals(b.getId());
         }

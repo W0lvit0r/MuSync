@@ -704,12 +704,18 @@ answered on the feature response (`null` / `false` when unused):
 
 A two-category choice has no allowed list, grant level or class scope.
 
+Both fields are **feat-only** (as `spellClassId`): only the feat derivation
+honours them, so a class, subclass or species Selection (nested ones
+included) that sets either is answered 400.
+
 | Condition | Message |
 |---|---|
 | `secondProficiencyCategory` on a Selection that isn't PROFICIENCY | secondProficiencyCategory belongs to a Proficiency Selection |
+| `secondProficiencyCategory` on a class, subclass or species Selection | secondProficiencyCategory is only supported on feats for now |
 | `secondProficiencyCategory` equal to `proficiencyCategory` | secondProficiencyCategory must differ from proficiencyCategory |
 | `secondProficiencyCategory` together with `allowedValues`, `allowedSkillIds`, `proficiencyLevel`, `classScope` or `requiresProficiency: true` | a two-category Proficiency Selection has no allowed list, grant level or class scope |
 | `grantsSavingThrow: true` on anything but an ABILITY Selection with purpose SCORE_INCREASE | grantsSavingThrow belongs to an Ability Selection that increases scores |
+| `grantsSavingThrow: true` on a class, subclass or species Selection | grantsSavingThrow is only supported on feats for now |
 
 The two-category rule is checked before the allowed-list rules above, so its
 message wins.

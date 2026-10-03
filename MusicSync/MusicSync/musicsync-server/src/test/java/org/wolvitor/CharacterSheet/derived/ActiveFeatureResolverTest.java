@@ -614,6 +614,21 @@ class ActiveFeatureResolverTest {
                 grants.stream().map(PassiveEffects.Grant::category).toList());
     }
 
+    // B2b final review: a skill pick grants the choice's level, as for class picks.
+    @Test
+    void featSkillChoiceWithExpertiseGrantsExpertise() {
+        Feature expertise = proficiencies("Expertise", 1L, ProficiencyCategory.SKILL, 1);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        CharacterFeat row = featRow("Skill Expert", expertise);
+        featSkillPick(row, expertise, skill(7L, "Stealth"));
+
+        List<PassiveEffects.Grant> grants = ActiveFeatureResolver.featPickGrants(List.of(row));
+
+        assertEquals(1, grants.size());
+        assertEquals(ProficencyLevel.EXPERTISE, grants.get(0).level());
+    }
+
     // F8
     @Test
     void resilientPickGivesTheSaveProficiency() {

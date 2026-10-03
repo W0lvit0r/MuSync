@@ -590,7 +590,7 @@ class SelectionTypesTest {
         FeatureRequestDTO request = proficiency(ProficiencyCategory.SKILL);
         request.setSecondProficiencyCategory(ProficiencyCategory.SKILL);
 
-        assertBadRequest(ops.selectionProblem(homebrewClass(), request),
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), request),
                 "secondProficiencyCategory must differ from proficiencyCategory");
     }
 
@@ -598,23 +598,48 @@ class SelectionTypesTest {
     void twoCategoriesHaveNoList() {
         FeatureRequestDTO skills = twoCategories();
         skills.setAllowedSkillIds(List.of(1L));
-        assertBadRequest(ops.selectionProblem(homebrewClass(), skills), TWO_CATEGORIES_MESSAGE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), skills), TWO_CATEGORIES_MESSAGE);
 
         FeatureRequestDTO values = twoCategories();
         values.setAllowedValues(List.of("LUTE"));
-        assertBadRequest(ops.selectionProblem(homebrewClass(), values), TWO_CATEGORIES_MESSAGE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), values), TWO_CATEGORIES_MESSAGE);
 
         FeatureRequestDTO level = twoCategories();
         level.setProficiencyLevel(ProficencyLevel.EXPERTISE);
-        assertBadRequest(ops.selectionProblem(homebrewClass(), level), TWO_CATEGORIES_MESSAGE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), level), TWO_CATEGORIES_MESSAGE);
 
         FeatureRequestDTO scope = twoCategories();
         scope.setClassScope(ClassScope.FIRST_CLASS);
-        assertBadRequest(ops.selectionProblem(homebrewClass(), scope), TWO_CATEGORIES_MESSAGE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), scope), TWO_CATEGORIES_MESSAGE);
 
         FeatureRequestDTO requires = twoCategories();
         requires.setRequiresProficiency(true);
-        assertBadRequest(ops.selectionProblem(homebrewClass(), requires), TWO_CATEGORIES_MESSAGE);
+        assertBadRequest(ops.selectionProblem(homebrewFeat(), requires), TWO_CATEGORIES_MESSAGE);
+    }
+
+    // B2b final review: only the feat derivation honours the two properties,
+    // so a class, subclass or species can't hold them (as spellClassId).
+    private static List<FeatureRoot> nonFeatRoots() {
+        return List.of(homebrewClass(), new Subclass(40L, homebrewClass(), 1L, "Champion (Homebrew)"),
+                homebrewSpecies());
+    }
+
+    @Test
+    void secondCategoryIsFeatOnly() {
+        for (FeatureRoot root : nonFeatRoots()) {
+            assertBadRequest(ops.selectionProblem(root, twoCategories()),
+                    "secondProficiencyCategory is only supported on feats for now");
+        }
+    }
+
+    @Test
+    void savingThrowIsFeatOnly() {
+        for (FeatureRoot root : nonFeatRoots()) {
+            FeatureRequestDTO request = scoreIncrease();
+            request.setGrantsSavingThrow(true);
+            assertBadRequest(ops.selectionProblem(root, request),
+                    "grantsSavingThrow is only supported on feats for now");
+        }
     }
 
     @Test
@@ -650,7 +675,7 @@ class SelectionTypesTest {
     @Test
     void addAndEditStoreBothAndAnEditWithoutThemClears() {
         stubFeatureSave();
-        CharacterClass root = homebrewClass();
+        Feat root = homebrewFeat();
         assertThat(ops.addFeature(root, twoCategories())).isNull();
         FeatureRequestDTO ability = scoreIncrease();
         ability.setGrantsSavingThrow(true);

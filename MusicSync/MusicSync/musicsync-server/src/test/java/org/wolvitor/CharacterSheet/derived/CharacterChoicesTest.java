@@ -19,6 +19,7 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.AbstractList;
@@ -34,6 +35,7 @@ import static org.wolvitor.CharacterSheet.derived.SheetFixtures.characterClass;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.choice;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.entry;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feat;
+import static org.wolvitor.CharacterSheet.derived.SheetFixtures.featSkillPick;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.feature;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.grants;
 import static org.wolvitor.CharacterSheet.derived.SheetFixtures.option;
@@ -454,6 +456,24 @@ class CharacterChoicesTest {
                 .setChoiceFeature(featChoice);
 
         assertTrue(CharacterChoices.proficientBaseline(c).isEmpty());
+    }
+
+    // B2b final review: a feat's skill pick makes the character proficient,
+    // unless its choice is an Expertise that requires the proficiency.
+    @Test
+    void proficientBaselineIncludesFeatSkillPicks() {
+        Character c = new Character();
+        Feature skilled = pickCount(choice("Proficiencies", 10L, 1, SelectionType.PROFICIENCY), 1, 3);
+        skilled.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skilled.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+        featSkillPick(feat(c, "Skilled", skilled), skilled, skillWithId(5L, "Stealth"));
+        Feature expertise = pickCount(choice("Expertise", 20L, 1, SelectionType.PROFICIENCY), 1, 1);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        featSkillPick(feat(c, "Skill Expert", expertise), expertise, skillWithId(6L, "Arcana"));
+
+        assertEquals(Set.of(5L), CharacterChoices.proficientBaseline(c));
     }
 
     @Test

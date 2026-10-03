@@ -337,6 +337,10 @@ public class FeatureTreeOperations {
                 && !(type == SelectionType.ABILITY && request.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE)) {
             return badRequest("grantsSavingThrow belongs to an Ability Selection that increases scores");
         }
+        // B2b: only the feat derivation honours it (as spellClassId below).
+        if (!feat && Boolean.TRUE.equals(request.getGrantsSavingThrow())) {
+            return badRequest("grantsSavingThrow is only supported on feats for now");
+        }
         if (type != SelectionType.SPELLS && spellFields) {
             return badRequest("spellLevel and spellClassId belong to a Spells Selection");
         }
@@ -360,6 +364,9 @@ public class FeatureTreeOperations {
         }
         if (type != SelectionType.PROFICIENCY && request.getSecondProficiencyCategory() != null) {
             return badRequest("secondProficiencyCategory belongs to a Proficiency Selection");
+        }
+        if (!feat && request.getSecondProficiencyCategory() != null) {
+            return badRequest("secondProficiencyCategory is only supported on feats for now");
         }
         boolean pickFields = (request.getAllowedValues() != null && !request.getAllowedValues().isEmpty())
                 || (request.getAllowedSkillIds() != null && !request.getAllowedSkillIds().isEmpty())

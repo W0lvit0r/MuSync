@@ -506,6 +506,7 @@ public class CharacterEditorService {
             Feature choice = entry.getChoiceFeatureId() == null ? null
                     : featureRepository.getReferenceById(entry.getChoiceFeatureId());
             CharacterFeat row = entry.getId() == null ? null : stored.get(entry.getId());
+            boolean fresh = true;
             if (row == null) {
                 Feat feat = featCatalog.findVisible(campaignId, entry.getFeatId()).orElseThrow();
                 row = new CharacterFeat(null, character, feat.getName(), feat, nextPosition++);
@@ -518,9 +519,13 @@ public class CharacterEditorService {
                 row.setFeatName(feat.getName());
                 row.getPicks().clear();
                 added.add(new NewFeat(i, row));
+            } else {
+                fresh = false;
             }
             row.setChoiceFeature(choice);
-            if (row.getFeat() != null) {
+            // picks null leaves a kept row's picks alone ([] clears them); on a
+            // new row it is [].
+            if (row.getFeat() != null && (fresh || entry.getPicks() != null)) {
                 applyFeatPicks(character, row, entry.getPicks());
             }
         }

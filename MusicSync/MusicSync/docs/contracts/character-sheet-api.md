@@ -715,6 +715,9 @@ Request body (`CharacterDraftDTO`):
   longer active (its option was unpicked) is deleted. A spellcasting-ability
   choice with exactly one allowed ability is filled by the server (F10); one
   with several stays unpicked. A feat's skill pick ensures a skill row as above.
+  **An entry's `picks: null` (or absent) leaves its stored row's picks alone;
+  `picks: []` clears them.** On a new entry (or one whose `featId` changes
+  the row's feat) `null` means `[]`.
 - **Prerequisites (P1).** The draft is validated structurally first, then
   applied; then every feat that is **new in this save** (a new entry, or a row
   whose feat changed) must meet its prerequisites on the derived character
@@ -935,7 +938,7 @@ owns the feature, `CLASS` if unknown).
 | 3 | On an ability choice: a name that is not an ability, or an option/value/skill pick | `Unknown ability.` |
 | 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list | `Not an allowed pick.` |
 | 5 | A repeated value or skill id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
-| 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices; two such Expertise choices do not justify each other) | `You need proficiency in this skill first.` |
+| 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices and in its active feats' skill choices -- the stored feats' when `feats` is null; two such Expertise choices do not justify each other). The same rule applies to a feat's own Expertise choice. | `You need proficiency in this skill first.` |
 
 **Too few picks is never an error**: a choice may stay partly or fully open
 and the character is still saved; only surplus picks are rejected, and the

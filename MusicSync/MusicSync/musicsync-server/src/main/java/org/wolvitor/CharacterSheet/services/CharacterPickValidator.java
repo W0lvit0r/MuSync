@@ -76,6 +76,14 @@ public class CharacterPickValidator {
         }
     }
 
+    // B2b: the same set for a feat's Expertise choice (CharacterFeatValidator),
+    // which is never one of the open choices.
+    static Set<Long> proficient(List<CharacterChoices.Source> sources, PickIndex picks, Set<Long> proficientBaseline) {
+        Map<Long, CharacterChoices.OpenChoice> open = new LinkedHashMap<>();
+        CharacterChoices.open(sources, picks).forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice));
+        return proficient(null, open, picks, proficientBaseline, CharacterChoices.grantedSkillIds(sources, picks));
+    }
+
     // P3/B10: the baseline, the SKILL grants of the draft's active features and
     // the skills picked in every other open SKILL choice that grants the
     // proficiency itself. An Expertise choice that requires proficiency does

@@ -27,6 +27,7 @@ import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
@@ -538,6 +539,26 @@ class CharacterFeatValidatorTest {
     void pickOnAnotherFeatsChoice() {
         assertSingle(validate(entry(null, alert, vhFeat, abilities(resilientAbility, "CON"))),
                 pickField(resilientAbility), "This choice isn't available.");
+    }
+
+    // B2b final review: an Expertise choice that requires proficiency accepts
+    // a skill the character is proficient in.
+    @Test
+    void featExpertiseChoiceAcceptsAProficientSkill() {
+        Feat skillExpert = feat(null, "Skill Expert", false);
+        Feature expertise = topChoice(skillExpert, "Expertise", 1, SelectionType.PROFICIENCY, 1);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        entityManager.persist(skillExpert);
+        entityManager.flush();
+        List<FeatDraftDTO> feats = List.of(entry(null, skillExpert, vhFeat,
+                proficiencies(expertise, List.of(stealth.getId()), List.of())));
+
+        assertSingle(validator.validate(CAMPAIGN, feats, null, sources(4), featOptionPicked(), Set.of()),
+                pickField(expertise), "You need proficiency in this skill first.");
+        assertThat(validator.validate(CAMPAIGN, feats, null, sources(4), featOptionPicked(), Set.of(stealth.getId())))
+                .isEmpty();
     }
 
     @Test

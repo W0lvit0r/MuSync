@@ -1937,6 +1937,29 @@ class CharacterEditorServiceTest {
                 .extracting(CharacterFeatPick::getProficiencyValue).containsExactly("MASONS_TOOLS");
     }
 
+    // B2b final review: picks null on an entry leaves the row's picks alone; [] clears them.
+    @Test
+    void entryWithNullPicksKeepsThem() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, versatile, humanFeat,
+                optionPick(versatileFocus, fireOption),
+                abilityPick(versatileAbility, "STR"),
+                pick(versatileProficiencies, List.of(), List.of("SMITHS_TOOLS"), List.of(athletics.getId())))));
+        Long rowId = saved.getFeats().get(0).getId();
+        List<Long> ids = saved.getFeats().get(0).getPicks().stream().map(CharacterFeatPick::getId).toList();
+        assertThat(ids).hasSize(4);
+        FeatDraftDTO untouched = featEntry(rowId, versatile, humanFeat);
+        untouched.setPicks(null);
+
+        assertThat(update(saved.getId(), featDraft(untouched)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).extracting(CharacterFeatPick::getId)
+                .containsExactlyInAnyOrderElementsOf(ids);
+
+        assertThat(update(saved.getId(), featDraft(featEntry(rowId, versatile, humanFeat))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).isEmpty();
+    }
+
     // Magic Initiate as a Bard, with a spell pick the import stored.
     private Character bardInitiate() {
         persistFeats();

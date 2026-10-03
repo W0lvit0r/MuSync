@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
@@ -611,6 +612,49 @@ class CharacterDraftValidatorTest {
         // On create there are no stored picks: the choice is closed.
         assertThat(validator.validate(campaignA.getId(), d)).singleElement()
                 .satisfies(e -> assertThat(e.getMessage()).isEqualTo("This choice isn't available."));
+    }
+
+    // B2b final review: a skill picked through a feat counts as proficiency
+    // for an Expertise choice -- the draft's feats, or the stored ones when
+    // the draft leaves feats alone.
+    @Test
+    void expertiseAcceptsASkillPickedThroughAFeat() {
+        SkillDefinition stealth = new SkillDefinition();
+        stealth.setName("Stealth");
+        stealth.setMainAbility(Ability.DEX);
+        stealth.getViews().add(CharacterSheetView.EXPLORATION);
+        entityManager.persist(stealth);
+        Feature expertise = persistChoice(fighter, "Expertise", 1, SelectionType.PROFICIENCY);
+        expertise.setProficiencyCategory(ProficiencyCategory.SKILL);
+        expertise.setProficiencyLevel(ProficencyLevel.EXPERTISE);
+        expertise.setRequiresProficiency(true);
+        Feature featChoice = persistChoice(hillDwarf, "Feat", 1, SelectionType.FEAT);
+        Feat skilled = entityManager.persist(new Feat(null, null, "Skilled"));
+        Feature skilledPicks = persistChoice(skilled, "Proficiencies", 1, SelectionType.PROFICIENCY);
+        skilledPicks.setProficiencyCategory(ProficiencyCategory.SKILL);
+        skilledPicks.setSecondProficiencyCategory(ProficiencyCategory.TOOL);
+
+        CharacterDraftDTO d = valid();
+        d.setPicks(List.of(pick(expertise.getId(), List.of(), List.of(), List.of(stealth.getId()))));
+        FeatDraftDTO skilledEntry = featEntry(null, skilled.getId(), featChoice.getId());
+        skilledEntry.setPicks(List.of(pick(skilledPicks.getId(), List.of(), List.of(), List.of(stealth.getId()))));
+        d.setFeats(List.of(skilledEntry));
+        assertThat(validate(d)).isEmpty();
+
+        skilledEntry.setPicks(List.of());
+        assertSingle(d, "CLASS", "picks[" + expertise.getId() + "]", "You need proficiency in this skill first.");
+
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        entityManager.persist(stored);
+        // Unattached: active whatever the stored classes and species are.
+        CharacterFeat row = new CharacterFeat(null, stored, "Skilled", skilled, 0);
+        row.getPicks().add(CharacterFeatPick.skill(row, skilledPicks, stealth));
+        stored.getFeats().add(row);
+        entityManager.persist(row);
+        entityManager.flush();
+        d.setFeats(null);
+        assertThat(validator.validate(campaignA.getId(), d, Map.of(), Set.of(), stored)).isEmpty();
     }
 
     // A stored row is known only on update, through the stored character.

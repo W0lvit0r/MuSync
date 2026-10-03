@@ -87,12 +87,19 @@ public class CharacterDraftValidator {
         if (sourcesValid && (draft.getPicks() != null || draft.getFeats() != null)) {
             Species species = speciesCatalog.findVisible(campaignId, draft.getSpeciesId()).orElseThrow();
             List<CharacterChoices.Source> sources = sources(campaignId, draft, species);
+            PickIndex picks = picks(draft, stored);
+            // B2b: a skill the saved character's feats pick is a proficiency too.
+            Set<Long> proficient = new HashSet<>(featValidator.skillPicks(campaignId, draft.getFeats(), stored,
+                    sources, picks));
+            if (proficientBaseline != null) {
+                proficient.addAll(proficientBaseline);
+            }
             if (draft.getPicks() != null) {
                 errors.addAll(pickValidator.validate(sources, features(species.getFeatures()), draft.getPicks(),
-                        proficientBaseline));
+                        proficient));
             }
             if (draft.getFeats() != null) {
-                errors.addAll(featValidator.validate(campaignId, draft.getFeats(), stored, sources, picks(draft, stored)));
+                errors.addAll(featValidator.validate(campaignId, draft.getFeats(), stored, sources, picks, proficient));
             }
         }
         return errors;

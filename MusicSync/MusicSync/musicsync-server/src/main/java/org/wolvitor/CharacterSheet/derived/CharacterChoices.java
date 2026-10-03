@@ -213,7 +213,8 @@ public final class CharacterChoices {
     }
 
     // P3: skills the stored character is proficient in whatever the draft says:
-    // its stored level, or a SKILL grant of one of its active feats (B2b F4).
+    // its stored level, or a SKILL grant or skill pick of one of its active
+    // feats (B2b F4).
     public static Set<Long> proficientBaseline(Character character) {
         Set<Long> ids = new HashSet<>();
         if (character.getSkills() != null) {
@@ -224,8 +225,43 @@ public final class CharacterChoices {
                 }
             }
         }
-        for (CharacterFeat row : activeFeats(character)) {
+        List<CharacterFeat> feats = activeFeats(character);
+        for (CharacterFeat row : feats) {
             FeatFeatures.grantedFeatures(row).forEach(feature -> addSkillGrants(feature, true, ids));
+        }
+        ids.addAll(featSkillPicks(feats));
+        return ids;
+    }
+
+    // B10: a PROFICIENCY choice whose skill picks grant the proficiency
+    // itself. An Expertise choice that requires proficiency does not: two of
+    // them must not justify each other.
+    public static boolean grantsSkillProficiency(Feature selection) {
+        return FeatureTreeOperations.currentType(selection) == SelectionType.PROFICIENCY
+                && (selection.getProficiencyCategory() == ProficiencyCategory.SKILL
+                        || selection.getSecondProficiencyCategory() == ProficiencyCategory.SKILL)
+                && !(selection.getProficiencyLevel() == ProficencyLevel.EXPERTISE && selection.isRequiresProficiency());
+    }
+
+    // B2b: the skills the stored feat rows pick in their active choices that
+    // grant the proficiency, up to each choice's pick count (as featPickGrants).
+    public static Set<Long> featSkillPicks(List<CharacterFeat> rows) {
+        Set<Long> ids = new HashSet<>();
+        for (CharacterFeat row : rows) {
+            if (row.getFeat() == null || row.getPicks().stream().noneMatch(pick -> pick.getSkillDefinition() != null)) {
+                continue;
+            }
+            for (Feature selection : FeatFeatures.activeSelections(row)) {
+                if (!grantsSkillProficiency(selection)) {
+                    continue;
+                }
+                row.getPicks().stream()
+                        .filter(pick -> (pick.getSkillDefinition() != null || pick.getProficiencyValue() != null)
+                                && ActiveFeatureResolver.sameFeature(pick.getSelectionFeature(), selection))
+                        .limit(FeatFeatures.picksNeeded(selection))
+                        .filter(pick -> pick.getSkillDefinition() != null)
+                        .forEach(pick -> ids.add(pick.getSkillDefinition().getId()));
+            }
         }
         return ids;
     }
