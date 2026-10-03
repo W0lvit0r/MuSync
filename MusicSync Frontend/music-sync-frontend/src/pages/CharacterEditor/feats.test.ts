@@ -443,6 +443,33 @@ describe("unmetPrerequisites", () => {
     expect(unmet(veteran, draftOf([entry(FIGHTER, 2), entry(WIZARD, 1)]))).toEqual(["level 4+"]);
   });
 
+  // Imported entries without a linked class are not in the draft.
+  it("unlinkedClassLevelsCountForMinLevel", () => {
+    const veteran = featWith([buildPrerequisite({ type: "MIN_LEVEL", value: 6 })]);
+    const draft = draftOf([entry(FIGHTER, 4)]);
+    expect(unmet(veteran, draft, catalog, buildFeatContext({ unlinkedClassLevels: 3 }))).toEqual([]);
+    expect(unmet(veteran, draft)).toEqual(["level 6+"]);
+  });
+
+  // The player's own rows count on top of the capped sum, as on the sheet.
+  it("manualScoreBonusCountsForMinAbility", () => {
+    const draft = draftOf([entry(FIGHTER, 1)], [], [], CHANGELING, { STR: 11 });
+    const context = buildFeatContext({ manualScoreBonuses: { STR: 2 } });
+    expect(unmet(featById(FEATS.grappler), draft, catalog, context)).toEqual([]);
+    expect(unmet(featById(FEATS.grappler), draft)).toEqual(["STR 13+"]);
+  });
+
+  it("otherFeatsFlatScoreEffectCounts", () => {
+    const withStrong = buildFeatCatalog();
+    withStrong.feats.push(featWith([], {
+      id: 351, name: "Strong",
+      features: [buildFeature({ id: 952, name: "Might", passives: [buildScoreBonuses(8, { STRENGTH: 1 })] })],
+    }));
+    const draft = asiDraft([onVariant(351)], { STR: 12 });
+    expect(unmet(featById(FEATS.grappler), draft, withStrong)).toEqual([]);
+    expect(unmet(featById(FEATS.grappler), asiDraft([], { STR: 12 }), withStrong)).toEqual(["STR 13+"]);
+  });
+
   it("requiredFeatLooksAtOtherActiveRows", () => {
     const follower = featWith([buildPrerequisite({ type: "FEAT", requiredFeatId: FEATS.alert, requiredFeatName: "Alert" })]);
     expect(unmet(follower, asiDraft([onVariant(FEATS.alert)]))).toEqual([]);

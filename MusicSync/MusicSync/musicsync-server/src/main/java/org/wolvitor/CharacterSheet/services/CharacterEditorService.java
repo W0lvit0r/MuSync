@@ -44,6 +44,8 @@ import org.wolvitor.dtos.CharacterSheet.EditorFeatDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.StoredProficienciesDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AdjustableValue;
+import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
@@ -272,7 +274,31 @@ public class CharacterEditorService {
                 names(c.getWeaponProficiencies()), names(c.getToolProficiencies())));
         dto.setImportedSpellcasting(c.getClasses().stream()
                 .anyMatch(e -> e.getSpellcasting() != null && !e.getSpellcasting().isEmpty()));
+        dto.setUnlinkedClassLevels(c.getClasses().stream()
+                .filter(e -> e.getLinkedClass() == null && e.getLevel() != null)
+                .mapToInt(Class::getLevel).sum());
+        dto.setManualScoreBonuses(manualScoreBonuses(c));
         return dto;
+    }
+
+    // B2b: the player's own BONUS rows per score slot, which the server's
+    // derived score adds outside the cap; abilities without any are left out.
+    private static Map<Ability, Integer> manualScoreBonuses(Character c) {
+        Map<Ability, Integer> result = new EnumMap<>(Ability.class);
+        if (c.getValueModifications() == null) {
+            return result;
+        }
+        for (Ability ability : Ability.values()) {
+            AdjustableValue slot = AdjustableValue.ofScore(ability);
+            int sum = c.getValueModifications().stream()
+                    .filter(m -> m.getSlot() == slot && m.getType() == ModificationType.BONUS
+                            && m.getValue() != null && !ImportAdjustmentService.isAdjustment(m))
+                    .mapToInt(m -> m.getValue()).sum();
+            if (sum != 0) {
+                result.put(ability, sum);
+            }
+        }
+        return result;
     }
 
     private static List<String> names(Set<? extends Enum<?>> constants) {

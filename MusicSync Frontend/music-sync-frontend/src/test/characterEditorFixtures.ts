@@ -402,6 +402,8 @@ export function buildEditorData(overrides: Partial<CharacterEditorData> = {}): C
     feats: [],
     storedProficiencies: { armor: [], weapons: [], tools: [] },
     importedSpellcasting: false,
+    unlinkedClassLevels: 0,
+    manualScoreBonuses: {},
     ...overrides,
   };
 }
@@ -582,6 +584,8 @@ export function buildFeatContext(overrides: Partial<FeatContext> = {}): FeatCont
     storedProficiencies: { armor: [], weapons: [], tools: [] },
     importedSpellcasting: false,
     adjustments: [],
+    unlinkedClassLevels: 0,
+    manualScoreBonuses: {},
     ...overrides,
   };
 }

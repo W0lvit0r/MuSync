@@ -93,6 +93,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -1254,6 +1255,56 @@ class CharacterEditorServiceTest {
 
         assertThat(storedPicks(saved.getId())).singleElement()
                 .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(defense.getId()));
+    }
+
+    // B2b: the prerequisite mirror's total level counts unlinked entries.
+    @Test
+    void editorDataCarriesUnlinkedClassLevels() {
+        Character c = created(valid());
+        for (int level : new int[] {3, 2}) {
+            Class unlinked = new Class();
+            unlinked.setCharacter(c);
+            unlinked.setName("Artificer " + level);
+            unlinked.setLevel(level);
+            c.getClasses().add(unlinked);
+        }
+        Class withoutLevel = new Class();
+        withoutLevel.setCharacter(c);
+        withoutLevel.setName("Mystery");
+        c.getClasses().add(withoutLevel);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getUnlinkedClassLevels()).isEqualTo(5);
+        assertThat(load(player.getId(), created(valid()).getId()).getUnlinkedClassLevels()).isZero();
+    }
+
+    // B2b: the player's own BONUS rows on a score slot; an "Imported
+    // adjustment" row, a SET_BASE row and other slots are not counted.
+    @Test
+    void editorDataCarriesManualScoreBonuses() {
+        Character c = created(valid());
+        BiConsumer<CharacterValueModification, AdjustableValue> add = (m, slot) -> {
+            m.setCharacter(c);
+            m.setSlot(slot);
+            c.getValueModifications().add(m);
+        };
+        add.accept(row(new CharacterValueModification(), 2, "Belt", ModificationOrigin.MANUAL), AdjustableValue.STRENGTH);
+        add.accept(row(new CharacterValueModification(), 1, "Blessing", ModificationOrigin.MANUAL), AdjustableValue.STRENGTH);
+        add.accept(row(new CharacterValueModification(), -1, ImportAdjustmentService.LABEL, ModificationOrigin.MANUAL),
+                AdjustableValue.STRENGTH);
+        CharacterValueModification setBase = row(new CharacterValueModification(), 19, "Gauntlets", ModificationOrigin.MANUAL);
+        setBase.setType(ModificationType.SET_BASE);
+        add.accept(setBase, AdjustableValue.CONSTITUTION);
+        add.accept(row(new CharacterValueModification(), 1, "Ring", ModificationOrigin.MANUAL), AdjustableValue.ARMOR_CLASS);
+        add.accept(row(new CharacterValueModification(), -2, "Curse", ModificationOrigin.MANUAL), AdjustableValue.WISDOM);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getManualScoreBonuses())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(Ability.STR, 3, Ability.WIS, -2));
     }
 
     @Test

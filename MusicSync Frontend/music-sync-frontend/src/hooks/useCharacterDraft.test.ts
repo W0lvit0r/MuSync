@@ -365,6 +365,8 @@ describe("useCharacterDraft", () => {
       storedProficiencies: { armor: ["MEDIUM_ARMOR"], weapons: ["SIMPLE"], tools: [] },
       importedSpellcasting: true,
       adjustments,
+      unlinkedClassLevels: 3,
+      manualScoreBonuses: { STR: 2 },
     });
     vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
     const { result } = await renderLoaded(9);
@@ -379,6 +381,8 @@ describe("useCharacterDraft", () => {
       storedProficiencies: { armor: ["MEDIUM_ARMOR"], weapons: ["SIMPLE"], tools: [] },
       importedSpellcasting: true,
       adjustments,
+      unlinkedClassLevels: 3,
+      manualScoreBonuses: { STR: 2 },
     });
     expect(result.current.loadNotices).toEqual([]);
   });
@@ -388,6 +392,8 @@ describe("useCharacterDraft", () => {
       feats: undefined as unknown as CharacterEditorData["feats"],
       storedProficiencies: undefined as unknown as CharacterEditorData["storedProficiencies"],
       importedSpellcasting: undefined as unknown as boolean,
+      unlinkedClassLevels: undefined as unknown as number,
+      manualScoreBonuses: undefined as unknown as CharacterEditorData["manualScoreBonuses"],
     }));
     const { result } = await renderLoaded(9);
 

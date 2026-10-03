@@ -44,12 +44,16 @@ import { scorePreviews } from "./scorePreview";
 
 // What the rules need from the stored character (empty when creating).
 // adjustments: the import adjustments, which count in the derived scores.
+// unlinkedClassLevels and manualScoreBonuses: the class levels and the
+// player's own score rows the draft does not carry.
 export interface FeatContext {
   imported: boolean;
   storedFeats: EditorFeat[];
   storedProficiencies: StoredProficiencies;
   importedSpellcasting: boolean;
   adjustments: ImportAdjustmentRow[];
+  unlinkedClassLevels: number;
+  manualScoreBonuses: Partial<Record<Ability, number>>;
 }
 
 const UNKNOWN_FEAT = "Unknown feat.";
@@ -194,9 +198,13 @@ function derivedState(
   const without: CharacterDraft = { ...draft, feats: (draft.feats ?? []).filter((other) => other !== entry) };
   const others = activeFeats(without, catalog);
   const previews = scorePreviews(without, catalog, [], context.adjustments ?? []);
-  const scores = Object.fromEntries(ABILITY_ORDER.map((a) => [a, previews[a].total])) as Record<Ability, number | null>;
+  // The player's own rows count outside the cap, as on the derived score.
+  const scores = Object.fromEntries(ABILITY_ORDER.map((a) => {
+    const total = previews[a].total;
+    return [a, total === null ? null : total + (context.manualScoreBonuses?.[a] ?? 0)];
+  })) as Record<Ability, number | null>;
   return {
-    totalLevel: totalLevel(draft),
+    totalLevel: totalLevel(draft, context),
     scores,
     proficiencies: proficiencies(without, catalog, context, others),
     spellcasting: hasSpellcasting(draft, catalog, context, others),
@@ -204,9 +212,9 @@ function derivedState(
   };
 }
 
-// A11: every class entry's level, and at least 1.
-function totalLevel(draft: CharacterDraft): number {
-  let sum = 0;
+// A11: every class entry's level, linked (the draft's) or not, and at least 1.
+function totalLevel(draft: CharacterDraft, context: FeatContext): number {
+  let sum = context.unlinkedClassLevels ?? 0;
   for (const entry of draft.classes ?? []) {
     if (entry != null && typeof entry.level === "number" && Number.isFinite(entry.level)) sum += entry.level;
   }
@@ -627,6 +635,20 @@ export function featScoreIncreases(draft: CharacterDraft, catalog: CharacterCata
         if (count <= most) result.push({ ability, amount: 1, label: feat.name });
       }
     }
+  }
+  return result;
+}
+
+// D18 on the draft: per active feat its name and what it amounts to (its
+// GRANTED parts and picked options), for the passive effects of the preview.
+export function activeFeatFeatures(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+): { label: string; features: FeatureDTO[] }[] {
+  const result: { label: string; features: FeatureDTO[] }[] = [];
+  for (const entry of activeFeats(draft, catalog)) {
+    const feat = catalogFeat(catalog, entry?.featId ?? null);
+    if (feat) result.push({ label: feat.name, features: grantedFeatures(feat, entry) });
   }
   return result;
 }

@@ -178,6 +178,11 @@ export interface CharacterEditorData extends CharacterDraft {
   storedProficiencies: StoredProficiencies;
   // B2b P2: a class entry carries imported spellcasting rows.
   importedSpellcasting: boolean;
+  // B2b: the sum of the levels of the class entries without a linked class.
+  unlinkedClassLevels: number;
+  // B2b: per score, the sum of the player's own BONUS rows on its slot
+  // (abilities with 0 are left out).
+  manualScoreBonuses: Partial<Record<Ability, number>>;
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

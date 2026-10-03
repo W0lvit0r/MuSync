@@ -5,9 +5,9 @@ import type {
   ImportAdjustmentRow,
 } from "@/types/CharacterEditorTypes";
 import type { Ability } from "@/types/CharacterSheetTypes";
-import type { AdjustableValue } from "@/types/ClassesTypes";
+import type { AdjustableValue, FeatureDTO } from "@/types/ClassesTypes";
 import { abilityPickIncreases, activeFeatures, choiceSources } from "./picks";
-import { featScoreIncreases } from "./feats";
+import { activeFeatFeatures, featScoreIncreases } from "./feats";
 
 export interface ScorePart {
   label: string;
@@ -33,7 +33,8 @@ const SLOTS: Record<Ability, AdjustableValue> = {
 };
 
 // B2a D2-D4/P10 (mirror of SheetCalculator.score): per ability the base, the
-// increases (flat BONUS effects of the active features, ability picks, the
+// increases (flat BONUS effects of the active features and of the active
+// feats' parts, labelled by the feat (B2b), ability picks, the
 // "+1" picks of the draft's active feats (B2b), then `featIncreases`: rows the
 // draft does not hold -- the editor passes [], as an unlinked PDF feat has
 // no increases), the import adjustments of the score, which count inside the
@@ -46,23 +47,14 @@ export function scorePreviews(
   featIncreases: FeatScoreIncrease[],
   adjustments: ImportAdjustmentRow[],
 ): Record<Ability, ScorePreview> {
-  const sources = choiceSources(draft, catalog);
   const picks = draft.picks ?? [];
-  const flat = sources.flatMap((source) =>
-    activeFeatures(source, picks).flatMap((feature) =>
-      (feature.passives ?? []).flatMap((passive) =>
-        passive.effects.flatMap((effect) =>
-          effect.effectType === "MODIFICATION"
-          && effect.targetType === "ADJUSTABLE_VALUE"
-          && effect.type === "BONUS"
-          && effect.valueSource === "FLAT"
-          && effect.adjustableValue !== null
-            ? [{ slot: effect.adjustableValue, label: source.label, amount: effect.flatValue ?? 0 }]
-            : [],
-        ),
-      ),
-    ),
-  );
+  // B2b: the active feats' parts count like a source's active features.
+  const flat = [
+    ...choiceSources(draft, catalog).map((source) => ({
+      label: source.label, features: activeFeatures(source, picks),
+    })),
+    ...activeFeatFeatures(draft, catalog),
+  ].flatMap(({ label, features }) => features.flatMap((feature) => flatBonuses(feature, label)));
   const picked = abilityPickIncreases(draft, catalog);
   const fromFeats = featScoreIncreases(draft, catalog);
 
@@ -98,4 +90,19 @@ export function scorePreviews(
     result[ability] = { base, parts, total, capped };
   }
   return result;
+}
+
+// The flat BONUS value effects of a feature's passives.
+function flatBonuses(feature: FeatureDTO, label: string): { slot: AdjustableValue; label: string; amount: number }[] {
+  return (feature.passives ?? []).flatMap((passive) =>
+    passive.effects.flatMap((effect) =>
+      effect.effectType === "MODIFICATION"
+      && effect.targetType === "ADJUSTABLE_VALUE"
+      && effect.type === "BONUS"
+      && effect.valueSource === "FLAT"
+      && effect.adjustableValue !== null
+        ? [{ slot: effect.adjustableValue, label, amount: effect.flatValue ?? 0 }]
+        : [],
+    ),
+  );
 }

@@ -20,7 +20,7 @@ import type {
   PickDraft,
   StoredProficiencies,
 } from "@/types/CharacterEditorTypes";
-import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import { trimDraft, type FeatContext } from "@/pages/CharacterEditor/feats";
 import { ABILITIES, emptyDraft, validateDraft } from "@/pages/CharacterEditor/validateDraft";
 import { loadAuthData } from "@/utils/storage";
@@ -76,6 +76,7 @@ function pickFromEditor(p: PickDraft): PickDraft {
 }
 
 const NO_PROFICIENCIES: StoredProficiencies = { armor: [], weapons: [], tools: [] };
+const NO_BONUSES: Partial<Record<Ability, number>> = {};
 
 // The labels only sharpen the client-side pick check; without them the
 // server stays the judge of an unknown constant.
@@ -114,6 +115,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   const [storedFeats, setStoredFeats] = useState<EditorFeat[]>([]);
   const [storedProficiencies, setStoredProficiencies] = useState<StoredProficiencies>(NO_PROFICIENCIES);
   const [importedSpellcasting, setImportedSpellcasting] = useState(false);
+  const [unlinkedClassLevels, setUnlinkedClassLevels] = useState(0);
+  const [manualScoreBonuses, setManualScoreBonuses] = useState<Partial<Record<Ability, number>>>(NO_BONUSES);
   // B6: what trimPicks and trimFeats dropped from the stored draft when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -152,6 +155,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
             storedProficiencies: editorData.storedProficiencies ?? NO_PROFICIENCIES,
             importedSpellcasting: editorData.importedSpellcasting ?? false,
             adjustments: editorData.adjustments ?? [],
+            unlinkedClassLevels: editorData.unlinkedClassLevels ?? 0,
+            manualScoreBonuses: editorData.manualScoreBonuses ?? NO_BONUSES,
           };
           // B6/P12, F12: stored picks and feats the catalogue no longer
           // allows are dropped once, here; the draft stays clean.
@@ -164,6 +169,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           setStoredFeats(context.storedFeats);
           setStoredProficiencies(context.storedProficiencies);
           setImportedSpellcasting(context.importedSpellcasting);
+          setUnlinkedClassLevels(context.unlinkedClassLevels);
+          setManualScoreBonuses(context.manualScoreBonuses);
           setFeatScoreIncreases(editorData.featScoreIncreases ?? []);
           setAdjustments(editorData.adjustments ?? []);
           setUnlinkedClassNames(editorData.unlinkedClassNames ?? []);
@@ -194,7 +201,10 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     storedProficiencies,
     importedSpellcasting,
     adjustments,
-  }), [imported, storedFeats, storedProficiencies, importedSpellcasting, adjustments]);
+    unlinkedClassLevels,
+    manualScoreBonuses,
+  }), [imported, storedFeats, storedProficiencies, importedSpellcasting, adjustments, unlinkedClassLevels,
+    manualScoreBonuses]);
 
   const save = useCallback(async (): Promise<SaveResult> => {
     if (catalog === null || userId === null) {

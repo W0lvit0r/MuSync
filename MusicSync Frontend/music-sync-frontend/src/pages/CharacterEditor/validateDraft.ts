@@ -54,6 +54,8 @@ const NEW_CHARACTER: FeatContext = {
   storedProficiencies: { armor: [], weapons: [], tools: [] },
   importedSpellcasting: false,
   adjustments: [],
+  unlinkedClassLevels: 0,
+  manualScoreBonuses: {},
 };
 
 // originalAbilities: the character's stored base scores when editing (null

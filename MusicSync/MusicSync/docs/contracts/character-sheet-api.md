@@ -790,7 +790,9 @@ derived values). Only the character's owner or the campaign's DM.
       "picks": [], "unmetPrerequisites": [] }
   ],
   "storedProficiencies": { "armor": ["LIGHT_ARMOR"], "weapons": [], "tools": ["SMITHS_TOOLS"] },
-  "importedSpellcasting": false
+  "importedSpellcasting": false,
+  "unlinkedClassLevels": 3,
+  "manualScoreBonuses": { "STR": 2 }
 }
 ```
 
@@ -808,6 +810,15 @@ derived values). Only the character's owner or the campaign's DM.
   tool proficiency sets (an imported character's PDF sets) as constant names,
   sorted; `importedSpellcasting` is `true` when a class entry carries imported
   spellcasting rows. Both feed the client's prerequisite mirror.
+- `unlinkedClassLevels` (B2b) is the sum of the levels of the class entries
+  without a linked class (they are not in `classes`, but count for a
+  `"level N+"` prerequisite); `0` when there are none. `manualScoreBonuses`
+  (B2b) maps an ability to the sum of the player's own BONUS rows on its score
+  slot ("Imported adjustment" rows and SET_BASE / OVERRIDE rows are not
+  counted); abilities with a sum of 0 are left out. Both feed the client's
+  prerequisite mirror, which adds the bonuses after the cap at 20, as the
+  derived score does. SET_BASE / OVERRIDE / non-flat score effects are not
+  mirrored: the server stays authoritative.
 
 - `imported` (B2a) is `true` for a character the PDF import created. Its
   stored scores (`abilities`) are the PDF's **final** numbers, so the increases
