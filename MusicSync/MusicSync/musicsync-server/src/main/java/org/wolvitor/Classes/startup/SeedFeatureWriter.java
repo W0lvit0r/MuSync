@@ -25,7 +25,9 @@ import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.ProficencyLevel;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +97,17 @@ public class SeedFeatureWriter {
         feature.setProficiencyLevel(level);
         feature.setClassScope(scope);
         feature.setRequiresProficiency(requiresProficiency);
+    }
+
+    // Character creation B3a: the SPELLS choice settings; all four seed files
+    // carry them on every Selection (defaults on anything but a SPELLS one).
+    public void applySpellChoice(Feature feature, boolean ritualOnly, boolean attackRollOnly, SpellChoiceAccess access,
+                                 Integer uses, RegainAt regainAt) {
+        feature.setRitualOnly(ritualOnly);
+        feature.setAttackRollOnly(attackRollOnly);
+        feature.setSpellAccess(access);
+        feature.setSpellUses(uses);
+        feature.setSpellRegainAt(regainAt);
     }
 
     public void addAllowedValues(Feature feature, List<String> values, List<String> skills) {

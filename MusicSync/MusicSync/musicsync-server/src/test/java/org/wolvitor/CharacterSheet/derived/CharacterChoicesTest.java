@@ -98,9 +98,14 @@ class CharacterChoicesTest {
     }
 
     @Test
-    void abilityAndSpellsAreNotPickable() {
+    void abilityChoiceWithoutAPurposeIsNotPickable() {
         assertFalse(CharacterChoices.pickable(choice("A", 1L, 1, SelectionType.ABILITY)));
-        assertFalse(CharacterChoices.pickable(choice("S", 3L, 1, SelectionType.SPELLS)));
+    }
+
+    // B3a
+    @Test
+    void spellChoiceIsPickable() {
+        assertTrue(CharacterChoices.pickable(choice("S", 3L, 1, SelectionType.SPELLS)));
     }
 
     // B2b F2
@@ -109,14 +114,25 @@ class CharacterChoicesTest {
         assertTrue(CharacterChoices.pickable(choice("F", 2L, 1, SelectionType.FEAT)));
     }
 
+    // B3a: only a choice nobody picks (a one-ability spellcasting choice) still defers.
     @Test
     void choiceOfOnlyLaterOptionsIsDeferred() {
         Feature later = choice("Later", 1L, 4, SelectionType.OPTIONS);
-        Feature cantrips = option(later, "Cantrips", 2L);
-        Feature spells = option(later, "Spells", 3L);
-        cantrips.getOptions().add(choice("Cantrips", 4L, 4, SelectionType.SPELLS));
-        spells.getOptions().add(choice("Spells", 5L, 4, SelectionType.SPELLS));
+        Feature bard = option(later, "Bard", 2L);
+        Feature wizard = option(later, "Wizard", 3L);
+        bard.getOptions().add(spellcastingChoice("Casting", 4L, Ability.CHA));
+        wizard.getOptions().add(spellcastingChoice("Casting", 5L, Ability.INT));
         assertFalse(CharacterChoices.pickable(later));
+    }
+
+    // B3a: Spell Mastery's shape -- the only option nests spell choices.
+    @Test
+    void spellMasteryIsNoLongerDeferred() {
+        Feature mastery = choice("Spell Mastery", 1L, 18, SelectionType.OPTIONS);
+        Feature spells = option(mastery, "Spells", 2L);
+        spells.getOptions().add(choice("1st-level spell", 3L, 18, SelectionType.SPELLS));
+        spells.getOptions().add(choice("2nd-level spell", 4L, 18, SelectionType.SPELLS));
+        assertTrue(CharacterChoices.pickable(mastery));
     }
 
     // B2b F2: a feat option no longer defers its choice.
@@ -141,9 +157,23 @@ class CharacterChoicesTest {
         assertTrue(CharacterChoices.pickable(abilityChoice("Scores", 1L, AbilityPurpose.SCORE_INCREASE)));
     }
 
+    private static Feature spellcastingChoice(String name, long id, Ability... abilities) {
+        Feature feature = abilityChoice(name, id, AbilityPurpose.SPELLCASTING);
+        feature.getSelectionAbilities().addAll(List.of(abilities));
+        return feature;
+    }
+
+    // B3a: the player picks among several abilities.
     @Test
-    void spellcastingAbilityChoiceIsNot() {
-        assertFalse(CharacterChoices.pickable(abilityChoice("Casting", 1L, AbilityPurpose.SPELLCASTING)));
+    void multiAbilitySpellcastingChoiceIsPickable() {
+        assertTrue(CharacterChoices.pickable(spellcastingChoice("Casting", 1L, Ability.INT, Ability.WIS, Ability.CHA)));
+    }
+
+    // One ability is no choice: nothing to pick.
+    @Test
+    void oneAbilitySpellcastingChoiceIsNot() {
+        assertFalse(CharacterChoices.pickable(spellcastingChoice("Casting", 1L, Ability.CHA)));
+        assertFalse(CharacterChoices.pickable(abilityChoice("Casting", 2L, AbilityPurpose.SPELLCASTING)));
     }
 
     // The real Ability Score Improvement shape: "Ability Score Increase" nests

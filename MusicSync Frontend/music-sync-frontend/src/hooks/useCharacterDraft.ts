@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createCharacter,
   deleteImportAdjustment,
+  getCatalogSpells,
   getCharacterCatalog,
   getCharacterForEdit,
   getDraftFieldErrors,
@@ -10,8 +11,10 @@ import {
   updateCharacter,
 } from "@/services/characterSheetService";
 import type {
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
+  CharacterDraftRequest,
   CharacterEditorData,
   DraftFieldError,
   EditorFeat,
@@ -72,6 +75,9 @@ function pickFromEditor(p: PickDraft): PickDraft {
     values: p.values ?? [],
     skillIds: p.skillIds ?? [],
     abilities: p.abilities ?? [],
+    // B3a: the server replaces the stored picks with the sent ones (the save
+    // sends spellPicks: true), so the stored spell picks travel with the draft.
+    spellIds: p.spellIds ?? [],
   };
 }
 
@@ -89,11 +95,25 @@ async function loadProficiencyLabels(): Promise<ProficiencyLabelsDTO | null> {
   }
 }
 
+// B3a: the member spell list only sharpens the client-side spell rules and
+// feeds the spell picker; without it the server stays the judge of a spell
+// pick, and the stored spell picks are kept as they are.
+async function loadCatalogSpells(campaignId: number, userId: number): Promise<CatalogSpell[] | null> {
+  try {
+    return (await getCatalogSpells(campaignId, userId)) ?? null;
+  } catch (err) {
+    console.error("Failed to load the spell list:", err);
+    return null;
+  }
+}
+
 // Holds the whole character as a browser-side draft (C1); `save` validates
 // it with the server's rules and writes it in one request.
 export function useCharacterDraft(campaignId: number, characterId: number | null) {
   const [userId, setUserId] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<CharacterCatalog | null>(null);
+  // B3a: the member spell list; null when it could not be loaded (loading is `loading`).
+  const [spells, setSpells] = useState<CatalogSpell[] | null>(null);
   const [draft, setDraftState] = useState<CharacterDraft>(emptyDraft);
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -139,14 +159,16 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       }
       setUserId(auth.id);
       try {
-        const [loadedCatalog, editorData, labels] = await Promise.all([
+        const [loadedCatalog, editorData, labels, loadedSpells] = await Promise.all([
           getCharacterCatalog(campaignId, auth.id),
           characterId === null ? Promise.resolve(null) : getCharacterForEdit(campaignId, characterId, auth.id),
           loadProficiencyLabels(),
+          loadCatalogSpells(campaignId, auth.id),
         ]);
         if (cancelled) return;
         setCatalog(loadedCatalog);
         setProficiencyLabels(labels);
+        setSpells(loadedSpells);
         if (editorData) {
           const loaded = draftFromEditor(editorData);
           const context: FeatContext = {
@@ -159,8 +181,10 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
             manualScoreBonuses: editorData.manualScoreBonuses ?? NO_BONUSES,
           };
           // B6/P12, F12: stored picks and feats the catalogue no longer
-          // allows are dropped once, here; the draft stays clean.
-          const trimmed = trimDraft(loaded, loadedCatalog, context);
+          // allows are dropped once, here; the draft stays clean. B3a S15:
+          // so are stored spell picks that no longer fit their choice, when
+          // the spell list is loaded.
+          const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells);
           setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
@@ -210,14 +234,18 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     if (catalog === null || userId === null) {
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
-    const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels, featContext);
+    const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
+      spells);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
     try {
+      // B3a: the one place every save passes through. The flag tells the
+      // server the sent picks replace the stored spell picks too.
+      const body: CharacterDraftRequest = { ...draft, spellPicks: true };
       const saved = characterId === null
-        ? await createCharacter(campaignId, userId, draft)
-        : await updateCharacter(campaignId, characterId, userId, draft);
+        ? await createCharacter(campaignId, userId, body)
+        : await updateCharacter(campaignId, characterId, userId, body);
       setDirty(false);
       return { ok: true, characterId: saved.id };
     } catch (err) {
@@ -229,7 +257,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       setSaving(false);
     }
   }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-    userId]);
+    spells, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -241,6 +269,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
 
   return {
     catalog,
+    spells,
     draft,
     setDraft,
     dirty,

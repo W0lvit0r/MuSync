@@ -73,7 +73,7 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
     private void seedPrerequisites() {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
         new GlobalClassSeeder(classRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
     }
 
     private SrdSubclassSeedApplier applier() {
@@ -241,6 +241,27 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         assertThat(subclass("champion").getFeatures()).filteredOn(f -> "champion.seeder-probe".equals(f.getSourceKey()))
                 .singleElement().satisfies(f -> assertThat(f.getActions()).extracting(a -> a.getName())
                         .containsExactly(SeedFileWithNewFeature.ACTION_NAME));
+    }
+
+    // Character creation B3a: the Circle of the Land's bonus cantrip comes
+    // from the druid list -- the spell class resolves to the GLOBAL Druid --
+    // and is always available (no restriction, no uses).
+    @Test
+    void spellChoiceSettingsAreSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Feature cantrip = subclass("circle-of-the-land").getFeatures().stream()
+                .filter(f -> "circle-of-the-land.bonus-cantrip".equals(f.getSourceKey())).findFirst().orElseThrow();
+        assertThat(cantrip.getSpellLevel()).isZero();
+        assertThat(cantrip.getSpellClass().getSourceKey()).isEqualTo("druid");
+        assertThat(cantrip.getSpellClass().getCampaignId()).isNull();
+        assertThat(cantrip.isRitualOnly()).isFalse();
+        assertThat(cantrip.isAttackRollOnly()).isFalse();
+        assertThat(cantrip.getSpellAccess()).isNull();
+        assertThat(cantrip.getSpellUses()).isNull();
+        assertThat(cantrip.getSpellRegainAt()).isNull();
     }
 
     // Character creation B1: Blessings of Knowledge grants two of four

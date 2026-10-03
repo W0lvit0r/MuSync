@@ -28,7 +28,7 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -44,7 +44,7 @@ export default function CharacterEditorView() {
 
   const errors: DraftFieldError[] =
     serverErrors ?? (attempted && catalog
-      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext)
+      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells)
       : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
@@ -85,7 +85,7 @@ export default function CharacterEditorView() {
     const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
     if (catalog) {
       // Picks and feats: a changed choice takes its feat entry along (F12).
-      const trimmed = trimDraft(next, catalog, featContext);
+      const trimmed = trimDraft(next, catalog, featContext, spells);
       setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {
@@ -106,7 +106,8 @@ export default function CharacterEditorView() {
     setAttempted(true);
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
-    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext);
+    const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext,
+      spells);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -131,6 +132,7 @@ export default function CharacterEditorView() {
       picks: draft.picks ?? [],
       skills: catalog.skills ?? [],
       labels: proficiencyLabels,
+      spells,
       proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
       errors,
       onChange: (picks) => update({ picks }),

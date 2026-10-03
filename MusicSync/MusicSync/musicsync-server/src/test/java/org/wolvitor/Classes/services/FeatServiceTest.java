@@ -48,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // Task 4 the part-level 409s.
 @DataJpaTest
 @Import({FeatService.class, FeatCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class, FeatPickRules.class})
+        SubclassCatalog.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class FeatServiceTest {
 
     @Autowired private TestEntityManager entityManager;

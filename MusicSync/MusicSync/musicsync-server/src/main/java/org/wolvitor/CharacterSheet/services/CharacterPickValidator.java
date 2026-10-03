@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Character creation B1: the character's own picks, one error per choice
+// Character creation B1/B3a: the character's own picks, one error per choice
 // (the first failing rule of PickRules, P8).
 @Component
 @RequiredArgsConstructor
@@ -32,11 +32,14 @@ public class CharacterPickValidator {
     private static final String SPECIES = "SPECIES";
 
     private final SkillDefinitionRepository skillDefinitionRepository;
+    private final SpellChoiceRules spellChoiceRules;
 
     // sources: the draft's classes, subclasses and species. speciesFeatures only
-    // decides the tab of a pick on a choice that isn't open.
-    public List<DraftFieldErrorDTO> validate(List<CharacterChoices.Source> sources, List<Feature> speciesFeatures,
-                                             List<PickDraftDTO> drafts, Set<Long> proficientBaseline) {
+    // decides the tab of a pick on a choice that isn't open. campaignId: whose
+    // spells and class spell lists a spell pick is checked against (B3a).
+    public List<DraftFieldErrorDTO> validate(Long campaignId, List<CharacterChoices.Source> sources,
+                                             List<Feature> speciesFeatures, List<PickDraftDTO> drafts,
+                                             Set<Long> proficientBaseline) {
         PickIndex picks = PickIndex.ofDraft(drafts);
         Map<Long, CharacterChoices.OpenChoice> open = new LinkedHashMap<>();
         CharacterChoices.open(sources, picks).forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice));
@@ -46,6 +49,7 @@ public class CharacterPickValidator {
         Set<Long> speciesFeatureIds = new HashSet<>();
         collectIds(speciesFeatures, speciesFeatureIds);
         Set<Long> granted = CharacterChoices.grantedSkillIds(sources, picks);
+        PickRules.SpellCheck spells = spellChoiceRules.check(campaignId, PickRules.spellIds(drafts));
 
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         for (Long featureId : picks.selectionIds()) {
@@ -58,7 +62,7 @@ public class CharacterPickValidator {
                     : (choice.source().owner() == CharacterChoices.Owner.SPECIES ? SPECIES : CLASS);
             String message = choice == null ? PickRules.UNAVAILABLE
                     : PickRules.problem(choice.selection(), choice.allowed(), picks, standardSkills,
-                            () -> proficient(featureId, open, picks, proficientBaseline, granted));
+                            () -> proficient(featureId, open, picks, proficientBaseline, granted), spells);
             if (message != null) {
                 errors.add(new DraftFieldErrorDTO(tab, "picks[" + featureId + "]", message));
             }

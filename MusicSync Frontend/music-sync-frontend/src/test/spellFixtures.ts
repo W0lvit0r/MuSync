@@ -73,6 +73,12 @@ export function makeSpellbookEntry(overrides: Partial<SpellbookEntry> = {}): Spe
 export function makeGrantedSpell(overrides: Partial<GrantedSpell> = {}): GrantedSpell {
   return {
     spellEffectId: 50,
+    characterPickId: null,
+    characterFeatPickId: null,
+    atWill: false,
+    ability: null,
+    saveDc: null,
+    attackBonus: null,
     spellId: 100,
     spellName: "Misty Step",
     spellLevel: 2,

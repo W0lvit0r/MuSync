@@ -22,11 +22,13 @@ import {
   updateSubclassFeature,
   updateSubclassPassive,
 } from "@/services/subclassesService";
-import { getErrorMessage } from "@/services/classesService";
+import { getClasses, getErrorMessage } from "@/services/classesService";
 import { getSkillDefinitions } from "@/services/characterSheetService";
 import { getSpells } from "@/services/spellsService";
+import type { SelectionClassOption } from "@/types/FeatsTypes";
 import {
   CasterProgression,
+  ClassDTO,
   ClassSpellBudgetRowDTO,
   FeatureRequestDTO,
   MainAbility,
@@ -58,6 +60,8 @@ export interface UseSubclassesDataResult {
   // Reference data for the Effect editor; a failure here is non-fatal.
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
+  // B3a: the classes a SPELLS Selection on a subclass feature can name.
+  spellClasses: SelectionClassOption[];
   referenceError: string | null;
   // Sets/clears a subclass's own casterProgression override (Task 7). Both
   // replace the subclass in every group it appears in, same as
@@ -98,6 +102,7 @@ export function useSubclassesData(
   const [error, setError] = useState<string | null>(null);
   const [skillDefinitions, setSkillDefinitions] = useState<SkillDefinitionDTO[]>([]);
   const [spells, setSpells] = useState<SpellSummaryDTO[]>([]);
+  const [spellClasses, setSpellClasses] = useState<SelectionClassOption[]>([]);
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const [subclassBudgets, setSubclassBudgetsState] = useState<
     Record<number, ClassSpellBudgetRowDTO[]>
@@ -137,13 +142,16 @@ export function useSubclassesData(
     async function loadReferenceData(userId: number) {
       setReferenceError(null);
       try {
-        const [skills, spellList] = await Promise.all([
+        const [skills, spellList, classList] = await Promise.all([
           getSkillDefinitions(),
           getSpells(campaignId, userId),
+          // The SPELLS Selection's class picker; a failure leaves it empty.
+          getClasses(campaignId, userId).catch((): ClassDTO[] => []),
         ]);
         if (cancelled) return;
         setSkillDefinitions(skills);
         setSpells(spellList);
+        setSpellClasses(classList.map((c) => ({ id: c.id, name: c.name })));
       } catch (err) {
         if (cancelled) return;
         console.error("Failed to load spells/skills:", err);
@@ -449,6 +457,7 @@ export function useSubclassesData(
     treeApiFor,
     skillDefinitions,
     spells,
+    spellClasses,
     referenceError,
     setCasterProgression: setCasterProgressionFn,
     clearCasterProgression: clearCasterProgressionFn,

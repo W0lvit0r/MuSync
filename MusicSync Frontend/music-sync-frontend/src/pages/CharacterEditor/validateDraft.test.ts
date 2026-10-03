@@ -10,13 +10,21 @@ import {
   buildPick,
   buildPickCatalog,
   buildScoreChoice,
+  buildSpellCatalog,
+  buildSpellPick,
+  buildSpells,
   buildValidDraft,
   FEATURES,
   HALF_ELF,
+  HIGH_ELF,
   SKILLS,
+  SPELL_CHOICES,
+  SPELL_CLASSES,
+  SPELLS,
   VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type {
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   ClassEntryDraft,
@@ -311,6 +319,182 @@ describe("validateDraft feats", () => {
   });
 });
 
+// B3a: the spell rows of the server's CharacterPickValidatorTest, test for
+// test. The member spell list stands in for the server's spell lookups.
+describe("validateDraft spell picks", () => {
+  const FIGHTER = 1;
+  const WARLOCK = SPELL_CLASSES.warlock;
+  const spellCatalog = buildSpellCatalog();
+  const spells = buildSpells();
+  const tome = buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] });
+
+  // A level 1 Fighter of the High Elf species.
+  function validateElf(picks: PickDraft[], list: CatalogSpell[] | null = spells): DraftFieldError[] {
+    const draft = buildValidDraft({ classes: [{ classId: FIGHTER, level: 1, subclassId: null }], speciesId: HIGH_ELF, picks });
+    return validateDraft(draft, spellCatalog, null, [], null, undefined, list);
+  }
+
+  // A single-class Warlock of the given level (the Hill Dwarf of the valid draft).
+  function validateWarlock(level: number, picks: PickDraft[], list: CatalogSpell[] | null = spells): DraftFieldError[] {
+    const draft = buildValidDraft({ classes: [{ classId: WARLOCK, level, subclassId: null }], picks });
+    return validateDraft(draft, spellCatalog, null, [], null, undefined, list);
+  }
+
+  function expectSinglePick(errors: DraftFieldError[], tab: string, featureId: number, message: string) {
+    expect(errors).toEqual([{ tab, field: `picks[${featureId}]`, message }]);
+  }
+
+  it("validSpeciesCantrip", () => {
+    expect(validateElf([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt)])).toEqual([]);
+  });
+
+  it("wrongClass", () => {
+    expectSinglePick(validateElf([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance)]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Not an allowed pick.");
+  });
+
+  it("wrongLevel", () => {
+    expectSinglePick(validateElf([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.eyebite)]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Not an allowed pick.");
+  });
+
+  it("unknownSpell", () => {
+    expectSinglePick(validateElf([buildSpellPick(SPELL_CHOICES.highElfCantrip, 999_999)]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Unknown spell.");
+  });
+
+  // Another campaign's homebrew spell is never in the member spell list.
+  it("otherCampaignsHomebrewSpell", () => {
+    expectSinglePick(validateElf([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.foreign)]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Unknown spell.");
+  });
+
+  it("otherKindOnSpellChoice", () => {
+    expectSinglePick(validateElf([buildPick(SPELL_CHOICES.highElfCantrip, { values: ["Fire Bolt"] })]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Unknown spell.");
+  });
+
+  it("spellOnOptionsChoice", () => {
+    expectSinglePick(validateElf([buildSpellPick(FEATURES.fightingStyle, SPELLS.fireBolt)]),
+      "CLASS", FEATURES.fightingStyle, "Unknown option.");
+  });
+
+  // Spell ids on a skill, a value and an ability choice join their "unknown" rule.
+  it("spellOnTheOtherChoiceTypes", () => {
+    const validate = (speciesId: number, pick: PickDraft) => validateDraft(buildValidDraft({
+      classes: [{ classId: FIGHTER, level: 1, subclassId: null }], speciesId, picks: [pick],
+    }), spellCatalog, null, [], null, undefined, spells);
+
+    expectSinglePick(validate(21, buildSpellPick(FEATURES.fighterSkills, SPELLS.fireBolt)),
+      "CLASS", FEATURES.fighterSkills, "Unknown proficiency.");
+    expectSinglePick(validate(21, buildSpellPick(FEATURES.toolChoice, SPELLS.fireBolt)),
+      "SPECIES", FEATURES.toolChoice, "Unknown proficiency.");
+    expectSinglePick(
+      validate(VARIANT_HUMAN, buildPick(FEATURES.variantScores, { abilities: ["STR"], spellIds: [SPELLS.fireBolt] })),
+      "SPECIES", FEATURES.variantScores, "Unknown ability.",
+    );
+  });
+
+  it("sameSpellTwice", () => {
+    expectSinglePick(
+      validateWarlock(3, [tome, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.fireBolt)]),
+      "CLASS", SPELL_CHOICES.tomeCantrips, "This is already picked.",
+    );
+  });
+
+  it("tomeTakesAnyClass", () => {
+    expect(validateWarlock(3, [
+      tome, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast),
+    ])).toEqual([]);
+  });
+
+  it("tomeWithoutTheOption", () => {
+    expectSinglePick(validateWarlock(3, [buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt)]),
+      "CLASS", SPELL_CHOICES.tomeCantrips, "This choice isn't available.");
+    const blade = buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.blade] });
+    expectSinglePick(validateWarlock(3, [blade, buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt)]),
+      "CLASS", SPELL_CHOICES.tomeCantrips, "This choice isn't available.");
+  });
+
+  it("tooManySpells", () => {
+    expectSinglePick(
+      validateWarlock(3, [tome, buildSpellPick(SPELL_CHOICES.tomeCantrips,
+        SPELLS.fireBolt, SPELLS.guidance, SPELLS.eldritchBlast, SPELLS.frostBolt)]),
+      "CLASS", SPELL_CHOICES.tomeCantrips, "Pick at most 3.",
+    );
+  });
+
+  it("arcanumNeedsItsLevel", () => {
+    expectSinglePick(validateWarlock(10, [buildSpellPick(SPELL_CHOICES.mysticArcanum, SPELLS.eyebite)]),
+      "CLASS", SPELL_CHOICES.mysticArcanum, "This choice isn't available.");
+    expect(validateWarlock(11, [buildSpellPick(SPELL_CHOICES.mysticArcanum, SPELLS.eyebite)])).toEqual([]);
+  });
+
+  it("ritualOnlyRejectsANonRitual", () => {
+    expectSinglePick(validateWarlock(1, [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic, SPELLS.magicMissile)]),
+      "CLASS", SPELL_CHOICES.ritualBook, "Not an allowed pick.");
+    expect(validateWarlock(1, [buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic)])).toEqual([]);
+  });
+
+  it("attackRollOnlyRejectsOthers", () => {
+    expectSinglePick(validateWarlock(1, [buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.guidance)]),
+      "CLASS", SPELL_CHOICES.attackCantrip, "Not an allowed pick.");
+    expect(validateWarlock(1, [buildSpellPick(SPELL_CHOICES.attackCantrip, SPELLS.eldritchBlast)])).toEqual([]);
+  });
+
+  // The server's order: count, unknown, not fitting, repeat.
+  it("spellRulesKeepTheServersOrder", () => {
+    const cantrips = (...ids: number[]) => validateWarlock(3, [tome, buildSpellPick(SPELL_CHOICES.tomeCantrips, ...ids)]);
+    const message = (errors: DraftFieldError[]) => errors.map((e) => e.message);
+
+    expect(message(cantrips(999_999, SPELLS.eyebite, SPELLS.eyebite, SPELLS.fireBolt))).toEqual(["Pick at most 3."]);
+    expect(message(cantrips(999_999, SPELLS.eyebite, SPELLS.eyebite))).toEqual(["Unknown spell."]);
+    expect(message(cantrips(SPELLS.eyebite, SPELLS.eyebite))).toEqual(["Not an allowed pick."]);
+  });
+
+  // The member spell list failed to load: only the count, the kind and a
+  // repeat are checked; the server stays the judge of the rest.
+  it("spellRulesAreSkippedWithoutTheList", () => {
+    const validate = (picks: PickDraft[]) => validateElf(picks, null);
+    expect(validate([buildSpellPick(SPELL_CHOICES.highElfCantrip, 999_999)])).toEqual([]);
+    expect(validate([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance)])).toEqual([]);
+    expectSinglePick(validate([buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt, SPELLS.guidance)]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Pick at most 1.");
+    expectSinglePick(validate([buildPick(SPELL_CHOICES.highElfCantrip, { values: ["Fire Bolt"] })]),
+      "SPECIES", SPELL_CHOICES.highElfCantrip, "Unknown spell.");
+    // A caller that passes no list at all.
+    const unfitting = buildValidDraft({
+      classes: [{ classId: FIGHTER, level: 1, subclassId: null }],
+      speciesId: HIGH_ELF,
+      picks: [buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance)],
+    });
+    expect(validateDraft(unfitting, spellCatalog)).toEqual([]);
+    expectSinglePick(
+      validateWarlock(3, [tome, buildSpellPick(SPELL_CHOICES.tomeCantrips, 999_999, 999_999)], null),
+      "CLASS", SPELL_CHOICES.tomeCantrips, "This is already picked.",
+    );
+  });
+
+  // B3a P6: a spellcasting ability picked among several goes by the rules of
+  // a one-pick ability choice (B2a).
+  it("multiAbilitySpellcastingPick", () => {
+    const CASTING = 250;
+    const catalog = buildSpellCatalog();
+    catalog.classes[0].features.push(buildChoice(CASTING, "Casting", 1, "ABILITY", { 1: 1 }, {
+      abilityPurpose: "SPELLCASTING", abilities: ["INT", "WIS", "CHA"],
+    }));
+    const validate = (...picked: string[]) => validateDraft(buildValidDraft({
+      classes: [{ classId: FIGHTER, level: 1, subclassId: null }],
+      picks: [buildPick(CASTING, { abilities: picked as PickDraft["abilities"] })],
+    }), catalog, null, [], null, undefined, spells);
+
+    expect(validate("WIS")).toEqual([]);
+    expectSinglePick(validate("STR"), "CLASS", CASTING, "Not an allowed pick.");
+    expectSinglePick(validate("INT", "WIS"), "CLASS", CASTING, "Pick at most 1.");
+    expectSinglePick(validate("LUCK"), "CLASS", CASTING, "Unknown ability.");
+  });
+});
+
 // Mirrors the server's CharacterPickValidatorTest, test for test.
 describe("validateDraft picks", () => {
   const FIGHTER = 1;
@@ -477,7 +661,7 @@ describe("validateDraft picks", () => {
   // P4
   it("deferredChoice", () => {
     expectSinglePick(
-      validatePicked(single(FIGHTER, 4), [options(FEATURES.laterChoice, FEATURES.laterCantrips)]),
+      validatePicked(single(FIGHTER, 4), [options(FEATURES.laterChoice, FEATURES.laterBard)]),
       "CLASS", FEATURES.laterChoice, "This choice isn't available.",
     );
   });

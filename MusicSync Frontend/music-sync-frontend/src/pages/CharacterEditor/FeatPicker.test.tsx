@@ -32,7 +32,7 @@ describe("FeatPicker", () => {
     const names = namesShown();
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     expect(names).toContain("Alert");
-    expect(names).toHaveLength(10);
+    expect(names).toHaveLength(11);
   });
 
   it("searchFilters", () => {

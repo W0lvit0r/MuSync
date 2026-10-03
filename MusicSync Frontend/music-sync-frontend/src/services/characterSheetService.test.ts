@@ -17,6 +17,7 @@ import {
   putUseState,
   postRest,
   getCharacterCatalog,
+  getCatalogSpells,
   createCharacter,
   getCharacterForEdit,
   updateCharacter,
@@ -25,7 +26,7 @@ import {
 } from "./characterSheetService";
 
 import { apiError } from "@/test/itemFixtures";
-import type { CharacterDraft } from "@/types/CharacterEditorTypes";
+import type { CharacterDraftRequest } from "@/types/CharacterEditorTypes";
 
 vi.mock("@/services/authService", () => ({
   api: {
@@ -226,6 +227,26 @@ describe("characterSheetService", () => {
     expect(result).toEqual({ used: 1 });
   });
 
+  it("putUseState PUTs a pick-owned counter with exactly the owner field it is given", async () => {
+    mockedApi.put.mockResolvedValue({ data: { used: 1 } });
+
+    await putUseState(7, 1, 5, { characterPickId: 4, used: 1 });
+    await putUseState(7, 1, 5, { characterFeatPickId: 6, used: 2 });
+
+    expect(mockedApi.put).toHaveBeenNthCalledWith(
+      1,
+      "/7/characters/1/use-state",
+      { characterPickId: 4, used: 1 },
+      { params: { userId: 5 } },
+    );
+    expect(mockedApi.put).toHaveBeenNthCalledWith(
+      2,
+      "/7/characters/1/use-state",
+      { characterFeatPickId: 6, used: 2 },
+      { params: { userId: 5 } },
+    );
+  });
+
   it("putUseState PUTs a spellEffectId counter", async () => {
     mockedApi.put.mockResolvedValue({ data: { used: 2 } });
 
@@ -252,14 +273,15 @@ describe("characterSheetService", () => {
   });
 });
 
-const draft: CharacterDraft = {
+const draft: CharacterDraftRequest = {
   name: "Thorin", age: "", faith: "", hair: "", skin: "", eyes: "",
   height: "", weight: "", gender: "", alignment: "LAWFUL_GOOD",
   abilities: { STR: 15, DEX: 10, CON: 14, INT: 10, WIS: 12, CHA: null },
   classes: [{ classId: 4, level: 3, subclassId: null }],
   speciesId: 8, size: null,
-  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [] }],
+  picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [], spellIds: [7] }],
   feats: [],
+  spellPicks: true,
 };
 
 describe("character editor service calls", () => {
@@ -268,6 +290,17 @@ describe("character editor service calls", () => {
     const result = await getCharacterCatalog(7, 5);
     expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog", { params: { userId: 5 } });
     expect(result).toEqual({ classes: [], species: [] });
+  });
+
+  it("getCatalogSpells GETs the member spell list", async () => {
+    const spells = [{
+      id: 3, name: "Fire Bolt", level: 0, school: "EVOCATION", ritual: false, attackRoll: true, homebrew: false,
+      classIds: [2, 8],
+    }];
+    mockedApi.get.mockResolvedValue({ data: spells });
+    const result = await getCatalogSpells(7, 5);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog/spells", { params: { userId: 5 } });
+    expect(result).toEqual(spells);
   });
 
   it("createCharacter POSTs the draft as-is", async () => {

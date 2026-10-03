@@ -39,6 +39,12 @@ public final class FeatFeatures {
                 && feature.getAbilityPurpose() == AbilityPurpose.SPELLCASTING;
     }
 
+    // B3a P6: a spellcasting ability with several allowed abilities is the
+    // player's pick; with exactly one it is filled by the server (F10).
+    public static boolean isPickedSpellcastingSelection(Feature feature) {
+        return isSpellcastingSelection(feature) && feature.getSelectionAbilities().size() > 1;
+    }
+
     public static Set<Long> pickedOptionIds(CharacterFeat row) {
         Set<Long> ids = new HashSet<>();
         for (CharacterFeatPick pick : row.getPicks()) {
@@ -78,14 +84,16 @@ public final class FeatFeatures {
         }
     }
 
-    // B2b P7: what a draft picks on a feat -- options, "+1" abilities and
-    // proficiencies; never spells or a spellcasting ability.
+    // B2b P7 / B3a P6: what a draft picks on a feat -- options, "+1"
+    // abilities, proficiencies, spells and a spellcasting ability with several
+    // allowed abilities; never the one-ability spellcasting pick.
     public static boolean draftPickable(Feature selection) {
         SelectionType type = FeatureTreeOperations.currentType(selection);
         if (type == SelectionType.ABILITY) {
-            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE;
+            return selection.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE
+                    || isPickedSpellcastingSelection(selection);
         }
-        return type == SelectionType.OPTIONS || type == SelectionType.PROFICIENCY;
+        return type == SelectionType.OPTIONS || type == SelectionType.PROFICIENCY || type == SelectionType.SPELLS;
     }
 
     // The draft-side twin of activeSelections: the feat's own Selections, each

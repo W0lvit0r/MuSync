@@ -63,13 +63,78 @@ describe("SelectionFieldsEditor", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...v, spellClassId: 4 });
   });
 
-  it("hides the class picker for a non-feat SPELLS selection (E1 ruling)", () => {
+  it("classSelectOnAClassFeature", () => {
     const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS" };
-    const onChange = renderEditor(v, false, false);
+    const onChange = renderEditor(v, false, false, true);
 
-    expect(screen.queryByLabelText("Spell class")).toBeNull();
+    expect(screen.getByRole("option", { name: "Any class" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Spell class"), { target: { value: "4" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellClassId: 4 });
     fireEvent.change(screen.getByLabelText("Spell level"), { target: { value: "1" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...v, spellLevel: 1 });
+  });
+
+  // B3a: a class's list is the standard list plus the campaign's lists.
+  it("classHelpTextNamesTheStandardListAndTheCampaignLists", () => {
+    renderEditor({ ...defaultSelectionFields(), selectionType: "SPELLS" }, false, false, true);
+
+    expect(screen.getByText(/on that class's spell list: the standard list plus the campaign's spell lists/))
+      .toBeInTheDocument();
+  });
+
+  it("edits the ritual filter and the availability", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 1 };
+    const onChange = renderEditor(v, false, false);
+
+    fireEvent.click(screen.getByLabelText("Ritual spells only"));
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, ritualOnly: true });
+    fireEvent.change(screen.getByLabelText("Availability"), { target: { value: "AT_WILL" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellAccess: "AT_WILL" });
+    expect(screen.queryByLabelText("Uses")).toBeNull();
+  });
+
+  it("attackRollCheckboxOnlyForCantrips", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 0 };
+    const onChange = renderEditor(v, false, false);
+
+    fireEvent.click(screen.getByLabelText("Attack-roll cantrips only"));
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, attackRollOnly: true });
+  });
+
+  it("clearsTheAttackRollFilterWhenTheLevelRises", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 0, attackRollOnly: true,
+    };
+    const onChange = renderEditor(v, false, false);
+
+    fireEvent.change(screen.getByLabelText("Spell level"), { target: { value: "2" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellLevel: 2, attackRollOnly: false });
+  });
+
+  it("hidesTheAttackRollCheckboxAboveCantrips", () => {
+    renderEditor({ ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 1 }, false, false);
+    expect(screen.queryByLabelText("Attack-roll cantrips only")).toBeNull();
+  });
+
+  it("limitedShowsUsesAndRest", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellAccess: "LIMITED" };
+    const onChange = renderEditor(v, false, false);
+
+    fireEvent.change(screen.getByLabelText("Uses"), { target: { value: "3" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellUses: 3 });
+    fireEvent.change(screen.getByLabelText("Regains on"), { target: { value: "SHORT_REST" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellRegainAt: "SHORT_REST" });
+    expect(screen.getByRole("option", { name: "Long rest" })).toBeInTheDocument();
+  });
+
+  it("leavingLimitedResetsUsesAndRest", () => {
+    const v: SelectionFieldsValue = {
+      ...defaultSelectionFields(), selectionType: "SPELLS", spellAccess: "LIMITED", spellUses: 4, spellRegainAt: "SHORT_REST",
+    };
+    const onChange = renderEditor(v, false, false);
+
+    fireEvent.change(screen.getByLabelText("Availability"), { target: { value: "ALWAYS" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, spellAccess: "ALWAYS", spellUses: 1, spellRegainAt: "LONG_REST" });
   });
 
   it("edits a PROFICIENCY selection's category", () => {

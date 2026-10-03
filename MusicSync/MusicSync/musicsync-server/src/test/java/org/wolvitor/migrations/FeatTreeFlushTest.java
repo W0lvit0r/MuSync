@@ -52,7 +52,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // single test doesn't need the default pool size (10); a small cap keeps
 // this context's share of the shared container's max_connections modest.
 @Import({FeatService.class, FeatCatalog.class, FeatureTreeOperations.class, ActionPassiveRules.class,
-        SubclassCatalog.class, FeatPickRules.class})
+        SubclassCatalog.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
         "spring.datasource.hikari.minimum-idle=1"

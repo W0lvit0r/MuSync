@@ -1,12 +1,16 @@
 import { useState } from "react";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import { featuresUpTo } from "./classTabUtils";
-import ChoicePicker, { LATER_UPDATE_NOTE } from "./ChoicePicker";
+import ChoicePicker from "./ChoicePicker";
 import type { PickContext } from "./editorFields";
-import { isPickable } from "./picks";
+import { isPickable, type OpenChoice } from "./picks";
+import { isOneAbilitySpellcasting } from "./SpellPicker";
 
-// Read-only list of the features a character has at a level. Generic over
-// where the features come from (class, subclass, species).
+// The features a character has at a level, generic over where they come from
+// (class, subclass, species). Granted features and choices without a pick
+// block are plain rows (name, expandable description); a choice the player can
+// pick is its pick block. Subclass selections and the one-ability spellcasting
+// choice (the server fills it) are not shown.
 export default function FeatureList({
   features,
   upToLevel,
@@ -19,9 +23,14 @@ export default function FeatureList({
   const [open, setOpen] = useState<Set<number>>(new Set());
   // A pickable choice that is not open is out of scope (first class only,
   // multiclass only): it is not shown at all.
+  const openChoice = (f: FeatureDTO): OpenChoice | undefined =>
+    f.kind === "CHOICE" && pickContext && isPickable(f)
+      ? pickContext.open.find((c) => c.feature.id === f.id)
+      : undefined;
   const shown = featuresUpTo(features, upToLevel).filter(
     (f) => f.kind !== "SUBCLASS_SELECTION"
-      && !(pickContext && f.kind === "CHOICE" && isPickable(f) && !pickContext.open.some((c) => c.feature.id === f.id)),
+      && !isOneAbilitySpellcasting(f)
+      && !(pickContext && f.kind === "CHOICE" && isPickable(f) && !openChoice(f)),
   );
   if (shown.length === 0) return null;
 
@@ -35,30 +44,28 @@ export default function FeatureList({
 
   return (
     <ul className="mt-2 space-y-1">
-      {shown.map((f) => (
-        <li key={f.id} className="text-sm text-[#EDEDED]">
-          {f.kind === "CHOICE" && pickContext && isPickable(f) ? (
-            <ChoicePicker choice={pickContext.open.find((c) => c.feature.id === f.id)!} context={pickContext} />
-          ) : f.kind === "GRANTED" ? (
-            <>
-              <button
-                type="button"
-                aria-expanded={open.has(f.id)}
-                onClick={() => toggle(f.id)}
-                className="text-left hover:text-white"
-              >
-                {f.name} <span className="text-xs text-gray-500">Level {f.level}</span>
-              </button>
-              {open.has(f.id) && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-400">{f.description}</p>}
-            </>
-          ) : (
-            <>
-              <span>{f.name}</span>{" "}
-              <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
-            </>
-          )}
-        </li>
-      ))}
+      {shown.map((f) => {
+        const choice = openChoice(f);
+        return (
+          <li key={f.id} className="text-sm text-[#EDEDED]">
+            {choice && pickContext ? (
+              <ChoicePicker choice={choice} context={pickContext} />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-expanded={open.has(f.id)}
+                  onClick={() => toggle(f.id)}
+                  className="text-left hover:text-white"
+                >
+                  {f.name} <span className="text-xs text-gray-500">Level {f.level}</span>
+                </button>
+                {open.has(f.id) && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-400">{f.description}</p>}
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

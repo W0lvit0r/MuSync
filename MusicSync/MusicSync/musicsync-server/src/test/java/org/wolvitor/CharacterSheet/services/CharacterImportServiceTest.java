@@ -124,7 +124,8 @@ class CharacterImportServiceTest {
                 new BattleDefensesImporter(),
                 new InventoryProficienciesImporter(),
                 new InventoryImportService(catalogItemRepository, inventoryItemRepository),
-                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository, spellListRepository)),
+                new FeatImporter(new FeatCatalog(featRepository), new FeatPickRules(spellRepository,
+                        new org.wolvitor.Spells.services.ClassSpellLists(spellListRepository, characterClassRepository))),
                 new ImportAdjustmentService(new SheetCalculator()));
     }
 

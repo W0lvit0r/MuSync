@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { SelectionClassOption } from "@/types/FeatsTypes";
 import {
   CASTER_PROGRESSIONS,
   CASTER_PROGRESSION_LABELS,
@@ -33,6 +34,8 @@ export interface SubclassDetailProps {
   api: SubclassTreeApi;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
+  // The classes a SPELLS Selection can name.
+  spellClasses?: SelectionClassOption[];
   referenceError: string | null;
   // Caster-progression override (Task 7). Selecting a real value PUTs it;
   // selecting "Inherit from class" always clears through the dedicated
@@ -69,6 +72,7 @@ export default function SubclassDetail({
   api,
   skillDefinitions,
   spells,
+  spellClasses,
   referenceError,
   onSetCasterProgression,
   onClearCasterProgression,
@@ -296,10 +300,12 @@ export default function SubclassDetail({
         spells={spells}
         referenceError={referenceError}
         minLevel={selectionLevel}
+        spellClasses={spellClasses}
       />
 
       {showCreateModal && (
         <FeatureFormModal
+          spellClasses={spellClasses}
           skills={skillDefinitions}
           proficiencyLabels={proficiencyLabels}
           allowedKinds={["GRANTED", "CHOICE"]}

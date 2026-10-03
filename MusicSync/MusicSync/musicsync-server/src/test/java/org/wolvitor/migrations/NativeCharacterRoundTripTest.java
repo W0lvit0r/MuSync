@@ -30,6 +30,21 @@ import org.wolvitor.CharacterSheet.services.CharacterDraftValidator;
 import org.wolvitor.CharacterSheet.services.CharacterEditorService;
 import org.wolvitor.CharacterSheet.services.CharacterFeatValidator;
 import org.wolvitor.CharacterSheet.services.CharacterPickValidator;
+import org.wolvitor.CharacterSheet.services.CasterProgressionResolver;
+import org.wolvitor.CharacterSheet.services.CharacterUseStateService;
+import org.wolvitor.CharacterSheet.services.SpellBudgetCalculator;
+import org.wolvitor.CharacterSheet.services.SpellSlotCalculator;
+import org.wolvitor.CharacterSheet.services.SpellbookAssembler;
+import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
+import org.wolvitor.Spells.entities.SpellList;
+import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
+import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
+import org.wolvitor.dtos.CharacterSheet.UseStateRequestDTO;
+import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Species;
@@ -78,7 +93,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 // A native character stores inputs only; the sheet is derived on read. This
 // runs the real schema: create, flush, reload from the database, derive.
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
-        CharacterFeatValidator.class, FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class})
+        CharacterFeatValidator.class, FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
+        org.wolvitor.CharacterSheet.services.SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
+        // B3a Task 7: the spellbook and the use-state routes over a created character.
+        SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class,
+        CasterProgressionResolver.class, SpellUpcastResolver.class, CharacterUseStateService.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
         "spring.datasource.hikari.minimum-idle=1"
@@ -95,6 +114,10 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
     private CharacterDtoAssembler assembler;
     @Autowired
     private PlatformTransactionManager transactionManager;
+    @Autowired
+    private SpellbookAssembler spellbookAssembler;
+    @Autowired
+    private CharacterUseStateService useStateService;
 
     @Test
     void fighterThreeDerivesFromStoredInputsAfterReload() {
@@ -637,6 +660,208 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
             Collections.reverse(cleanup);
             cleanup.forEach(step -> tx.executeWithoutResult(s -> step.run()));
         }
+    }
+
+    // ---- character creation B3a: picked spells ----
+
+    private Spell wizardSpell(String name, int level) {
+        return entityManager.persist(new Spell(null, null, name, level, SpellSchool.EVOCATION,
+                CastingTime.ACTION, 1, RangeType.RANGED, 30, AreaOfEffectShape.NONE, null, null, true, false, false,
+                null, false, false, 0, DurationUnit.INSTANTANEOUS, "A spell.", ""));
+    }
+
+    // A nested SPELLS choice under `option`, limited to `cls`'s list.
+    private static Feature nestedSpellChoice(Feature option, String name, int level, int picks, int spellLevel,
+                                             CharacterClass cls) {
+        Feature choice = new Feature();
+        choice.setName(name);
+        choice.setLevel(level);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(SelectionType.SPELLS);
+        choice.setSpellLevel(spellLevel);
+        choice.setSpellClass(cls);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, level, picks));
+        choice.setParentFeature(option);
+        option.getOptions().add(choice);
+        return choice;
+    }
+
+    private static PickDraftDTO spellPicks(Feature choice, Spell... spells) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setSpellIds(java.util.Arrays.stream(spells).map(Spell::getId).toList());
+        return pick;
+    }
+
+    // B3a Task 7: a High Elf's cantrip and Magic Initiate's two cantrips and
+    // 1st-level spell reach the spellbook as granted rows after a reload; the
+    // 1st-level spell counts once per long rest on its own pick. The feat is
+    // taken through the "Feat" option of the Wizard's level-4 Ability Score
+    // Improvement.
+    @Test
+    void highElfWizardWithMagicInitiate() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-spell-picks.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Spell Picks", "code-native-spk",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Spell Picks", false)));
+        CharacterClass wizard = new CharacterClass(null, null, "Spell Picks Wizard", new ArrayList<>());
+        wizard.setHitDie(Die.D6);
+        wizard.setSpellcastingAbility(Ability.INT);
+        wizard.setCasterProgression(org.wolvitor.enums.CasterProgression.FULL);
+        entityManager.persist(wizard);
+        Feature asi = choice(wizard, "Ability Score Improvement", SelectionType.OPTIONS);
+        asi.setLevel(4);
+        asi.getPickCounts().get(0).setLevel(4);
+        Feature featOption = option(asi, "Feat");
+        featOption.setLevel(4);
+        Feature asiFeat = new Feature();
+        asiFeat.setName("Feat");
+        asiFeat.setLevel(4);
+        asiFeat.setKind(FeatureKind.CHOICE);
+        asiFeat.setSelectionType(SelectionType.FEAT);
+        asiFeat.getPickCounts().add(new FeaturePickCount(null, asiFeat, 4, 1));
+        asiFeat.setParentFeature(featOption);
+        featOption.getOptions().add(asiFeat);
+        entityManager.persist(asi);
+
+        Species elf = entityManager.persist(new Species(null, null, null, "Spell Picks Elf"));
+        Species highElf = new Species(null, null, elf, "Spell Picks High Elf");
+        highElf.getSizes().add(SizeEnum.MEDIUM);
+        highElf.getSpellcastingAbilities().add(Ability.INT);
+        Feature elfCantrip = new Feature();
+        elfCantrip.setName("Cantrip");
+        elfCantrip.setLevel(1);
+        elfCantrip.setKind(FeatureKind.CHOICE);
+        elfCantrip.setSelectionType(SelectionType.SPELLS);
+        elfCantrip.setSpellLevel(0);
+        elfCantrip.setSpellClass(wizard);
+        elfCantrip.getPickCounts().add(new FeaturePickCount(null, elfCantrip, 1, 1));
+        highElf.adopt(elfCantrip);
+        highElf.getFeatures().add(elfCantrip);
+        entityManager.persist(highElf);
+        elf.getSubspecies().add(highElf);
+
+        Feat initiate = new Feat(null, null, "Spell Picks Magic Initiate");
+        Feature spellList = new Feature();
+        spellList.setName("Spell List");
+        spellList.setLevel(1);
+        spellList.setKind(FeatureKind.CHOICE);
+        spellList.setSelectionType(SelectionType.OPTIONS);
+        spellList.getPickCounts().add(new FeaturePickCount(null, spellList, 1, 1));
+        initiate.adopt(spellList);
+        initiate.getFeatures().add(spellList);
+        Feature wizardList = option(spellList, "Wizard");
+        Feature cantrips = nestedSpellChoice(wizardList, "Cantrips", 1, 2, 0, wizard);
+        Feature firstLevel = nestedSpellChoice(wizardList, "1st-level Spell", 1, 1, 1, wizard);
+        firstLevel.setSpellAccess(SpellChoiceAccess.LIMITED);
+        firstLevel.setSpellUses(1);
+        firstLevel.setSpellRegainAt(RegainAt.LONG_REST);
+        Feature castingAbility = new Feature();
+        castingAbility.setName("Spellcasting Ability");
+        castingAbility.setLevel(1);
+        castingAbility.setKind(FeatureKind.CHOICE);
+        castingAbility.setSelectionType(SelectionType.ABILITY);
+        castingAbility.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        castingAbility.getSelectionAbilities().add(Ability.INT);
+        castingAbility.getPickCounts().add(new FeaturePickCount(null, castingAbility, 1, 1));
+        castingAbility.setParentFeature(wizardList);
+        wizardList.getOptions().add(castingAbility);
+        entityManager.persist(initiate);
+
+        Spell fireBolt = wizardSpell("Spell Picks Fire Bolt", 0);
+        Spell light = wizardSpell("Spell Picks Light", 0);
+        Spell mageHand = wizardSpell("Spell Picks Mage Hand", 0);
+        Spell shield = wizardSpell("Spell Picks Shield", 1);
+        entityManager.persist(new SpellList(null, campaign.getId(), "Spell Picks Wizard list", List.of(wizard),
+                List.of(fireBolt, light, mageHand, shield)));
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Elaria");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(wizard.getId(), 4))));
+        draft.setSpeciesId(highElf.getId());
+        Map<Ability, Integer> scores = tens();
+        scores.put(Ability.INT, 16);
+        draft.setAbilities(scores);
+        PickDraftDTO asiPick = new PickDraftDTO();
+        asiPick.setFeatureId(asi.getId());
+        asiPick.setOptionIds(List.of(featOption.getId()));
+        draft.setPicks(List.of(asiPick, spellPicks(elfCantrip, fireBolt)));
+        PickDraftDTO listPick = new PickDraftDTO();
+        listPick.setFeatureId(spellList.getId());
+        listPick.setOptionIds(List.of(wizardList.getId()));
+        draft.setFeats(new ArrayList<>(List.of(featEntry(initiate.getId(), asiFeat.getId(), listPick,
+                spellPicks(cantrips, light, mageHand), spellPicks(firstLevel, shield)))));
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long id = ((CharacterDTO) response.getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(characterRepository.findById(id).orElseThrow(), player);
+
+        assertThat(book.getGranted())
+                .extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getSourceName,
+                        GrantedSpellDTO::getFeatureName, GrantedSpellDTO::getAccessType)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("Spell Picks Fire Bolt", "Spell Picks High Elf", "Cantrip",
+                                SpellAccessType.PERMANENT),
+                        org.assertj.core.groups.Tuple.tuple("Spell Picks Light", "Spell Picks Magic Initiate",
+                                "Spell List", SpellAccessType.PERMANENT),
+                        org.assertj.core.groups.Tuple.tuple("Spell Picks Mage Hand", "Spell Picks Magic Initiate",
+                                "Spell List", SpellAccessType.PERMANENT),
+                        org.assertj.core.groups.Tuple.tuple("Spell Picks Shield", "Spell Picks Magic Initiate",
+                                "Spell List", SpellAccessType.LIMITED));
+        // INT 16 (+3) at level 4 (proficiency bonus 2), for the species and the feat alike.
+        assertThat(book.getGranted()).allSatisfy(row -> {
+            assertThat(row.getAbility()).isEqualTo(Ability.INT);
+            assertThat(row.getSaveDc()).isEqualTo(13);
+            assertThat(row.getAttackBonus()).isEqualTo(5);
+            assertThat(row.getSpellEffectId()).isNull();
+        });
+        GrantedSpellDTO elfRow = book.getGranted().get(0);
+        assertThat(elfRow.getCharacterPickId()).isNotNull();
+        assertThat(elfRow.getCharacterFeatPickId()).isNull();
+        assertThat(elfRow.getFeatureId()).isEqualTo(elfCantrip.getId());
+        GrantedSpellDTO shieldRow = book.getGranted().get(3);
+        assertThat(shieldRow.getCharacterFeatPickId()).isNotNull();
+        assertThat(shieldRow.getCharacterPickId()).isNull();
+        assertThat(shieldRow.getFeatureId()).isEqualTo(firstLevel.getId());
+        assertThat(shieldRow.getMaxUses()).isEqualTo(1);
+        assertThat(shieldRow.getRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(shieldRow.getUsed()).isNull();
+        // Granted rows are no prepared rows and use no budget.
+        assertThat(book.getPrepared()).isEmpty();
+        assertThat(book.getClasses()).singleElement().satisfies(cls -> {
+            assertThat(cls.getPreparedCantrips()).isZero();
+            assertThat(cls.getPreparedSpells()).isZero();
+        });
+        entityManager.clear();
+
+        UseStateRequestDTO spend = new UseStateRequestDTO();
+        spend.setCharacterFeatPickId(shieldRow.getCharacterFeatPickId());
+        spend.setUsed(1);
+        assertThat(useStateService.setUseState(campaign.getId(), player.getId(), id, spend).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        SpellbookDTO spent = spellbookAssembler.assemble(characterRepository.findById(id).orElseThrow(), player);
+        assertThat(spent.getGranted()).filteredOn(row -> row.getUsed() != null)
+                .extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getUsed)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Spell Picks Shield", 1));
+        entityManager.clear();
+
+        RestRequestDTO longRest = new RestRequestDTO();
+        longRest.setRestType(RegainAt.LONG_REST);
+        ResponseEntity<?> rested = useStateService.rest(campaign.getId(), player.getId(), id, longRest);
+        assertThat((Map<?, ?>) rested.getBody()).extracting(body -> body.get("cleared")).isEqualTo(1);
+        entityManager.flush();
+        entityManager.clear();
+
+        SpellbookDTO afterRest = spellbookAssembler.assemble(characterRepository.findById(id).orElseThrow(), player);
+        assertThat(afterRest.getGranted()).hasSize(4).allSatisfy(row -> assertThat(row.getUsed()).isNull());
     }
 
     private SkillDefinition skill(String name, Ability main) {

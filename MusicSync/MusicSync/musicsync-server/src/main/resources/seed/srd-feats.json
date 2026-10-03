@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "generatedAt": "2026-10-02T21:49:19.149Z",
+  "version": 5,
+  "generatedAt": "2026-10-03T19:20:19.888Z",
   "source": "open5e srd-2014 (Grappler, pinned 4b314ad) + 41 authored PHB 2014 feats, curated (two passes + owner review)",
   "entries": [
     {
@@ -29,7 +29,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -160,7 +165,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -482,7 +492,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -538,7 +553,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -786,7 +806,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -861,7 +886,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -944,7 +974,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -993,7 +1028,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1058,7 +1098,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1081,7 +1126,12 @@
             "spellClass": null,
             "picks": 3,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -1229,21 +1279,19 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
               "sourceKey": "magic-initiate.spell-list.bard",
               "name": "Bard",
               "description": "Learn two bard cantrips and one 1st-level bard spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1263,7 +1311,12 @@
                     "spellClass": "bard",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1286,7 +1339,12 @@
                     "spellClass": "bard",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1311,7 +1369,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1324,14 +1387,7 @@
               "sourceKey": "magic-initiate.spell-list.cleric",
               "name": "Cleric",
               "description": "Learn two cleric cantrips and one 1st-level cleric spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Wisdom is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1351,7 +1407,12 @@
                     "spellClass": "cleric",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1374,7 +1435,12 @@
                     "spellClass": "cleric",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1399,7 +1465,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1412,14 +1483,7 @@
               "sourceKey": "magic-initiate.spell-list.druid",
               "name": "Druid",
               "description": "Learn two druid cantrips and one 1st-level druid spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Wisdom is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1439,7 +1503,12 @@
                     "spellClass": "druid",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1462,7 +1531,12 @@
                     "spellClass": "druid",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1487,7 +1561,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1500,14 +1579,7 @@
               "sourceKey": "magic-initiate.spell-list.sorcerer",
               "name": "Sorcerer",
               "description": "Learn two sorcerer cantrips and one 1st-level sorcerer spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1527,7 +1599,12 @@
                     "spellClass": "sorcerer",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1550,7 +1627,12 @@
                     "spellClass": "sorcerer",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1575,7 +1657,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1588,14 +1675,7 @@
               "sourceKey": "magic-initiate.spell-list.warlock",
               "name": "Warlock",
               "description": "Learn two warlock cantrips and one 1st-level warlock spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Charisma is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1615,7 +1695,12 @@
                     "spellClass": "warlock",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1638,7 +1723,12 @@
                     "spellClass": "warlock",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1663,7 +1753,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1676,14 +1771,7 @@
               "sourceKey": "magic-initiate.spell-list.wizard",
               "name": "Wizard",
               "description": "Learn two wizard cantrips and one 1st-level wizard spell. You can cast the 1st-level spell once at its lowest level, regaining that casting after a long rest. Intelligence is your spellcasting ability for these spells.",
-              "uses": {
-                "source": "FLAT",
-                "flat": 1,
-                "ability": null,
-                "perLevelMultiplier": null,
-                "rows": [],
-                "regainAt": "LONG_REST"
-              },
+              "uses": null,
               "actions": [],
               "passives": [],
               "selections": [
@@ -1703,7 +1791,12 @@
                     "spellClass": "wizard",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1726,7 +1819,12 @@
                     "spellClass": "wizard",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": "LIMITED",
+                    "spellUses": 1,
+                    "spellRegainAt": "LONG_REST"
                   },
                   "options": [],
                   "actions": [],
@@ -1751,7 +1849,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -1763,10 +1866,10 @@
           ],
           "actions": [],
           "passives": [],
-          "curationNote": "Each option carries uses (FLAT 1, LONG_REST) for the free casting of the chosen 1st-level spell; the model can't tie that limit to the picked spell itself."
+          "curationNote": "The free casting of the chosen 1st-level spell (once per long rest) sits on each option's level-1-spell choice (availability LIMITED, 1 use, long rest), not on the option."
         }
       ],
-      "curationNote": "Once-per-long-rest casting of the chosen 1st-level spell is modelled as a FLAT 1 / LONG_REST use on each class option; the link between that use and the picked spell, and 'cast at its lowest level', remain text."
+      "curationNote": "The once-per-long-rest casting of the chosen 1st-level spell is the availability of each class option's level-1-spell choice (LIMITED, 1 use, long rest; character creation B3a); 'cast at its lowest level' remains text."
     },
     {
       "sourceKey": "martial-adept",
@@ -1792,7 +1895,12 @@
             "spellClass": null,
             "picks": 2,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2118,7 +2226,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2238,7 +2351,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2398,7 +2516,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": true
+            "grantsSavingThrow": true,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -2457,7 +2580,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -2484,12 +2612,17 @@
                     "spellClass": "bard",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.bard.spellcasting-ability",
@@ -2509,7 +2642,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2542,12 +2680,17 @@
                     "spellClass": "cleric",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.cleric.spellcasting-ability",
@@ -2567,7 +2710,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2600,12 +2748,17 @@
                     "spellClass": "druid",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.druid.spellcasting-ability",
@@ -2625,7 +2778,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2658,12 +2816,17 @@
                     "spellClass": "sorcerer",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.sorcerer.spellcasting-ability",
@@ -2683,7 +2846,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2716,12 +2884,17 @@
                     "spellClass": "warlock",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.warlock.spellcasting-ability",
@@ -2741,7 +2914,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2774,12 +2952,17 @@
                     "spellClass": "wizard",
                     "picks": 2,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": true,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The ritual-tag filter can't be held by the model; only ritual spells are allowed."
+                  "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "ritual-caster.ritual-class.wizard.spellcasting-ability",
@@ -2799,7 +2982,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -2838,7 +3026,7 @@
           "curationNote": "Adding spells over time can't be expressed; text only."
         }
       ],
-      "curationNote": "Class pick modelled per the Magic Initiate pattern. The ritual-tag filter, ritual-only casting and later copied rituals are text only."
+      "curationNote": "Class pick modelled per the Magic Initiate pattern. The picks are limited to ritual spells (ritualOnly on each nested Selection; character creation B3a); ritual-only casting and later copied rituals are text only."
     },
     {
       "sourceKey": "savage-attacker",
@@ -3041,7 +3229,12 @@
             "spellClass": null,
             "picks": 3,
             "secondProficiencyCategory": "TOOL",
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -3168,7 +3361,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [
             {
@@ -3195,12 +3393,17 @@
                     "spellClass": "bard",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.bard.spellcasting-ability",
@@ -3220,7 +3423,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3253,12 +3461,17 @@
                     "spellClass": "cleric",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.cleric.spellcasting-ability",
@@ -3278,7 +3491,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3311,12 +3529,17 @@
                     "spellClass": "druid",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.druid.spellcasting-ability",
@@ -3336,7 +3559,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3369,12 +3597,17 @@
                     "spellClass": "sorcerer",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.sorcerer.spellcasting-ability",
@@ -3394,7 +3627,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3427,12 +3665,17 @@
                     "spellClass": "warlock",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.warlock.spellcasting-ability",
@@ -3452,7 +3695,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3485,12 +3733,17 @@
                     "spellClass": "wizard",
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": true,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
                   "passives": [],
-                  "curationNote": "The model can't restrict the pick to cantrips that require an attack roll; that filter is enforced by the player."
+                  "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
                 },
                 {
                   "sourceKey": "spell-sniper.bonus-cantrip.wizard.spellcasting-ability",
@@ -3510,7 +3763,12 @@
                     "spellClass": null,
                     "picks": 1,
                     "secondProficiencyCategory": null,
-                    "grantsSavingThrow": false
+                    "grantsSavingThrow": false,
+                    "ritualOnly": false,
+                    "attackRollOnly": false,
+                    "spellAccess": null,
+                    "spellUses": null,
+                    "spellRegainAt": null
                   },
                   "options": [],
                   "actions": [],
@@ -3525,7 +3783,7 @@
           "curationNote": null
         }
       ],
-      "curationNote": "Cantrip picks can't be filtered to spells needing an attack roll; noted on each nested cantrip Selection. Range doubling and cover-ignoring are text."
+      "curationNote": "The cantrip picks are limited to spells that need an attack roll (attackRollOnly on each nested cantrip Selection; character creation B3a). Range doubling and cover-ignoring are text."
     },
     {
       "sourceKey": "tavern-brawler",
@@ -3554,7 +3812,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -3743,7 +4006,12 @@
             "spellClass": null,
             "picks": 1,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],
@@ -3766,7 +4034,12 @@
             "spellClass": null,
             "picks": 4,
             "secondProficiencyCategory": null,
-            "grantsSavingThrow": false
+            "grantsSavingThrow": false,
+            "ritualOnly": false,
+            "attackRollOnly": false,
+            "spellAccess": null,
+            "spellUses": null,
+            "spellRegainAt": null
           },
           "options": [],
           "actions": [],

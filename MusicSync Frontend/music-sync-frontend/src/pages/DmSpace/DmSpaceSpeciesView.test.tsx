@@ -39,6 +39,7 @@ const BASE: UseSpeciesDataResult = {
   treeApiFor: () => ({}) as SpeciesTreeApi,
   skillDefinitions: [],
   spells: [],
+  spellClasses: [],
   referenceError: null,
 };
 

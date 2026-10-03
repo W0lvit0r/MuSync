@@ -80,6 +80,7 @@ const entries = input.map((sin) => {
       sourceKey: rekey(f.sourceKey), name: f.name, level: f.level, kind: f.kind, description, uses: uses(f.uses),
       selection: s ? { type: s.type, proficiencyCategory: s.proficiencyCategory ?? null, abilities: arr(s.abilities),
         abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: s.spellLevel ?? null,
+        spellClass: null,
         pickCounts: arr(s.pickCounts).map((r) => ({ level: r.level, picks: r.picks })) } : null,
       options: arr(f.options).map((o0) => {
         const o = withOverride(o0.sourceKey, o0);

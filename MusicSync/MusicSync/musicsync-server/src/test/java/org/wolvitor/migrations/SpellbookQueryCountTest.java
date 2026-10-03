@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
@@ -23,6 +24,7 @@ import org.wolvitor.CharacterSheet.services.SpellcastingCalculator;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.entities.Subclass;
@@ -43,7 +45,9 @@ import org.wolvitor.enums.CastingTime;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.DurationUnit;
+import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.RangeType;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellSchool;
 
 import java.time.Instant;
@@ -63,7 +67,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 //
 // Mirrors InventoryListQueryCountTest, which is the in-house precedent.
 @Import({SpellbookService.class, CharacterInventoryService.class, SpellbookAssembler.class,
-        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
+        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 
@@ -167,6 +171,69 @@ class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 
         assertThat(single).isLessThanOrEqualTo(MAX_STATEMENTS);
         assertThat(multi).isEqualTo(single);
+    }
+
+    // B3a Task 7: what every fixture above measures, pinned. Picked spells are
+    // read off rows the read already loads (the character's picks, the feat
+    // rows' picks, the one use-state query), so a character without spell
+    // picks pays nothing for them: this is the count measured before picked
+    // spells reached the spellbook (33 as described above, plus the seeded
+    // class lists' statement of B3a Task 3).
+    private static final long STATEMENTS_WITHOUT_SPELL_PICKS = 34;
+
+    @Test
+    void aCharacterWithoutSpellPicksCostsNoExtraStatement() {
+        Fixture plain = seed("no-picks", 1, 5);
+
+        assertThat(statementsFor(() -> spellbookOf(plain))).isEqualTo(STATEMENTS_WITHOUT_SPELL_PICKS);
+    }
+
+    // The picked spells themselves cost one statement however many there are.
+    @Test
+    void spellPicksCostTheSameForOneAndThreePicks() {
+        Fixture one = seed("one-pick", 1, 5);
+        addSpellPicks(one, 1);
+        Fixture three = seed("three-picks", 1, 5);
+        addSpellPicks(three, 3);
+
+        long forOne = statementsFor(() -> grantedOf(one, 1));
+        long forThree = statementsFor(() -> grantedOf(three, 3));
+
+        assertThat(forThree).isEqualTo(forOne).isLessThanOrEqualTo(MAX_STATEMENTS);
+    }
+
+    // A SPELLS choice on the fixture's first class with `count` picked cantrips.
+    private void addSpellPicks(Fixture fixture, int count) {
+        // seed() leaves the character managed with an empty classes list.
+        entityManager.clear();
+        Character character = entityManager.find(Character.class, fixture.characterId());
+        CharacterClass linked = character.getClasses().get(0).getLinkedClass();
+        Feature choice = new Feature(null, linked, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setName("Picked Cantrips");
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(SelectionType.SPELLS);
+        choice.setSpellLevel(0);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, 1, count));
+        entityManager.persist(choice);
+        for (int i = 0; i < count; i++) {
+            entityManager.persist(CharacterPick.spell(character, choice,
+                    spell(fixture.campaignId(), "Picked Cantrip " + fixture.characterId() + " " + i, 0)));
+        }
+        entityManager.flush();
+    }
+
+    // The fixture's one effect-based row plus its picked cantrips.
+    private int grantedOf(Fixture fixture, int picks) {
+        SpellbookDTO book = spellbook(fixture);
+        assertThat(book.getGranted()).hasSize(1 + picks);
+        assertThat(book.getGranted()).filteredOn(row -> row.getCharacterPickId() != null)
+                .hasSize(picks)
+                .allSatisfy(row -> {
+                    assertThat(row.getSpellName()).startsWith("Picked Cantrip ");
+                    assertThat(row.getFeatureName()).isEqualTo("Picked Cantrips");
+                    assertThat(row.getSaveDc()).isNotNull();
+                });
+        return book.getGranted().size();
     }
 
     // Global classes are shared: two campaigns' DMs both build a list for

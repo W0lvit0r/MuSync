@@ -21,10 +21,11 @@ import {
   treeUpdateFeature,
   treeUpdatePassive,
 } from "@/services/featureTreeService";
-import { getErrorMessage } from "@/services/classesService";
+import { getClasses, getErrorMessage } from "@/services/classesService";
 import { getSkillDefinitions } from "@/services/characterSheetService";
 import { getSpells } from "@/services/spellsService";
-import { FeatureRequestDTO, SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
+import { ClassDTO, FeatureRequestDTO, SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
+import type { SelectionClassOption } from "@/types/FeatsTypes";
 import { SpeciesDTO, SpeciesRequestDTO } from "@/types/SpeciesTypes";
 import type { FeatureTreeApi } from "@/pages/DmSpace/FeatureTree";
 import { loadAuthData } from "@/utils/storage";
@@ -44,6 +45,8 @@ export interface UseSpeciesDataResult {
   treeApiFor: (speciesId: number) => SpeciesTreeApi;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
+  // B3a: the classes a SPELLS Selection on a species feature can name.
+  spellClasses: SelectionClassOption[];
   referenceError: string | null;
 }
 
@@ -63,6 +66,7 @@ export function useSpeciesData(campaignId: number): UseSpeciesDataResult {
   const [error, setError] = useState<string | null>(null);
   const [skillDefinitions, setSkillDefinitions] = useState<SkillDefinitionDTO[]>([]);
   const [spells, setSpells] = useState<SpellSummaryDTO[]>([]);
+  const [spellClasses, setSpellClasses] = useState<SelectionClassOption[]>([]);
   const [referenceError, setReferenceError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -95,10 +99,16 @@ export function useSpeciesData(campaignId: number): UseSpeciesDataResult {
     async function loadReferenceData(userId: number) {
       setReferenceError(null);
       try {
-        const [skills, spellList] = await Promise.all([getSkillDefinitions(), getSpells(campaignId, userId)]);
+        const [skills, spellList, classList] = await Promise.all([
+          getSkillDefinitions(),
+          getSpells(campaignId, userId),
+          // The SPELLS Selection's class picker; a failure leaves it empty.
+          getClasses(campaignId, userId).catch((): ClassDTO[] => []),
+        ]);
         if (cancelled) return;
         setSkillDefinitions(skills);
         setSpells(spellList);
+        setSpellClasses(classList.map((c) => ({ id: c.id, name: c.name })));
       } catch (err) {
         if (cancelled) return;
         console.error("Failed to load spells/skills:", err);
@@ -259,6 +269,7 @@ export function useSpeciesData(campaignId: number): UseSpeciesDataResult {
     treeApiFor,
     skillDefinitions,
     spells,
+    spellClasses,
     referenceError,
   };
 }

@@ -76,11 +76,45 @@ class SrdSubclassSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B1: the build that added the five PROFICIENCY
-    // choice keys and the subclass allowed lists.
+    // Character creation B3a: the build that added the spell choice settings
+    // and the spell class of the two druid cantrip choices.
     @Test
-    void fileVersionIs4() {
-        assertThat(file.version()).isEqualTo(4);
+    void fileVersionIs5() {
+        assertThat(file.version()).isEqualTo(5);
+    }
+
+    // Character creation B3a, on every Selection.
+    @Test
+    void selectionsFollowTheSpellChoiceRules() {
+        features().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.checkSpellChoice(f.sourceKey(), s.type(), s.ritualOnly(), s.attackRollOnly(),
+                    s.spellAccess(), s.spellUses(), s.spellRegainAt());
+            if (s.type() != SelectionType.SPELLS) assertThat(s.spellClass()).as(f.sourceKey()).isNull();
+        });
+    }
+
+    // Character creation B3a, pinned from the plan's table: both subclass
+    // spell choices are a druid cantrip, always available (the build stores
+    // ALWAYS as null).
+    @Test
+    void spellChoiceSettingsMatchThePlan() {
+        List<SeedFeature> spellChoices = features()
+                .filter(f -> f.selection() != null && f.selection().type() == SelectionType.SPELLS).toList();
+        assertThat(spellChoices).extracting(SeedFeature::sourceKey).containsExactlyInAnyOrder(
+                "nature-domain.acolyte-of-nature-cantrip", "circle-of-the-land.bonus-cantrip");
+        for (SeedFeature f : spellChoices) {
+            Selection s = f.selection();
+            assertThat(s.spellLevel()).as(f.sourceKey()).isZero();
+            assertThat(s.spellClass()).as(f.sourceKey()).isEqualTo("druid");
+            assertThat(s.ritualOnly()).as(f.sourceKey()).isFalse();
+            assertThat(s.attackRollOnly()).as(f.sourceKey()).isFalse();
+            assertThat(s.spellAccess()).as(f.sourceKey()).isNull();
+            assertThat(s.spellUses()).as(f.sourceKey()).isNull();
+            assertThat(s.spellRegainAt()).as(f.sourceKey()).isNull();
+            SeedSelectionChecks.assertNoStaleSpellChoiceNote(f.sourceKey(), f.curationNote());
+            assertThat(f.curationNote()).as(f.sourceKey()).doesNotContain("class-filtered", "no class filter");
+        }
     }
 
     // Character creation B2, on every Selection.

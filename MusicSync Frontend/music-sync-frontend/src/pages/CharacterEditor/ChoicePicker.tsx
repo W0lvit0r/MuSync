@@ -7,14 +7,14 @@ import { FieldError, type PickContext } from "./editorFields";
 import { pickCount, pickOf, setAbilityPick, togglePick, type OpenChoice, type PickValue } from "./picks";
 import { ABILITY_LABELS } from "./AbilitiesTab";
 import FeatPicker from "./FeatPicker";
+import SpellPicker, { isOneAbilitySpellcasting, SpellcastingAbilityLine } from "./SpellPicker";
 import type { Ability } from "@/types/CharacterSheetTypes";
-
-export const LATER_UPDATE_NOTE = "choice — available in a later update";
 
 const ROW_CLASS = "flex items-start gap-2 text-sm text-[#EDEDED]";
 
 // One pick block: an OPTIONS choice (radios for one pick, checkboxes for
-// several) or a PROFICIENCY choice (skills, or the values of a category).
+// several), a PROFICIENCY choice (skills, or the values of a category), an
+// ABILITY choice or a SPELLS choice (the spell picker).
 // Every toggle hands the new picks to context.onChange. idPrefix keeps the
 // ids and radio groups apart where one choice is shown more than once (the
 // same feat taken twice).
@@ -74,6 +74,7 @@ export default function ChoicePicker({ choice, context, idPrefix = "pick" }: {
         </div>
       ));
     }
+    if (feature.selectionType === "SPELLS") return <SpellPicker choice={choice} context={context} idPrefix={idPrefix} />;
     if (feature.selectionType === "ABILITY") return feature.allowRepeat ? abilityDropdowns() : abilityRows();
     if (feature.secondProficiencyCategory != null) return twoCategoryRows();
     if (feature.proficiencyCategory === "SKILL") return skillRows();
@@ -116,20 +117,17 @@ export default function ChoicePicker({ choice, context, idPrefix = "pick" }: {
   function nestedChoices(option: FeatureDTO) {
     const nested = (option.options ?? []).filter((n) => n.kind === "CHOICE");
     if (nested.length === 0) return null;
-    return (
-      <div className="ml-6 mt-1 space-y-2">
-        {nested.map((n) => {
-          const open = context.open.find((c) => c.feature.id === n.id);
-          return open ? (
-            <ChoicePicker key={n.id} choice={open} context={context} idPrefix={idPrefix} />
-          ) : (
-            <p key={n.id} className="text-sm text-[#EDEDED]">
-              {n.name} <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
-            </p>
-          );
-        })}
-      </div>
-    );
+    // A nested choice that is not open has no pick block: a feat's one-ability
+    // spellcasting choice shows its ability, any other shows nothing.
+    const shown = nested.flatMap((n) => {
+      const open = context.open.find((c) => c.feature.id === n.id);
+      if (open) return [<ChoicePicker key={n.id} choice={open} context={context} idPrefix={idPrefix} />];
+      return choice.source.tab === "FEATS" && isOneAbilitySpellcasting(n) && (n.abilities ?? []).length === 1
+        ? [<SpellcastingAbilityLine key={n.id} feature={n} />]
+        : [];
+    });
+    if (shown.length === 0) return null;
+    return <div className="ml-6 mt-1 space-y-2">{shown}</div>;
   }
 
   function skillRows() {

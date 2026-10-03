@@ -10,25 +10,37 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
 import org.wolvitor.dtos.CharacterSheet.UseStateRequestDTO;
+import org.wolvitor.enums.CastingTime;
+import org.wolvitor.enums.DurationUnit;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.RegainAt;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
+import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -273,8 +285,8 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
                 useState(null, null, null, 1));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat((Map<String, Object>) response.getBody())
-                .containsEntry("message", "exactly one of featureId and spellEffectId must be set");
+        assertThat((Map<String, Object>) response.getBody()).containsEntry("message",
+                "exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set");
     }
 
     @Test
@@ -289,8 +301,8 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
                 useState(feature.getId(), effect.getId(), null, 1));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat((Map<String, Object>) response.getBody())
-                .containsEntry("message", "exactly one of featureId and spellEffectId must be set");
+        assertThat((Map<String, Object>) response.getBody()).containsEntry("message",
+                "exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set");
     }
 
     @Test
@@ -493,6 +505,266 @@ class CharacterUseStateServiceTest extends PostgresMigrationTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat((Map<String, Object>) response.getBody())
                 .containsEntry("message", "restType must be SHORT_REST, LONG_REST or DAWN");
+    }
+
+    // --- B3a: counters owned by a picked spell -------------------------------
+
+    private Spell spell(String name, int level) {
+        return entityManager.persist(new Spell(null, null, name, level, SpellSchool.EVOCATION, CastingTime.ACTION,
+                1, RangeType.RANGED, 60, null, null, null, true, true, false, null, false, false, 0,
+                DurationUnit.INSTANTANEOUS, "A test spell.", ""));
+    }
+
+    // A SPELLS choice; `access` null = ALWAYS, uses / regainAt only with LIMITED.
+    private Feature spellChoice(Consumer<Feature> owner, String name, SpellChoiceAccess access, Integer uses,
+                                RegainAt regainAt) {
+        Feature choice = new Feature();
+        choice.setName(name);
+        choice.setLevel(1);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(SelectionType.SPELLS);
+        choice.setSpellLevel(1);
+        choice.setSpellAccess(access);
+        choice.setSpellUses(uses);
+        choice.setSpellRegainAt(regainAt);
+        owner.accept(choice);
+        return entityManager.persist(choice);
+    }
+
+    private CharacterPick spellPick(Character character, Feature choice, Spell spell) {
+        return entityManager.persist(CharacterPick.spell(character, choice, spell));
+    }
+
+    private CharacterFeatPick featSpellPick(Character character, Feat feat, Feature choice, Spell spell) {
+        CharacterFeat row = entityManager.persist(new CharacterFeat(null, character, feat.getName(), feat, 0));
+        return entityManager.persist(CharacterFeatPick.spell(row, choice, spell));
+    }
+
+    private UseStateRequestDTO pickUseState(Long characterPickId, Long characterFeatPickId, Integer used) {
+        UseStateRequestDTO dto = new UseStateRequestDTO();
+        dto.setCharacterPickId(characterPickId);
+        dto.setCharacterFeatPickId(characterFeatPickId);
+        dto.setUsed(used);
+        return dto;
+    }
+
+    @Test
+    void pickOwnedCounterIsSet() {
+        Character pc = character("Arcanum Pip", player.getId());
+        CharacterClass cls = characterClass("Arcanum Class");
+        Feature arcanum = spellChoice(f -> f.setCharacterClass(cls), "Mystic Arcanum", SpellChoiceAccess.LIMITED, 2,
+                RegainAt.LONG_REST);
+        CharacterPick pick = spellPick(pc, arcanum, spell("Arcanum Spell", 1));
+        flushAndClear();
+
+        ResponseEntity<?> created = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(pick.getId(), null, 1));
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((Map<String, Object>) created.getBody()).containsEntry("used", 1);
+        flushAndClear();
+        List<CharacterUseState> afterCreate = characterUseStateRepository.findByCharacter_Id(pc.getId());
+        assertThat(afterCreate).singleElement().satisfies(row -> {
+            assertThat(row.getCharacterPick().getId()).isEqualTo(pick.getId());
+            assertThat(row.getCharacterFeatPick()).isNull();
+            assertThat(row.getFeature()).isNull();
+            assertThat(row.getSpellEffect()).isNull();
+            assertThat(row.getUsed()).isEqualTo(1);
+        });
+        Long rowId = afterCreate.get(0).getId();
+
+        // The same pick again: the row is updated in place, also back to 0.
+        ResponseEntity<?> updated = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(pick.getId(), null, 2));
+        assertThat((Map<String, Object>) updated.getBody()).containsEntry("used", 2);
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(pick.getId(), null, 0));
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(rowId);
+            assertThat(row.getUsed()).isZero();
+        });
+    }
+
+    @Test
+    void featPickOwnedCounterIsSet() {
+        Character pc = character("Initiate Pip", player.getId());
+        Feat feat = entityManager.persist(new Feat(null, null, "Use State Initiate"));
+        Feature firstLevel = spellChoice(f -> f.setFeat(feat), "1st-level Spell", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterFeatPick pick = featSpellPick(pc, feat, firstLevel, spell("Initiate Spell", 1));
+        flushAndClear();
+
+        ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(null, pick.getId(), 1));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((Map<String, Object>) response.getBody()).containsEntry("used", 1);
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getCharacterFeatPick().getId()).isEqualTo(pick.getId());
+            assertThat(row.getCharacterPick()).isNull();
+            assertThat(row.getFeature()).isNull();
+            assertThat(row.getSpellEffect()).isNull();
+            assertThat(row.getUsed()).isEqualTo(1);
+        });
+
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(null, pick.getId(), 0));
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).singleElement()
+                .satisfies(row -> assertThat(row.getUsed()).isZero());
+    }
+
+    @Test
+    void counterAboveTheChoicesUsesIsRejected() {
+        Character pc = character("Overspent Pip", player.getId());
+        CharacterClass cls = characterClass("Overspent Class");
+        Feature arcanum = spellChoice(f -> f.setCharacterClass(cls), "Mystic Arcanum", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterPick pick = spellPick(pc, arcanum, spell("Overspent Spell", 1));
+        flushAndClear();
+
+        ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(pick.getId(), null, 2));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat((Map<String, Object>) response.getBody())
+                .containsEntry("message", "used must be between 0 and 1");
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).isEmpty();
+    }
+
+    // ALWAYS (stored as null) and AT_WILL choices have nothing to count.
+    @Test
+    void notLimitedPickIsRejected() {
+        Character pc = character("Always Pip", player.getId());
+        CharacterClass cls = characterClass("Always Class");
+        Feature always = spellChoice(f -> f.setCharacterClass(cls), "Bonus Spell", null, null, null);
+        Feature atWill = spellChoice(f -> f.setCharacterClass(cls), "Spell Mastery", SpellChoiceAccess.AT_WILL,
+                null, null);
+        CharacterPick alwaysPick = spellPick(pc, always, spell("Always Spell", 1));
+        CharacterPick atWillPick = spellPick(pc, atWill, spell("At Will Spell", 1));
+        flushAndClear();
+
+        for (CharacterPick pick : List.of(alwaysPick, atWillPick)) {
+            ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                    pickUseState(pick.getId(), null, 1));
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat((Map<String, Object>) response.getBody())
+                    .containsEntry("message", "useState is only tracked for picks of a LIMITED spell choice");
+        }
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).isEmpty();
+    }
+
+    @Test
+    void pickOfAnotherCharacterIsRejected() {
+        Character pc = character("Pick Owner Pip", player.getId());
+        Character otherPc = character("Other Pick Pip", player.getId());
+        CharacterClass cls = characterClass("Foreign Pick Class");
+        Feature arcanum = spellChoice(f -> f.setCharacterClass(cls), "Mystic Arcanum", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterPick foreignPick = spellPick(otherPc, arcanum, spell("Foreign Spell", 1));
+        Feat feat = entityManager.persist(new Feat(null, null, "Foreign Initiate"));
+        Feature firstLevel = spellChoice(f -> f.setFeat(feat), "1st-level Spell", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterFeatPick foreignFeatPick = featSpellPick(otherPc, feat, firstLevel, spell("Foreign Feat Spell", 1));
+        flushAndClear();
+
+        for (UseStateRequestDTO request : List.of(pickUseState(foreignPick.getId(), null, 1),
+                pickUseState(null, foreignFeatPick.getId(), 1))) {
+            ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(), request);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat((Map<String, Object>) response.getBody())
+                    .containsEntry("message", "the pick does not belong to this character");
+        }
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(otherPc.getId())).isEmpty();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).isEmpty();
+    }
+
+    @Test
+    void unknownPickIs404() {
+        Character pc = character("Unknown Pick Pip", player.getId());
+        flushAndClear();
+
+        assertThat(service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(999999L, null, 1)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(service.setUseState(campaign.getId(), player.getId(), pc.getId(),
+                pickUseState(null, 999999L, 1)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // Any two of the four owners at once, and none at all.
+    @Test
+    void exactlyOneOwner() {
+        Character pc = character("One Owner Pip", player.getId());
+        CharacterClass cls = characterClass("One Owner Class");
+        Feature feature = feature(cls, "Feature", RegainAt.SHORT_REST);
+        Feature arcanum = spellChoice(f -> f.setCharacterClass(cls), "Mystic Arcanum", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterPick pick = spellPick(pc, arcanum, spell("One Owner Spell", 1));
+        flushAndClear();
+
+        UseStateRequestDTO featureAndPick = pickUseState(pick.getId(), null, 1);
+        featureAndPick.setFeatureId(feature.getId());
+        UseStateRequestDTO twoPicks = pickUseState(pick.getId(), 1L, 1);
+        UseStateRequestDTO effectAndFeatPick = pickUseState(null, 1L, 1);
+        effectAndFeatPick.setSpellEffectId(1L);
+
+        for (UseStateRequestDTO request : List.of(featureAndPick, twoPicks, effectAndFeatPick,
+                pickUseState(null, null, 1))) {
+            ResponseEntity<?> response = service.setUseState(campaign.getId(), player.getId(), pc.getId(), request);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat((Map<String, Object>) response.getBody()).containsEntry("message",
+                    "exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set");
+        }
+    }
+
+    // A short rest clears the SHORT_REST picks only; a long rest clears both.
+    @Test
+    void restClearsPickCountersByTheChoicesRestType() {
+        Character pc = character("Pick Rest Pip", player.getId());
+        CharacterClass cls = characterClass("Pick Rest Class");
+        Feature signature = spellChoice(f -> f.setCharacterClass(cls), "Signature Spells",
+                SpellChoiceAccess.LIMITED, 1, RegainAt.SHORT_REST);
+        Feature arcanum = spellChoice(f -> f.setCharacterClass(cls), "Mystic Arcanum", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterPick shortPick = spellPick(pc, signature, spell("Short Pick Spell", 1));
+        CharacterPick longPick = spellPick(pc, arcanum, spell("Long Pick Spell", 1));
+        Feat feat = entityManager.persist(new Feat(null, null, "Pick Rest Initiate"));
+        Feature firstLevel = spellChoice(f -> f.setFeat(feat), "1st-level Spell", SpellChoiceAccess.LIMITED, 1,
+                RegainAt.LONG_REST);
+        CharacterFeatPick featPick = featSpellPick(pc, feat, firstLevel, spell("Feat Pick Spell", 1));
+        flushAndClear();
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(shortPick.getId(), null, 1));
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(longPick.getId(), null, 1));
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(null, featPick.getId(), 1));
+        flushAndClear();
+
+        ResponseEntity<?> shortRest = service.rest(campaign.getId(), player.getId(), pc.getId(), rest(RegainAt.SHORT_REST));
+
+        assertThat((Map<String, Object>) shortRest.getBody()).containsEntry("cleared", 1);
+        flushAndClear();
+        List<CharacterUseState> afterShort = characterUseStateRepository.findByCharacter_Id(pc.getId());
+        assertThat(afterShort).hasSize(2);
+        assertThat(afterShort).filteredOn(row -> row.getCharacterPick() != null)
+                .extracting(row -> row.getCharacterPick().getId()).containsExactly(longPick.getId());
+        assertThat(afterShort).filteredOn(row -> row.getCharacterFeatPick() != null)
+                .extracting(row -> row.getCharacterFeatPick().getId()).containsExactly(featPick.getId());
+
+        // A dawn clears no pick counter (P5: a spell choice regains on a rest).
+        ResponseEntity<?> dawn = service.rest(campaign.getId(), player.getId(), pc.getId(), rest(RegainAt.DAWN));
+        assertThat((Map<String, Object>) dawn.getBody()).containsEntry("cleared", 0);
+
+        service.setUseState(campaign.getId(), player.getId(), pc.getId(), pickUseState(shortPick.getId(), null, 1));
+        flushAndClear();
+
+        ResponseEntity<?> longRest = service.rest(campaign.getId(), player.getId(), pc.getId(), rest(RegainAt.LONG_REST));
+
+        assertThat((Map<String, Object>) longRest.getBody()).containsEntry("cleared", 3);
+        flushAndClear();
+        assertThat(characterUseStateRepository.findByCharacter_Id(pc.getId())).isEmpty();
     }
 
     // --- authorization ---------------------------------------------------------

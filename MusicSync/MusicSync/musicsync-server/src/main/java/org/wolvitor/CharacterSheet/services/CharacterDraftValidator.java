@@ -95,8 +95,8 @@ public class CharacterDraftValidator {
                 proficient.addAll(proficientBaseline);
             }
             if (draft.getPicks() != null) {
-                errors.addAll(pickValidator.validate(sources, features(species.getFeatures()), draft.getPicks(),
-                        proficient));
+                errors.addAll(pickValidator.validate(campaignId, sources, features(species.getFeatures()),
+                        draft.getPicks(), proficient));
             }
             if (draft.getFeats() != null) {
                 errors.addAll(featValidator.validate(campaignId, draft.getFeats(), stored, sources, picks, proficient));

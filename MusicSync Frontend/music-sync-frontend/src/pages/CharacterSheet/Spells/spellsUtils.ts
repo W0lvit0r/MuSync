@@ -520,7 +520,11 @@ export function expandedListSpellIds(spellbook: Spellbook): Set<number> {
 // R9 (Task 9's own): the Granted section's per-row identity. spellEffectId
 // alone isn't unique across a repeatable feat's two copies (same effect,
 // different characterFeatId) -- mirrors useUseState's own key scheme so a
-// row's React key and its use-counter key agree.
+// row's React key and its use-counter key agree. B3a P4: a picked row is
+// keyed by its pick, in a prefix of its own, never by its spell id (the same
+// spell can sit in several rows).
 export function grantedRowKey(row: GrantedSpell): string {
-  return `${row.spellEffectId}:${row.characterFeatId ?? ""}`;
+  if (row.spellEffectId != null) return `effect-${row.spellEffectId}:${row.characterFeatId ?? ""}`;
+  if (row.characterPickId != null) return `pick-${row.characterPickId}`;
+  return `featpick-${row.characterFeatPickId}`;
 }

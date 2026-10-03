@@ -646,6 +646,28 @@ Rules:
   progression is set and not `NONE`; on a species, it has at least one
   spellcasting ability. Used by the client's "spellcasting" prerequisite.
 
+### 5a-2. Spell list for the editor (B3a)
+
+```
+GET /api/{campaignId}/character-catalog/spells?userId={userId}
+```
+
+Campaign members only (`403` for anyone else, `404` for an unknown
+campaign). A JSON array of the spells the campaign can see -- every global
+spell plus the campaign's own homebrew spells, never another campaign's --
+sorted by level, then name:
+
+```json
+[{ "id": 12, "name": "Fire Bolt", "level": 0, "school": "EVOCATION",
+   "ritual": false, "attackRoll": true, "homebrew": false,
+   "classIds": [3, 41] }]
+```
+
+`classIds` are the classes whose list holds the spell in this campaign: the
+seeded standard class lists, the classes of the campaign's DM spell lists
+that hold it, and every homebrew class of the campaign that replaces one of
+those. A client fit check is `classIds.includes(choice.spellClassId)`.
+
 ### 5b. Create a character
 
 ```
@@ -672,18 +694,42 @@ Request body (`CharacterDraftDTO`):
     { "featureId": 21, "optionIds": [22], "values": [], "skillIds": [], "abilities": [] },
     { "featureId": 30, "optionIds": [], "values": [], "skillIds": [1, 5], "abilities": [] },
     { "featureId": 41, "optionIds": [], "values": ["SMITHS_TOOLS"], "skillIds": [], "abilities": [] },
-    { "featureId": 52, "optionIds": [], "values": [], "skillIds": [], "abilities": ["STR", "STR"] }
+    { "featureId": 52, "optionIds": [], "values": [], "skillIds": [], "abilities": ["STR", "STR"] },
+    { "featureId": 57, "optionIds": [], "values": [], "skillIds": [], "abilities": [], "spellIds": [112, 87] }
   ],
   "feats": [
     { "id": null, "featId": 3, "choiceFeatureId": 60,
       "picks": [ { "featureId": 61, "optionIds": [], "values": [], "skillIds": [], "abilities": ["CON"] } ] }
-  ]
+  ],
+  "spellPicks": true
 }
 ```
 
+- `spellPicks` (B3a, boolean, **absent = `false`**): the client knows spell
+  picks -- it sends `spellIds` and the spellcasting ability picked among
+  several, on the character's own `picks` and on each feat's. Every current
+  client sends `true`; then `picks` and a feat's `picks` replace the stored
+  ones exactly as described below. Without it (a client built before B3a,
+  which strips those choices from its draft) the replace leaves two kinds of
+  stored picks alone when the draft names no pick of that kind for their
+  choice: a stored **spell pick** (no `spellIds` for its choice) and a stored
+  **spellcasting-ability pick of a choice with several allowed abilities** (no
+  `abilities` for its choice). They keep their rows, and nothing is validated
+  for them being absent. What such a client does send for one of those choices
+  is validated and applied as usual (it replaces that choice's stored picks of
+  that kind). A kept pick still goes when its choice is no longer open on the
+  saved character -- the level was lowered, its option unpicked, its class,
+  species or feat removed, or the feat on its row replaced. Every other pick
+  kind (options, proficiency values, skills, score-increase abilities) and the
+  feat rows themselves follow the draft with or without the flag.
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
-  language, ...), skill ids or (B2a) abilities. `abilities` are strings
+  language, ...), skill ids, (B2a) abilities or (B3a) spell ids. `spellIds`
+  (absent = none) are the spells picked in a spell choice, in pick order; each
+  is stored as its own pick row, so an unchanged spell keeps its row. A
+  spellcasting-ability choice with **several** allowed abilities is picked
+  with `abilities` like a score choice (one pick); one with exactly one
+  allowed ability is not a choice of the draft. `abilities` are strings
   (`"STR"`, `"DEX"`, `"CON"`, `"INT"`, `"WIS"`, `"CHA"`) so an unknown value
   gets the validator's `Unknown ability.` instead of a JSON `400`; the list is
   ordered and a repeat is allowed where the choice permits it (P5). An ability
@@ -707,14 +753,17 @@ Request body (`CharacterDraftDTO`):
   and use counters); a kept row keeps its id, its use counters and its
   unchanged picks; an entry whose `featId` differs from its row's feat
   replaces the feat on that row and drops the old feat's picks.
-- A feat's `picks` cover options, "+1" abilities (`SCORE_INCREASE` choices)
-  and proficiencies (P7). They replace the row's stored picks of those kinds
-  (an unchanged pick keeps its row; an ability list per choice is replaced
-  as a whole when it changed). Spell picks and spellcasting-ability picks are
-  never sent and never touched, except that every pick of a choice that is no
-  longer active (its option was unpicked) is deleted. A spellcasting-ability
-  choice with exactly one allowed ability is filled by the server (F10); one
-  with several stays unpicked. A feat's skill pick ensures a skill row as above.
+- A feat's `picks` cover options, "+1" abilities (`SCORE_INCREASE` choices),
+  proficiencies (P7) and, since B3a (P6), spells (`spellIds`) and a
+  spellcasting ability with several allowed abilities (`abilities`). They
+  replace the row's stored picks of those kinds (an unchanged pick keeps its
+  row; an ability list per choice is replaced as a whole when it changed): a
+  stored spell pick the entry does not send is removed (with `spellPicks`
+  `true`; see `spellPicks` above for a draft without it). Every pick of a
+  choice that is no longer active (its option was unpicked) is deleted. A
+  spellcasting-ability choice with exactly one allowed ability is filled by
+  the server (F10); that pick is never sent and never touched while its
+  choice is active. A feat's skill pick ensures a skill row as above.
   **An entry's `picks: null` (or absent) leaves its stored row's picks alone;
   `picks: []` clears them.** On a new entry (or one whose `featId` changes
   the row's feat) `null` means `[]`.
@@ -803,9 +852,10 @@ derived values). Only the character's owner or the campaign's DM.
   (the editor trims rows whose choice closed). `featId` is `null` for a PDF
   feat the import did not find in the catalogue; `featName` is the row's name
   (the PDF text for an imported feat). `picks` are the row's option, "+1"
-  ability and proficiency picks grouped per choice in pick order, like
-  `picks`; spell and spellcasting-ability picks are left out (they cannot be
-  sent). `unmetPrerequisites` are the prerequisite texts (`"STR 13+"`,
+  ability, proficiency and (B3a) spell picks and its picked spellcasting
+  ability, grouped per choice in pick order, like `picks`; only the automatic
+  spellcasting-ability pick of a choice with one allowed ability is left out
+  (it cannot be sent). `unmetPrerequisites` are the prerequisite texts (`"STR 13+"`,
   `"spellcasting"`, `"proficiency with Medium Armor"`, `"level 4+"`,
   `"feat 'X'"`) the character no longer meets for that feat, evaluated as on
   save without the feat's own effects; empty for a PDF feat without a link.
@@ -930,14 +980,15 @@ owns the feature, `CLASS` if unknown).
 
 | Order | Rule | Message |
 |---|---|---|
-| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable: B2a opens ability choices that increase scores, e.g. the nested choice of an Ability Score Improvement's "Ability Score Increase" option) | `This choice isn't available.` |
-| 2 | More picks than the choice allows at that level (ability picks count one each) | `Pick at most N.` |
-| 3 | An option id that is not an option of the choice, or a value/skill/ability sent to an OPTIONS choice | `Unknown option.` |
+| 1 | The choice is not open for this draft (level not reached, class scope, option not picked, or not pickable: B2a opens ability choices that increase scores, e.g. the nested choice of an Ability Score Improvement's "Ability Score Increase" option; B3a opens spell choices and a spellcasting-ability choice with several allowed abilities. A spellcasting-ability choice with one allowed ability is never pickable, and an OPTIONS choice whose every option nests such a choice is not either) | `This choice isn't available.` |
+| 2 | More picks than the choice allows at that level (ability and spell picks count one each) | `Pick at most N.` |
+| 3 | An option id that is not an option of the choice, or a value/skill/ability/spell sent to an OPTIONS choice | `Unknown option.` |
 | 3 | A repeated option id | `This option is already picked.` |
-| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice (including an ability) | `Unknown proficiency.` |
-| 3 | On an ability choice: a name that is not an ability, or an option/value/skill pick | `Unknown ability.` |
-| 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list | `Not an allowed pick.` |
-| 5 | A repeated value or skill id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
+| 3 | A skill id that is not a standard skill, a value that does not belong to the choice's category, or the wrong kind of pick for the choice (including an ability or a spell) | `Unknown proficiency.` |
+| 3 | On an ability choice: a name that is not an ability, or an option/value/skill/spell pick | `Unknown ability.` |
+| 3 | On a spell choice (B3a): a spell id the campaign cannot see (unknown, or another campaign's homebrew), or an option/value/skill/ability pick | `Unknown spell.` |
+| 4 | Not in the choice's allowed list (when it has one); for an ability choice, not in its ability list; for a spell choice, a spell that does not fit it (see below) | `Not an allowed pick.` |
+| 5 | A repeated value, skill id or spell id; an ability picked more than once on a choice that does not allow repeats, or more than twice on one that does | `This is already picked.` |
 | 6 | An Expertise choice that requires proficiency, for a skill the draft is not proficient in (baseline, granted skills, skills picked in the draft's other open skill choices and in its active feats' skill choices -- the stored feats' when `feats` is null; two such Expertise choices do not justify each other). The same rule applies to a feat's own Expertise choice. | `You need proficiency in this skill first.` |
 
 **Too few picks is never an error**: a choice may stay partly or fully open
@@ -947,6 +998,16 @@ sheet derivation ignores picks beyond the allowed count or of closed choices
 
 A `picks[...]` entry on a FEAT choice is answered with `Unknown option.`
 (B2b P6): the feat goes in `feats`.
+
+**A spell fits a spell choice (B3a S6)** when its level is exactly the
+choice's `spellLevel`, it is a ritual if the choice is `ritualOnly`, it makes
+an attack roll if the choice is `attackRollOnly`, and -- when the choice has a
+`spellClassId` -- it is on that class's spell list in the campaign (the seeded
+standard list, also through a homebrew class that replaces the standard one,
+plus the campaign's DM spell lists). A choice without a class takes any spell
+of the level. The same rule holds for class, subclass, species and feat
+choices; the client mirrors it with the `classIds` of the spell list (5a-2).
+Picked spells never count against a class's spell budgets.
 
 ### Feat validation (create and update, B2b)
 
@@ -965,7 +1026,7 @@ picks. The open FEAT choices come from the draft's classes, species and
 | 4 | A non-repeatable feat twice (only a feat new in this save is rejected) | `This feat can only be taken once.` |
 | 5 | A native character's feat without a choice | `Attach this feat to a choice.` |
 | 6 | A feat new in this save whose prerequisites the character does not meet (checked after the draft is applied, see 5b) | `You don't meet this feat's prerequisites.` |
-| picks | A feat's own picks: the pick-validation messages above (`Pick at most N.`, `Unknown option.`, `Unknown proficiency.`, `Unknown ability.`, `Not an allowed pick.`, `This is already picked.`, `This option is already picked.`, `This choice isn't available.`); a spell or spellcasting-ability choice is `This choice isn't available.` | |
+| picks | A feat's own picks: the pick-validation messages above (`Pick at most N.`, `Unknown option.`, `Unknown proficiency.`, `Unknown ability.`, `Unknown spell.`, `Not an allowed pick.`, `This is already picked.`, `This option is already picked.`, `This choice isn't available.`). Since B3a a feat's spell choices and a spellcasting-ability choice with several allowed abilities are picked like the others; a spellcasting-ability choice with one allowed ability is still `This choice isn't available.` | |
 
 Too few picks on a feat, an empty feat choice and a stored feat whose
 prerequisites are no longer met never block a save.
@@ -983,6 +1044,96 @@ rule as 5c.
 - `400 {"message":"kind must be one of VALUE, SAVE, SKILL, SPEED, SENSE"}`.
 - `404` — unknown campaign/character, or the id is not an adjustment of this
   character under that kind (a player's own manual row is never deleted here).
+
+## 6. Picked spells on the spellbook and their use counters (B3a)
+
+### 6a. `granted` rows of the spellbook
+
+`GET /api/{campaignId}/characters/{characterId}/spellbook?userId={userId}` returns `granted`:
+the spells a character has without preparing them. Since B3a it holds two
+kinds of rows, sorted by spell name:
+
+- a **SpellEffect row** (a feature's or an attuned item's passive), keyed by
+  `spellEffectId` (plus `characterFeatId` for a feat's copy), as before;
+- a **picked spell** -- one row per spell picked in a spell choice. Its
+  `spellEffectId` is `null` and exactly one of `characterPickId` (a class,
+  subclass or species choice) and `characterFeatPickId` (a feat's choice) is
+  set. That id is the row's key and the owner of its use counter.
+
+```json
+{ "spellEffectId": null, "characterPickId": 91, "characterFeatPickId": null,
+  "spellId": 12, "spellName": "Fire Bolt", "spellLevel": 0,
+  "accessType": "PERMANENT", "atWill": false,
+  "useCost": 1, "maxUses": null, "regainAt": null, "used": null,
+  "featureName": "Cantrip", "featureId": 310, "sourceName": "High Elf",
+  "characterFeatId": null,
+  "ability": "INT", "saveDc": 13, "attackBonus": 5 }
+```
+
+Picked spells:
+
+- A pick counts while its choice is open (reached level, class scope, and
+  for a nested choice the option above it picked) and only the first
+  *allowed* distinct picks of a choice count; a feat's picks count while the
+  feat row is active, up to each choice's pick count. Stored picks are not
+  checked against the choice's filters again.
+- `featureId` is the spell choice; `featureName` is the top-level feature it
+  belongs to (`Pact Boon` for the Tome's nested cantrips). `sourceName` is
+  the class's, subclass's, species' or feat's name. A feat's row also
+  carries `characterFeatId`.
+- Availability (`spellAccess` of the choice): `ALWAYS` (or unset) and
+  `AT_WILL` are `accessType: "PERMANENT"`, with `atWill: true` for
+  `AT_WILL`; `LIMITED` is `accessType: "LIMITED"` with `maxUses` = the
+  choice's `spellUses` **per picked spell**, `regainAt` = its
+  `spellRegainAt` (`SHORT_REST` or `LONG_REST`) and `used` = that pick's
+  counter (`null` = never spent). `atWill` is `false` on every SpellEffect
+  row.
+- Picked spells are never in `prepared` and never count against a class's
+  `preparedCantrips` / `preparedSpells`.
+
+Every granted row carries what its source casts with -- `ability`, `saveDc`
+(8 + proficiency bonus + modifier) and `attackBonus` (proficiency bonus +
+modifier), each `null` when the source defines none:
+
+| Source | Ability |
+|---|---|
+| Class or subclass | The class entry's spellcasting, the same numbers as its block in `classes` |
+| Species | The character's species spellcasting ability; all three `null` when none is set |
+| Feat | The feat row's pick on its active spellcasting-ability choice; all three `null` without one |
+| Item | Always `null` |
+
+With an ability whose score is unknown, `ability` is set and the two numbers
+are `null`.
+
+### 6b. Use counters
+
+```
+PUT /api/{campaignId}/characters/{characterId}/use-state?userId={userId}
+```
+
+Body: `{ featureId?, spellEffectId?, characterPickId?, characterFeatPickId?,
+characterFeatId?, used }`. Exactly one of `featureId`, `spellEffectId`,
+`characterPickId` and `characterFeatPickId` names the counter's owner;
+`characterFeatId` scopes a feature's or spell effect's counter to one copy
+of a feat and is not read with a pick. `200 {"used": n}`; `used: 0` keeps
+the counter at 0.
+
+For a picked spell send the `characterPickId` / `characterFeatPickId` of its
+granted row:
+
+| Case | Response |
+|---|---|
+| None or more than one of the four owner fields | `400` `exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set` |
+| `used` missing or negative | `400` `used must be zero or a positive integer` |
+| Unknown pick | `404` |
+| The pick belongs to another character | `400` `the pick does not belong to this character` |
+| The pick is no spell pick, or its choice is not `LIMITED` | `400` `useState is only tracked for picks of a LIMITED spell choice` |
+| `used` above the choice's `spellUses` | `400` `used must be between 0 and N` |
+
+`POST .../rest` clears a picked spell's counter by its choice's
+`spellRegainAt`: a short rest clears the `SHORT_REST` ones, a long rest
+both; a dawn clears none. A counter is removed with its pick (the editor
+keeps the row of a pick that stays).
 
 ## Open items for the FE worker to flag back if wrong
 

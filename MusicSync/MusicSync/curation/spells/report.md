@@ -626,3 +626,41 @@
 - **targetCount**: marked unsure
   - A: `5` (unsure) — "You and up to five willing creatures"
   - B: `5` (unsure) — "You and up to five willing creatures"
+
+## Class lists
+
+Written by build-seed.mjs from class-lists.json (the SRD 5.1 base class spell lists), validated against the
+snapshot's wider `classes` field, which also carries subclass spells. Artificer has no list and gets no seeded spells.
+
+### Spells per class
+
+- bard: 112 (by level -- 0: 9, 1: 20, 2: 19, 3: 15, 4: 8, 5: 16, 6: 7, 7: 10, 8: 5, 9: 3)
+- cleric: 105 (by level -- 0: 7, 1: 15, 2: 17, 3: 19, 4: 8, 5: 13, 6: 10, 7: 8, 8: 4, 9: 4)
+- druid: 105 (by level -- 0: 7, 1: 16, 2: 17, 3: 12, 4: 15, 5: 14, 6: 9, 7: 5, 8: 6, 9: 4)
+- paladin: 31 (by level -- 1: 11, 2: 8, 3: 6, 4: 3, 5: 3)
+- ranger: 37 (by level -- 1: 11, 2: 11, 3: 9, 4: 4, 5: 2)
+- sorcerer: 120 (by level -- 0: 14, 1: 17, 2: 21, 3: 20, 4: 10, 5: 11, 6: 9, 7: 8, 8: 5, 9: 5)
+- warlock: 64 (by level -- 0: 7, 1: 7, 2: 10, 3: 11, 4: 4, 5: 4, 6: 7, 7: 4, 8: 5, 9: 5)
+- wizard: 204 (by level -- 0: 14, 1: 27, 2: 31, 3: 28, 4: 23, 5: 23, 6: 19, 7: 15, 8: 12, 9: 12)
+
+### Left out as subclass-only
+
+On the snapshot's list of the class, not on its base list.
+
+- bard (0)
+- cleric (37): Arcane Eye (4), Barkskin (2), Blink (3), Burning Hands (1), Call Lightning (3), Charm Person (1), Confusion (4), Dimension Door (4), Disguise Self (1), Divine Favor (1), Dominate Beast (4), Dominate Person (5), Faerie Fire (1), Flaming Sphere (2), Fog Cloud (1), Gust of Wind (2), Hold Monster (5), Ice Storm (4), Identify (1), Magic Weapon (2), Mirror Image (2), Modify Memory (5), Nondetection (3), Pass without Trace (2), Plant Growth (3), Polymorph (4), Scorching Ray (2), Shatter (2), Sleet Storm (3), Speak with Animals (1), Spike Growth (2), Stoneskin (4), Suggestion (2), Thunderwave (1), Tree Stride (5), Wall of Fire (4), Wind Wall (3)
+- druid (21): Acid Arrow (2), Blur (2), Cloudkill (5), Cone of Cold (5), Create Food and Water (3), Darkness (2), Divination (4), Dream (5), Gaseous Form (3), Greater Invisibility (4), Haste (3), Invisibility (2), Lightning Bolt (3), Mirror Image (2), Misty Step (2), Passwall (5), Silence (2), Slow (3), Spider Climb (2), Stinking Cloud (3), Web (2)
+- ranger (0)
+- sorcerer (0)
+- warlock (24): Black Tentacles (4), Blindness/Deafness (2), Blink (3), Burning Hands (1), Calm Emotions (2), Clairvoyance (3), Command (1), Detect Thoughts (2), Dominate Beast (4), Dominate Person (5), Faerie Fire (1), Fire Shield (4), Flame Strike (5), Greater Invisibility (4), Hallow (5), Hideous Laughter (1), Plant Growth (3), Scorching Ray (2), Seeming (5), Sending (3), Sleep (1), Stinking Cloud (3), Telekinesis (5), Wall of Fire (4)
+- wizard (0)
+
+### Exceptions
+
+On the base list although the snapshot's list of the class lacks it.
+
+- druid: Plane Shift -- On the SRD 5.1 druid spell list (7th level); the Open5e snapshot's druid list lacks it.
+
+### Spells without a class
+
+None: every seeded spell is on at least one class list.

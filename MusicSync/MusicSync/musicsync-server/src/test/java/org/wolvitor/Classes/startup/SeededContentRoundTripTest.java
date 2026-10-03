@@ -94,10 +94,10 @@ class SeededContentRoundTripTest extends PostgresMigrationTestBase {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
         new GlobalClassSeeder(classRepository).onStartup();
         new SubclassSelectionSeeder(classRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
         new SrdClassFeatureSeedApplier(classRepository, writer, seedStateRepository).apply();
         new SrdSubclassSeedApplier(subclassRepository, classRepository, budgetRepository, writer, seedStateRepository).apply();
-        new SrdSpeciesSeedApplier(speciesRepository, writer, seedStateRepository).apply();
+        new SrdSpeciesSeedApplier(speciesRepository, classRepository, writer, seedStateRepository).apply();
         new SrdFeatSeedApplier(featRepository, classRepository, writer, seedStateRepository).apply();
         entityManager.flush();
         // See the seeder tests' flushAndClear: fresh rows need planner stats.

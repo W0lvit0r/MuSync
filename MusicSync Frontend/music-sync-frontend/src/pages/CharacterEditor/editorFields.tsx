@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type {
-  CatalogSkill, CharacterCatalog, CharacterDraft, DraftFieldError, FeatDraft, PickDraft,
+  CatalogSkill, CatalogSpell, CharacterCatalog, CharacterDraft, DraftFieldError, FeatDraft, PickDraft,
 } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatContext } from "./feats";
@@ -55,6 +55,8 @@ export interface PickContext {
   picks: PickDraft[];
   skills: CatalogSkill[];
   labels: ProficiencyLabelsDTO | null;
+  // B3a: the member spell list; null when it could not be loaded.
+  spells: CatalogSpell[] | null;
   proficient: (exceptFeatureId: number) => Set<number>;
   errors: DraftFieldError[];
   onChange: (picks: PickDraft[]) => void;

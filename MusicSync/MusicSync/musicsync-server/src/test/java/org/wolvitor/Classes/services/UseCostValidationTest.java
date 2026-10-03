@@ -86,7 +86,7 @@ class UseCostValidationTest {
     void setUp() {
         ActionPassiveRules rules = new ActionPassiveRules(actionRepository, modificationEffectRepository,
                 conditionEffectRepository, spellEffectRepository, skillDefinitionRepository, spellRepository, proficiencyEffectRepository);
-        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository);
+        ops = new FeatureTreeOperations(featureRepository, actionRepository, passiveRepository, rules, catalog, skillDefinitionRepository, null);
         itemService = new ItemAbilityService(campaignRepository, catalogItemRepository, actionRepository,
                 passiveRepository, rules);
     }

@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -44,6 +45,7 @@ public class CharacterFeatValidator {
 
     private final FeatCatalog featCatalog;
     private final SkillDefinitionRepository skillDefinitionRepository;
+    private final SpellChoiceRules spellChoiceRules;
 
     // The entry's catalogue feat; null for a kept PDF row without one (P10).
     // kept: the entry is a stored row that keeps its feat.
@@ -86,6 +88,10 @@ public class CharacterFeatValidator {
         Set<Long> usedChoices = new HashSet<>();
         Set<Long> newFeats = new HashSet<>();
         Set<Long> standardSkills = null;
+        // B3a: the spells every entry's picks name, loaded once.
+        List<Long> spellIds = new ArrayList<>();
+        feats.stream().filter(Objects::nonNull).forEach(entry -> spellIds.addAll(PickRules.spellIds(entry.getPicks())));
+        PickRules.SpellCheck spells = spellChoiceRules.check(campaignId, spellIds);
         for (int i = 0; i < feats.size(); i++) {
             FeatDraftDTO entry = feats.get(i);
             String field = "feats[" + i + "]";
@@ -138,7 +144,7 @@ public class CharacterFeatValidator {
                                 .map(SkillDefinition::getId).collect(Collectors.toSet());
                     }
                     problem = PickRules.problem(selection, FeatFeatures.picksNeeded(selection), own, standardSkills,
-                            proficient);
+                            proficient, spells);
                 }
                 if (problem != null) {
                     errors.add(new DraftFieldErrorDTO(FEATS, field + ".picks[" + selectionId + "]", problem));

@@ -5,7 +5,9 @@ import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.Language;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.enums.ToolProficiency;
 import org.wolvitor.enums.WeaponProficiency;
 
@@ -19,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // Character creation B2: the shape rules for the PROFICIENCY choice
 // properties of a seeded Selection (allowed list, grant level, class scope,
 // Expertise precondition), shared by the class, species and subclass
-// Srd*SeedFileTests. The three files have their own Selection record, so the
+// Srd*SeedFileTests, and (B3a) for its SPELLS choice settings, shared by all
+// four. The files have their own Selection record, so the
 // caller passes the components. A typo in an allowed value would otherwise
 // only surface as an option nobody can pick; an unknown skill name fails the
 // whole seed apply.
@@ -67,6 +70,34 @@ final class SeedSelectionChecks {
         if (size > 0) {
             picks.forEach(p -> assertThat(p).as("%s: picks within the allowed list", w).isLessThanOrEqualTo(size));
         }
+    }
+
+    // Character creation B3a: the SPELLS choice settings of a seeded
+    // Selection, shared by all four Srd*SeedFileTests. Only a SPELLS choice
+    // may restrict its picks or set an availability; only LIMITED has uses
+    // and a rest type (P5: short or long rest).
+    static void checkSpellChoice(String w, SelectionType type, boolean ritualOnly, boolean attackRollOnly,
+                                 SpellChoiceAccess access, Integer uses, RegainAt regainAt) {
+        if (type != SelectionType.SPELLS) {
+            assertThat(ritualOnly).as("%s: ritualOnly only on a SPELLS choice", w).isFalse();
+            assertThat(attackRollOnly).as("%s: attackRollOnly only on a SPELLS choice", w).isFalse();
+            assertThat(access).as("%s: spellAccess only on a SPELLS choice", w).isNull();
+        }
+        if (access == SpellChoiceAccess.LIMITED) {
+            assertThat(uses).as("%s: LIMITED needs uses", w).isNotNull().isGreaterThanOrEqualTo(1);
+            assertThat(regainAt).as("%s: LIMITED regains at a rest", w).isIn(RegainAt.SHORT_REST, RegainAt.LONG_REST);
+        } else {
+            assertThat(uses).as("%s: uses only with LIMITED", w).isNull();
+            assertThat(regainAt).as("%s: regain only with LIMITED", w).isNull();
+        }
+    }
+
+    // The phrases the pre-B3a notes used for a restriction or use the model
+    // could not hold; no note of a seeded spell choice may still say so.
+    static void assertNoStaleSpellChoiceNote(String w, String note) {
+        if (note == null) return;
+        assertThat(note).as("%s: curation note", w).doesNotContain("can't be held", "can't be attached",
+                "cannot be enforced", "can't restrict");
     }
 
     private static Set<String> constants(ProficiencyCategory category) {

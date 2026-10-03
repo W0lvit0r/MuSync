@@ -10,8 +10,9 @@ import {
 } from "@/types/CharacterSheetTypes";
 import {
   AdjustmentKind,
+  CatalogSpell,
   CharacterCatalog,
-  CharacterDraft,
+  CharacterDraftRequest,
   CharacterEditorData,
   DraftFieldError,
 } from "@/types/CharacterEditorTypes";
@@ -180,13 +181,15 @@ export async function unprepareSpell(
 
 // --- E2 sheet-parity Task 8: use counters that spend ------------------------
 
-// Exactly one of featureId/spellEffectId is set per call -- the backend
-// rejects both-or-neither. `used` is the ABSOLUTE new spent count, not a
-// delta (the caller -- useUseState -- computes it from its own running
-// total before sending).
+// Exactly one of featureId/spellEffectId/characterPickId/characterFeatPickId
+// is set per call -- the backend rejects none-or-several. `used` is the
+// ABSOLUTE new spent count, not a delta (the caller -- useUseState --
+// computes it from its own running total before sending).
 export interface UseStateRequestDTO {
   featureId?: number;
   spellEffectId?: number;
+  characterPickId?: number;
+  characterFeatPickId?: number;
   characterFeatId?: number | null;
   used: number;
 }
@@ -239,10 +242,23 @@ export async function getCharacterCatalog(
   return response.data;
 }
 
+// Character creation B3a: the member spell list -- every spell the campaign
+// can see, with the classes whose list holds it there.
+export async function getCatalogSpells(
+  campaignId: number,
+  userId: number,
+): Promise<CatalogSpell[]> {
+  const response = await api.get<CatalogSpell[]>(
+    `/${campaignId}/character-catalog/spells`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
 export async function createCharacter(
   campaignId: number,
   userId: number,
-  draft: CharacterDraft,
+  draft: CharacterDraftRequest,
 ): Promise<CharacterDTO> {
   const response = await api.post<CharacterDTO>(
     `/${campaignId}/characters/native`,
@@ -268,7 +284,7 @@ export async function updateCharacter(
   campaignId: number,
   characterId: number,
   userId: number,
-  draft: CharacterDraft,
+  draft: CharacterDraftRequest,
 ): Promise<CharacterDTO> {
   const response = await api.put<CharacterDTO>(
     `/${campaignId}/characters/${characterId}`,

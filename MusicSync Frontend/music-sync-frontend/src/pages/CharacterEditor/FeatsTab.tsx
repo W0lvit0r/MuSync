@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { CatalogFeat, DraftFieldError, FeatDraft } from "@/types/CharacterEditorTypes";
 import { errorFor } from "./validateDraft";
 import { FieldError, type PickContext } from "./editorFields";
-import ChoicePicker, { LATER_UPDATE_NOTE } from "./ChoicePicker";
+import ChoicePicker from "./ChoicePicker";
+import { SpellcastingAbilityLine } from "./SpellPicker";
 import {
   emptyFeatChoices, featSelections, isFeatPickable, isNewFeat, originOf, unmetPrerequisites,
 } from "./feats";
@@ -102,8 +103,8 @@ function FeatCard({ entry, index, pickContext }: { entry: FeatDraft; index: numb
 }
 
 // The feat's top-level choices: a pick block for each one the draft picks
-// (P7), the later-update note for the rest. The pick blocks show the nested
-// choices of a picked option themselves.
+// (P7), the chosen ability for a one-ability spellcasting choice. The pick
+// blocks show the nested choices of a picked option themselves.
 function FeatChoices({ feat, entry, index, pickContext, onChange }: {
   feat: CatalogFeat;
   entry: FeatDraft;
@@ -133,9 +134,7 @@ function FeatChoices({ feat, entry, index, pickContext, onChange }: {
         return choice ? (
           <ChoicePicker key={part.id} choice={choice} context={context} idPrefix={`feat-${index}-pick`} />
         ) : (
-          <p key={part.id} className="text-sm text-[#EDEDED]">
-            {part.name} <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
-          </p>
+          <SpellcastingAbilityLine key={part.id} feature={part} />
         );
       })}
     </div>

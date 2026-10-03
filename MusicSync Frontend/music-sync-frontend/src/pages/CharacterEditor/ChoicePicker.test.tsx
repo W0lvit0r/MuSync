@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import ChoicePicker from "./ChoicePicker";
 import {
   buildCatalog, buildChoice, buildFeatCatalog, buildFeatDraft, buildPick, buildPickCatalog, buildPickContext, buildValidDraft,
-  FEATS, FEATURES, HALF_ELF, SKILLS, VARIANT_HUMAN,
+  buildSpellCatalog, FEATS, FEATURES, HALF_ELF, SKILLS, SPELL_CHOICES, SPELL_CLASSES, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, PickDraft } from "@/types/CharacterEditorTypes";
 import type { PickContext } from "./editorFields";
@@ -104,7 +104,7 @@ describe("ChoicePicker", () => {
     expect(within(nested).getByRole("radio", { name: "Arcana" })).toBeInTheDocument();
   });
 
-  it("nestedLaterChoiceShowsTheNote", () => {
+  it("nestedUnpickableChoiceShowsNothing", () => {
     const catalog = buildCatalog();
     catalog.classes[0].subclasses[0].features = [
       buildChoice(160, "Gift", 3, "OPTIONS", { 3: 1 }, {
@@ -115,8 +115,9 @@ describe("ChoicePicker", () => {
       }),
     ];
     setup(160, [buildPick(160, { optionIds: [161] })], { catalog });
-    expect(screen.getByText("Stat")).toBeInTheDocument();
-    expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+    expect(screen.queryByText("Stat")).not.toBeInTheDocument();
+    expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Spellcasting ability/)).not.toBeInTheDocument();
   });
 
   it("skillChoiceListsTheAllowedSkills", () => {
@@ -296,19 +297,36 @@ describe("ChoicePicker", () => {
       expect(screen.getByText("Its choices are in the Feats tab.")).toBeInTheDocument();
     });
 
-    it("spellChoiceStillShowsTheLaterNote", () => {
-      const catalog = buildFeatCatalog();
-      catalog.classes[0].subclasses[0].features = [
-        buildChoice(160, "Gift", 3, "OPTIONS", { 3: 1 }, {
-          options: [
-            { ...buildChoice(161, "Boon", 3, "OPTIONS", {}), kind: "OPTION", options: [buildChoice(162, "Cantrips", 3, "SPELLS", { 3: 1 })] },
-            { ...buildChoice(163, "Plain", 3, "OPTIONS", {}), kind: "OPTION" },
-          ],
-        }),
-      ];
-      setup(160, [buildPick(160, { optionIds: [161] })], { catalog });
-      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+    // B3a: a spell choice under a picked option is a pick block with the
+    // spell picker.
+    it("tomeOptionShowsItsSpellPicker", () => {
+      setup(SPELL_CHOICES.pactBoon, [buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] })], {
+        catalog: buildSpellCatalog(),
+        draft: { classes: [{ classId: SPELL_CLASSES.warlock, level: 3, subclassId: null }] },
+      });
+      const nested = screen.getByRole("group", { name: "Cantrips" });
+      expect(within(nested).getByLabelText("Search spells")).toBeInTheDocument();
+      expect(within(nested).getByRole("checkbox", { name: "Guidance" })).toBeInTheDocument();
+      expect(within(nested).getByText("pick 3 (0/3)")).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Search feats")).not.toBeInTheDocument();
+    });
+
+    it("multiAbilitySpellcastingChoiceRendersAbilityRows", () => {
+      const catalog = buildFeatCatalog();
+      const fey = catalog.feats!.find((f) => f.id === FEATS.feyTouched)!;
+      const context = buildPickContext(buildValidDraft(), catalog);
+      const choice = {
+        feature: fey.features![0],
+        source: { tab: "FEATS" as const, label: fey.name, features: fey.features!, levelBasis: 1, firstClass: false },
+        allowed: 1,
+      };
+      render(<ChoicePicker choice={choice} context={context} />);
+      const group = screen.getByRole("group", { name: "Spellcasting Ability" });
+      expect(within(group).getAllByRole("radio").map((r) => (r as HTMLInputElement).labels?.[0].textContent)).toEqual([
+        "Intelligence", "Wisdom", "Charisma",
+      ]);
+      expect(within(group).queryByLabelText("Search spells")).not.toBeInTheDocument();
     });
 
     it("showsTheCountForAbilityPicks", () => {

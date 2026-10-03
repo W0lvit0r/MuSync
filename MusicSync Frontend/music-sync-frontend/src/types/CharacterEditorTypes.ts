@@ -1,8 +1,9 @@
 import type { Ability, AlignmentEnum, Die, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
+import type { SpellSchool } from "@/types/SpellsTypes";
 
-// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1, B2a and B2b).
+// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1, B2a, B2b and B3a).
 
 export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "FEATS" | "BACKGROUND";
 
@@ -21,6 +22,9 @@ export interface PickDraft {
   skillIds: number[];
   // B2a P5: ordered, repeats allowed (+2 is the same ability twice).
   abilities: Ability[];
+  // B3a: the spells picked in a spell choice. The server replaces the stored
+  // picks with the sent ones, so an untouched choice sends its stored ids.
+  spellIds: number[];
 }
 
 // B2b: one feat of the draft.
@@ -31,7 +35,8 @@ export interface FeatDraft {
   featId: number | null;
   // The FEAT choice the feat fills; null = not attached.
   choiceFeatureId: number | null;
-  // The feat's own picks (P7): options, "+1" abilities, proficiencies.
+  // The feat's own picks (P7, B3a P6): options, "+1" abilities,
+  // proficiencies, spells and a spellcasting ability picked among several.
   picks: PickDraft[];
 }
 
@@ -54,6 +59,14 @@ export interface CharacterDraft {
   picks: PickDraft[];
   // B2b: the client always sends an array; [] removes every stored feat.
   feats: FeatDraft[];
+}
+
+// The body of a save (CharacterDraftDTO). B3a: `spellPicks` tells the server
+// this client sends spell picks and picked spellcasting abilities, so the
+// sent picks replace the stored ones of those kinds too; a client without it
+// never deletes them by leaving them out.
+export interface CharacterDraftRequest extends CharacterDraft {
+  spellPicks: true;
 }
 
 // field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
@@ -116,6 +129,21 @@ export interface CatalogFeat {
   repeatable: boolean;
   prerequisites: FeatPrerequisiteDTO[];
   features: FeatureDTO[];
+}
+
+// B3a: a spell the editor can offer in a spell choice (the member spell
+// list). classIds are the classes whose list holds the spell in this campaign
+// (P2: seeded lists, the DM's lists, and the campaign's homebrew classes
+// replacing one of those).
+export interface CatalogSpell {
+  id: number;
+  name: string;
+  level: number;
+  school: SpellSchool;
+  ritual: boolean;
+  attackRoll: boolean;
+  homebrew: boolean;
+  classIds: number[];
 }
 
 export interface CharacterCatalog {

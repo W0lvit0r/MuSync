@@ -1,6 +1,6 @@
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { featureCounterKey, spellEffectCounterKey, useUseState } from "./useUseState";
+import { featureCounterKey, grantedCounterKey, spellEffectCounterKey, useUseState } from "./useUseState";
 import * as service from "@/services/characterSheetService";
 import { makeAction } from "@/test/itemFixtures";
 import { CharacterActionDTO } from "@/types/InventoryTypes";
@@ -18,6 +18,12 @@ const NO_ROWS: CharacterActionDTO[] = [];
 function grantedRow(overrides: Partial<GrantedSpell> = {}): GrantedSpell {
   return {
     spellEffectId: 50,
+    characterPickId: null,
+    characterFeatPickId: null,
+    atWill: false,
+    ability: null,
+    saveDc: null,
+    attackBonus: null,
     spellId: 100,
     spellName: "Misty Step",
     spellLevel: 2,
@@ -654,6 +660,89 @@ describe("useUseState", () => {
       rerender({ rows: [featureRow({ featureUsed: 0 })], granted });
 
       expect(result.current.usedFor(spellEffectCounterKey(50, null))).toBe(1);
+    });
+  });
+
+  // B3a Task 10: counters owned by a spell pick.
+  describe("pick-owned counters", () => {
+    const pickRow = (overrides: Partial<GrantedSpell> = {}) =>
+      grantedRow({ spellEffectId: null, characterPickId: 5, used: 1, maxUses: 2, ...overrides });
+    const featPickRow = (overrides: Partial<GrantedSpell> = {}) =>
+      grantedRow({ spellEffectId: null, characterFeatPickId: 5, characterFeatId: 8, used: 0, maxUses: 2, ...overrides });
+
+    it("keeps an effect 5 and a pick 5 and a feat pick 5 as three separate counters", () => {
+      const granted = [
+        grantedRow({ spellEffectId: 5, used: 0 }),
+        pickRow({ used: 1 }),
+        featPickRow({ used: 2 }),
+      ];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      expect(result.current.usedFor(grantedCounterKey(granted[0]))).toBe(0);
+      expect(result.current.usedFor(grantedCounterKey(granted[1]))).toBe(1);
+      expect(result.current.usedFor(grantedCounterKey(granted[2]))).toBe(2);
+      expect(new Set(granted.map(grantedCounterKey)).size).toBe(3);
+    });
+
+    it("sends characterPickId for a pick-owned spend", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 2 });
+      const granted = [pickRow()];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      await act(async () => {
+        await result.current.spend(grantedCounterKey(granted[0]), 1);
+      });
+
+      expect(service.putUseState).toHaveBeenCalledWith(1, 7, 3, { characterPickId: 5, used: 2 });
+    });
+
+    it("sends characterFeatPickId for a feat-pick-owned spend", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 1 });
+      const granted = [featPickRow()];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      await act(async () => {
+        await result.current.spend(grantedCounterKey(granted[0]), 1);
+      });
+
+      expect(service.putUseState).toHaveBeenCalledWith(1, 7, 3, { characterFeatPickId: 5, used: 1 });
+    });
+
+    it("a long rest clears a pick-owned counter by its regain type", async () => {
+      vi.mocked(service.postRest).mockResolvedValue({ cleared: 1 });
+      const granted = [pickRow({ regainAt: "SHORT_REST" }), featPickRow({ regainAt: "LONG_REST", used: 2 })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+
+      await act(async () => {
+        await result.current.rest("SHORT_REST");
+      });
+      expect(result.current.usedFor(grantedCounterKey(granted[0]))).toBe(0);
+      expect(result.current.usedFor(grantedCounterKey(granted[1]))).toBe(2);
+
+      await act(async () => {
+        await result.current.rest("LONG_REST");
+      });
+      expect(result.current.usedFor(grantedCounterKey(granted[1]))).toBe(0);
+    });
+
+    it("does not seed an at-will or always pick (no counter)", () => {
+      const granted = [pickRow({ accessType: "PERMANENT", atWill: true, used: null, maxUses: null, regainAt: null })];
+      const { result } = renderHook(() => useUseState(1, 7, 3, NO_ROWS, undefined, granted));
+      expect(result.current.usedFor(grantedCounterKey(granted[0]))).toBeUndefined();
+    });
+
+    it("keeps a settled pick spend when the actions rows reference changes", async () => {
+      vi.mocked(service.putUseState).mockResolvedValue({ used: 2 });
+      const granted = [pickRow()];
+      const { result, rerender } = renderHook(
+        ({ rows }: { rows: CharacterActionDTO[] }) => useUseState(1, 7, 3, rows, undefined, granted),
+        { initialProps: { rows: [featureRow()] } },
+      );
+      await act(async () => {
+        await result.current.spend(grantedCounterKey(granted[0]), 1);
+      });
+      rerender({ rows: [featureRow()] });
+      expect(result.current.usedFor(grantedCounterKey(granted[0]))).toBe(2);
     });
   });
 });

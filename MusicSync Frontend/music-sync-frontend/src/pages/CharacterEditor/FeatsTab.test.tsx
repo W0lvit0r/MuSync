@@ -3,14 +3,13 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import FeatsTab from "./FeatsTab";
 import {
   buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick, buildPickContext,
-  buildValidDraft, FEAT_PARTS, FEATS, FEATURES, SKILLS, VARIANT_HUMAN,
+  buildValidDraft, FEAT_PARTS, FEATS, FEATURES, SKILLS, SPELLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type {
   CharacterCatalog, CharacterDraft, DraftFieldError, EditorFeat, FeatDraft,
 } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatContext } from "./feats";
-import { LATER_UPDATE_NOTE } from "./ChoicePicker";
 
 const LABELS: ProficiencyLabelsDTO = {
   armorProficiencies: {}, weaponProficiencies: {}, languages: {},
@@ -131,14 +130,39 @@ describe("FeatsTab", () => {
     expect(within(group).getByRole("checkbox", { name: "Arcana" })).toBeChecked();
   });
 
-  it("spellChoiceShowsTheLaterNote", () => {
-    setup([buildFeatDraft(FEATS.magicInitiate, FEAT_PARTS.variantFeat, [
-      buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
-    ])]);
+  const MAGIC_INITIATE = () => buildFeatDraft(FEATS.magicInitiate, FEAT_PARTS.variantFeat, [
+    buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
+  ]);
+
+  // B3a: a feat's spell choices use the spell picker; the spells offered are
+  // those of the choice's class.
+  it("featSpellChoicesUseTheSpellPicker", () => {
+    const { onChange } = setup([MAGIC_INITIATE()]);
     const magic = card("Magic Initiate");
     expect(within(magic).getByRole("radio", { name: "Wizard" })).toBeChecked();
-    expect(within(magic).getByText("Cantrips")).toHaveTextContent(`Cantrips ${LATER_UPDATE_NOTE}`);
-    expect(within(magic).getByText("Spellcasting Ability")).toHaveTextContent(`Spellcasting Ability ${LATER_UPDATE_NOTE}`);
+    const cantrips = within(magic).getByRole("group", { name: "Cantrips" });
+    expect(within(cantrips).getByLabelText("Search spells")).toBeInTheDocument();
+    expect(within(cantrips).getAllByRole("checkbox").map((b) => (b as HTMLInputElement).labels?.[0].textContent))
+      .toEqual(["Fire Bolt"]);
+    const level1 = within(magic).getByRole("group", { name: "1st-level Spell" });
+    expect(within(level1).getAllByRole("radio").map((b) => (b as HTMLInputElement).labels?.[0].textContent))
+      .toEqual(["Detect Magic", "Magic Missile"]);
+
+    fireEvent.click(within(level1).getByRole("radio", { name: "Magic Missile" }));
+
+    const sent = onChange.mock.calls[0][0][0];
+    expect(sent.picks).toEqual([
+      buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
+      buildPick(FEAT_PARTS.wizardSpell, { spellIds: [SPELLS.magicMissile] }),
+    ]);
+  });
+
+  it("oneAbilitySpellcastingShowsTheAbility", () => {
+    setup([MAGIC_INITIATE()]);
+    const magic = card("Magic Initiate");
+    expect(within(magic).getByText("Spellcasting ability: Intelligence")).toBeInTheDocument();
+    expect(within(magic).queryByRole("group", { name: "Spellcasting Ability" })).not.toBeInTheDocument();
+    expect(within(magic).queryByText("choice — available in a later update")).not.toBeInTheDocument();
   });
 
   it("unlinkedPdfFeatCanOnlyBeRemoved", () => {

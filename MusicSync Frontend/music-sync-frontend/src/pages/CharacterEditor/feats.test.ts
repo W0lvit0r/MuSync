@@ -23,12 +23,15 @@ import {
   buildScoreBonuses,
   buildCatalogSpecies,
   buildChoice,
+  buildSpellPick,
+  buildSpells,
   buildValidDraft,
   FEAT_PARTS,
   FEATS,
   FEATURES,
   PDF_FEATS,
   SKILLS,
+  SPELLS,
   VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type {
@@ -95,9 +98,18 @@ function imported(...storedFeats: EditorFeat[]): FeatContext {
   return buildFeatContext({ imported: true, storedFeats });
 }
 
+// B3a: the member spell list.
+const spells = buildSpells();
+
 function validate(draft: CharacterDraft, context: FeatContext = buildFeatContext()): DraftFieldError[] {
-  return validateFeats(draft, catalog, context, labels);
+  return validateFeats(draft, catalog, context, labels, [], spells);
 }
+
+// Magic Initiate on the ASI with the given picks; wizardList / clericList
+// pick its spell list.
+const wizardList = buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] });
+const clericList = buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.clericList] });
+const magicInitiate = (...picks: PickDraft[]) => asiDraft([onAsi(FEATS.magicInitiate, picks)]);
 
 function expectSingle(errors: DraftFieldError[], field: string, message: string) {
   expect(errors).toEqual([{ tab: "FEATS", field, message }]);
@@ -233,20 +245,74 @@ describe("validateFeats", () => {
     expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.skilledPicks}]`, "Pick at most 3.");
   });
 
-  it("spellChoicePick", () => {
-    const draft = asiDraft([onAsi(FEATS.magicInitiate, [
-      buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
-      buildPick(FEAT_PARTS.wizardCantrips, { values: ["Fire Bolt"] }),
-    ])]);
-    expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.wizardCantrips}]`, "This choice isn't available.");
+  // B3a P6: a feat's spell picks are draft picks.
+  it("featSpellPicksAreValid", () => {
+    expect(validate(magicInitiate(
+      clericList,
+      buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.frostBolt),
+      buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.detectMagic),
+    ))).toEqual([]);
   });
 
-  it("spellcastingAbilityPick", () => {
-    const draft = asiDraft([onAsi(FEATS.magicInitiate, [
-      buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.wizardList] }),
-      abilities(FEAT_PARTS.wizardCasting, "INT"),
-    ])]);
-    expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.wizardCasting}]`, "This choice isn't available.");
+  it("featSpellOfAnotherClass", () => {
+    const draft = magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.fireBolt));
+    expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.clericCantrips}]`, "Not an allowed pick.");
+  });
+
+  it("featSpellUnderAnUnpickedOption", () => {
+    const cantrip = buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance);
+    expectSingle(validate(magicInitiate(wizardList, cantrip)),
+      `feats[0].picks[${FEAT_PARTS.clericCantrips}]`, "This choice isn't available.");
+    expectSingle(validate(magicInitiate(cantrip)),
+      `feats[0].picks[${FEAT_PARTS.clericCantrips}]`, "This choice isn't available.");
+  });
+
+  // B2b answered "This choice isn't available." for any pick on a spell choice.
+  it("spellChoicePick", () => {
+    const spell = `feats[0].picks[${FEAT_PARTS.clericSpell}]`;
+    const cantrips = `feats[0].picks[${FEAT_PARTS.clericCantrips}]`;
+    expectSingle(validate(magicInitiate(clericList, buildPick(FEAT_PARTS.clericSpell, { optionIds: [1] }))),
+      spell, "Unknown spell.");
+    expectSingle(validate(magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericSpell, 999_999))),
+      spell, "Unknown spell.");
+    expectSingle(
+      validate(magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.guidance))),
+      cantrips, "This is already picked.",
+    );
+    expectSingle(
+      validate(magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.detectMagic, SPELLS.detectMagic))),
+      spell, "Pick at most 1.",
+    );
+  });
+
+  it("spellOnAProficiencyChoiceOfAFeat", () => {
+    const draft = asiDraft([onAsi(FEATS.skilled, [buildSpellPick(FEAT_PARTS.skilledPicks, SPELLS.fireBolt)])]);
+    expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.skilledPicks}]`, "Unknown proficiency.");
+  });
+
+  // Without the member spell list only the count, the kind and a repeat are checked.
+  it("featSpellRulesAreSkippedWithoutTheList", () => {
+    const unfitting = magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericCantrips, 999_999, SPELLS.fireBolt));
+    expect(validateFeats(unfitting, catalog, buildFeatContext(), labels, [], null)).toEqual([]);
+    expect(validateFeats(unfitting, catalog, buildFeatContext(), labels)).toEqual([]);
+    const repeat = magicInitiate(clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.fireBolt, SPELLS.fireBolt));
+    expectSingle(validateFeats(repeat, catalog, buildFeatContext(), labels, [], null),
+      `feats[0].picks[${FEAT_PARTS.clericCantrips}]`, "This is already picked.");
+  });
+
+  it("multiAbilitySpellcastingPick", () => {
+    const fey = (...picked: Ability[]) => asiDraft([onAsi(FEATS.feyTouched, [abilities(FEAT_PARTS.feyCasting, ...picked)])]);
+    const field = `feats[0].picks[${FEAT_PARTS.feyCasting}]`;
+
+    expect(validate(fey("WIS"))).toEqual([]);
+    expectSingle(validate(fey("STR")), field, "Not an allowed pick.");
+    expectSingle(validate(fey("INT", "WIS")), field, "Pick at most 1.");
+  });
+
+  // P7/P6: the one-ability pick stays the server's.
+  it("oneAbilitySpellcastingPickIsStillUnavailable", () => {
+    const draft = magicInitiate(clericList, abilities(FEAT_PARTS.clericCasting, "WIS"));
+    expectSingle(validate(draft), `feats[0].picks[${FEAT_PARTS.clericCasting}]`, "This choice isn't available.");
   });
 
   it("nestedPickWithoutItsOption", () => {
@@ -603,6 +669,72 @@ describe("trimFeats", () => {
     });
   });
 
+  // B3a S15
+  it("storedFeatSpellThatNoLongerFitsIsTrimmed", () => {
+    const draft = magicInitiate(
+      clericList,
+      buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.fireBolt, SPELLS.guidance),
+      buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.magicMissile),
+    );
+    expect(trimFeats(draft, catalog, buildFeatContext(), spells)).toEqual({
+      feats: [onAsi(FEATS.magicInitiate, [clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance)])],
+      notices: [
+        "Removed Fire Bolt from Magic Initiate — Cantrips: no longer allowed.",
+        "Removed Magic Missile from Magic Initiate — 1st-level Spell: no longer allowed.",
+      ],
+    });
+  });
+
+  it("trims a feat's surplus spell picks", () => {
+    const draft = magicInitiate(
+      clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.frostBolt, SPELLS.guidance),
+    );
+    expect(trimFeats(draft, catalog, buildFeatContext(), spells)).toEqual({
+      feats: [onAsi(FEATS.magicInitiate, [
+        clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.frostBolt),
+      ])],
+      notices: ["Removed 1 pick from Magic Initiate — Cantrips: the level allows 2."],
+    });
+  });
+
+  it("keeps a feat's fitting spell picks and its picked spellcasting ability", () => {
+    const draft = asiDraft([
+      onAsi(FEATS.magicInitiate, [
+        clericList,
+        buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.frostBolt),
+        buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.detectMagic),
+      ]),
+      onVariant(FEATS.feyTouched, [abilities(FEAT_PARTS.feyCasting, "WIS")]),
+    ]);
+    const trimmed = trimFeats(draft, catalog, buildFeatContext(), spells);
+    expect(trimmed.feats).toBe(draft.feats);
+    expect(trimmed.notices).toEqual([]);
+  });
+
+  // Without the member list every stored spell pick is kept as it is.
+  it("featSpellTrimmingIsSkippedWithoutTheList", () => {
+    const draft = magicInitiate(
+      clericList,
+      buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.fireBolt, 999_999),
+      buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.magicMissile),
+    );
+    for (const list of [null, undefined]) {
+      const trimmed = trimFeats(draft, catalog, buildFeatContext(), list);
+      expect(trimmed.feats).toBe(draft.feats);
+      expect(trimmed.notices).toEqual([]);
+    }
+    expect(trimDraft(draft, catalog, buildFeatContext(), null).draft).toBe(draft);
+    expect(trimDraft(draft, catalog, buildFeatContext(), spells).draft.feats[0].picks).toEqual([clericList]);
+  });
+
+  it("drops the one-ability spellcasting pick the server makes", () => {
+    const draft = magicInitiate(clericList, abilities(FEAT_PARTS.clericCasting, "WIS"));
+    expect(trimFeats(draft, catalog, buildFeatContext(), spells)).toEqual({
+      feats: [onAsi(FEATS.magicInitiate, [clericList])],
+      notices: ["Removed the picks of Magic Initiate — Spellcasting Ability: the choice is no longer available."],
+    });
+  });
+
   it("returns the same list when nothing changes", () => {
     const draft = asiDraft([onAsi(FEATS.resilient, [abilities(FEAT_PARTS.resilientScore, "CON")])]);
     expect(trimFeats(draft, catalog, buildFeatContext())).toEqual({ feats: draft.feats, notices: [] });
@@ -636,6 +768,20 @@ describe("unfinishedFeatItems", () => {
     ]);
     expect(unfinishedFeatItems(draft, catalog, buildFeatContext())).toEqual([
       { tab: "FEATS", text: "Skilled: Proficiencies (1/3)" },
+    ]);
+  });
+
+  // B3a: a feat's spell choices and a spellcasting ability picked among
+  // several are open choices; the one-ability choice is the server's.
+  it("lists a feat's spell choices with picks left", () => {
+    const draft = asiDraft([
+      onAsi(FEATS.magicInitiate, [clericList, buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance)]),
+      onVariant(FEATS.feyTouched),
+    ]);
+    expect(unfinishedFeatItems(draft, catalog, buildFeatContext())).toEqual([
+      { tab: "FEATS", text: "Magic Initiate: Cantrips (1/2)" },
+      { tab: "FEATS", text: "Magic Initiate: 1st-level Spell (0/1)" },
+      { tab: "FEATS", text: "Fey Touched: Spellcasting Ability (0/1)" },
     ]);
   });
 

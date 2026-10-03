@@ -19,7 +19,7 @@ import {
   validateUsesFormula,
 } from "@/types/ClassesTypes";
 import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
-import type { FeatTreeContext } from "@/types/FeatsTypes";
+import type { FeatTreeContext, SelectionClassOption } from "@/types/FeatsTypes";
 import PickCountsEditor from "./PickCountsEditor";
 import SelectionFieldsEditor from "./SelectionFieldsEditor";
 import UseRowsEditor from "./UseRowsEditor";
@@ -67,6 +67,9 @@ export interface FeatureFormModalProps {
   skills?: SkillDefinitionDTO[];
   proficiencyLabels?: ProficiencyLabelsDTO | null;
   classFeature?: boolean;
+  // B3a: the classes a SPELLS Selection can name on a class, subclass or
+  // species feature (a feat gets them through featMode).
+  spellClasses?: SelectionClassOption[];
   onClose: () => void;
   onSubmit: (dto: FeatureRequestDTO) => Promise<void>;
 }
@@ -81,6 +84,7 @@ export default function FeatureFormModal({
   skills = [],
   proficiencyLabels = null,
   classFeature = false,
+  spellClasses = [],
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
@@ -332,7 +336,7 @@ export default function FeatureFormModal({
                 value={selection}
                 onChange={setSelection}
                 typeLocked={initial !== undefined}
-                classes={[]}
+                classes={spellClasses}
                 featMode={levelless}
                 skills={skills}
                 proficiencyLabels={proficiencyLabels}

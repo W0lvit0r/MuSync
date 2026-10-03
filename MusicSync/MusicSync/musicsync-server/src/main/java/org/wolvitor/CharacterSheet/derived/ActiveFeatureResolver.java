@@ -188,7 +188,9 @@ public final class ActiveFeatureResolver {
                                          List<PassiveEffects.Increase> result) {
         for (CharacterChoices.OpenChoice choice : open) {
             Feature selection = choice.selection();
-            if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY) {
+            // B3a: a picked spellcasting ability is an open ABILITY choice too.
+            if (FeatureTreeOperations.currentType(selection) != SelectionType.ABILITY
+                    || selection.getAbilityPurpose() != AbilityPurpose.SCORE_INCREASE) {
                 continue;
             }
             ActiveFeature source = new ActiveFeature(selection, sourceName, choice.source().levelBasis(),
@@ -309,7 +311,7 @@ public final class ActiveFeatureResolver {
     }
 
     // Ids when both are persisted, identity otherwise (in-memory fixtures).
-    static boolean sameFeature(Feature a, Feature b) {
+    public static boolean sameFeature(Feature a, Feature b) {
         if (a.getId() != null && b.getId() != null) {
             return a.getId().equals(b.getId());
         }
@@ -318,7 +320,7 @@ public final class ActiveFeatureResolver {
 
     // The name of the top-level feature a (possibly nested) choice belongs to:
     // "Ability Score Improvement" for an ASI's nested "Abilities" choice.
-    private static String topFeatureName(Feature feature) {
+    public static String topFeatureName(Feature feature) {
         Feature top = feature;
         while (top.getParentFeature() != null) {
             top = top.getParentFeature();

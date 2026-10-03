@@ -143,6 +143,7 @@ export default function ClassDetail({
   onAssignSubclass,
 }: ClassDetailProps) {
   const { labels: proficiencyLabels } = useProficiencyLabels();
+  const spellClasses = allClasses.map((c) => ({ id: c.id, name: c.name }));
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [copying, setCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -291,12 +292,14 @@ export default function ClassDetail({
         referenceError={referenceError}
         onOpenSubclasses={() => onOpenSubclasses(cls.id)}
         allowFirstClassOnly
+        spellClasses={spellClasses}
       />
 
       {showCreateModal && (
         <FeatureFormModal
           skills={skillDefinitions}
           proficiencyLabels={proficiencyLabels}
+          spellClasses={spellClasses}
           classFeature
           allowedKinds={hasSelection ? ["GRANTED", "CHOICE"] : ["GRANTED", "CHOICE", "SUBCLASS_SELECTION"]}
           onClose={() => setShowCreateModal(false)}

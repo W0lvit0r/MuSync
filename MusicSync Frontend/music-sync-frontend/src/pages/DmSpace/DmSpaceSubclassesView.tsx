@@ -23,6 +23,7 @@ export default function DmSpaceSubclassesView() {
     treeApiFor,
     skillDefinitions,
     spells,
+    spellClasses,
     referenceError,
     setCasterProgression,
     clearCasterProgression,
@@ -124,6 +125,7 @@ export default function DmSpaceSubclassesView() {
                 api={treeApiFor(selectedSubclass.id)}
                 skillDefinitions={skillDefinitions}
                 spells={spells}
+                spellClasses={spellClasses}
                 referenceError={referenceError}
                 onSetCasterProgression={(cp) => setCasterProgression(selectedSubclass.id, cp)}
                 onClearCasterProgression={() => clearCasterProgression(selectedSubclass.id)}

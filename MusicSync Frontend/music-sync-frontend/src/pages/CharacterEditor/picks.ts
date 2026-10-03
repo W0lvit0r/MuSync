@@ -1,5 +1,6 @@
 import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
 import type {
+  CatalogSpell,
   CharacterCatalog,
   CharacterDraft,
   DraftFieldError,
@@ -9,12 +10,17 @@ import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes"
 import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
 import type { ProficiencyCategory } from "@/types/FeatsTypes";
 import { featSkillPickIds } from "./feats";
+import { spellFits, spellsById } from "./spells";
 
 // Character creation B4/B12: which choices a draft has and how many picks
 // each allows, and the pick rules of the spec's validation table. Mirrors the
 // server's CharacterChoices (with ActiveFeatureResolver.activeFeatures and
 // the pick part of scoreIncreases) and CharacterPickValidator: same function
-// order, same messages. The catalogue stands in for the server's lookups.
+// order, same messages. The catalogue stands in for the server's lookups,
+// the member spell list (B3a) for its spell lookups.
+
+// The member spell list by id; null while it is not loaded.
+export type SpellIndex = Map<number, CatalogSpell> | null;
 
 // One list of features choices can come from: a class entry's class, its
 // subclass, or the species. levelBasis is the entry's level, or the total
@@ -56,15 +62,26 @@ export function currentType(feature: FeatureDTO): SelectionType {
 
 // B1: OPTIONS and PROFICIENCY. B2a D6: ABILITY choices that increase scores.
 // B2b F2: FEAT choices (their pick is a feat entry, not a pick).
-// An OPTIONS choice whose every option nests a choice of a later part waits.
+// B3a: SPELLS choices, and a spellcasting ability with several allowed
+// abilities. An OPTIONS choice whose every option nests a choice nobody
+// picks (a one-ability spellcasting choice) waits.
 export function isPickable(feature: FeatureDTO): boolean {
   const type = currentType(feature);
   if (type === "PROFICIENCY") return true;
   if (type === "FEAT") return true;
-  if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE";
+  if (type === "SPELLS") return true;
+  if (type === "ABILITY") return feature.abilityPurpose === "SCORE_INCREASE" || isPickedSpellcastingSelection(feature);
   if (type !== "OPTIONS") return false;
   const options = optionsOf(feature);
   return options.length === 0 || !options.every(nestsALaterChoice);
+}
+
+// B3a P6 (FeatFeatures.isPickedSpellcastingSelection): a spellcasting ability
+// with several allowed abilities is the player's pick; with exactly one it is
+// filled by the server.
+export function isPickedSpellcastingSelection(feature: FeatureDTO): boolean {
+  return feature.kind === "CHOICE" && feature.selectionType === "ABILITY"
+    && feature.abilityPurpose === "SPELLCASTING" && (feature.abilities ?? []).length > 1;
 }
 
 function nestsALaterChoice(option: FeatureDTO): boolean {
@@ -155,19 +172,26 @@ function openById(sources: ChoiceSource[], picks: PickDraft[]): Map<number, Open
 // The picks of one choice (PickIndex.ofDraft): entries of the same feature
 // are merged in order; an empty entry when there is none. Null-safe.
 export function pickOf(picks: PickDraft[], featureId: number): PickDraft {
-  const result: PickDraft = { featureId, optionIds: [], values: [], skillIds: [], abilities: [] };
+  const result = emptyPick(featureId);
   for (const pick of picks ?? []) {
     if (pick == null || pick.featureId !== featureId) continue;
     result.optionIds.push(...(pick.optionIds ?? []));
     result.values.push(...(pick.values ?? []));
     result.skillIds.push(...(pick.skillIds ?? []));
     result.abilities.push(...(pick.abilities ?? []).filter((ability) => ability != null));
+    result.spellIds.push(...(pick.spellIds ?? []));
   }
   return result;
 }
 
+function emptyPick(featureId: number): PickDraft {
+  return { featureId, optionIds: [], values: [], skillIds: [], abilities: [], spellIds: [] };
+}
+
+// Every pick of the entry, of any kind (PickRules.count).
 export function pickCount(pick: PickDraft): number {
-  return pick.optionIds.length + pick.values.length + pick.skillIds.length + pick.abilities.length;
+  return pick.optionIds.length + pick.values.length + pick.skillIds.length + pick.abilities.length
+    + pick.spellIds.length;
 }
 
 // The choice feature ids of the picks, in first-appearance order.
@@ -179,7 +203,8 @@ export function selectionIds(picks: PickDraft[]): number[] {
   return [...ids];
 }
 
-export type PickValue = { optionId: number } | { value: string } | { skillId: number } | { ability: Ability };
+export type PickValue =
+  | { optionId: number } | { value: string } | { skillId: number } | { ability: Ability } | { spellId: number };
 
 // Removes the value when it is picked. Otherwise a one-pick choice swaps to
 // it (radio), a full choice stays as it is (the same array is returned) and
@@ -189,16 +214,16 @@ export function togglePick(picks: PickDraft[], choice: OpenChoice, value: PickVa
   const featureId = choice.feature.id;
   const current = pickOf(picks, featureId);
   const key = "optionId" in value ? "optionIds" : "value" in value ? "values"
-    : "skillId" in value ? "skillIds" : "abilities";
+    : "skillId" in value ? "skillIds" : "ability" in value ? "abilities" : "spellIds";
   const item = "optionId" in value ? value.optionId : "value" in value ? value.value
-    : "skillId" in value ? value.skillId : value.ability;
+    : "skillId" in value ? value.skillId : "ability" in value ? value.ability : value.spellId;
   const list: (number | string)[] = current[key];
 
   let next: PickDraft;
   if (list.includes(item)) {
     next = { ...current, [key]: list.filter((picked) => picked !== item) };
   } else if (choice.allowed === 1) {
-    next = { featureId, optionIds: [], values: [], skillIds: [], abilities: [], [key]: [item] };
+    next = { ...emptyPick(featureId), [key]: [item] };
   } else if (pickCount(current) >= choice.allowed) {
     return picks;
   } else {
@@ -253,12 +278,17 @@ function replaceEntry(picks: PickDraft[], entry: PickDraft): PickDraft[] {
 // allow, with one notice per choice and reason. Repeated until nothing
 // changes, since a dropped option closes its nested choices. Returns the
 // same array when there is nothing to drop.
+// B3a S15: `spells` is the member spell list; a picked spell that is not in
+// it or no longer fits its choice goes. While it is not loaded (null) every
+// picked spell stays as it is.
 export function trimPicks(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
+  spells?: CatalogSpell[] | null,
 ): { picks: PickDraft[]; notices: string[] } {
   const sources = choiceSources(draft, catalog);
   const skillIds = new Set((catalog.skills ?? []).map((skill) => skill.id));
+  const knownSpells = spellsById(spells);
   const notices: string[] = [];
   let names: Map<number, string> | null = null;
   let picks = draft.picks ?? [];
@@ -277,10 +307,10 @@ export function trimPicks(
         }
         continue;
       }
-      const allowed = allowedPicks(choice.feature, entry, skillIds);
+      const allowed = allowedPicks(choice.feature, entry, skillIds, knownSpells);
       const disallowed = pickCount(entry) - pickCount(allowed);
       if (disallowed > 0) {
-        notices.push(`Removed ${countText(disallowed)} from ${choice.feature.name}: no longer allowed.`);
+        notices.push(`Removed ${removedText(entry, allowed, knownSpells)} from ${choice.feature.name}: no longer allowed.`);
       }
       const kept = firstPicks(allowed, choice.allowed);
       const surplus = pickCount(allowed) - pickCount(kept);
@@ -300,10 +330,23 @@ export function trimPicks(
 // (non-empty) allowed list, not a catalogue skill, or no ability of its list.
 // A FEAT choice allows no pick (P6); a two-category choice (F9) has no
 // allowed list: skills when either category is SKILL, and any value.
-export function allowedPicks(feature: FeatureDTO, entry: PickDraft, catalogSkillIds: Set<number>): PickDraft {
-  const result: PickDraft = { featureId: entry.featureId, optionIds: [], values: [], skillIds: [], abilities: [] };
+// B3a: a spell choice keeps the spells of the member list that fit it, and
+// every picked spell while the list is not loaded (spells null).
+export function allowedPicks(
+  feature: FeatureDTO,
+  entry: PickDraft,
+  catalogSkillIds: Set<number>,
+  spells: SpellIndex,
+): PickDraft {
+  const result = emptyPick(entry.featureId);
   if (currentType(feature) === "FEAT") {
     return result;
+  } else if (currentType(feature) === "SPELLS") {
+    result.spellIds = entry.spellIds.filter((id) => {
+      if (spells === null) return true;
+      const spell = spells.get(id);
+      return spell !== undefined && spellFits(feature, spell);
+    });
   } else if (currentType(feature) === "ABILITY") {
     const allowed = feature.abilities ?? [];
     result.abilities = entry.abilities.filter((ability) => allowed.includes(ability));
@@ -335,11 +378,25 @@ export function firstPicks(entry: PickDraft, count: number): PickDraft {
     values: entry.values.slice(0, count),
     skillIds: entry.skillIds.slice(0, count),
     abilities: entry.abilities.slice(0, count),
+    spellIds: entry.spellIds.slice(0, count),
   };
 }
 
 export function countText(count: number): string {
   return count === 1 ? "1 pick" : `${count} picks`;
+}
+
+// What a "no longer allowed" notice says went from `entry` (`allowed` is what
+// allowedPicks kept of it): the removed spells by name ("Magic Missile,
+// Shield") when only spells went and the member list names every one of
+// them, else the count ("2 picks").
+export function removedText(entry: PickDraft, allowed: PickDraft, spells: SpellIndex): string {
+  const removed = pickCount(entry) - pickCount(allowed);
+  const kept = new Set(allowed.spellIds);
+  const removedSpellIds = entry.spellIds.filter((id) => !kept.has(id));
+  const names = removedSpellIds.map((id) => spells?.get(id)?.name);
+  if (removedSpellIds.length !== removed || names.some((name) => name === undefined)) return countText(removed);
+  return [...new Set(names)].join(", ");
 }
 
 // The name of every feature in the catalogue, for the notice of a closed choice.
@@ -426,7 +483,8 @@ export function abilityPickIncreases(draft: CharacterDraft, catalog: CharacterCa
   const result: ScoreIncrease[] = [];
   for (const choice of open(choiceSources(draft, catalog), picks)) {
     const feature = choice.feature;
-    if (currentType(feature) !== "ABILITY") continue;
+    // B3a: a picked spellcasting ability is an open ABILITY choice too.
+    if (currentType(feature) !== "ABILITY" || feature.abilityPurpose !== "SCORE_INCREASE") continue;
     const label = choice.source.tab === "CLASS"
       ? `${choice.source.label} level ${topFeature(choice).level}`
       : choice.source.label;
@@ -528,19 +586,23 @@ const UNKNOWN_PROFICIENCY = "Unknown proficiency.";
 const NOT_ALLOWED = "Not an allowed pick.";
 const ALREADY_PICKED = "This is already picked.";
 const UNKNOWN_ABILITY = "Unknown ability.";
+const UNKNOWN_SPELL = "Unknown spell.";
 
 // Character creation B1: the pick rules of the spec's validation table, one
 // error per choice (the first failing rule, P8), in the order of the picks.
 // Entries without picks are ignored (P7). knownValues: the proficiency
 // constants by category; without them an unknown constant is left to the
-// server.
+// server. spells (B3a): the member spell list; without it an unknown or
+// unfitting spell is left to the server.
 export function validatePicks(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   baseline: number[],
   knownValues?: ProficiencyLabelsDTO | null,
+  spells?: CatalogSpell[] | null,
 ): DraftFieldError[] {
   const picks = draft.picks ?? [];
+  const knownSpells = spellsById(spells);
   const sources = choiceSources(draft, catalog);
   const openChoicesById = openById(sources, picks);
   // P2: the standard skills are the catalogue's.
@@ -558,7 +620,8 @@ export function validatePicks(
     const tab = choice ? choice.source.tab : speciesFeatureIds.has(featureId) ? "SPECIES" : "CLASS";
     const message = choice
       ? pickProblem(choice.feature, choice.allowed, entry, standardSkills, knownValues ?? null,
-        () => proficient(featureId, openChoicesById, picks, withFeatSkills(draft, catalog, baseline), granted))
+        () => proficient(featureId, openChoicesById, picks, withFeatSkills(draft, catalog, baseline), granted),
+        knownSpells)
       : UNAVAILABLE;
     if (message !== null) errors.push({ tab, field: `picks[${featureId}]`, message });
   }
@@ -583,29 +646,43 @@ export function pickProblem(
   standardSkills: Set<number>,
   knownValues: ProficiencyLabelsDTO | null,
   proficientIds: () => Set<number>,
+  spells: SpellIndex,
 ): string | null {
   // B2b P6: a feat is picked in the draft's feats, never here.
   if (currentType(feature) === "FEAT") return UNKNOWN_OPTION;
   if (pickCount(entry) > allowed) return `Pick at most ${allowed}.`;
-  const { optionIds, values, skillIds, abilities } = entry;
+  const { optionIds, values, skillIds, abilities, spellIds } = entry;
+  // Picks of a kind the choice doesn't take.
+  const other = (...lists: (number | string)[][]) => lists.some((list) => list.length > 0);
+  if (currentType(feature) === "SPELLS") {
+    return spellProblem(feature, spellIds, other(optionIds, values, skillIds, abilities), spells);
+  }
   if (currentType(feature) === "ABILITY") {
-    return abilityProblem(feature, abilities, optionIds.length > 0 || values.length > 0 || skillIds.length > 0);
+    return abilityProblem(feature, abilities, other(optionIds, values, skillIds, spellIds));
   }
   if (currentType(feature) === "OPTIONS") {
-    return optionsProblem(feature, optionIds, values.length > 0 || skillIds.length > 0 || abilities.length > 0);
+    return optionsProblem(feature, optionIds, other(values, skillIds, abilities, spellIds));
   }
   if (feature.secondProficiencyCategory != null) {
-    return twoCategoryProblem(feature, skillIds, values, optionIds.length > 0 || abilities.length > 0,
-      standardSkills, knownValues);
+    return twoCategoryProblem(feature, skillIds, values, other(optionIds, abilities, spellIds), standardSkills,
+      knownValues);
   }
   if (feature.proficiencyCategory === "SKILL") {
-    return skillProblem(feature, skillIds, optionIds.length > 0 || values.length > 0 || abilities.length > 0,
-      standardSkills, proficientIds);
+    return skillProblem(feature, skillIds, other(optionIds, values, abilities, spellIds), standardSkills, proficientIds);
   }
-  return valueProblem(feature, values, optionIds.length > 0 || skillIds.length > 0 || abilities.length > 0, knownValues);
+  return valueProblem(feature, values, other(optionIds, skillIds, abilities, spellIds), knownValues);
 }
 
-// B2a D7: an ability of the choice's list; at most once, or twice with allowRepeat.
+// B3a S6: spells of the member list, each fitting the choice; no spell twice.
+// Without the list (null) only the kind and a repeat are checked.
+function spellProblem(feature: FeatureDTO, spellIds: number[], otherPicks: boolean, spells: SpellIndex): string | null {
+  if (otherPicks || (spells !== null && !spellIds.every((id) => spells.has(id)))) return UNKNOWN_SPELL;
+  if (spells !== null && !spellIds.every((id) => spellFits(feature, spells.get(id)!))) return NOT_ALLOWED;
+  return hasRepeat(spellIds) ? ALREADY_PICKED : null;
+}
+
+// B2a D7: an ability of the choice's list; at most once, or twice with
+// allowRepeat. B3a: also a spellcasting ability picked among several.
 function abilityProblem(feature: FeatureDTO, abilities: string[], otherPicks: boolean): string | null {
   if (otherPicks || !abilities.every((ability) => ABILITY_NAMES.has(ability))) return UNKNOWN_ABILITY;
   const allowed: string[] = feature.abilities ?? [];

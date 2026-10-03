@@ -6,7 +6,8 @@ import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import {
   buildCatalog, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
-  FEAT_PARTS, FEATS, FEATURES, PDF_FEATS, SKILLS, VARIANT_HUMAN,
+  buildSpellCatalog, buildSpellPick, buildSpells, FEAT_PARTS, FEATS, FEATURES, HIGH_ELF, PDF_FEATS, SKILLS,
+  SPELL_CHOICES, SPELLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterEditorData, EditorFeat, PickDraft } from "@/types/CharacterEditorTypes";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
@@ -21,6 +22,7 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
     updateCharacter: vi.fn(),
     deleteImportAdjustment: vi.fn(),
     getProficiencyLabels: vi.fn(),
+    getCatalogSpells: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
@@ -401,6 +403,65 @@ describe("CharacterEditorView", () => {
 
       await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
       expect(savedDraft().picks).toContainEqual(buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }));
+    });
+
+    describe("spell picks", () => {
+      function loadHighElf() {
+        vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+        vi.mocked(service.getCatalogSpells).mockResolvedValue(buildSpells());
+        vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+          classes: [{ classId: 1, level: 1, subclassId: null }],
+          speciesId: HIGH_ELF,
+          size: "MEDIUM",
+          picks: [buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })],
+        }));
+        vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      }
+
+      it("spellPicksAreSentOnFinish", async () => {
+        loadHighElf();
+        await renderEdit();
+        fireEvent.click(tab("Species"));
+
+        fireEvent.click(screen.getByRole("radio", { name: "Fire Bolt" }));
+        finish();
+
+        await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+        const picks = savedDraft().picks;
+        expect(picks).toContainEqual(buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt));
+        // The other choice's pick is carried through.
+        expect(picks).toContainEqual(buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] }));
+      });
+
+      it("couldNotLoadTheListIsSaidInThePicker", async () => {
+        loadHighElf();
+        vi.mocked(service.getCatalogSpells).mockRejectedValue(new Error("down"));
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await renderEdit();
+        fireEvent.click(tab("Species"));
+
+        expect(screen.getByText("Could not load the spell list. Reload the page to pick or check spells."))
+          .toBeInTheDocument();
+      });
+    });
+
+    it("noLaterUpdateNoteAnywhere", async () => {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+      vi.mocked(service.getCatalogSpells).mockResolvedValue(buildSpells());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 1, level: 4, subclassId: 11 }],
+        speciesId: HIGH_ELF,
+        size: "MEDIUM",
+        feats: [{
+          id: 81, featId: FEATS.magicInitiate, featName: "Magic Initiate", choiceFeatureId: FEAT_PARTS.variantFeat,
+          picks: [], unmetPrerequisites: [],
+        }],
+      }));
+      await renderEdit();
+      for (const name of ["Class", "Species", "Abilities", "Feats", "Background"]) {
+        fireEvent.click(tab(name));
+        expect(screen.queryByText(/available in a later update/)).not.toBeInTheDocument();
+      }
     });
 
     it("serverPickErrorIsShownOnThePicker", async () => {

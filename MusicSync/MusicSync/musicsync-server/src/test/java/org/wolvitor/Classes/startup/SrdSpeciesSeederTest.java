@@ -23,6 +23,7 @@ import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.SpellEffect;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
@@ -39,6 +40,7 @@ import org.wolvitor.enums.ModificationTargetType;
 import org.wolvitor.enums.ModificationType;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SenseType;
 import org.wolvitor.enums.SizeEnum;
 import org.wolvitor.enums.SpellAccessType;
@@ -78,6 +80,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     private SpeciesRepository speciesRepository;
     @Autowired
     private SpellRepository spellRepository;
+    @Autowired
+    private CharacterClassRepository classRepository;
     @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
     @Autowired
@@ -128,14 +132,18 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     }
 
     // What production has in place before the species seeder runs: skills
-    // (SkillDefinitionSeeder, order -1) and the global spells (order 3).
+    // (SkillDefinitionSeeder, order -1), the global classes (order 0; the
+    // spell seed links each spell to its classes) and the global spells
+    // (order 3).
     private void seedPrerequisites() {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new GlobalClassSeeder(classRepository).onStartup();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
     }
 
     private SrdSpeciesSeedApplier realApplier() {
-        return new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
+        return new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository);
     }
 
     // ANALYZE after the flush: every row here was inserted inside the test's
@@ -328,7 +336,7 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         // A doctored file whose one feature references a skill that doesn't
         // exist, applied inside a real transaction, as SrdSpeciesSeeder's
         // proxied call would be.
-        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository,
+        SrdSpeciesSeedApplier failing = new SrdSpeciesSeedApplier(speciesRepository, classRepository,
                 new SeedFeatureWriter(skillDefinitionRepository, spellRepository), seedStateRepository,
                 () -> resourceOf(unknownSkillFile()));
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> failing.apply()))
@@ -346,7 +354,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         realApplier().apply();
         flushAndClear();
 
-        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+        new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
                 seedStateRepository, SeedFileWithNewFeature.of("seed/srd-species.json", "features", "sourceKey",
                 "dwarf", "dwarf.seeder-probe", 1)).apply();
         flushAndClear();
@@ -421,7 +430,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
                 Long.class, characterId, choiceId);
         flushAndClear();
 
-        new SrdSpeciesSeedApplier(speciesRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+        new SrdSpeciesSeedApplier(speciesRepository, classRepository,
+                new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
                 seedStateRepository, realFileAtTheNextVersion()).apply();
         flushAndClear();
 
@@ -430,6 +440,36 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
         assertThat(jdbc.queryForMap("SELECT selection_feature_id, ability FROM character_picks WHERE id = ?", pick))
                 .containsEntry("selection_feature_id", choiceId).containsEntry("ability", "DEX");
         assertThat(feature(species("variant-human"), "variant-human.ability-score-increase").getId()).isEqualTo(choiceId);
+    }
+
+    // Character creation B3a: the High Elf's cantrip comes from the wizard
+    // list -- the spell class resolves to the GLOBAL Wizard -- and is always
+    // available (no restriction, no uses).
+    @Test
+    void speciesAndSubclassSpellClassIsResolved() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        Feature cantrip = feature(species("high-elf"), "high-elf.cantrip");
+        assertThat(cantrip.getSelectionType()).isEqualTo(SelectionType.SPELLS);
+        assertThat(cantrip.getSpellLevel()).isZero();
+        assertThat(cantrip.getSpellClass().getSourceKey()).isEqualTo("wizard");
+        assertThat(cantrip.getSpellClass().getCampaignId()).isNull();
+    }
+
+    @Test
+    void spellChoiceSettingsAreSeeded() {
+        seedPrerequisites();
+        realApplier().apply();
+        flushAndClear();
+
+        Feature cantrip = feature(species("high-elf"), "high-elf.cantrip");
+        assertThat(cantrip.isRitualOnly()).isFalse();
+        assertThat(cantrip.isAttackRollOnly()).isFalse();
+        assertThat(cantrip.getSpellAccess()).isNull();
+        assertThat(cantrip.getSpellUses()).isNull();
+        assertThat(cantrip.getSpellRegainAt()).isNull();
     }
 
     // The real file, unchanged but for its version + 1: a re-seed.

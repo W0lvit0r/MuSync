@@ -19,6 +19,8 @@ import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.FeatureRoot;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.services.FeatCatalog;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
@@ -39,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // Character creation B2b: the structural rules of a draft's feats.
 @DataJpaTest
-@Import({CharacterFeatValidator.class, FeatCatalog.class})
+@Import({CharacterFeatValidator.class, FeatCatalog.class, SpellChoiceRules.class, ClassSpellLists.class})
 class CharacterFeatValidatorTest {
 
     private static final Long CAMPAIGN = 1L;
@@ -73,8 +75,17 @@ class CharacterFeatValidatorTest {
     private Feat magicInitiate;
     private Feature magicClass;
     private Feature bardOption;
+    private Feature wizardOption;
+    private Feature bardCantrips;
     private Feature bardSpells;
     private Feature bardSpellcasting;
+    // B3a: a spellcasting ability the player picks among three.
+    private Feat feyTouched;
+    private Feature feyCasting;
+    private Spell viciousMockery;
+    private Spell light;
+    private Spell healingWord;
+    private Spell fireBolt;
     // An OPTIONS choice whose options each nest a "+1" choice.
     private Feat adaptable;
     private Feature adaptableChoice;
@@ -131,15 +142,29 @@ class CharacterFeatValidatorTest {
         athleteAbility = scoreIncrease(topChoice(athlete, "Ability", 1, SelectionType.ABILITY, 1),
                 Ability.STR, Ability.DEX);
 
+        CharacterClass bard = entityManager.persist(new CharacterClass(null, null, "Bard", new ArrayList<>()));
+        CharacterClass wizard = entityManager.persist(new CharacterClass(null, null, "Wizard", new ArrayList<>()));
+        viciousMockery = persistSpell("Vicious Mockery", 0, bard);
+        light = persistSpell("Light", 0, bard, wizard);
+        healingWord = persistSpell("Healing Word", 1, bard);
+        fireBolt = persistSpell("Fire Bolt", 0, wizard);
+
+        // Magic Initiate: a class option, under it two cantrips and one
+        // 1st-level spell of that class and its spellcasting ability.
         magicInitiate = feat(null, "Magic Initiate", false);
         magicClass = topChoice(magicInitiate, "Class", 1, SelectionType.OPTIONS, 1);
         bardOption = option(magicClass, "Bard");
-        bardSpells = nestedChoice(bardOption, "Spell", SelectionType.SPELLS, 1);
+        bardCantrips = spells(nestedChoice(bardOption, "Cantrips", SelectionType.SPELLS, 2), 0, bard);
+        bardSpells = spells(nestedChoice(bardOption, "Spell", SelectionType.SPELLS, 1), 1, bard);
         bardSpellcasting = spellcasting(nestedChoice(bardOption, "Spellcasting Ability", SelectionType.ABILITY, 1),
                 Ability.CHA);
-        Feature wizardOption = option(magicClass, "Wizard");
-        nestedChoice(wizardOption, "Spell", SelectionType.SPELLS, 1);
+        wizardOption = option(magicClass, "Wizard");
+        spells(nestedChoice(wizardOption, "Cantrips", SelectionType.SPELLS, 2), 0, wizard);
         spellcasting(nestedChoice(wizardOption, "Spellcasting Ability", SelectionType.ABILITY, 1), Ability.INT);
+
+        feyTouched = feat(null, "Fey Touched", false);
+        feyCasting = spellcasting(topChoice(feyTouched, "Spellcasting Ability", 1, SelectionType.ABILITY, 1),
+                Ability.INT, Ability.WIS, Ability.CHA);
 
         adaptable = feat(null, "Adaptable", false);
         adaptableChoice = topChoice(adaptable, "Focus", 1, SelectionType.OPTIONS, 1);
@@ -152,8 +177,8 @@ class CharacterFeatValidatorTest {
         foreignHomebrew = feat(OTHER_CAMPAIGN, "Foreign", false);
 
         // Features, options, nested choices and pick counts follow by cascade.
-        for (Feat feat : List.of(alert, resilient, skilled, elementalAdept, athlete, magicInitiate, adaptable,
-                foreignHomebrew)) {
+        for (Feat feat : List.of(alert, resilient, skilled, elementalAdept, athlete, magicInitiate, feyTouched,
+                adaptable, foreignHomebrew)) {
             entityManager.persist(feat);
         }
         entityManager.flush();
@@ -217,6 +242,28 @@ class CharacterFeatValidatorTest {
         choice.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
         choice.getSelectionAbilities().addAll(List.of(allowed));
         return choice;
+    }
+
+    // classes: the seeded class lists the spell is on.
+    private Spell persistSpell(String name, int level, CharacterClass... classes) {
+        Spell spell = new Spell();
+        spell.setName(name);
+        spell.setLevel(level);
+        spell.getCastingClasses().addAll(List.of(classes));
+        return entityManager.persist(spell);
+    }
+
+    private static Feature spells(Feature choice, int spellLevel, CharacterClass spellClass) {
+        choice.setSpellLevel(spellLevel);
+        choice.setSpellClass(spellClass);
+        return choice;
+    }
+
+    private static PickDraftDTO spellPicks(Feature choice, Spell... spells) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setSpellIds(java.util.Arrays.stream(spells).map(Spell::getId).toList());
+        return pick;
     }
 
     // A Fighter of the given level who is a Variant Human.
@@ -500,16 +547,61 @@ class CharacterFeatValidatorTest {
                 pickField(skilledPicks), "This is already picked.");
     }
 
+    // ---- B3a (P6): spell picks and the picked spellcasting ability ----
+
+    @Test
+    void featSpellPicksAreValid() {
+        assertThat(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
+                spellPicks(bardCantrips, viciousMockery, light), spellPicks(bardSpells, healingWord)))).isEmpty();
+    }
+
+    @Test
+    void featSpellOfAnotherClass() {
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
+                        spellPicks(bardCantrips, viciousMockery, fireBolt))),
+                pickField(bardCantrips), "Not an allowed pick.");
+    }
+
+    @Test
+    void featSpellUnderAnUnpickedOption() {
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, wizardOption.getId()),
+                        spellPicks(bardCantrips, viciousMockery))),
+                pickField(bardCantrips), "This choice isn't available.");
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, spellPicks(bardCantrips, viciousMockery))),
+                pickField(bardCantrips), "This choice isn't available.");
+    }
+
+    // B2b answered "This choice isn't available." for any pick on a spell choice.
     @Test
     void spellChoicePick() {
         assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
                         options(bardSpells, 1L))),
-                pickField(bardSpells), "This choice isn't available.");
+                pickField(bardSpells), "Unknown spell.");
+        PickDraftDTO unknown = new PickDraftDTO();
+        unknown.setFeatureId(bardSpells.getId());
+        unknown.setSpellIds(List.of(999_999L));
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()), unknown)),
+                pickField(bardSpells), "Unknown spell.");
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
+                        spellPicks(bardCantrips, light, light))),
+                pickField(bardCantrips), "This is already picked.");
+        assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
+                        spellPicks(bardSpells, healingWord, healingWord))),
+                pickField(bardSpells), "Pick at most 1.");
     }
 
-    // P7
     @Test
-    void spellcastingAbilityPick() {
+    void multiAbilitySpellcastingPick() {
+        assertThat(validate(entry(null, feyTouched, vhFeat, abilities(feyCasting, "WIS")))).isEmpty();
+        assertSingle(validate(entry(null, feyTouched, vhFeat, abilities(feyCasting, "STR"))),
+                pickField(feyCasting), "Not an allowed pick.");
+        assertSingle(validate(entry(null, feyTouched, vhFeat, abilities(feyCasting, "INT", "WIS"))),
+                pickField(feyCasting), "Pick at most 1.");
+    }
+
+    // P7/P6: the one-ability pick stays the server's.
+    @Test
+    void oneAbilitySpellcastingPickIsStillUnavailable() {
         assertSingle(validate(entry(null, magicInitiate, vhFeat, options(magicClass, bardOption.getId()),
                         abilities(bardSpellcasting, "CHA"))),
                 pickField(bardSpellcasting), "This choice isn't available.");

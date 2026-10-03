@@ -6,7 +6,9 @@ import {
   FeatureRequestDTO,
   MainAbility,
   ProficiencyGrantLevel,
+  RegainAt,
   SelectionType,
+  SpellChoiceAccess,
 } from "@/types/ClassesTypes";
 import { PROFICIENCY_CATEGORY_LABELS, ProficiencyCategory } from "@/types/FeatsTypes";
 import type { SelectionClassOption } from "@/types/FeatsTypes";
@@ -33,6 +35,14 @@ export interface SelectionFieldsValue {
   // also grant the saving throw of the ability.
   secondProficiencyCategory: ProficiencyCategory | null;
   grantsSavingThrow: boolean;
+  // Character creation B3a, a SPELLS Selection: the filters, and how the
+  // picks are available. The server stores ALWAYS as null; here it is
+  // "ALWAYS". spellUses and spellRegainAt matter only with LIMITED.
+  ritualOnly: boolean;
+  attackRollOnly: boolean;
+  spellAccess: SpellChoiceAccess;
+  spellUses: number;
+  spellRegainAt: RegainAt;
 }
 
 export function defaultSelectionFields(): SelectionFieldsValue {
@@ -51,6 +61,11 @@ export function defaultSelectionFields(): SelectionFieldsValue {
     requiresProficiency: false,
     secondProficiencyCategory: null,
     grantsSavingThrow: false,
+    ritualOnly: false,
+    attackRollOnly: false,
+    spellAccess: "ALWAYS",
+    spellUses: 1,
+    spellRegainAt: "LONG_REST",
   };
 }
 
@@ -71,6 +86,11 @@ export function selectionFieldsOf(feature: FeatureDTO): SelectionFieldsValue {
     requiresProficiency: feature.requiresProficiency ?? defaults.requiresProficiency,
     secondProficiencyCategory: feature.secondProficiencyCategory ?? defaults.secondProficiencyCategory,
     grantsSavingThrow: feature.grantsSavingThrow ?? defaults.grantsSavingThrow,
+    ritualOnly: feature.ritualOnly ?? defaults.ritualOnly,
+    attackRollOnly: feature.attackRollOnly ?? defaults.attackRollOnly,
+    spellAccess: feature.spellAccess ?? defaults.spellAccess,
+    spellUses: feature.spellUses ?? defaults.spellUses,
+    spellRegainAt: feature.spellRegainAt ?? defaults.spellRegainAt,
   };
 }
 
@@ -90,13 +110,19 @@ export type SelectionRequestFields = Pick<
   | "requiresProficiency"
   | "secondProficiencyCategory"
   | "grantsSavingThrow"
+  | "ritualOnly"
+  | "attackRollOnly"
+  | "spellAccess"
+  | "spellUses"
+  | "spellRegainAt"
 >;
 
 // Only the chosen type's fields; the others are omitted, not sent as null.
-// featMode: the E1 ruling -- the backend 400s "spellClassId is only
-// supported on feats for now" -- so a non-feat SPELLS Selection never sends
-// the key at all, not even as null. B2b: the same goes for
-// secondProficiencyCategory and grantsSavingThrow.
+// featMode: B2b -- the backend 400s secondProficiencyCategory and
+// grantsSavingThrow outside feats, so they are sent in feat mode only.
+// B3a: spellClassId is accepted on every root, so a SPELLS Selection always
+// sends it. The spell filters go out only when set, the access only when it
+// isn't ALWAYS (the server's default), and uses/rest only with LIMITED.
 // classFeature: the class scope is offered (and sent) on class features only.
 export function selectionRequestFields(
   value: SelectionFieldsValue,
@@ -117,9 +143,17 @@ export function selectionRequestFields(
           : {}),
       };
     case "SPELLS":
-      return featMode
-        ? { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId }
-        : { selectionType: "SPELLS", spellLevel: value.spellLevel };
+      return {
+        selectionType: "SPELLS",
+        spellLevel: value.spellLevel,
+        spellClassId: value.spellClassId,
+        ...(value.ritualOnly ? { ritualOnly: true } : {}),
+        ...(value.attackRollOnly && value.spellLevel === 0 ? { attackRollOnly: true } : {}),
+        ...(value.spellAccess === "ALWAYS" ? {} : { spellAccess: value.spellAccess }),
+        ...(value.spellAccess === "LIMITED"
+          ? { spellUses: value.spellUses, spellRegainAt: value.spellRegainAt }
+          : {}),
+      };
     case "PROFICIENCY": {
       // A two-category choice has no allowed list, level, precondition or scope.
       if (featMode && value.secondProficiencyCategory !== null) {
@@ -165,6 +199,9 @@ export function validateSelection(value: SelectionFieldsValue, picks: number): s
   if (value.selectionType === "SPELLS") {
     const level = value.spellLevel;
     if (!Number.isInteger(level) || level < 0 || level > 9) return "The spell level must be between 0 and 9.";
+    if (value.spellAccess === "LIMITED" && (!Number.isInteger(value.spellUses) || value.spellUses < 1)) {
+      return "a limited Spells Selection needs spellUses of at least 1 and a spellRegainAt";
+    }
   }
   if (value.selectionType === "PROFICIENCY" && value.proficiencyCategory === null) {
     return "a Proficiency Selection needs a proficiencyCategory";
@@ -195,7 +232,15 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
         v.spellClassId === null
           ? "any class"
           : classes.find((c) => c.id === v.spellClassId)?.name ?? `class #${v.spellClassId}`;
-      return `Pick ${picks} ${what} from ${from}`;
+      const rituals = v.ritualOnly ? " · rituals only" : "";
+      const attack = v.attackRollOnly ? " · attack-roll cantrips" : "";
+      const access =
+        v.spellAccess === "AT_WILL"
+          ? " · at will"
+          : v.spellAccess === "LIMITED"
+            ? ` · ${v.spellUses}/${v.spellRegainAt === "SHORT_REST" ? "short" : "long"} rest`
+            : "";
+      return `Pick ${picks} ${what} from ${from}${rituals}${attack}${access}`;
     }
     case "PROFICIENCY": {
       const noun = `proficienc${picks === 1 ? "y" : "ies"}`;

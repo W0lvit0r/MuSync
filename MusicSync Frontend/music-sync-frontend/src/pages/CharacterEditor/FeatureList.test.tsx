@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import FeatureList from "./FeatureList";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import {
-  buildCatalog, buildChoice, buildPick, buildPickContext, buildValidDraft, FEATURES,
+  buildCatalog, buildChoice, buildPick, buildPickCatalog, buildPickContext, buildSpellCatalog, buildValidDraft, FEATURES, HIGH_ELF,
 } from "@/test/characterEditorFixtures";
 
 function feature(over: Partial<FeatureDTO>): FeatureDTO {
@@ -23,19 +23,24 @@ describe("FeatureList", () => {
     expect(screen.getByText("Heal yourself.")).toBeInTheDocument();
   });
 
-  it("notes choices as a later update and hides subclass selection", () => {
+  it("shows choices as plain rows without a pick context and hides subclass selection", () => {
     render(
       <FeatureList
         features={[
-          feature({ id: 2, kind: "CHOICE", name: "Fighting Style" }),
+          feature({ id: 1, name: "Second Wind" }),
+          feature({ id: 2, kind: "CHOICE", name: "Fighting Style", description: "Pick a style." }),
           feature({ id: 3, kind: "SUBCLASS_SELECTION", name: "Martial Archetype", level: 3 }),
         ]}
         upToLevel={3}
       />,
     );
-    expect(screen.getByText("Fighting Style")).toBeInTheDocument();
-    expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+    expect(screen.getByText("Second Wind")).toBeInTheDocument();
+    expect(screen.getByText(/Fighting Style/)).toBeInTheDocument();
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
     expect(screen.queryByText("Martial Archetype")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Fighting Style/));
+    expect(screen.getByText("Pick a style.")).toBeInTheDocument();
   });
 
   it("hides features above the level", () => {
@@ -66,18 +71,55 @@ describe("FeatureList", () => {
       expect(screen.queryByText("Skills")).not.toBeInTheDocument();
     });
 
-    it("abilityChoiceKeepsTheLaterUpdateLine", () => {
-      const features = [buildChoice(FEATURES.asiScoresChoice, "Scores", 1, "ABILITY", { 1: 2 })];
+    it("unpickableAbilityChoiceIsAPlainRow", () => {
+      const features = [
+        feature({ id: 50, name: "Second Wind" }),
+        buildChoice(FEATURES.asiScoresChoice, "Scores", 1, "ABILITY", { 1: 2 }, { description: "Raise scores." }),
+      ];
       render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(draft, catalog)} />);
-      expect(screen.getByText("Scores")).toBeInTheDocument();
-      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.getByText("Second Wind")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Scores/ })).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("group")).not.toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Scores/ }));
+      expect(screen.getByText("Raise scores.")).toBeInTheDocument();
+    });
+
+    it("optionsChoiceThatWaitsIsAPlainRow", () => {
+      const features = [feature({ id: 50, name: "Second Wind" }), buildPickCatalog().classes[0].features.find((f) => f.id === FEATURES.laterChoice)!];
+      render(<FeatureList features={features} upToLevel={4} pickContext={buildPickContext(draft, catalog)} />);
+      expect(screen.getByText("Second Wind")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Later/ })).toBeInTheDocument();
       expect(screen.queryByRole("group")).not.toBeInTheDocument();
     });
 
-    it("withoutContextNothingChanges", () => {
+    it("oneAbilitySpellcastingChoiceIsHidden", () => {
+      const features = [
+        feature({ id: 50, name: "Second Wind" }),
+        buildChoice(FEATURES.laterBardCasting, "Casting", 1, "ABILITY", { 1: 1 }, {
+          abilityPurpose: "SPELLCASTING", abilities: ["CHA"],
+        }),
+      ];
+      render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(draft, catalog)} />);
+      expect(screen.getByText("Second Wind")).toBeInTheDocument();
+      expect(screen.queryByText(/Casting/)).not.toBeInTheDocument();
+    });
+
+    it("spellChoiceRendersAPicker", () => {
+      const spellCatalog = buildSpellCatalog();
+      const high = buildValidDraft({ speciesId: HIGH_ELF, size: "MEDIUM" });
+      const features = spellCatalog.species.find((s) => s.id === HIGH_ELF)!.features;
+      render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(high, spellCatalog)} />);
+      const group = screen.getByRole("group", { name: "Cantrip" });
+      expect(within(group).getByLabelText("Search spells")).toBeInTheDocument();
+      expect(within(group).getByRole("radio", { name: "Fire Bolt" })).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
+    });
+
+    it("withoutContextChoicesArePlainRows", () => {
       render(<FeatureList features={fighter} upToLevel={3} />);
       expect(screen.queryByRole("group")).not.toBeInTheDocument();
-      expect(screen.getAllByText("choice — available in a later update").length).toBeGreaterThan(0);
+      expect(screen.getByRole("button", { name: /Fighting Style/ })).toBeInTheDocument();
     });
 
     it("pickerClicksReachOnChange", () => {

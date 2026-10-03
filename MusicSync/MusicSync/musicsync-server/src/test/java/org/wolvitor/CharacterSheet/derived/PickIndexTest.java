@@ -5,6 +5,7 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.Feature;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.SelectionType;
@@ -126,6 +127,44 @@ class PickIndexTest {
         nullAbilities.setAbilities(null);
         assertFalse(PickIndex.ofDraft(List.of(nullAbilities)).hasAbilities());
         assertFalse(PickIndex.ofDraft(List.of(draft(1L, List.of(7L), List.of(), List.of()))).hasAbilities());
+    }
+
+    // B3a: spell picks, in pick order.
+    @Test
+    void spellPicksAreIndexed() {
+        Character c = new Character();
+        Feature cantrips = choice("Cantrips", 1L, 1, SelectionType.SPELLS);
+        Spell fireBolt = new Spell();
+        fireBolt.setId(7L);
+        Spell light = new Spell();
+        light.setId(8L);
+
+        PickIndex stored = PickIndex.of(List.of(
+                saved(CharacterPick.spell(c, cantrips, light), 20L),
+                saved(CharacterPick.spell(c, cantrips, fireBolt), 10L)));
+
+        assertEquals(List.of(7L, 8L), stored.spellIds(1L));
+        assertEquals(List.of(1L), List.copyOf(stored.selectionIds()));
+        assertTrue(stored.hasSpells());
+
+        PickDraftDTO first = draft(1L, List.of(), List.of(), List.of());
+        first.setSpellIds(List.of(7L));
+        PickDraftDTO second = draft(1L, List.of(), List.of(), List.of());
+        second.setSpellIds(List.of(8L, 7L));
+        PickIndex drafted = PickIndex.ofDraft(List.of(first, second));
+
+        assertEquals(List.of(7L, 8L, 7L), drafted.spellIds(1L));
+        assertEquals(List.of(), drafted.spellIds(2L));
+        assertTrue(drafted.hasSpells());
+    }
+
+    @Test
+    void hasSpellsIsFalseWithoutThem() {
+        assertFalse(PickIndex.EMPTY.hasSpells());
+        assertEquals(List.of(), PickIndex.EMPTY.spellIds(1L));
+        PickDraftDTO nullSpells = draft(1L, List.of(7L), List.of(), List.of());
+        nullSpells.setSpellIds(null);
+        assertFalse(PickIndex.ofDraft(List.of(nullSpells)).hasSpells());
     }
 
     @Test

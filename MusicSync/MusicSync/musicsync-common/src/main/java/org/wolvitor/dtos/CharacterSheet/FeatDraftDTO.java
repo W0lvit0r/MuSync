@@ -18,6 +18,7 @@ public class FeatDraftDTO {
     private Long featId;
     // The FEAT choice the feat fills; null = not attached.
     private Long choiceFeatureId;
-    // The feat's own picks (P7): options, "+1" abilities, proficiencies.
+    // The feat's own picks (P7 / B3a P6): options, "+1" abilities,
+    // proficiencies, spells and a spellcasting ability picked among several.
     private List<PickDraftDTO> picks = new ArrayList<>();
 }

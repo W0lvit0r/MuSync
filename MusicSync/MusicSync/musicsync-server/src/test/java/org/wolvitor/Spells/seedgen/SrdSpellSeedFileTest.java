@@ -14,7 +14,9 @@ import java.io.InputStream;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
@@ -110,6 +112,111 @@ class SrdSpellSeedFileTest {
                     .isNotNull()
                     .isNotBlank();
         }
+    }
+
+    // --- class lists (character creation B3a, seed v3) ------------------------
+
+    // The global class keys a spell may name: the eight SRD caster classes
+    // with a spell list. Artificer has none in the source (plan amendment P8).
+    private static final Set<String> CASTER_CLASS_KEYS =
+            Set.of("bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard");
+
+    private static SeedSpell spell(SeedSpellFile file, String name) {
+        return file.spells().stream().filter(s -> s.name().equals(name)).findFirst()
+                .orElseThrow(() -> new AssertionError("no spell named '" + name + "' in the seed file"));
+    }
+
+    @Test
+    void fileVersionIs3() throws IOException {
+        assertThat(loadSeedFile().version()).isEqualTo(3);
+    }
+
+    @Test
+    void everySpellHasAClassesList() throws IOException {
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            assertThat(spell.classes()).as("classes of '%s'", spell.name()).isNotNull();
+            assertThat(spell.classes()).as("classes of '%s' are sorted and unique", spell.name())
+                    .isSorted().doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void classKeysAreKnownGlobalClasses() throws IOException {
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            assertThat(CASTER_CLASS_KEYS).as("class keys of '%s'", spell.name()).containsAll(spell.classes());
+        }
+    }
+
+    @Test
+    void sampleSpellsHaveTheirClasses() throws IOException {
+        SeedSpellFile file = loadSeedFile();
+        assertThat(spell(file, "Fire Bolt").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Cure Wounds").classes())
+                .containsExactly("bard", "cleric", "druid", "paladin", "ranger");
+        assertThat(spell(file, "Eldritch Blast").classes()).containsExactly("warlock");
+        assertThat(spell(file, "Fireball").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Guidance").classes()).containsExactly("cleric", "druid");
+        assertThat(spell(file, "Hunter's Mark").classes()).containsExactly("ranger");
+        assertThat(spell(file, "Vicious Mockery").classes()).containsExactly("bard");
+        assertThat(spell(file, "Wish").classes()).containsExactly("sorcerer", "wizard");
+        // Paladin-only in the SRD.
+        assertThat(spell(file, "Branding Smite").classes()).containsExactly("paladin");
+        assertThat(spell(file, "Find Steed").classes()).containsExactly("paladin");
+    }
+
+    // The lists are the SRD BASE class lists: a spell a class only gets through
+    // a subclass (cleric domain, warlock patron, druid circle) is not on that
+    // class's list. The Open5e snapshot's own class field has all of these.
+    @Test
+    void subclassOnlySpellsAreNotOnTheBaseClassList() throws IOException {
+        SeedSpellFile file = loadSeedFile();
+        assertThat(spell(file, "Burning Hands").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Scorching Ray").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Barkskin").classes()).containsExactly("druid", "ranger");
+        assertThat(spell(file, "Fireball").classes()).containsExactly("sorcerer", "wizard");
+    }
+
+    // One class_spells row per pair: pinned to the "Spells per class" counts of
+    // curation/spells/report.md, so a change to a class list is a seen change.
+    @Test
+    void classListSizesAreTheReportedOnes() throws IOException {
+        Map<String, Long> sizes = loadSeedFile().spells().stream()
+                .flatMap(s -> s.classes().stream())
+                .collect(Collectors.groupingBy(k -> k, Collectors.counting()));
+        assertThat(sizes).containsOnly(
+                Map.entry("bard", 112L), Map.entry("cleric", 105L),
+                Map.entry("druid", 105L), Map.entry("paladin", 31L),
+                Map.entry("ranger", 37L), Map.entry("sorcerer", 120L),
+                Map.entry("warlock", 64L), Map.entry("wizard", 204L));
+    }
+
+    // The authored Paladin list (curation/spells/class-lists.json) has 31
+    // spells, levels 1-5.
+    @Test
+    void paladinListIsTheAuthoredOne() throws IOException {
+        List<SeedSpell> paladin = loadSeedFile().spells().stream()
+                .filter(s -> s.classes().contains("paladin")).toList();
+        assertThat(paladin).hasSize(31);
+        assertThat(paladin).allSatisfy(s -> assertThat(s.level()).as("level of '%s'", s.name()).isBetween(1, 5));
+    }
+
+    @Test
+    void everyCasterClassHasCantripsExceptHalfCasters() throws IOException {
+        Set<String> withCantrips = new HashSet<>();
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            if (spell.level() == 0) withCantrips.addAll(spell.classes());
+        }
+        assertThat(withCantrips)
+                .containsExactlyInAnyOrder("bard", "cleric", "druid", "sorcerer", "warlock", "wizard");
+    }
+
+    // Pinned to curation/spells/report.md's "Spells without a class" section:
+    // every seeded spell is on at least one base class list.
+    @Test
+    void spellsWithoutAClassAreTheReportedOnes() throws IOException {
+        List<String> classless = loadSeedFile().spells().stream()
+                .filter(s -> s.classes().isEmpty()).map(SeedSpell::name).toList();
+        assertThat(classless).isEmpty();
     }
 
     @Test

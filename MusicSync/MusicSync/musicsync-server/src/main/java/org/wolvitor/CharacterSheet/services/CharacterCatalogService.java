@@ -20,11 +20,16 @@ import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SubclassCatalog;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.repos.SpellRepository;
+import org.wolvitor.Spells.services.ClassSpellLists;
+import org.springframework.data.domain.Sort;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.CharacterSheet.CatalogClassDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSkillDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSpeciesDTO;
 import org.wolvitor.dtos.CharacterSheet.CatalogSubclassDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterCatalogDTO;
@@ -35,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,6 +53,8 @@ public class CharacterCatalogService {
     private final SpeciesCatalog speciesCatalog;
     private final SkillDefinitionRepository skillDefinitionRepository;
     private final FeatCatalog featCatalog;
+    private final SpellRepository spellRepository;
+    private final ClassSpellLists classSpellLists;
 
     // Part A C10: what the editor needs, readable by every campaign member
     // (the DM-space list routes stay DM-only).
@@ -82,6 +90,34 @@ public class CharacterCatalogService {
                 .toList());
         dto.setFeats(featCatalog.visible(campaignId).stream().map(CharacterCatalogService::toDto).toList());
         return ResponseEntity.ok(dto);
+    }
+
+    // B3a: the campaign's visible spells (globals and its own homebrew) for
+    // the editor's spell choices, readable by every member. The class map is
+    // two-to-four statements for the whole list, never one per spell.
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> spells(Long campaignId, Long userId) {
+        Optional<Campaign> campaign = campaignRepository.findById(campaignId);
+        if (campaign.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!CampaignAuthUtils.isMember(campaign.get(), userId)) {
+            return CharacterInventoryService.forbidden("only members of this campaign can read the spell list");
+        }
+        Map<Long, Set<Long>> classIdsBySpell = classSpellLists.classIdsBySpell(campaignId);
+        List<CatalogSpellDTO> spells = spellRepository
+                .findByCampaignIdIsNullOrCampaignId(campaignId,
+                        Sort.by("level").and(Sort.by("name")).and(Sort.by("id")))
+                .stream()
+                .map(spell -> toDto(spell, classIdsBySpell.getOrDefault(spell.getId(), Set.of())))
+                .toList();
+        return ResponseEntity.ok(spells);
+    }
+
+    private static CatalogSpellDTO toDto(Spell spell, Set<Long> classIds) {
+        return new CatalogSpellDTO(spell.getId(), spell.getName(), spell.getLevel(), spell.getSchool(),
+                spell.isRitual(), spell.isAttackRoll(), spell.getCampaignId() != null,
+                classIds.stream().sorted().toList());
     }
 
     // B2b: mapped as the DM feat routes map a feat (FeatService.toDto).

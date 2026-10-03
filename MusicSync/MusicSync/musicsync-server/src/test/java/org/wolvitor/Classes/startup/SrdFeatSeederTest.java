@@ -22,7 +22,9 @@ import org.wolvitor.common.repos.SeedStateRepository;
 import org.wolvitor.enums.FeatPrerequisiteType;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
 import java.io.IOException;
@@ -75,7 +77,7 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
     private void seedPrerequisites() {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
         new GlobalClassSeeder(classRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
     }
 
     private SrdFeatSeedApplier applier() {
@@ -214,6 +216,51 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
         assertThat(skilled.getSecondProficiencyCategory()).isEqualTo(ProficiencyCategory.TOOL);
         assertThat(skilled.isGrantsSavingThrow()).isFalse();
         assertThat(featureOf("actor", "actor.ability-score-increase").isGrantsSavingThrow()).isFalse();
+    }
+
+    // B3a: the spell choice settings reach the nested Selection rows, and
+    // Magic Initiate's free casting sits on the level-1 choice, not the option.
+    @Test
+    void spellChoiceSettingsAreSeeded() {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        List<Feature> all = new ArrayList<>();
+        collect(feat("magic-initiate").getFeatures(), all);
+        collect(feat("ritual-caster").getFeatures(), all);
+        collect(feat("spell-sniper").getFeatures(), all);
+        Map<String, Feature> byKey = all.stream().collect(Collectors.toMap(Feature::getSourceKey, f -> f));
+
+        Feature levelOne = byKey.get("magic-initiate.spell-list.wizard.level-1-spell");
+        assertThat(levelOne.getSpellAccess()).isEqualTo(SpellChoiceAccess.LIMITED);
+        assertThat(levelOne.getSpellUses()).isEqualTo(1);
+        assertThat(levelOne.getSpellRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(levelOne.isRitualOnly()).isFalse();
+        assertThat(levelOne.isAttackRollOnly()).isFalse();
+        Feature option = byKey.get("magic-initiate.spell-list.wizard");
+        assertThat(option.getUsesSource()).isNull();
+        assertThat(option.getRegainAt()).isNull();
+
+        Feature cantrips = byKey.get("magic-initiate.spell-list.wizard.cantrips");
+        assertThat(cantrips.getSpellAccess()).isNull();
+        assertThat(cantrips.getSpellUses()).isNull();
+        assertThat(cantrips.getSpellRegainAt()).isNull();
+
+        Feature rituals = byKey.get("ritual-caster.ritual-class.wizard.ritual-spells");
+        assertThat(rituals.isRitualOnly()).isTrue();
+        assertThat(rituals.isAttackRollOnly()).isFalse();
+        assertThat(rituals.getSpellAccess()).isNull();
+
+        Feature sniper = byKey.get("spell-sniper.bonus-cantrip.wizard.cantrip");
+        assertThat(sniper.isAttackRollOnly()).isTrue();
+        assertThat(sniper.isRitualOnly()).isFalse();
+
+        // Anything but a SPELLS choice keeps the defaults.
+        Feature resilient = featureOf("resilient", "resilient.ability-score-increase");
+        assertThat(resilient.isRitualOnly()).isFalse();
+        assertThat(resilient.isAttackRollOnly()).isFalse();
+        assertThat(resilient.getSpellAccess()).isNull();
     }
 
     // character_feat_picks points at the Selection rows with ON DELETE RESTRICT:

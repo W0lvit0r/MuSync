@@ -18,6 +18,8 @@ import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
@@ -38,8 +40,11 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import(CharacterPickValidator.class)
+@Import({CharacterPickValidator.class, SpellChoiceRules.class, ClassSpellLists.class})
 class CharacterPickValidatorTest {
+
+    private static final Long CAMPAIGN = 1L;
+    private static final Long OTHER_CAMPAIGN = 2L;
 
     @Autowired
     private TestEntityManager entityManager;
@@ -91,6 +96,26 @@ class CharacterPickValidatorTest {
     private Species elf;
     private Feature elfChoice;
 
+    // B3a: spell choices.
+    private Feature speciesCantrip;
+    private Feature speciesCasting;
+    private CharacterClass warlock;
+    private Feature pactBoon;
+    private Feature bladeOption;
+    private Feature tomeOption;
+    private Feature tomeCantrips;
+    private Feature mysticArcanum;
+    private Feature ritualSpells;
+    private Feature attackCantrip;
+    private Spell fireBolt;
+    private Spell guidance;
+    private Spell eldritchBlast;
+    private Spell light;
+    private Spell eyebite;
+    private Spell detectMagic;
+    private Spell magicMissile;
+    private Spell foreignHomebrew;
+
     @BeforeEach
     void seed() {
         athletics = persistSkill("Athletics", Ability.STR, Set.of(CharacterSheetView.COMBAT));
@@ -120,11 +145,13 @@ class CharacterPickValidatorTest {
                 true, Ability.values());
         asiFeatOption = option(abilityScoreImprovement, "Feat");
         asiFeatChoice = nestedChoice(asiFeatOption, "Feat", SelectionType.FEAT, Map.of(4, 1));
-        // P4: every option nests a choice of a later part (B2b: a FEAT choice
-        // is no longer one, so both options nest spells).
+        // P4: every option nests a choice nobody picks (B3a: spell choices are
+        // picked now, so both options nest a one-ability spellcasting choice).
         laterChoice = optionsChoice(fighter, "Later", 4, Map.of(4, 1));
-        nestedChoice(option(laterChoice, "Cantrips"), "Cantrips", SelectionType.SPELLS, Map.of(4, 1));
-        nestedChoice(option(laterChoice, "Spells"), "Spells", SelectionType.SPELLS, Map.of(4, 1));
+        spellcasting(nestedChoice(option(laterChoice, "Bard"), "Casting", SelectionType.ABILITY, Map.of(4, 1)),
+                Ability.CHA);
+        spellcasting(nestedChoice(option(laterChoice, "Wizard"), "Casting", SelectionType.ABILITY, Map.of(4, 1)),
+                Ability.INT);
         tripleChoice = scoreIncrease(abilityChoice(fighter, "Triple", 4, Map.of(4, 3)), true, Ability.values());
         persistTree(fighter);
 
@@ -145,6 +172,34 @@ class CharacterPickValidatorTest {
         persistTree(bard);
 
         CharacterClass cleric = persistClass("Cleric");
+        CharacterClass wizard = persistClass("Wizard");
+        CharacterClass sorcerer = persistClass("Sorcerer");
+        CharacterClass druid = persistClass("Druid");
+        warlock = persistClass("Warlock");
+        fireBolt = persistSpell(null, "Fire Bolt", 0, wizard, sorcerer);
+        fireBolt.setAttackRoll(true);
+        guidance = persistSpell(null, "Guidance", 0, cleric, druid);
+        eldritchBlast = persistSpell(null, "Eldritch Blast", 0, warlock);
+        eldritchBlast.setAttackRoll(true);
+        light = persistSpell(null, "Light", 0, cleric, wizard);
+        eyebite = persistSpell(null, "Eyebite", 6, warlock);
+        detectMagic = persistSpell(null, "Detect Magic", 1, wizard);
+        detectMagic.setRitual(true);
+        magicMissile = persistSpell(null, "Magic Missile", 1, wizard);
+        foreignHomebrew = persistSpell(OTHER_CAMPAIGN, "Their Cantrip", 0);
+
+        // Pact of the Tome nests three cantrips of any class under its option;
+        // a Mystic Arcanum at 11; a ritual-only and an attack-roll-only choice.
+        pactBoon = optionsChoice(warlock, "Pact Boon", 3, Map.of(3, 1));
+        bladeOption = option(pactBoon, "Pact of the Blade");
+        tomeOption = option(pactBoon, "Pact of the Tome");
+        tomeCantrips = spells(nestedChoice(tomeOption, "Cantrips", SelectionType.SPELLS, Map.of(3, 3)), 0, null);
+        mysticArcanum = spellChoice(warlock, "Mystic Arcanum (6th)", 11, 1, 6, warlock);
+        ritualSpells = spellChoice(warlock, "Ritual Spells", 1, 2, 1, null);
+        ritualSpells.setRitualOnly(true);
+        attackCantrip = spellChoice(warlock, "Attack Cantrip", 1, 1, 0, null);
+        attackCantrip.setAttackRollOnly(true);
+        persistTree(warlock);
         knowledgeDomain = entityManager.persist(new Subclass(null, cleric, null, "Knowledge Domain"));
         blessings = skillChoice(knowledgeDomain, "Blessings of Knowledge", null, Map.of(1, 2), arcana, history);
         blessings.setProficiencyLevel(ProficencyLevel.EXPERTISE);
@@ -158,6 +213,10 @@ class CharacterPickValidatorTest {
         variantHumanChoice = scoreIncrease(abilityChoice(dwarf, "Variant Scores", 1, Map.of(1, 2)), false, Ability.values());
         halfElfChoice = scoreIncrease(abilityChoice(dwarf, "Half-Elf Scores", 1, Map.of(1, 2)), false,
                 Ability.STR, Ability.DEX, Ability.CON, Ability.INT, Ability.WIS);
+        // High-Elf-shaped: one Wizard cantrip, cast with one of three abilities.
+        speciesCantrip = spellChoice(dwarf, "Cantrip", 1, 1, 0, wizard);
+        speciesCasting = spellcasting(abilityChoice(dwarf, "Spellcasting Ability", 1, Map.of(1, 1)),
+                Ability.INT, Ability.WIS, Ability.CHA);
         persistTree(dwarf);
 
         elf = entityManager.persist(new Species(null, null, null, "Elf"));
@@ -227,6 +286,36 @@ class CharacterPickValidatorTest {
         choice.setAllowRepeat(allowRepeat);
         choice.getSelectionAbilities().addAll(List.of(allowed));
         return choice;
+    }
+
+    private static Feature spellcasting(Feature choice, Ability... allowed) {
+        choice.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        choice.getSelectionAbilities().addAll(List.of(allowed));
+        return choice;
+    }
+
+    // classes: the seeded class lists the spell is on.
+    private Spell persistSpell(Long campaignId, String name, int level, CharacterClass... classes) {
+        Spell spell = new Spell();
+        spell.setCampaignId(campaignId);
+        spell.setName(name);
+        spell.setLevel(level);
+        spell.getCastingClasses().addAll(List.of(classes));
+        return entityManager.persist(spell);
+    }
+
+    private static Feature spells(Feature choice, int spellLevel, CharacterClass spellClass) {
+        choice.setSpellLevel(spellLevel);
+        choice.setSpellClass(spellClass);
+        return choice;
+    }
+
+    private static Feature spellChoice(FeatureRoot root, String name, int level, int picks, int spellLevel,
+                                       CharacterClass spellClass) {
+        Feature feature = spells(choice(name, level, SelectionType.SPELLS, Map.of(level, picks)), spellLevel, spellClass);
+        root.adopt(feature);
+        root.getFeatures().add(feature);
+        return feature;
     }
 
     // An empty allowed list means any skill.
@@ -316,12 +405,19 @@ class CharacterPickValidatorTest {
         return pick;
     }
 
+    private static PickDraftDTO spellPicks(Feature choice, Spell... spells) {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(choice.getId());
+        pick.setSpellIds(java.util.Arrays.stream(spells).map(Spell::getId).toList());
+        return pick;
+    }
+
     private List<DraftFieldErrorDTO> validate(List<Source> sources, PickDraftDTO... picks) {
         return validate(sources, Set.of(), picks);
     }
 
     private List<DraftFieldErrorDTO> validate(List<Source> sources, Set<Long> baseline, PickDraftDTO... picks) {
-        return validator.validate(sources, dwarf.getFeatures(), List.of(picks), baseline);
+        return validator.validate(CAMPAIGN, sources, dwarf.getFeatures(), List.of(picks), baseline);
     }
 
     private static void assertSingle(List<DraftFieldErrorDTO> errors, String tab, Long featureId, String message) {
@@ -400,6 +496,127 @@ class CharacterPickValidatorTest {
         Long firstOption = laterChoice.getOptions().get(0).getId();
         assertSingle(validate(single(fighter, 4), options(laterChoice, firstOption)),
                 "CLASS", laterChoice.getId(), "This choice isn't available.");
+    }
+
+    // ---- B3a: spell picks ----
+
+    @Test
+    void validSpeciesCantrip() {
+        assertThat(validate(single(fighter, 1), spellPicks(speciesCantrip, fireBolt))).isEmpty();
+    }
+
+    @Test
+    void wrongClass() {
+        assertSingle(validate(single(fighter, 1), spellPicks(speciesCantrip, guidance)),
+                "SPECIES", speciesCantrip.getId(), "Not an allowed pick.");
+    }
+
+    @Test
+    void wrongLevel() {
+        assertSingle(validate(single(fighter, 1), spellPicks(speciesCantrip, eyebite)),
+                "SPECIES", speciesCantrip.getId(), "Not an allowed pick.");
+        // A Wizard spell of another level.
+        assertSingle(validate(single(fighter, 1), spellPicks(speciesCantrip, magicMissile)),
+                "SPECIES", speciesCantrip.getId(), "Not an allowed pick.");
+    }
+
+    @Test
+    void unknownSpell() {
+        PickDraftDTO pick = new PickDraftDTO();
+        pick.setFeatureId(speciesCantrip.getId());
+        pick.setSpellIds(List.of(999_999L));
+        assertSingle(validate(single(fighter, 1), pick), "SPECIES", speciesCantrip.getId(), "Unknown spell.");
+    }
+
+    @Test
+    void otherCampaignsHomebrewSpell() {
+        assertSingle(validate(single(fighter, 1), spellPicks(speciesCantrip, foreignHomebrew)),
+                "SPECIES", speciesCantrip.getId(), "Unknown spell.");
+        assertSingle(validate(single(warlock, 3), options(pactBoon, tomeOption.getId()),
+                        spellPicks(tomeCantrips, foreignHomebrew)),
+                "CLASS", tomeCantrips.getId(), "Unknown spell.");
+    }
+
+    @Test
+    void otherKindOnSpellChoice() {
+        assertSingle(validate(single(fighter, 1), values(speciesCantrip, "ELVISH")),
+                "SPECIES", speciesCantrip.getId(), "Unknown spell.");
+    }
+
+    @Test
+    void spellOnOptionsChoice() {
+        assertSingle(validate(single(fighter, 1), spellPicks(fightingStyle, fireBolt)),
+                "CLASS", fightingStyle.getId(), "Unknown option.");
+    }
+
+    @Test
+    void spellOnOtherChoices() {
+        assertSingle(validate(single(fighter, 1), spellPicks(fighterSkills, fireBolt)),
+                "CLASS", fighterSkills.getId(), "Unknown proficiency.");
+        assertSingle(validate(single(fighter, 1), spellPicks(toolChoice, fireBolt)),
+                "SPECIES", toolChoice.getId(), "Unknown proficiency.");
+        assertSingle(validate(single(fighter, 1), spellPicks(variantHumanChoice, fireBolt)),
+                "SPECIES", variantHumanChoice.getId(), "Unknown ability.");
+    }
+
+    @Test
+    void sameSpellTwice() {
+        assertSingle(validate(single(warlock, 3), options(pactBoon, tomeOption.getId()),
+                        spellPicks(tomeCantrips, fireBolt, fireBolt)),
+                "CLASS", tomeCantrips.getId(), "This is already picked.");
+    }
+
+    @Test
+    void tomeTakesAnyClass() {
+        assertThat(validate(single(warlock, 3), options(pactBoon, tomeOption.getId()),
+                spellPicks(tomeCantrips, fireBolt, guidance, eldritchBlast))).isEmpty();
+    }
+
+    @Test
+    void tomeWithoutTheOption() {
+        assertSingle(validate(single(warlock, 3), spellPicks(tomeCantrips, fireBolt, guidance)),
+                "CLASS", tomeCantrips.getId(), "This choice isn't available.");
+        assertSingle(validate(single(warlock, 3), options(pactBoon, bladeOption.getId()),
+                        spellPicks(tomeCantrips, fireBolt)),
+                "CLASS", tomeCantrips.getId(), "This choice isn't available.");
+    }
+
+    @Test
+    void tooManySpells() {
+        assertSingle(validate(single(warlock, 3), options(pactBoon, tomeOption.getId()),
+                        spellPicks(tomeCantrips, fireBolt, guidance, eldritchBlast, light)),
+                "CLASS", tomeCantrips.getId(), "Pick at most 3.");
+    }
+
+    @Test
+    void arcanumNeedsItsLevel() {
+        assertSingle(validate(single(warlock, 10), spellPicks(mysticArcanum, eyebite)),
+                "CLASS", mysticArcanum.getId(), "This choice isn't available.");
+        assertThat(validate(single(warlock, 11), spellPicks(mysticArcanum, eyebite))).isEmpty();
+    }
+
+    @Test
+    void ritualOnlyRejectsANonRitual() {
+        assertSingle(validate(single(warlock, 1), spellPicks(ritualSpells, detectMagic, magicMissile)),
+                "CLASS", ritualSpells.getId(), "Not an allowed pick.");
+        assertThat(validate(single(warlock, 1), spellPicks(ritualSpells, detectMagic))).isEmpty();
+    }
+
+    @Test
+    void attackRollOnlyRejectsOthers() {
+        assertSingle(validate(single(warlock, 1), spellPicks(attackCantrip, guidance)),
+                "CLASS", attackCantrip.getId(), "Not an allowed pick.");
+        assertThat(validate(single(warlock, 1), spellPicks(attackCantrip, eldritchBlast))).isEmpty();
+    }
+
+    // A spellcasting ability with several allowed abilities is the player's pick.
+    @Test
+    void multiAbilitySpellcastingPick() {
+        assertThat(validate(single(fighter, 1), abilities(speciesCasting, "WIS"))).isEmpty();
+        assertSingle(validate(single(fighter, 1), abilities(speciesCasting, "STR")),
+                "SPECIES", speciesCasting.getId(), "Not an allowed pick.");
+        assertSingle(validate(single(fighter, 1), abilities(speciesCasting, "INT", "WIS")),
+                "SPECIES", speciesCasting.getId(), "Pick at most 1.");
     }
 
     // ---- B2a: ability picks ----

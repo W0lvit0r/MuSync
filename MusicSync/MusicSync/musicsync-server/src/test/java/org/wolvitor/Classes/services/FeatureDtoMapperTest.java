@@ -9,7 +9,9 @@ import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.ArrayList;
 
@@ -85,6 +87,30 @@ class FeatureDtoMapperTest {
         assertThat(proficiencyDto.isGrantsSavingThrow()).isFalse();
         assertThat(abilityDto.getSecondProficiencyCategory()).isNull();
         assertThat(abilityDto.isGrantsSavingThrow()).isTrue();
+    }
+
+    @Test
+    void mapsTheSpellChoiceSettings() {
+        Feature spells = choice(SelectionType.SPELLS);
+        spells.setRitualOnly(true);
+        spells.setAttackRollOnly(true);
+        spells.setSpellAccess(SpellChoiceAccess.LIMITED);
+        spells.setSpellUses(2);
+        spells.setSpellRegainAt(RegainAt.LONG_REST);
+
+        FeatureDTO dto = FeatureDtoMapper.toDto(spells);
+        FeatureDTO plain = FeatureDtoMapper.toDto(choice(SelectionType.SPELLS));
+
+        assertThat(dto.isRitualOnly()).isTrue();
+        assertThat(dto.isAttackRollOnly()).isTrue();
+        assertThat(dto.getSpellAccess()).isEqualTo(SpellChoiceAccess.LIMITED);
+        assertThat(dto.getSpellUses()).isEqualTo(2);
+        assertThat(dto.getSpellRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(plain.isRitualOnly()).isFalse();
+        assertThat(plain.isAttackRollOnly()).isFalse();
+        assertThat(plain.getSpellAccess()).isNull();
+        assertThat(plain.getSpellUses()).isNull();
+        assertThat(plain.getSpellRegainAt()).isNull();
     }
 
     @Test

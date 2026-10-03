@@ -6,7 +6,8 @@ import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
 import {
   buildCatalog, buildEditorData, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick,
-  buildPickCatalog, buildValidDraft, FEATS, FEATURES, PDF_FEATS,
+  buildPickCatalog, buildSpellCatalog, buildSpellPick, buildSpells, buildValidDraft, FEAT_PARTS, FEATS, FEATURES,
+  HIGH_ELF, PDF_FEATS, SPELL_CHOICES, SPELL_CLASSES, SPELLS,
 } from "@/test/characterEditorFixtures";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
 import type { CharacterEditorData, PickDraft } from "@/types/CharacterEditorTypes";
@@ -22,6 +23,7 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
     updateCharacter: vi.fn(),
     deleteImportAdjustment: vi.fn(),
     getProficiencyLabels: vi.fn(),
+    getCatalogSpells: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
@@ -38,6 +40,7 @@ beforeEach(() => {
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "player", jwt: "token" });
   vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCatalog());
   vi.mocked(service.getProficiencyLabels).mockResolvedValue(labels);
+  vi.mocked(service.getCatalogSpells).mockResolvedValue(buildSpells());
 });
 
 async function renderLoaded(characterId: number | null) {
@@ -245,7 +248,8 @@ describe("useCharacterDraft", () => {
       outcome = await result.current.save();
     });
 
-    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, buildValidDraft());
+    // spellPicks: the server then replaces the stored spell picks with the sent ones.
+    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, { ...buildValidDraft(), spellPicks: true });
     expect(outcome).toEqual({ ok: true, characterId: 42 });
     expect(result.current.dirty).toBe(false);
     expect(result.current.saving).toBe(false);
@@ -261,7 +265,7 @@ describe("useCharacterDraft", () => {
       outcome = await result.current.save();
     });
 
-    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, buildValidDraft());
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...buildValidDraft(), spellPicks: true });
     expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
@@ -280,7 +284,9 @@ describe("useCharacterDraft", () => {
     });
 
     expect(outcome).toEqual({ ok: true, characterId: 9 });
-    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...valid, abilities: { ...valid.abilities, STR: 24 } });
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, {
+      ...valid, abilities: { ...valid.abilities, STR: 24 }, spellPicks: true,
+    });
   });
 
   it("edit mode rejects changing an imported score above 20", async () => {
@@ -436,6 +442,163 @@ describe("useCharacterDraft", () => {
 
     // Unattached PDF feats are valid on an imported character only.
     expect(outcome).toEqual({ ok: true, characterId: 9 });
+  });
+
+  // ---- B3a: the member spell list and spell picks ----
+
+  // An imported Warlock 3 (High Elf) with spell picks on the class and the
+  // species side, and an unattached Magic Initiate (Cleric) with its spell
+  // picks.
+  function spellEditorData(overrides: Partial<CharacterEditorData> = {}): CharacterEditorData {
+    return buildEditorData({
+      imported: true,
+      classes: [{ classId: SPELL_CLASSES.warlock, level: 3, subclassId: null }],
+      speciesId: HIGH_ELF,
+      picks: [
+        buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic),
+        buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] }),
+        buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.fireBolt, SPELLS.guidance),
+        buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.fireBolt),
+      ],
+      feats: [{
+        id: 80, featId: FEATS.magicInitiate, featName: "Magic Initiate", choiceFeatureId: null, unmetPrerequisites: [],
+        picks: [
+          buildPick(FEAT_PARTS.spellList, { optionIds: [FEAT_PARTS.clericList] }),
+          buildSpellPick(FEAT_PARTS.clericCantrips, SPELLS.guidance, SPELLS.frostBolt),
+          buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.detectMagic),
+        ],
+      }],
+      ...overrides,
+    });
+  }
+
+  it("loads the member spell list with the catalogue", async () => {
+    const { result } = await renderLoaded(null);
+
+    expect(service.getCatalogSpells).toHaveBeenCalledWith(7, 5);
+    expect(result.current.spells).toEqual(buildSpells());
+  });
+
+  it("a failed spell-list load leaves the spells null and the editor usable", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(service.getCatalogSpells).mockRejectedValue(new Error("down"));
+    const { result } = await renderLoaded(null);
+
+    expect(result.current.spells).toBeNull();
+    expect(result.current.loadError).toBeNull();
+    expect(result.current.catalog).toEqual(buildCatalog());
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("edit mode maps the spell picks of the character and of its feats", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+    const data = spellEditorData();
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual(data.picks);
+    expect(result.current.draft.feats).toEqual([buildFeatDraft(FEATS.magicInitiate, null, data.feats[0].picks, 80)]);
+    expect(result.current.loadNotices).toEqual([]);
+  });
+
+  it("edit mode defaults a pick without spell ids", async () => {
+    const withoutSpells = { featureId: FEATURES.fightingStyle, optionIds: [FEATURES.defense], values: [], skillIds: [], abilities: [] };
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      picks: [withoutSpells as unknown as PickDraft],
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual([buildPick(FEATURES.fightingStyle, { optionIds: [FEATURES.defense] })]);
+    expect(result.current.draft.picks[0].spellIds).toEqual([]);
+  });
+
+  // The server replaces the stored picks with the sent ones: an entry sent
+  // without its spellIds would delete the stored spell picks.
+  it("save sends the stored spell picks of choices the player did not touch", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+    const data = spellEditorData();
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft({ name: "Renamed" }));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+    const sent = vi.mocked(service.updateCharacter).mock.calls[0][3];
+    expect(sent.name).toBe("Renamed");
+    expect(sent.picks).toEqual(data.picks);
+    expect(sent.feats).toEqual([buildFeatDraft(FEATS.magicInitiate, null, data.feats[0].picks, 80)]);
+    expect(sent.picks.map((pick) => pick.spellIds)).toEqual([
+      [SPELLS.detectMagic], [], [SPELLS.fireBolt, SPELLS.guidance], [SPELLS.fireBolt],
+    ]);
+    expect(sent.feats[0].picks.map((pick) => pick.spellIds)).toEqual([
+      [], [SPELLS.guidance, SPELLS.frostBolt], [SPELLS.detectMagic],
+    ]);
+  });
+
+  // S15 / P7: the editor trims a stored spell pick that no longer fits its
+  // choice (the import and the DM's edit guard don't check the two filters).
+  it("edit mode trims stored spell picks that no longer fit, without becoming dirty", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+    const data = spellEditorData();
+    data.picks[0] = buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.magicMissile, SPELLS.detectMagic);
+    data.feats[0].picks[2] = buildSpellPick(FEAT_PARTS.clericSpell, SPELLS.magicMissile);
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks[0]).toEqual(buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.detectMagic));
+    expect(result.current.draft.feats[0].picks).toEqual(data.feats[0].picks.slice(0, 2));
+    expect(result.current.loadNotices).toEqual([
+      "Removed Magic Missile from Book of Ancient Secrets: no longer allowed.",
+      "Removed Magic Missile from Magic Initiate — 1st-level Spell: no longer allowed.",
+    ]);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("without the spell list the stored spell picks are kept and sent as they are", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(service.getCatalogSpells).mockRejectedValue(new Error("down"));
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+    const data = spellEditorData();
+    data.picks[0] = buildSpellPick(SPELL_CHOICES.ritualBook, SPELLS.magicMissile, SPELLS.detectMagic);
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(data);
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.picks).toEqual(data.picks);
+    expect(result.current.loadNotices).toEqual([]);
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+    expect(vi.mocked(service.updateCharacter).mock.calls[0][3].picks).toEqual(data.picks);
+    logged.mockRestore();
+  });
+
+  it("save checks the spell picks against the member spell list", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildSpellCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(spellEditorData());
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, picks: [...d.picks.slice(0, 3), buildSpellPick(SPELL_CHOICES.highElfCantrip, SPELLS.guidance)],
+    })));
+
+    let outcome: Awaited<ReturnType<typeof result.current.save>> | undefined;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome && !outcome.ok && outcome.errors).toEqual([
+      { tab: "SPECIES", field: `picks[${SPELL_CHOICES.highElfCantrip}]`, message: "Not an allowed pick." },
+    ]);
+    expect(service.updateCharacter).not.toHaveBeenCalled();
   });
 
   it("removeAdjustment calls the service and replaces the list", async () => {

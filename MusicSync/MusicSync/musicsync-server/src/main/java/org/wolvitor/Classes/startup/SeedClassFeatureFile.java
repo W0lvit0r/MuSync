@@ -9,7 +9,9 @@ import org.wolvitor.enums.ClassScope;
 import org.wolvitor.enums.FeatureKind;
 import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.List;
 
@@ -41,12 +43,16 @@ public record SeedClassFeatureFile(int version, String generatedAt, String sourc
     // the PROFICIENCY choice properties (character creation B2):
     // `allowedValues` holds enum constant names of the category,
     // `allowedSkills` skill names; both empty = any. `proficiencyLevel` null
-    // = FULL, `classScope` null = ANY.
+    // = FULL, `classScope` null = ANY. The five after them are the SPELLS
+    // choice settings (character creation B3a): the pick is limited to
+    // rituals / attack-roll spells, and how the picked spells are available
+    // (`spellAccess` null = ALWAYS; uses and rest type only with LIMITED).
     public record Selection(SelectionType type, ProficiencyCategory proficiencyCategory, List<Ability> abilities,
                             AbilityPurpose abilityPurpose, boolean allowRepeat, Integer spellLevel,
                             String spellClass, List<PickCount> pickCounts, List<String> allowedValues,
                             List<String> allowedSkills, ProficencyLevel proficiencyLevel, ClassScope classScope,
-                            boolean requiresProficiency) {
+                            boolean requiresProficiency, boolean ritualOnly, boolean attackRollOnly,
+                            SpellChoiceAccess spellAccess, Integer spellUses, RegainAt spellRegainAt) {
     }
 
     public record PickCount(int level, int picks) {

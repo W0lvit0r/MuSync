@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-09-27T14:22:44.361Z",
+  "version": 3,
+  "generatedAt": "2026-10-03T18:23:30.655Z",
   "source": "open5e srd-2014, curated (two passes + owner rulings)",
   "spells": [
     {
@@ -134,6 +134,9 @@
         }
       ],
       "sourceKey": "srd_acid-arrow",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Second row (2d4 acid at the end of the target's next turn) also increases by 1d4 per slot level above 2nd (\"both initial and later\"); upcast rows only scale the base 4d4 row, so the delayed row reaches 3d4 at 3rd ... 9d4 at 9th and is not captured. On a miss the target takes half of the initial damage and no delayed damage; not captured."
     },
     {
@@ -210,6 +213,10 @@
         }
       ],
       "sourceKey": "srd_acid-splash",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Targets one creature, or two creatures within 5 feet of each other; targetCount set to the maximum of 2 (unsure)."
     },
     {
@@ -239,6 +246,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_aid",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Each target's hit point maximum and current hit points increase by 5 for the duration (not healing; not captured as a damage row). At higher levels the increase grows by an additional 5 per slot level above 2nd (10 at 3rd ... 40 at 9th); hit point scaling is not expressible in upcast rows, so upcastRows is empty."
     },
     {
@@ -268,6 +279,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_alarm",
+      "classes": [
+        "ranger",
+        "wizard"
+      ],
       "curationNote": "CUBE 20 is an upper bound: you ward a door, a window, or an area no larger than a 20-foot cube. Designated creatures don't set it off. A mental alarm pings you (waking you) within 1 mile; an audible alarm sounds a hand bell for 10 seconds within 60 feet."
     },
     {
@@ -307,6 +322,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_alter-self",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Three options (Aquatic Adaptation, Change Appearance, Natural Weapons). Natural Weapons: unarmed strikes deal 1d6 bludgeoning, piercing, or slashing damage (type chosen by the natural weapon, so damageType null) with a +1 bonus to attack and damage rolls (baseDamage 1). This is weapon-attack damage granted by the spell, not a spell attack, and only applies with that option; row marked unsure. Normal unarmed-strike ability modifier is not stated in the text and not added."
     },
     {
@@ -433,6 +452,11 @@
         }
       ],
       "sourceKey": "srd_animal-friendship",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Spell fails if the beast's Intelligence is 4 or higher; the beast must see and hear you. Ends if you or a companion harms the target."
     },
     {
@@ -547,6 +571,11 @@
         }
       ],
       "sourceKey": "srd_animal-messenger",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Higher-level text says \"3nd level\" (typo for 3rd). Duration grows by 48 hours per slot level above 2nd: 72 h at 3rd up to 360 h at 9th. Messenger travels ~50 miles per 24 hours flying or 25 miles otherwise; message up to twenty-five words."
     },
     {
@@ -576,6 +605,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_animal-shapes",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Targets any number of willing creatures you can see within range (no fixed number, so targetCount null). Transforms each into a Large or smaller beast of CR 4 or lower; can re-transform with an action on later turns."
     },
     {
@@ -678,6 +710,10 @@
         }
       ],
       "sourceKey": "srd_animate-dead",
+      "classes": [
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "targetCount counts undead created, not targets: one skeleton (from bones) or zombie (from a corpse), plus two per slot level above 3rd, each from a different corpse or pile of bones. Each is controlled for 24 hours and commanded as a bonus action within 60 feet. Recasting instead reasserts control over up to four creatures (six at 4th up to sixteen at 9th), which is not captured."
     },
     {
@@ -756,6 +792,11 @@
         }
       ],
       "sourceKey": "srd_animate-objects",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Object count is weighted by size: Medium counts as two, Large as four, Huge as eight; nothing larger than Huge. Animated objects make slam attacks by size (Tiny +8, 1d4+4; Small +6, 1d8+2; Medium +5, 2d6+1; Large +6, 2d10+2; Huge +8, 2d12+4; bludgeoning, DM may rule slashing/piercing); these are creature attacks, not spell damage, so not captured as damage rows. Command via bonus action within 500 feet."
     },
     {
@@ -785,6 +826,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_antilife-shell",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Barrier in a 10-foot radius centered on and moving with you; the text gives a radius but does not name the shape, so SPHERE is unsure. Hedges out creatures other than undead and constructs; spell ends if you force an affected creature through the barrier."
     },
     {
@@ -814,6 +858,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_antimagic-field",
+      "classes": [
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Sphere moves with you, centered on you. Suppresses spells, magic items, magical travel, and summoned creatures within it (details in description)."
     },
     {
@@ -843,6 +891,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_antipathysympathy",
+      "classes": [
+        "druid",
+        "wizard"
+      ],
       "curationNote": "The target is one Huge or smaller object or creature, or an area no larger than a 200-foot cube (CUBE 200 is an upper bound). The aura affects a chosen kind of intelligent creature that sees the target or comes within 60 feet: antipathy frightens it, sympathy compels it to approach. It repeats the Wisdom save on ending its turn away from the target, when harmed by the target (sympathy), and every 24 hours; success grants 1 minute of immunity."
     },
     {
@@ -872,6 +924,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_arcane-eye",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Creates an invisible eye with darkvision 30 feet; move it up to 30 feet as an action, no distance limit from you, cannot enter another plane."
     },
     {
@@ -969,6 +1024,9 @@
         }
       ],
       "sourceKey": "srd_arcane-hand",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The two damage rows are alternative options, not summed: Clenched Fist (melee spell attack, 4d8 force) and Grasping Hand crush (bonus action while grappling, 2d6 bludgeoning plus your spellcasting ability modifier, which names no fixed ability so has no row). Upcast rows scale Clenched Fist; the crush also gains 2d6 per slot level above 5th (10d6 at 9th). Forceful and Grasping Hand use contested Strength checks; Interposing Hand gives half cover. The hand has AC 20 and HP equal to your hit point maximum."
     },
     {
@@ -998,6 +1056,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_arcane-lock",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Utility lock effect not captured: designated creatures can open it, optional password suppresses it for 1 minute, knock suppresses it for 10 minutes, DC to break or pick locks increases by 10."
     },
     {
@@ -1037,6 +1098,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_arcane-sword",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "The attack can be repeated as a bonus action on each of your turns (moving the sword up to 20 feet) for the duration; this repeat is not per-casting castQuantity and is not captured."
     },
     {
@@ -1066,6 +1131,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_arcanists-magic-aura",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "False Aura / Mask effects not captured. Casting on the same target every day for 30 days makes the illusion last until dispelled; not captured."
     },
     {
@@ -1095,6 +1163,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_astral-projection",
+      "classes": [
+        "cleric",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "targetCount 8 is the up to eight willing creatures within range; the caster also goes. The duration is special: it lasts until you use an action to dismiss it, and ends early for a creature hit by dispel magic or whose body or astral form drops to 0 hit points; UNTIL_DISPELLED is the closest fit. Fails if you are already on the Astral Plane. The material cost is per affected creature. Astral travel and the silver cord are not modelled."
     },
     {
@@ -1124,6 +1197,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_augury",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Omen result (weal/woe) and the cumulative 25 percent random-reading chance for repeated castings before a long rest are not captured."
     },
     {
@@ -1153,6 +1229,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_awaken",
+      "classes": [
+        "bard",
+        "druid"
+      ],
       "curationNote": "Target gains Intelligence 10 and a language; it is charmed by you for 30 days or until harmed. Not captured."
     },
     {
@@ -1279,6 +1359,10 @@
         }
       ],
       "sourceKey": "srd_bane",
+      "classes": [
+        "bard",
+        "cleric"
+      ],
       "curationNote": "Failed targets subtract a d4 from attack rolls and saving throws; this penalty die is not damage and is not captured."
     },
     {
@@ -1369,6 +1453,13 @@
         }
       ],
       "sourceKey": "srd_banishment",
+      "classes": [
+        "cleric",
+        "paladin",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Banishment effect (demiplane or permanent return to home plane if not native) not captured."
     },
     {
@@ -1398,6 +1489,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_barkskin",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Target's AC can't be less than 16; not captured."
     },
     {
@@ -1427,6 +1522,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_beacon-of-hope",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Targets any number of creatures within range (no fixed targetCount). Advantage on Wisdom and death saving throws and maximum healing are not captured."
     },
     {
@@ -1505,6 +1603,11 @@
         }
       ],
       "sourceKey": "srd_bestow-curse",
+      "classes": [
+        "bard",
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Curse options not captured. One option makes your attacks and spells deal an extra 1d8 necrotic damage to the target; this is conditional on the chosen curse and on your other attacks, so it is not a damage row. Upcast: 4th level concentration up to 10 minutes; 5th level or higher 8 hours without concentration; 7th 24 hours; 9th until dispelled (the level-9 row sets durationUnit UNTIL_DISPELLED with duration null because a 0 duration is rejected; the carried-forward 24 has no meaning under UNTIL_DISPELLED)."
     },
     {
@@ -1544,6 +1647,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_black-tentacles",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Area is a 20-foot square on the ground (not a cube), so shape is NONE. Damage is triggered when a creature enters the area or starts its turn there; a creature already restrained that starts its turn there takes 3d6 bludgeoning damage again without a save. Difficult terrain and restrained condition (escape via Strength or Dexterity check) not captured."
     },
     {
@@ -1583,6 +1689,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_blade-barrier",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Wall: straight wall up to 100 feet long, 20 feet high, 5 feet thick, or ringed wall up to 60 feet in diameter, 20 feet high, 5 feet thick; area shape NONE. Damage triggers when a creature enters the wall's area or starts its turn there; half damage on a successful save. Three-quarters cover and difficult terrain not captured."
     },
     {
@@ -1709,6 +1818,10 @@
         }
       ],
       "sourceKey": "srd_bless",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Targets add a d4 to attack rolls and saving throws; this bonus die is not damage and is not captured."
     },
     {
@@ -1809,6 +1922,12 @@
         }
       ],
       "sourceKey": "srd_blight",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. No effect on undead or constructs; plant creatures and magical plants save with disadvantage and take maximum damage; nonmagical plants simply wither and die. Not captured."
     },
     {
@@ -1923,6 +2042,12 @@
         }
       ],
       "sourceKey": "srd_blindnessdeafness",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Caster chooses blinded or deafened; target repeats the CON save at the end of each of its turns, ending the spell on a success. Not captured in fields."
     },
     {
@@ -1952,6 +2077,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_blink",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "d20 roll each turn (11+ shifts caster to the Ethereal Plane) and return within 10 feet are not captured; the d20 is not damage."
     },
     {
@@ -1981,6 +2110,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_blur",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Effect (disadvantage on attack rolls against you, except attackers with blindsight/truesight) not captured in fields."
     },
     {
@@ -2105,6 +2238,9 @@
         }
       ],
       "sourceKey": "srd_branding-smite",
+      "classes": [
+        "paladin"
+      ],
       "curationNote": "The extra damage rides on your next weapon attack hit against one creature (a weapon attack, not a spell attack). The target becomes visible if invisible, sheds dim light in a 5-foot radius, and can't become invisible until the spell ends."
     },
     {
@@ -2241,6 +2377,10 @@
         }
       ],
       "sourceKey": "srd_burning-hands",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. Ignites unattended flammable objects in the area; not captured."
     },
     {
@@ -2353,6 +2493,9 @@
         }
       ],
       "sourceKey": "srd_call-lightning",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "The SPHERE 5 area is each bolt's blast around the chosen point. The spell also creates a storm cloud, a cylinder with a 60-foot radius and 10 feet tall, centered 100 feet above you; the spell fails if there is no room for it. On each of your turns you can use your action to call another bolt. Outdoors in stormy conditions you control the existing storm and damage increases by 1d10. Half damage on a successful save."
     },
     {
@@ -2382,6 +2525,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_calm-emotions",
+      "classes": [
+        "bard",
+        "cleric"
+      ],
       "curationNote": "Affects only humanoids in the area; a creature can choose to fail the save. Caster chooses one of two effects per failed creature (suppress charmed/frightened, or indifference toward chosen creatures); not captured."
     },
     {
@@ -2458,6 +2605,10 @@
         }
       ],
       "sourceKey": "srd_chain-lightning",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "targetCount 4 = the first target plus as many as three other targets within 30 feet of it (an upper bound); each target is hit by only one bolt, so castQuantity stays 1 per target. Upcast adds one target per slot level above 6th. Targets can be creatures or objects. Half damage on a successful save."
     },
     {
@@ -2584,6 +2735,13 @@
         }
       ],
       "sourceKey": "srd_charm-person",
+      "classes": [
+        "bard",
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target must be a humanoid; it saves with advantage if you or your companions are fighting it. Charm ends early if you or companions harm it. Upcast targets must be within 30 feet of each other. Not captured."
     },
     {
@@ -2660,6 +2818,11 @@
         }
       ],
       "sourceKey": "srd_chill-touch",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target can't regain hit points until the start of your next turn; an undead target also has disadvantage on attack rolls against you. Not captured."
     },
     {
@@ -2736,6 +2899,11 @@
         }
       ],
       "sourceKey": "srd_circle-of-death",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save."
     },
     {
@@ -2765,6 +2933,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_clairvoyance",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Creates an invisible sensor; caster chooses seeing or hearing and can switch as an action. Not captured."
     },
     {
@@ -2794,6 +2968,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_clone",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Grows an inert duplicate of one living creature in a sealed vessel; it matures after 120 days (optionally younger) and endures indefinitely while the vessel is undisturbed. If the original dies after that, its soul transfers to the clone if free and willing; the clone has the original's memories and abilities but none of its equipment."
     },
     {
@@ -2882,6 +3059,10 @@
         }
       ],
       "sourceKey": "srd_cloudkill",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Damage applies when a creature enters the area for the first time on a turn or starts its turn there (repeating, not captured). Fog moves 10 feet away from the caster each turn, spreads around corners, and is heavily obscured. Half damage on a successful save."
     },
     {
@@ -2911,6 +3092,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_color-spray",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Roll 6d10 as a hit point pool (not damage) determining which creatures in the cone are blinded, lowest current hit points first; upcast adds 2d10 to the pool per slot level above 1st. Neither the pool nor its scaling fits the model, so damages and upcastRows are empty."
     },
     {
@@ -3037,6 +3222,10 @@
         }
       ],
       "sourceKey": "srd_command",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Upcast targets must be within 30 feet of each other. No effect on undead, creatures that don't understand your language, or if the command is directly harmful. Command options (Approach, Drop, Flee, Grovel, Halt) not modelled."
     },
     {
@@ -3066,6 +3255,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_commune",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Up to three yes/no questions; cumulative 25 percent chance of no answer for each casting after the first before a long rest. Not modelled."
     },
     {
@@ -3095,6 +3287,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_commune-with-nature",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Area of knowledge is described as land within 3 miles of you (300 feet in caves/underground), not a shaped spell area, so area left NONE. Doesn't function in constructed areas; up to three facts. Not modelled."
     },
     {
@@ -3124,6 +3320,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_comprehend-languages",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -3153,6 +3355,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_compulsion",
+      "classes": [
+        "bard"
+      ],
       "curationNote": "Targets are 'creatures of your choice' within range (no number stated). Creatures that can't be charmed auto-succeed. Bonus action each turn to designate a direction; target repeats the Wisdom save after moving. Not modelled."
     },
     {
@@ -3241,6 +3446,10 @@
         }
       ],
       "sourceKey": "srd_cone-of-cold",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. A creature killed becomes a frozen statue until it thaws."
     },
     {
@@ -3331,6 +3540,12 @@
         }
       ],
       "sourceKey": "srd_confusion",
+      "classes": [
+        "bard",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Affected targets can't take reactions and roll a d10 each turn on the behavior table; repeat Wisdom save at end of each turn. Not modelled."
     },
     {
@@ -3360,6 +3575,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-animals",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Summoning options: one beast CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4 (beasts are also fey). Upcast multiplies the number of creatures (twice as many with a 5th-level slot, three times with 7th, four times with 9th); creature count isn't expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3389,6 +3608,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-celestial",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Summons one celestial of challenge rating 4 or lower. With a 9th-level slot, challenge rating 5 or lower; CR scaling isn't expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3418,6 +3640,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-elemental",
+      "classes": [
+        "druid",
+        "wizard"
+      ],
       "curationNote": "The 10-foot cube is an existing area of air/earth/fire/water you choose, not an area the spell creates, so area left NONE. Summons an elemental of CR 5 or lower; becomes hostile if concentration breaks and disappears 1 hour after summoning. Upcast: CR increases by 1 per slot level above 5th; not expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3447,6 +3673,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-fey",
+      "classes": [
+        "druid",
+        "warlock"
+      ],
       "curationNote": "Summons a fey creature (or fey spirit in beast form) of CR 6 or lower; becomes hostile if concentration breaks and disappears 1 hour after summoning. Upcast: CR increases by 1 per slot level above 6th; not expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3476,6 +3706,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-minor-elementals",
+      "classes": [
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Summoning options: one elemental CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4. Upcast multiplies the number of creatures (twice as many with a 6th-level slot, three times with 8th); not expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3505,6 +3739,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_conjure-woodland-beings",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Summoning options: one fey creature CR 2 or lower, two CR 1, four CR 1/2, or eight CR 1/4. Upcast multiplies the number of creatures (twice as many with a 6th-level slot, three times with 8th); not expressible in upcast rows, so upcastRows left empty."
     },
     {
@@ -3534,6 +3772,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_contact-other-plane",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "The caster makes the DC 15 Intelligence save and takes 6d6 psychic damage on a failure, becoming insane until a long rest (can't take actions, understand speech or read; a greater restoration ends it), so neither is stored as the spell's save or damage. On a success you can ask the entity up to five questions, each answered with one word."
     },
     {
@@ -3563,6 +3805,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_contagion",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "On a hit, inflicts a disease of your choice (Blinding Sickness, Filth Fever, Flesh Rot, Mindfire, Seizure, Slimy Doom). Constitution save at the end of each of the target's turns: three failures lock in the disease for the duration, three successes end it. Disease effects not modelled."
     },
     {
@@ -3592,6 +3838,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_contingency",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Stores a contingent spell of 5th level or lower that triggers on a described circumstance; the contingent spell's effects and the trigger are not modeled. Ends if the material component is not on your person."
     },
     {
@@ -3621,6 +3870,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_continual-flame",
+      "classes": [
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Creates a torch-equivalent flame that gives no heat and cannot be smothered or quenched; the light is not modeled."
     },
     {
@@ -3660,6 +3913,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_control-water",
+      "classes": [
+        "cleric",
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Four selectable effects (Flood, Part Water, Redirect Flow, Whirlpool); only the Whirlpool deals damage and calls for a save. The 2d8 bludgeoning (half on a successful Strength save) applies when a creature enters the vortex for the first time on a turn or starts its turn there; objects take 2d8 bludgeoning each round in the vortex. Cube size is a maximum ('up to'). Flood height, wave, vortex dimensions and the Athletics check are not modeled."
     },
     {
@@ -3689,6 +3947,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_control-weather",
+      "classes": [
+        "cleric",
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Affects the weather within 5 miles of you (area described as a radius around the caster with no shape, so left NONE). Must be outdoors; changes take 1d4 x 10 minutes. The referenced precipitation/temperature/wind tables are not in the text and not modeled."
     },
     {
@@ -3718,6 +3981,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_counterspell",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Reaction when you see a creature within 60 feet casting a spell. Spells of 3rd level or lower automatically fail; higher spells need a spellcasting ability check against DC 10 + the spell's level. At higher slot levels the automatic-fail threshold rises to the slot level used; this scaling is not expressible as an upcast row."
     },
     {
@@ -3747,6 +4015,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_create-food-and-water",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Creates 45 pounds of food and 30 gallons of water, enough for up to fifteen humanoids or five steeds for 24 hours; quantities not modeled."
     },
     {
@@ -3873,6 +4145,10 @@
         }
       ],
       "sourceKey": "srd_create-or-destroy-water",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "The 30-foot cube applies only to the alternative modes (water falls as rain / destroy fog); the main modes create or destroy up to 10 gallons of water in an open container. At higher levels you get either +10 gallons or +5 feet of cube per slot level above 1st; only the cube growth is captured in upcast areaSize, the gallons alternative is not modeled."
     },
     {
@@ -3939,6 +4215,11 @@
         }
       ],
       "sourceKey": "srd_create-undead",
+      "classes": [
+        "cleric",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "targetCount counts ghouls created, not targets. Castable only at night; each corpse becomes a ghoul under your control for 24 hours, commanded as a bonus action within 120 feet, and recasting reasserts control instead. Alternatives not modelled: at 8th level two ghasts or wights, at 9th three ghasts or wights or two mummies. The material cost is per corpse."
     },
     {
@@ -3968,6 +4249,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_creation",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Duration is Special: it depends on the object's material (vegetable matter 1 day, stone or crystal 12 hours, precious metals 1 hour, gems 10 minutes, adamantine or mithral 1 minute; shortest applies for mixed materials). 1 DAY is the vegetable-matter maximum, marked unsure. The created object must fit within a 5-foot cube; this is an object size, not an area of effect, so area is NONE. At higher levels the cube grows by 5 feet per slot level above 5th, not modeled since there is no area."
     },
     {
@@ -4104,6 +4389,13 @@
         }
       ],
       "sourceKey": "srd_cure-wounds",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger"
+      ],
       "curationNote": "Healing also adds your spellcasting ability modifier, which names no fixed ability, so no bonus row. No effect on undead or constructs."
     },
     {
@@ -4133,6 +4425,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_dancing-lights",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Creates up to four torch-sized lights (or one Medium humanoid form), each shedding dim light in a 10-foot radius; movable 60 feet as a bonus action, must stay within 20 feet of each other. Light radius is illumination, not an area of effect; not modeled."
     },
     {
@@ -4162,6 +4459,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_darkness",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Magical darkness blocks darkvision and nonmagical light; can emanate from an object and dispels light spells of 2nd level or lower it overlaps. Not modeled."
     },
     {
@@ -4191,6 +4493,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_darkvision",
+      "classes": [
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Grants darkvision out to 60 feet; not modeled."
     },
     {
@@ -4220,6 +4528,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_daylight",
+      "classes": [
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger",
+        "sorcerer"
+      ],
       "curationNote": "Sphere is bright light plus dim light for an additional 60 feet; can shine from an object and dispels darkness spells of 3rd level or lower it overlaps. Not modeled."
     },
     {
@@ -4249,6 +4564,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_death-ward",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "First time the target would drop to 0 hit points from damage it drops to 1 instead, or an instant-kill effect without damage is negated; then the spell ends. Not modeled."
     },
     {
@@ -4313,6 +4632,10 @@
         }
       ],
       "sourceKey": "srd_delayed-blast-fireball",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Damage grows by 1d6 at the end of each of your turns while the bead has not detonated (accumulated damage); not expressible. A creature touching the bead makes a DEX save: on a failure the bead erupts, on a success it can throw the bead up to 40 feet, detonating on impact. Half damage on a successful save. Ignites flammable unattended objects."
     },
     {
@@ -4342,6 +4665,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_demiplane",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creates a shadowy door leading to a demiplane room 30 feet in each dimension; the room is not a spell area of effect. Creatures/objects inside remain trapped when the spell ends. Can reconnect to a previously created demiplane."
     },
     {
@@ -4371,6 +4698,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_detect-evil-and-good",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Senses aberrations, celestials, elementals, fey, fiends, undead and consecrated/desecrated places or objects within 30 feet of you for the duration; this detection radius is not a created area of effect, so area left NONE. Blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt."
     },
     {
@@ -4400,6 +4731,15 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_detect-magic",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Senses magic (and, using an action, auras and schools of magic) within 30 feet of you for the duration; this detection radius is not a created area of effect, so area left NONE. Blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt."
     },
     {
@@ -4429,6 +4769,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_detect-poison-and-disease",
+      "classes": [
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger"
+      ],
       "curationNote": "Senses poisons, poisonous creatures, and diseases within 30 feet of you for the duration; this detection radius is not a created area of effect, so area left NONE. Blocked by 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood or dirt."
     },
     {
@@ -4458,6 +4804,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_detect-thoughts",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Focuses on one creature at a time within 30 feet (can shift to another creature as an action); targetCount 1 marked unsure since it is one at a time rather than a fixed set of targets. WIS save only when probing deeper; target can end the spell with a contested Intelligence check. Can also search for thinking creatures within 30 feet; blocked by 2 feet of rock, 2 inches of metal other than lead, or a thin sheet of lead. Creatures with Intelligence 3 or lower or no language are unaffected."
     },
     {
@@ -4487,6 +4838,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_dimension-door",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "You teleport yourself up to 500 feet with objects you can carry, and may bring one willing creature of your size or smaller within 5 feet of you. If you would arrive in an occupied space, you and any creature traveling with you each take 4d6 force damage and the teleport fails; this mishap is not recorded as a damage row."
     },
     {
@@ -4516,6 +4873,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_disguise-self",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "No saving throw; a creature can use its action to make an Intelligence (Investigation) check against your spell save DC to discern the disguise. Can dismiss as an action."
     },
     {
@@ -4592,6 +4954,10 @@
         }
       ],
       "sourceKey": "srd_disintegrate",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "No damage on a successful save (text only states damage on a failed save). A creature reduced to 0 hit points is disintegrated. Automatically disintegrates a Large or smaller nonmagical object or creation of magical force; for Huge or larger it disintegrates a 10-foot-cube portion (not a spell area of effect). Magic items unaffected."
     },
     {
@@ -4621,6 +4987,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_dispel-evil-and-good",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Celestials, elementals, fey, fiends and undead have disadvantage on attack rolls against you. The spell can be ended early with Break Enchantment (touch to end charm/fright/possession) or Dismissal (melee spell attack, then CHA save or the creature is sent to its home plane). The attack roll and save apply only to Dismissal."
     },
     {
@@ -4650,6 +5020,15 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_dispel-magic",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Ends spells of 3rd level or lower on the target; for higher-level spells, an ability check using your spellcasting ability vs DC 10 + the spell's level. At higher levels, automatically ends spells of level up to the slot used; not expressible in upcast rows."
     },
     {
@@ -4679,6 +5058,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_divination",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Material component worth at least 25gp, consumed by the spell. Casting two or more times before a long rest gives a cumulative 25 percent chance per extra casting of a random reading."
     },
     {
@@ -4718,6 +5100,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_divine-favor",
+      "classes": [
+        "paladin"
+      ],
       "curationNote": "The 1d4 radiant damage is an extra rider on each of your weapon attack hits for the duration, not a single instance dealt by the spell."
     },
     {
@@ -4747,6 +5132,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_divine-word",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Affects any number of chosen creatures you can see within range that can hear you (no fixed target count). On a failed save the effect depends on current hit points: 50 or less deafened 1 minute; 40 or less deafened and blinded 10 minutes; 30 or less blinded, deafened and dazed 1 hour; 20 or less killed instantly. Celestials, elementals, fey and fiends that fail are forced back to their plane of origin and can't return for 24 hours."
     },
     {
@@ -4813,6 +5201,10 @@
         }
       ],
       "sourceKey": "srd_dominate-beast",
+      "classes": [
+        "druid",
+        "sorcerer"
+      ],
       "curationNote": "Target has advantage on the save if you or friendly creatures are fighting it. Charmed beast obeys telepathic commands; you can take total control as an action. It repeats the WIS save each time it takes damage. Concentration continues at all upcast levels."
     },
     {
@@ -4855,6 +5247,12 @@
         }
       ],
       "sourceKey": "srd_dominate-monster",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target has advantage on the save if you or friendly creatures are fighting it; it repeats the WIS save each time it takes damage. Not modelled."
     },
     {
@@ -4921,6 +5319,11 @@
         }
       ],
       "sourceKey": "srd_dominate-person",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Target must be a humanoid; advantage on the save if you or friendly creatures are fighting it; it repeats the WIS save each time it takes damage. Not modelled."
     },
     {
@@ -4960,6 +5363,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_dream",
+      "classes": [
+        "bard",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Range is \"Special\": the target only has to be on the same plane of existence as you, so UNLIMITED is a best fit (unsure); the messenger is you or a willing creature you touch. The 3d6 psychic damage and the WIS save apply only if you make the messenger monstrous; damage is taken when the target wakes, only on a failed save. Disadvantage on the save if you have a body part of the target. Not modelled."
     },
     {
@@ -4989,6 +5397,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_druidcraft",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Choice of one of four minor effects; the weather-prediction effect persists for 1 round. The sensory effect \"must fit in a 5-foot cube\" is a size limit, not a spell area, so area is NONE."
     },
     {
@@ -5028,6 +5439,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_earthquake",
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer"
+      ],
       "curationNote": "Area is a 100-foot-radius circle on the ground (not a model shape), so area is NONE. Several saves: CON save for concentrating creatures, DEX save each turn or knocked prone, DEX save vs fissures (1d6 fissures, 1d10 x 10 feet deep), DEX save vs structure collapse; DEX recorded (unsure). The 5d6 bludgeoning row is conditional on a structure collapsing near the creature (half on success); the tremor also deals a flat 50 bludgeoning damage to structures when cast and at the start of each of your turns, which is not modelled."
     },
     {
@@ -5104,6 +5520,9 @@
         }
       ],
       "sourceKey": "srd_eldritch-blast",
+      "classes": [
+        "warlock"
+      ],
       "curationNote": "Beams can target the same or different creatures, with a separate attack roll for each beam."
     },
     {
@@ -5218,6 +5637,12 @@
         }
       ],
       "sourceKey": "srd_enhance-ability",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "sorcerer"
+      ],
       "curationNote": "Choice of six effects (advantage on ability checks, etc.). Bear's Endurance grants 2d6 temporary hit points, which are not healing and are not modelled as a damage row."
     },
     {
@@ -5247,6 +5672,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_enlargereduce",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Save only if the target is unwilling. Enlarge makes the target's weapon attacks deal 1d4 extra damage; Reduce makes them deal 1d4 less. This modifies weapon damage rather than being spell damage, so no damage row."
     },
     {
@@ -5276,6 +5705,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_entangle",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Area is a 20-foot square on the ground (not a model shape), so area is NONE. Restrained creatures can use an action for a Strength check against your spell save DC to escape."
     },
     {
@@ -5305,6 +5737,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_enthrall",
+      "classes": [
+        "bard",
+        "warlock"
+      ],
       "curationNote": "Affects any number of creatures of your choice that can hear you; creatures that can't be charmed auto-succeed, and a creature you are fighting has advantage on the save."
     },
     {
@@ -5359,6 +5795,13 @@
         }
       ],
       "sourceKey": "srd_etherealness",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "When shunted out of a solid object on return, you take force damage equal to twice the number of feet moved; not expressible as a damage row. At higher levels the extra creatures must be within 10 feet of you when you cast the spell."
     },
     {
@@ -5388,6 +5831,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_expeditious-retreat",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -5417,6 +5865,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_eyebite",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target must be within 60 feet of you. On each of your turns you can use your action to target another creature (not one that already succeeded on a save). Choice of Asleep, Panicked or Sickened effects; Sickened allows a repeat WIS save at the end of each of its turns."
     },
     {
@@ -5446,6 +5900,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_fabricate",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The 10-foot cube (or single 5-foot cube for metal/stone) is a size limit on the fabricated object, not a spell area, so area is NONE."
     },
     {
@@ -5475,6 +5932,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_faerie-fire",
+      "classes": [
+        "bard",
+        "druid"
+      ],
       "curationNote": "Affected creatures and objects shed dim light in a 10-foot radius; attack rolls against them have advantage and they can't benefit from being invisible."
     },
     {
@@ -5514,6 +5975,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_faithful-hound",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The damage is the hound's bite at the start of each of your turns against one hostile creature within 5 feet of it, with an attack bonus of your spellcasting ability modifier plus proficiency bonus. The hound is invisible to all but you, can't be harmed, barks at Small or larger creatures within 30 feet that don't speak the password, sees invisible creatures and into the Ethereal Plane, and ignores illusions. It ends if you dismiss it or move over 100 feet away."
     },
     {
@@ -5543,6 +6007,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_false-life",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Grants 1d4 + 4 temporary hit points (not healing, not damage), so no damage row. At higher levels: +5 temporary hit points per slot level above 1st; not captured in upcast rows because only the base damage row can be scaled."
     },
     {
@@ -5572,6 +6040,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_fear",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "On a failed save the creature drops what it holds and is frightened; must Dash away each turn. It can repeat the WIS save when it ends its turn out of line of sight of you, ending the spell for it on a success."
     },
     {
@@ -5601,6 +6075,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_feather-fall",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Reaction trigger: when you or a creature within 60 feet of you falls. targetCount is a maximum ('up to five'). Descent slows to 60 feet per round; no falling damage on landing."
     },
     {
@@ -5640,6 +6119,12 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_feeblemind",
+      "classes": [
+        "bard",
+        "druid",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "The 4d6 psychic damage is dealt regardless of the save; the save only governs the Intelligence/Charisma-become-1 effect. The creature can repeat the save every 30 days; also ended by greater restoration, heal, or wish."
     },
     {
@@ -5669,6 +6154,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_find-familiar",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Summons a familiar (celestial, fey, or fiend in a chosen animal form); material components (10 gp) are consumed by fire. Familiar can't attack; telepathy within 100 feet; can deliver touch spells. Familiar statistics are not modelled."
     },
     {
@@ -5698,6 +6186,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_find-steed",
+      "classes": [
+        "paladin"
+      ],
       "curationNote": "Summons a steed (celestial, fey, or fiend in a chosen form) with the statistics of that form; telepathy within 1 mile; self-targeting spells can also target the steed. Steed statistics are not modelled."
     },
     {
@@ -5727,6 +6218,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_find-the-path",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Material components worth 100 gp plus an object from the destination."
     },
     {
@@ -5756,6 +6252,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_find-traps",
+      "classes": [
+        "cleric",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Senses the presence of any trap within range and line of sight (including magical ones like alarm or glyph of warding); reveals only that a trap is present and the general nature of its danger, not its location."
     },
     {
@@ -5795,6 +6296,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_finger-of-death",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. A humanoid killed by this spell rises as a zombie permanently under your command."
     },
     {
@@ -5871,6 +6377,10 @@
         }
       ],
       "sourceKey": "srd_fire-bolt",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "A flammable object hit ignites if not worn or carried."
     },
     {
@@ -5910,6 +6420,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_fire-shield",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Damage type is chosen: warm shield deals fire, chill shield deals cold (the source text is garbled: 'heat shield or cold, your choice ... depending on the model'), so damageType is null. The 2d8 is retaliatory, dealt to each creature within 5 feet that hits you with a melee attack, not on casting. Also grants resistance (cold for the heat shield, fire for the cold shield). Light in a 10-foot radius is not an area of effect."
     },
     {
@@ -5949,6 +6462,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_fire-storm",
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer"
+      ],
       "curationNote": "Area is up to ten 10-foot cubes arranged freely (each adjacent to another), which the single-shape model can't express, so NONE. Half damage on a successful save. Ignites flammable objects; plant life can be left unaffected."
     },
     {
@@ -6061,6 +6579,10 @@
         }
       ],
       "sourceKey": "srd_fireball",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save."
     },
     {
@@ -6137,6 +6659,9 @@
         }
       ],
       "sourceKey": "srd_flame-blade",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "You can use your action each turn to make a melee spell attack with the blade for the duration; blade sheds bright light in a 10-foot radius (not an area of effect)."
     },
     {
@@ -6234,6 +6759,9 @@
         }
       ],
       "sourceKey": "srd_flame-strike",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "A creature takes both the fire and radiant rows on a failed save, half as much on a success. At 6th level or higher the extra 1d6 per slot level above 5th goes to the fire or the radiant damage, at the caster's choice; the upcast rows scale the fire row, and the caster may scale the radiant row instead."
     },
     {
@@ -6358,6 +6886,10 @@
         }
       ],
       "sourceKey": "srd_flaming-sphere",
+      "classes": [
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Creates a 5-foot-diameter sphere of fire (an object, not an area of effect); damage applies to a creature that ends its turn within 5 feet of the sphere or that the sphere is rammed into, half on a successful save. Bonus action to move the sphere up to 30 feet; it can cross barriers up to 5 feet tall and pits up to 10 feet wide. Ignites flammable objects; sheds bright light 20 feet and dim light a further 20 feet."
     },
     {
@@ -6387,6 +6919,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_flesh-to-stone",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Only affects a target whose body is made of flesh. Failed save: restrained; repeats the CON save at the end of each of its turns - three successes end the spell, three failures petrify it for the duration. If concentration is maintained for the full duration, the creature is turned to stone until the effect is removed. Deformities from breakage while petrified persist."
     },
     {
@@ -6416,6 +6952,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_floating-disk",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Creates a horizontal disk of force 3 feet in diameter and 1 inch thick floating 3 feet above the ground (an object, not an area of effect). Holds up to 500 pounds; more weight ends the spell. Follows the caster to stay within 20 feet; can't cross an elevation change of 10 feet or more. Spell ends if the caster moves more than 100 feet away."
     },
     {
@@ -6518,6 +7057,11 @@
         }
       ],
       "sourceKey": "srd_fly",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target gains a flying speed of 60 feet; falls when the spell ends if still aloft."
     },
     {
@@ -6644,6 +7188,12 @@
         }
       ],
       "sourceKey": "srd_fog-cloud",
+      "classes": [
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Area is heavily obscured; the fog spreads around corners and is dispersed early by a wind of at least 10 miles per hour."
     },
     {
@@ -6683,6 +7233,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_forbiddance",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Area is up to 40,000 square feet of floor space to a height of 30 feet (not a supported shape). Blocks teleportation, portals and planar travel into the area. Damage type is radiant or necrotic, chosen by the caster at casting, so damageType is null. Damage applies to chosen creature types (celestials, elementals, fey, fiends, undead) when they enter the area for the first time on a turn or start their turn there; no save stated. A creature speaking the designated password takes no damage. Can't overlap another forbiddance. Cast every day for 30 days in the same location, it lasts until dispelled."
     },
     {
@@ -6712,6 +7265,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_forcecage",
+      "classes": [
+        "bard",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "CUBE 20 is the cage form, an upper bound (up to 20 feet on a side, bars 1/2 inch apart). Alternatively the prison is a solid box up to 10 feet on a side that blocks matter and spells. Creatures partly inside are pushed out. The Charisma save applies only when a trapped creature tries to leave by teleportation or interplanar travel. The cage extends into the Ethereal Plane, and the spell can't be dispelled by dispel magic."
     },
     {
@@ -6741,6 +7299,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_foresight",
+      "classes": [
+        "bard",
+        "druid",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target can't be surprised and has advantage on attack rolls, ability checks and saving throws; other creatures have disadvantage on attack rolls against it. Ends if cast again before its duration ends."
     },
     {
@@ -6770,6 +7334,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_freedom-of-movement",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Target ignores difficult terrain, magic can't reduce its speed or paralyze/restrain it, it can spend 5 feet of movement to escape nonmagical restraints or grapples, and being underwater imposes no penalties on its movement or attacks."
     },
     {
@@ -6846,6 +7416,9 @@
         }
       ],
       "sourceKey": "srd_freezing-sphere",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. Striking water freezes it 6 inches deep over a 30-foot square for 1 minute, trapping swimmers (Strength check against spell save DC to break free). Caster may instead hold the globe; it can be thrown (40 feet) or slung, and explodes after 1 minute if not shattered."
     },
     {
@@ -6875,6 +7448,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_gaseous-form",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target becomes a misty cloud: only movement is a flying speed of 10 feet, resistance to nonmagical damage, advantage on STR, DEX and CON saves, can pass through cracks and occupy other creatures' spaces, can't fall, talk, manipulate objects, attack or cast spells. Ends if the creature drops to 0 hit points; incorporeal creatures are unaffected."
     },
     {
@@ -6904,6 +7482,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_gate",
+      "classes": [
+        "cleric",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Creates a circular portal 5 to 20 feet in diameter (caster's choice) to a location on another plane; not an area of effect. Travel only through its front. Naming a specific creature on another plane draws it through the portal. Deities and planar rulers can block it."
     },
     {
@@ -6968,6 +7551,13 @@
         }
       ],
       "sourceKey": "srd_geas",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "wizard"
+      ],
       "curationNote": "Failed save: charmed for the duration. The 5d10 psychic damage is conditional: taken each time the charmed creature acts directly counter to the instructions, no more than once each day. Creatures that can't understand the caster are unaffected; a suicidal command ends the spell; caster can dismiss it as an action; remove curse, greater restoration or wish ends it. Upcast is unsure: at 7th or 8th level the duration is 1 year (no YEAR unit; recorded as 365 DAY), and at 9th level it lasts until ended by remove curse, greater restoration or wish (recorded as durationUnit UNTIL_DISPELLED with duration null, since the validator rejects 0 in an upcast column; the intended amount is 0)."
     },
     {
@@ -6997,6 +7587,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_gentle-repose",
+      "classes": [
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Target corpse is protected from decay and can't become undead; days under the spell don't count against time limits of spells such as raise dead. Material component (copper pieces on the eyes) must remain for the duration."
     },
     {
@@ -7026,6 +7620,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_giant-insect",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Target count depends on creature kind (up to ten centipedes, three spiders, five wasps, or one scorpion); not a single number, so targetCount left null. Transformed creatures use DM-provided giant insect statistics; not captured."
     },
     {
@@ -7055,6 +7652,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_glibness",
+      "classes": [
+        "bard",
+        "warlock"
+      ],
       "curationNote": null
     },
     {
@@ -7084,6 +7685,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_globe-of-invulnerability",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Barrier is described as a 10-foot radius around the caster; shape not explicitly named as a sphere, so SPHERE is marked unsure. Upcast: barrier blocks spells of one level higher for each slot level above 6th (blocked spell level 5 at base); not expressible in upcast columns."
     },
     {
@@ -7196,6 +7801,11 @@
         }
       ],
       "sourceKey": "srd_glyph-of-warding",
+      "classes": [
+        "bard",
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Two modes: explosive runes or spell glyph. Area, save and damage describe the explosive runes option only. Damage type is chosen by the caster when creating the glyph (acid, cold, fire, lightning, or thunder), so damageType is null; half damage on a successful save. Duration is 'until dispelled or triggered'; the spell also ends when triggered. Glyph on a surface covers an area no larger than 10 feet in diameter. Spell glyph option stores a spell of 3rd level or lower (up to the slot level when upcast); not captured."
     },
     {
@@ -7225,6 +7835,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_goodberry",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Creates up to ten berries; each restores 1 hit point when eaten (a creature uses its action to eat one) and provides a day's nourishment. Flat healing with no dice cannot be expressed as a FLAT row (requires a die), so damages left empty. Berries lose potency after 24 hours despite the instantaneous duration."
     },
     {
@@ -7254,6 +7868,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_grease",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Area is a 10-foot square on the ground (not a cube), so area shape left NONE. Area becomes difficult terrain; failed save means falling prone."
     },
     {
@@ -7283,6 +7900,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_greater-invisibility",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -7312,6 +7934,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_greater-restoration",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
       "curationNote": null
     },
     {
@@ -7341,6 +7968,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_guardian-of-faith",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Deals a flat 20 radiant damage (no dice) on a failed save; a FLAT row requires a die, so damages left empty. Damage triggers when a hostile creature moves within 10 feet of the guardian for the first time on a turn (trigger radius, not a spell area, so area left NONE). Half damage on a successful save. Guardian vanishes after dealing a total of 60 damage."
     },
     {
@@ -7370,6 +8000,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_guards-and-wards",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Warded area is up to 2,500 square feet of floor space, up to 20 feet tall, shaped as desired; not a standard shape, so area left NONE. Multiple effects (fog in corridors, arcane-locked doors, webs on stairs, one other spell effect such as stinking cloud or suggestion) reuse other spells' mechanics; not captured. Casting daily for one year makes it permanent."
     },
     {
@@ -7399,6 +8033,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_guidance",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Target can add a d4 to one ability check; this is a bonus die, not damage or healing, so not captured in damages."
     },
     {
@@ -7535,6 +8173,9 @@
         }
       ],
       "sourceKey": "srd_guiding-bolt",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "On a hit, the next attack roll against the target before the end of your next turn has advantage; not captured."
     },
     {
@@ -7564,6 +8205,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_gust-of-wind",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Failed save pushes the creature 15 feet away along the line; moving closer costs double movement. Direction can be changed as a bonus action each turn."
     },
     {
@@ -7593,6 +8239,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_hallow",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Area is a radius up to 60 feet around the touched point; shape not named (sphere vs cylinder) and size is a maximum, so area left NONE. Save applies only to the bound extra effect (Courage, Darkness, Daylight, Energy Protection, etc.); effect choices not captured."
     },
     {
@@ -7622,6 +8271,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_hallucinatory-terrain",
+      "classes": [
+        "bard",
+        "druid",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creatures may discern the illusion with an Intelligence (Investigation) check against your spell save DC; this is a check, not a saving throw, so saveAbility is null."
     },
     {
@@ -7661,6 +8316,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_harm",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Not captured: damage can't reduce the target below 1 hit point; on a failed save the target's hit point maximum is reduced for 1 hour by the necrotic damage taken."
     },
     {
@@ -7690,6 +8348,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_haste",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Buff effects (doubled speed, +2 AC, advantage on Dexterity saves, extra limited action) and the lethargy when the spell ends are not modelled."
     },
     {
@@ -7766,6 +8428,10 @@
         }
       ],
       "sourceKey": "srd_heal",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "The creature regains a flat 70 hit points, plus 10 per slot level above 6th. The spell also ends blindness, deafness and any diseases affecting the target, and has no effect on constructs or undead."
     },
     {
@@ -7902,6 +8568,11 @@
         }
       ],
       "sourceKey": "srd_healing-word",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
       "curationNote": "The + spellcasting ability modifier to healing names no fixed ability, so no bonus row was added. No effect on undead or constructs."
     },
     {
@@ -8026,6 +8697,10 @@
         }
       ],
       "sourceKey": "srd_heat-metal",
+      "classes": [
+        "bard",
+        "druid"
+      ],
       "curationNote": "Target is one metal object, not a creature (targetCount 1 marked unsure); damage hits any creature in contact with it. Damage can be repeated with a bonus action on each subsequent turn (not captured). The Constitution save only determines whether the object is dropped; it doesn't reduce damage. Disadvantage on attacks/checks if not dropped is not captured."
     },
     {
@@ -8162,6 +8837,9 @@
         }
       ],
       "sourceKey": "srd_hellish-rebuke",
+      "classes": [
+        "warlock"
+      ],
       "curationNote": "Reaction trigger: being damaged by a creature within 60 feet that you can see."
     },
     {
@@ -8191,6 +8869,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_heroes-feast",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Each partaker's hit point maximum increases by 2d10 and it gains the same number of hit points for 24 hours; this HP-maximum increase isn't expressible as a healing row, so damages left empty (unsure). Other benefits (disease/poison cure, poison and frightened immunity, advantage on Wisdom saves) not captured. Material component (1,000gp bowl) is consumed."
     },
     {
@@ -8220,6 +8902,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_heroism",
+      "classes": [
+        "bard",
+        "paladin"
+      ],
       "curationNote": "Temporary hit points equal to your spellcasting ability modifier each turn: names no fixed ability, so no row added. Immunity to frightened not captured."
     },
     {
@@ -8249,6 +8935,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_hideous-laughter",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Repeat saves at end of each turn and when damaged (advantage if triggered by damage) not captured. Creatures with Intelligence 4 or less are unaffected."
     },
     {
@@ -8327,6 +9017,12 @@
         }
       ],
       "sourceKey": "srd_hold-monster",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Higher-levels text is garbled ('location' read as spell slot): one additional creature per slot level above 5th; the creatures must be within 30 feet of each other (not captured). No effect on undead. Repeat save at end of each round not captured."
     },
     {
@@ -8441,6 +9137,14 @@
         }
       ],
       "sourceKey": "srd_hold-person",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Upcast targets must be within 30 feet of each other (not captured). Repeat save at end of each turn not captured."
     },
     {
@@ -8470,6 +9174,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_holy-aura",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Area is a 30-foot radius around the caster, recorded as SPHERE 30 (unsure: text says radius, not sphere). The Constitution save is made by a fiend or undead attacker that hits an affected creature, not by the aura's targets. Advantage on saves and disadvantage on attacks against affected creatures not captured."
     },
     {
@@ -8534,6 +9241,9 @@
         }
       ],
       "sourceKey": "srd_hunters-mark",
+      "classes": [
+        "ranger"
+      ],
       "curationNote": "Extra 1d6 damage on each weapon hit has no stated damage type (damageType null). Mark can be moved to a new creature with a bonus action. Advantage on Perception/Survival checks to find it not captured."
     },
     {
@@ -8563,6 +9273,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_hypnotic-pattern",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Charmed/incapacitated effect ends on damage or when shaken awake (not captured)."
     },
     {
@@ -8672,6 +9388,11 @@
         }
       ],
       "sourceKey": "srd_ice-storm",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Upcast dieAmount scales the bludgeoning (base, first) row only; the cold 4d6 is unchanged. Difficult terrain until end of your next turn not captured."
     },
     {
@@ -8701,6 +9422,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_identify",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Alternatively the caster can touch a creature instead of an object to learn spells affecting it; target is one object or one creature."
     },
     {
@@ -8730,6 +9455,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_illusory-script",
+      "classes": [
+        "bard",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Affects one piece of writing. You and designated creatures read it normally; to others it appears unintelligible, or as a different message in a language you know. Dispelling removes both the script and the illusion, and truesight reveals the hidden message. The material ink (at least 10 gp) is consumed."
     },
     {
@@ -8759,6 +9489,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_imprisonment",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Caster chooses one of five forms of imprisonment (Burial, Chaining, Hedged Prison, Minimus Containment, Slumber), each with its own special component and effect; not modeled. A successful save makes the target immune to recasting. The caster can set a release condition; dispel magic works only at 9th level."
     },
     {
@@ -8798,6 +9532,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_incendiary-cloud",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. The save (and damage) repeats when a creature enters the area for the first time on a turn or ends its turn there. The cloud moves 10 feet away from the caster at the start of each of the caster's turns and can be dispersed by moderate wind."
     },
     {
@@ -8934,6 +9672,9 @@
         }
       ],
       "sourceKey": "srd_inflict-wounds",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": null
     },
     {
@@ -9022,6 +9763,11 @@
         }
       ],
       "sourceKey": "srd_insect-plague",
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer"
+      ],
       "curationNote": "Half damage on a successful save. The save (and damage) repeats when a creature enters the area for the first time on a turn or ends its turn there. The area is lightly obscured and difficult terrain."
     },
     {
@@ -9051,6 +9797,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_instant-summons",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The spell ends when the caster crushes the sapphire to summon the item; if another creature holds the item, the caster instead learns who has it and roughly where."
     },
     {
@@ -9165,6 +9914,12 @@
         }
       ],
       "sourceKey": "srd_invisibility",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "The spell ends for a target that attacks or casts a spell."
     },
     {
@@ -9194,6 +9949,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_irresistible-dance",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "The text gives no initial saving throw; the WIS save is made by the dancing creature as an action to end the spell. Creatures that can't be charmed are immune. Dancing target has disadvantage on DEX saves and attack rolls; others have advantage against it."
     },
     {
@@ -9223,6 +9982,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_jump",
+      "classes": [
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -9252,6 +10017,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_knock",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Arcane lock on the target is suppressed for 10 minutes rather than removed; the knock is audible up to 300 feet away."
     },
     {
@@ -9281,6 +10051,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_legend-lore",
+      "classes": [
+        "bard",
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "The material component text appears garbled in the source (\"Incense worth 250 inches that fate consumes\"); likely meant \"incense worth at least 250 gp, which the spell consumes\". Material text is copied verbatim and should be reviewed."
     },
     {
@@ -9310,6 +10085,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_lesser-restoration",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger"
+      ],
       "curationNote": null
     },
     {
@@ -9339,6 +10121,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_levitate",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Only an unwilling creature gets the CON save. Target rises up to 20 feet and can weigh up to 500 pounds."
     },
     {
@@ -9368,6 +10154,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_light",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "The object sheds bright light in a 20-foot radius and dim light for an additional 20 feet; this is emitted light, not a spell area, so the area fields are NONE. The DEX save applies only when targeting an object held or worn by a hostile creature."
     },
     {
@@ -9480,6 +10272,10 @@
         }
       ],
       "sourceKey": "srd_lightning-bolt",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. Ignites unattended flammable objects in the area (not captured)."
     },
     {
@@ -9509,6 +10305,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_locate-animals-or-plants",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Learns direction and distance to the closest beast or plant of the named kind within 5 miles; the 5-mile search radius is not captured as an area."
     },
     {
@@ -9538,6 +10339,14 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_locate-creature",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger",
+        "wizard"
+      ],
       "curationNote": "Senses direction to a creature within 1,000 feet; the detection radius, polymorph and running-water (10 feet wide) limitations are not captured."
     },
     {
@@ -9567,6 +10376,14 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_locate-object",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger",
+        "wizard"
+      ],
       "curationNote": "Senses direction to an object within 1,000 feet; the detection radius and lead-blocking limitation are not captured."
     },
     {
@@ -9693,6 +10510,12 @@
         }
       ],
       "sourceKey": "srd_longstrider",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger",
+        "wizard"
+      ],
       "curationNote": "Target's speed increases by 10 feet (not captured)."
     },
     {
@@ -9722,6 +10545,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mage-armor",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Target's base AC becomes 13 + its Dexterity modifier; ends if the target dons armor or you dismiss it as an action (not captured)."
     },
     {
@@ -9751,6 +10578,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mage-hand",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creates a spectral hand that can manipulate objects (up to 10 pounds) and move up to 30 feet per use; it cannot attack. Hand vanishes if more than 30 feet from you. Not captured."
     },
     {
@@ -9853,6 +10686,12 @@
         }
       ],
       "sourceKey": "srd_magic-circle",
+      "classes": [
+        "cleric",
+        "paladin",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Affects chosen creature types (celestials, elementals, fey, fiends, undead): they can't willingly enter by nonmagical means, must succeed on the Charisma save to enter by teleportation or interplanar travel, have disadvantage on attacks against targets within, and can't charm, frighten or possess them. It can be reversed to trap creatures inside. The material (at least 100 gp) is consumed."
     },
     {
@@ -9882,6 +10721,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_magic-jar",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Possession attempt targets a humanoid within 100 feet you can see (possession range not captured). You also make a CHA save against your own spell save DC if the host body dies. Numerous possession rules not captured."
     },
     {
@@ -10018,6 +10860,10 @@
         }
       ],
       "sourceKey": "srd_magic-missile",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Darts hit automatically and can target one creature or several, so targetCount is null."
     },
     {
@@ -10047,6 +10893,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_magic-mouth",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Implants a message of 25 words or less in one object not worn or carried by another creature, delivered over up to 10 minutes when a trigger based on visual or audible conditions within 30 feet occurs. The spell can end after one delivery or repeat on every trigger. The material (worth at least 10 gp) is consumed."
     },
     {
@@ -10076,6 +10926,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_magic-weapon",
+      "classes": [
+        "paladin",
+        "wizard"
+      ],
       "curationNote": "Targets one nonmagical weapon, which gains +1 to attack and damage rolls (+2 with a 4th-level slot or higher, +3 with a 6th-level slot or higher). The bonus applies to weapon attacks, not spell damage, so it has no damage or upcast row."
     },
     {
@@ -10105,6 +10959,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_magnificent-mansion",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Extradimensional dwelling up to 50 cubes of 10 feet each, entrance 5 feet wide and 10 feet tall, with 100 servants and food for 100 people; the space is not a shaped area and is not captured."
     },
     {
@@ -10147,6 +11005,12 @@
         }
       ],
       "sourceKey": "srd_major-image",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "CUBE 20 is an upper bound: the image can be no larger than a 20-foot cube. It includes sound, smell and temperature but can't deal damage, deafen or sicken. You can use your action to move it while within range. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw). With a 6th-level slot or higher it lasts until dispelled without concentration."
     },
     {
@@ -10235,6 +11099,11 @@
         }
       ],
       "sourceKey": "srd_mass-cure-wounds",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Healing adds your spellcasting ability modifier, which names no fixed ability, so no bonus row. targetCount unsure: the text states \"up to six creatures\" but they are chosen within a 30-foot-radius sphere (area spell). No effect on undead or constructs."
     },
     {
@@ -10274,6 +11143,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_mass-heal",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "The 700 hit points are a pool divided as you choose among any number of creatures you can see within range, not 700 each. Healed creatures are also cured of all diseases and of blindness and deafness. No effect on undead or constructs."
     },
     {
@@ -10386,6 +11258,9 @@
         }
       ],
       "sourceKey": "srd_mass-healing-word",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Healing also adds \"your spellcasting ability modifier\", which names no fixed ability, so no bonus row was added. No effect on undead or constructs."
     },
     {
@@ -10452,6 +11327,12 @@
         }
       ],
       "sourceKey": "srd_mass-suggestion",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "9th-level duration is \"a year and a day\"; entered as 366 DAY (365-day year + 1 day), which is an interpretation (unsure). Creatures that cannot be charmed are immune; spell ends early for a creature when it finishes the activity or is damaged by the caster or companions."
     },
     {
@@ -10481,6 +11362,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_maze",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "No saving throw: the target can use its action to make a DC 20 Intelligence check to escape (minotaurs and goristro demons succeed automatically)."
     },
     {
@@ -10510,6 +11394,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_meld-into-stone",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Caster-only spell (steps into stone). Conditional self-damage not captured as rows: 6d6 bludgeoning if the stone is partially destroyed or reshaped, or 50 bludgeoning if completely destroyed or transmuted; the caster is then expelled and falls prone."
     },
     {
@@ -10539,6 +11427,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mending",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Repairs a single break or tear, no longer than 1 foot in any dimension, in one touched object. It can physically repair a magic item or construct but can't restore magic to it."
     },
     {
@@ -10568,6 +11463,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_message",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Blocked by magical silence, 1 foot of stone, 1 inch of common metal, a thin sheet of lead, or 3 feet of wood."
     },
     {
@@ -10616,6 +11516,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_meteor-swarm",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "castQuantity 4 is the four blasts, each a 40-foot-radius sphere at a different point; a creature in several blasts is affected only once, so no creature takes a row more than once. A creature takes both the fire and bludgeoning rows on a failed save, half as much on a success. The spheres spread around corners; the spell damages objects and ignites unattended flammable objects."
     },
     {
@@ -10645,6 +11549,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mind-blank",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Target is immune to psychic damage, emotion/thought sensing, divination spells and the charmed condition; foils wish and similar effects."
     },
     {
@@ -10674,6 +11582,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_minor-illusion",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creates a sound or an image of an object; CUBE 5 is an upper bound, the maximum size of an image. The image has no sound, light or smell. The illusion ends if you dismiss it as an action or cast the spell again. A creature can use its action for an Intelligence (Investigation) check against your spell save DC to discern it (not a saving throw)."
     },
     {
@@ -10703,6 +11617,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mirage-arcane",
+      "classes": [
+        "bard",
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Affects terrain in an area up to 1 mile square, which the area shapes cannot express, so area is NONE. Creatures with truesight see through the illusion but can still physically interact with it."
     },
     {
@@ -10732,6 +11651,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mirror-image",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creates three illusory duplicates; attacks are redirected to a duplicate on a d20 roll of 6+ (three duplicates), 8+ (two) or 11+ (one). Duplicate AC is 10 + your Dexterity modifier; a hit destroys it."
     },
     {
@@ -10761,6 +11685,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_mislead",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Caster becomes invisible (ends if they attack or cast a spell) and creates an illusory double that can be moved up to twice their speed as an action; caster can switch to its senses as a bonus action."
     },
     {
@@ -10790,6 +11718,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_misty-step",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Teleports the caster up to 30 feet to an unoccupied space they can see."
     },
     {
@@ -10819,6 +11752,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_modify-memory",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Target has advantage on the save if you are fighting it. Upcasting extends how far back the altered event may be (7 days at 6th, 30 days at 7th, 1 year at 8th, any time at 9th); this is not a spell duration, so it is not captured in upcastRows. Base window is an event within the last 24 hours lasting no more than 10 minutes."
     },
     {
@@ -10943,6 +11880,9 @@
         }
       ],
       "sourceKey": "srd_moonbeam",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Damage (half on a successful save) applies when a creature enters the area for the first time on a turn or starts its turn there, not only on casting. Shapechangers save with disadvantage and revert to original form on a failed save. Caster can use an action on later turns to move the beam 60 feet. Area fills with dim light."
     },
     {
@@ -10972,6 +11912,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_move-earth",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Area is described as terrain \"no larger than 40 feet on a side\" (a square of ground), not a modelled shape, so area is NONE. Changes can't exceed half the area's largest dimension, take 10 minutes to complete, and every 10 minutes of concentration a new area can be chosen. Cannot manipulate natural stone or stone construction."
     },
     {
@@ -11001,6 +11946,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_nondetection",
+      "classes": [
+        "bard",
+        "ranger",
+        "wizard"
+      ],
       "curationNote": "Target can be a willing creature, or a place or object no larger than 10 feet in any dimension; it can't be targeted by divination magic or perceived through magical scrying sensors. Material component (25 gp diamond dust) is consumed."
     },
     {
@@ -11030,6 +11980,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_pass-without-trace",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Affects each creature you choose within 30 feet of you (including you); described as a radius around the caster rather than a created shaped area, so area left NONE. Grants +10 bonus to Dexterity (Stealth) checks and prevents non-magical tracking; not modelled."
     },
     {
@@ -11059,6 +12013,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_passwall",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Creates a passage up to 5 feet wide, 8 feet tall and 20 feet deep in a wooden, plaster, or stone surface; this is not a modelled area shape, so area is NONE. Creatures/objects in the passage when it disappears are safely ejected."
     },
     {
@@ -11159,6 +12116,9 @@
         }
       ],
       "sourceKey": "srd_phantasmal-killer",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Initial failed Wisdom save makes the target frightened; the 4d10 psychic damage is not dealt on casting but at the start of each of the target's turns on a failed Wisdom save, and a successful save ends the spell."
     },
     {
@@ -11188,6 +12148,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_phantom-steed",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Creates a Large quasi-real horselike steed using riding horse statistics but with speed 100 feet (10 miles per hour, 13 at a fast pace). Spell ends if dismissed with an action or the steed takes any damage; rider gets 1 minute to dismount. Summoned creature not modelled."
     },
     {
@@ -11217,6 +12180,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_planar-ally",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Summons a celestial, elemental, or fiend that may perform a service for payment (guideline 100 gp per minute, 1,000 gp per hour, 10,000 gp per day up to 10 days). Summoned creature and bargaining terms not modelled."
     },
     {
@@ -11295,6 +12261,12 @@
         }
       ],
       "sourceKey": "srd_planar-binding",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Target must be a celestial, elemental, fey, or fiend within range for the entire casting; on a failed save it is bound to serve for the duration. Upcast at 9th level is \"a year and a day\"; the model has no year unit, so it is recorded as 366 days (assuming a 365-day year) - marked unsure. Material jewel (1,000 gp) is consumed."
     },
     {
@@ -11324,6 +12296,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_plane-shift",
+      "classes": [
+        "cleric",
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Two modes. Transport: up to eight willing creatures linking hands (targetCount 8) travel to another plane, and the caster also goes. Banish: one unwilling creature within reach, by a melee spell attack and then a Charisma save on a hit; the attack roll and save apply only to this mode. You can arrive at a known teleportation circle instead of a general destination."
     },
     {
@@ -11353,6 +12332,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_plant-growth",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "The seeded values describe the 1-action use: normal plants in a 100-foot radius become overgrown, creatures spend 4 feet of movement per 1 foot moved, and you can exclude areas. Alternatively, cast over 8 hours, plants in a half-mile radius are enriched for 1 year and yield twice the normal food; that casting time and area are not modelled."
     },
     {
@@ -11429,6 +12413,12 @@
         }
       ],
       "sourceKey": "srd_poison-spray",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -11458,6 +12448,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_polymorph",
+      "classes": [
+        "bard",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Only an unwilling creature makes the Wisdom save; shapechangers automatically succeed. Target becomes a beast of CR up to its own CR/level, assuming the beast's statistics and hit points; excess damage carries over on reverting. Transformation mechanics not modelled."
     },
     {
@@ -11487,6 +12483,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_power-word-kill",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target dies instantly if it has 100 hit points or fewer; otherwise no effect. Hit-point threshold not modelled."
     },
     {
@@ -11516,6 +12518,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_power-word-stun",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Target is stunned only if it has 150 hit points or fewer; otherwise no effect. There is no initial save: the Constitution save is made at the end of each of the target's turns to end the stun. Hit-point threshold not modelled."
     },
     {
@@ -11640,6 +12648,9 @@
         }
       ],
       "sourceKey": "srd_prayer-of-healing",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Healing adds your spellcasting ability modifier (no fixed ability, so no bonus row). No effect on undead or constructs."
     },
     {
@@ -11669,6 +12680,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_prestidigitation",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Caster chooses one of several minor effects, some instantaneous, some lasting 1 hour or until the end of your next turn; up to three non-instantaneous effects can be active at a time. Effects limited to 1 cubic foot of material are not modelled as an area."
     },
     {
@@ -11708,6 +12725,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_prismatic-spray",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "A d8 roll per target picks the ray: 10d6 fire, acid, lightning, poison or cold (half on a successful save), so damageType is null (random, not caster-chosen). Indigo restrains with follow-up CON saves leading to petrification; Violet blinds with a WIS save or plane shift; 8 means struck by two rays (roll twice more), which the row cannot express. Unsure how to model random damage type."
     },
     {
@@ -11783,6 +12804,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_prismatic-wall",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Area is a wall (up to 90 ft long, 30 ft high, 1 in thick) or a sphere up to 30 ft in diameter, so shape is NONE. A creature passing through the wall goes through each layer in turn, each with its own DEX save: red 10d6 fire, orange 10d6 acid, yellow 10d6 lightning, green 10d6 poison, blue 10d6 cold (half on success); rows listed per layer, unsure whether separate rows is the intended model. Indigo restrains with CON saves leading to petrification; violet blinds with WIS save or plane shift. Creatures within 20 ft that can see the wall make a CON save or are blinded for 1 minute. Layers destroyed by specific means; sheds light 100 ft bright / 100 ft dim."
     },
     {
@@ -11873,6 +12897,9 @@
         }
       ],
       "sourceKey": "srd_private-sanctum",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Cube size is variable from 5 to 100 feet per side; the maximum is recorded. Caster chooses any or all of several warding properties. Can be dismissed as an action; casting on the same spot daily for a year makes it permanent."
     },
     {
@@ -11949,6 +12976,9 @@
         }
       ],
       "sourceKey": "srd_produce-flame",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Range is Self (flame in hand) but the flame can be hurled at a creature within 30 feet, which ends the spell. Flame sheds bright light in a 10-foot radius and dim light for an additional 10 feet."
     },
     {
@@ -11978,6 +13008,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_programmed-illusion",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "CUBE 30 is an upper bound: the illusion can be no larger than a 30-foot cube. It stays imperceptible until a visual or audible trigger occurs within 30 feet of the area, performs a scripted performance of up to 5 minutes, then is dormant for 10 minutes before it can reactivate. Discerned with an Intelligence (Investigation) check against your spell save DC (not a saving throw)."
     },
     {
@@ -12007,6 +13041,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_project-image",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Copy must appear at a location you have seen before. Discerned with an Intelligence (Investigation) check against spell save DC, not a saving throw."
     },
     {
@@ -12036,6 +13074,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_protection-from-energy",
+      "classes": [
+        "cleric",
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Grants resistance to one damage type of your choice (acid, cold, fire, lightning, or thunder); resistance is not modelled."
     },
     {
@@ -12065,6 +13110,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_protection-from-evil-and-good",
+      "classes": [
+        "cleric",
+        "paladin",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Material component is consumed. Protection against aberrations, celestials, elementals, fey, fiends, and undead is not modelled."
     },
     {
@@ -12094,6 +13145,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_protection-from-poison",
+      "classes": [
+        "cleric",
+        "druid",
+        "paladin",
+        "ranger"
+      ],
       "curationNote": "Neutralizes one poison; grants advantage on saves against being poisoned and resistance to poison damage, which are not modelled."
     },
     {
@@ -12123,6 +13180,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_purify-food-and-drink",
+      "classes": [
+        "cleric",
+        "druid",
+        "paladin"
+      ],
       "curationNote": null
     },
     {
@@ -12152,6 +13214,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_raise-dead",
+      "classes": [
+        "bard",
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Creature returns to life with 1 hit point (fixed, not a healing roll, so no damage row). Dead no longer than 10 days; material diamond is consumed. Target takes a -4 penalty to attack rolls, saving throws, and ability checks, reduced by 1 per long rest."
     },
     {
@@ -12181,6 +13248,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_ray-of-enfeeblement",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "On a hit the target deals only half damage with Strength-based weapon attacks; the CON save at the end of each of its turns ends the spell."
     },
     {
@@ -12257,6 +13328,10 @@
         }
       ],
       "sourceKey": "srd_ray-of-frost",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "On a hit the target's speed is reduced by 10 feet until the start of your next turn."
     },
     {
@@ -12296,6 +13371,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_regenerate",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Ongoing regeneration of 1 hit point at the start of each of the target's turns for the duration, and restoration of severed body members after 2 minutes, are not captured in rows."
     },
     {
@@ -12325,6 +13405,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_reincarnate",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Target must have been dead no longer than 10 days; new race is determined by a d100 table (or DM choice), not captured."
     },
     {
@@ -12354,6 +13437,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_remove-curse",
+      "classes": [
+        "cleric",
+        "paladin",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -12383,6 +13472,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_resilient-sphere",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The sphere is just large enough to contain the enclosed creature or object (Large or smaller); it has no stated size, so area is NONE. Only an unwilling creature makes the save."
     },
     {
@@ -12412,6 +13504,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_resistance",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Target can add a d4 to one saving throw once before the spell ends; this is a bonus to a save, not damage, so no row."
     },
     {
@@ -12441,6 +13537,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_resurrection",
+      "classes": [
+        "bard",
+        "cleric"
+      ],
       "curationNote": "Target returns to life with all its hit points (not a dice amount, so no healing row). Also neutralizes poisons, cures normal diseases, restores missing body parts; -4 penalty reduced by 1 per long rest; casting on a creature dead a year or longer imposes restrictions on the caster. Not captured."
     },
     {
@@ -12470,6 +13570,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_reverse-gravity",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Creatures striking a solid object while falling upward (or falling back down at the end) take normal falling damage, which is not expressed as a damage row."
     },
     {
@@ -12499,6 +13604,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_revivify",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Creature returns to life with 1 hit point; not modelled as a healing row."
     },
     {
@@ -12528,6 +13637,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_rope-trick",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "The target is one rope up to 60 feet long. Its upper end opens an extradimensional space that holds up to eight Medium or smaller creatures; attacks and spells can't cross the entrance, occupants see out through a 3-by-5-foot window, and anything inside drops out when the spell ends."
     },
     {
@@ -12604,6 +13716,9 @@
         }
       ],
       "sourceKey": "srd_sacred-flame",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Target gains no benefit from cover for this saving throw."
     },
     {
@@ -12633,6 +13748,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_sanctuary",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "The wisdom save is made by any creature that targets the warded creature with an attack or harmful spell, not by the warded creature itself. Spell ends if the warded creature attacks or casts a spell affecting an enemy."
     },
     {
@@ -12757,6 +13875,10 @@
         }
       ],
       "sourceKey": "srd_scorching-ray",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Rays can be hurled at one target or several, so no fixed target count."
     },
     {
@@ -12786,6 +13908,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_scrying",
+      "classes": [
+        "bard",
+        "cleric",
+        "druid",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Save is modified by knowledge of and connection to the target (+5 to -10); on a success the target is immune for 24 hours. Sensor appears within 10 feet of the target; alternatively a previously seen location can be targeted (no save). Not captured."
     },
     {
@@ -12815,6 +13944,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_secret-chest",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Duration is listed as instantaneous, but the effect persists: after 60 days there is a cumulative 5 percent chance per day that it ends; it also ends if recast, the replica is destroyed, or the caster ends it. Chest holds up to 12 cubic feet."
     },
     {
@@ -12844,6 +13976,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_see-invisibility",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -12873,6 +14010,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_seeming",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Affects any number of creatures you can see within range (no fixed target count). Only unwilling targets may make the Charisma save. Illusion can be discerned by an Intelligence (Investigation) check against your spell save DC; changes fail physical inspection. Can be dismissed early with an action."
     },
     {
@@ -12902,6 +14044,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_sending",
+      "classes": [
+        "bard",
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "Message of twenty-five words or less; target can answer immediately. Works across any distance and planes, with a 5 percent chance the message doesn't arrive if the target is on a different plane."
     },
     {
@@ -12931,6 +14078,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_sequester",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Target (willing creature or object) becomes invisible, can't be targeted by divination or perceived through divination scrying sensors; a creature enters suspended animation. Caster can set an end condition occurring within 1 mile of the target; the spell also ends if the target takes any damage. Material component (5,000 gp) is consumed."
     },
     {
@@ -12960,6 +14110,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_shapechange",
+      "classes": [
+        "druid",
+        "wizard"
+      ],
       "curationNote": "You assume the form of a creature with CR equal to your level or lower (not construct or undead, must have seen it); you take its statistics and hit points, keeping alignment, Int/Wis/Cha, proficiencies and class features. Excess damage carries over on reverting. You can use your action to assume a different form during the duration. Material component is a 1,500 gp jade circlet (not stated as consumed)."
     },
     {
@@ -13084,6 +14238,12 @@
         }
       ],
       "sourceKey": "srd_shatter",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Half damage on a successful save. Creatures made of inorganic material (stone, crystal, metal) have disadvantage on the save. Nonmagical objects not worn or carried in the area also take the damage."
     },
     {
@@ -13113,6 +14273,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_shield",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Reaction trigger: when you are hit by an attack or targeted by the magic missile spell. Grants +5 bonus to AC until the start of your next turn (including against the triggering attack) and you take no damage from magic missile."
     },
     {
@@ -13142,6 +14306,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_shield-of-faith",
+      "classes": [
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Grants the target a +2 bonus to AC for the duration."
     },
     {
@@ -13171,6 +14339,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_shillelagh",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "The spell deals no damage itself: the held club or quarterstaff's damage die becomes a d8 and the weapon becomes magical, and you use your spellcasting ability instead of Strength for its melee attack and damage rolls (no fixed ability, so no bonus row). These are weapon attacks, not spell attacks. The spell ends if you cast it again or let go of the weapon."
     },
     {
@@ -13247,6 +14418,10 @@
         }
       ],
       "sourceKey": "srd_shocking-grasp",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Advantage on the attack roll if the target wears metal armor. On a hit the target can't take reactions until the start of its next turn."
     },
     {
@@ -13276,6 +14451,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_silence",
+      "classes": [
+        "bard",
+        "cleric",
+        "ranger"
+      ],
       "curationNote": "No sound can be created within or pass through the sphere. Creatures/objects entirely inside are immune to thunder damage, creatures are deafened, and casting spells with verbal components there is impossible."
     },
     {
@@ -13305,6 +14485,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_silent-image",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "CUBE 15 is an upper bound: the image can be no larger than a 15-foot cube. The illusion is purely visual, and you can use your action to move it within range. Physical interaction reveals it; a creature can use its action for an Intelligence (Investigation) check against your spell save DC to discern it (not a saving throw)."
     },
     {
@@ -13334,6 +14519,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_simulacrum",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Creates a friendly duplicate of one beast or humanoid with half its hit point maximum and no equipment; it obeys your commands and can't regain spell slots or level up. Repair costs 100 gp per hit point in an alchemical laboratory. Lasts until it drops to 0 hit points; recasting destroys existing duplicates. Powdered ruby (1,500 gp) is consumed."
     },
     {
@@ -13363,6 +14551,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_sleep",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "No damage or healing: roll 5d8 for a hit-point pool; creatures within 20 feet of a point (area not explicitly called a sphere, so SPHERE 20 is marked unsure) fall unconscious in ascending order of current hit points until the pool runs out. Upcast: roll an additional 2d8 per slot level above 1st (7d8 at 2nd ... 21d8 at 9th); this scales the hit-point pool, not damage, so no upcast rows. Undead and creatures immune to being charmed are unaffected. Sleepers wake on damage or being shaken/slapped awake."
     },
     {
@@ -13392,6 +14585,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_sleet-storm",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Area is heavily obscured, douses exposed flames, and is difficult terrain. Failed Dexterity save (on entering or starting turn there) knocks prone. Creatures concentrating in the area must succeed on a Constitution saving throw or lose concentration; this second save is not captured in saveAbility."
     },
     {
@@ -13421,6 +14619,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_slow",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Up to six chosen creatures within a 40-foot cube. Affected targets: speed halved, -2 penalty to AC and Dexterity saves, no reactions, action or bonus action only, at most one attack per turn, and spells with 1-action casting time may be delayed (d20 roll of 11+). Repeats the Wisdom save at the end of each of its turns to end the effect."
     },
     {
@@ -13450,6 +14652,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_spare-the-dying",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": null
     },
     {
@@ -13479,6 +14684,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_speak-with-animals",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": null
     },
     {
@@ -13508,6 +14718,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_speak-with-dead",
+      "classes": [
+        "bard",
+        "cleric"
+      ],
       "curationNote": "Limit of up to five questions and the 10-day repeat restriction are not captured."
     },
     {
@@ -13537,6 +14751,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_speak-with-plants",
+      "classes": [
+        "bard",
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Affects plants within 30 feet of you; area is not a stated shape, so area fields left NONE. Terrain conversion effects not captured."
     },
     {
@@ -13566,6 +14785,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_spider-climb",
+      "classes": [
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -13605,6 +14829,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_spike-growth",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Area is a 20-foot radius of ground; the text names no shape (SPHERE is a best guess). The 2d4 piercing damage is dealt for every 5 feet a creature travels in the area, which the damage row cannot express. Difficult terrain and the Wisdom (Perception) check to notice the hazard are not captured."
     },
     {
@@ -13717,6 +14945,9 @@
         }
       ],
       "sourceKey": "srd_spirit-guardians",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Area is spirits around you to a distance of 15 feet; the text names no shape (SPHERE is a best guess). Damage type is radiant if the caster is good or neutral, necrotic if evil, so damageType is null. Half damage on a successful save and halved speed in the area are not captured."
     },
     {
@@ -13793,6 +15024,9 @@
         }
       ],
       "sourceKey": "srd_spiritual-weapon",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Damage adds your spellcasting ability modifier, which names no fixed ability, so no bonus row. The weapon can be moved and the attack repeated as a bonus action each turn for the duration; not captured."
     },
     {
@@ -13822,6 +15056,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_stinking-cloud",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "On a failed save the creature spends its action retching; the area is heavily obscured and wind can disperse the cloud early. Not captured."
     },
     {
@@ -13851,6 +15090,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_stone-shape",
+      "classes": [
+        "cleric",
+        "druid",
+        "wizard"
+      ],
       "curationNote": "Target is a stone object of Medium size or smaller or a section of stone no more than 5 feet in any dimension; size limit not captured."
     },
     {
@@ -13880,6 +15124,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_stoneskin",
+      "classes": [
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Grants resistance to nonmagical bludgeoning, piercing, and slashing damage; not captured."
     },
     {
@@ -13955,6 +15205,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_storm-of-vengeance",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Area is a storm cloud of 360-foot radius affecting creatures up to 5,000 feet beneath it; modelled as a CYLINDER as a best guess. Damage happens in different rounds: round 1 2d6 thunder (CON save, deafened 5 minutes); round 2 1d6 acid; round 3 six bolts of 10d6 lightning at six chosen creatures, one bolt each, DEX save for half (castQuantity 6); round 4 2d6 bludgeoning; rounds 5-10 1d6 cold each round (repeats up to 6 times, not expressible). saveAbility records only the initial CON save; the round-3 DEX save is not captured. Difficult terrain, obscurement and other effects not captured."
     },
     {
@@ -13984,6 +15237,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_suggestion",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": null
     },
     {
@@ -14023,6 +15282,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_sunbeam",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Blinded on a failed save, half damage on success, disadvantage for undead and oozes, a new line can be created as an action each turn for the duration, and the sunlight mote are not captured."
     },
     {
@@ -14062,6 +15326,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_sunburst",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Area is a 60-foot radius; the text names no shape (SPHERE is a best guess). Blinded for 1 minute on a failed save with repeat saves, half damage on success, disadvantage for undead and oozes, and dispelling magical darkness are not captured."
     },
     {
@@ -14101,6 +15370,11 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_symbol",
+      "classes": [
+        "bard",
+        "cleric",
+        "wizard"
+      ],
       "curationNote": "You choose one of eight glyph effects when inscribing, each with its own save, so saveAbility is null: Death (CON, 10d10 necrotic, half on success; the only damage row), Discord (CON), Fear (WIS), Hopelessness (CHA), Insanity (INT), Pain (CON), Sleep (WIS), Stunning (WIS). Once triggered, the 60-foot sphere is dimly lit for 10 minutes, then the spell ends; creatures entering or ending turns there are also targeted. The glyph covers at most 10 feet in diameter."
     },
     {
@@ -14130,6 +15404,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_telekinesis",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "No saving throw: moving a creature, or an object worn/carried by a creature, uses an ability check with your spellcasting ability contested by the creature's Strength check. Can move a Huge or smaller creature or an object up to 1,000 pounds up to 30 feet; a moved creature is restrained until the end of your next turn. You can use your action each round to affect the same or a new target."
     },
     {
@@ -14159,6 +15437,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_telepathic-bond",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "targetCount is a maximum ('up to eight'). Creatures with Intelligence 2 or less aren't affected. Telepathic communication works over any distance but not across planes."
     },
     {
@@ -14188,6 +15469,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_teleport",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Targets are you plus up to eight willing creatures, or instead a single object that fits in a 10-foot cube (the cube is a size limit, not an area of effect); targetCount 8 is the maximum number of other creatures. Arrival is determined by a d100 familiarity table (table not included in text). On a Mishap each teleporting creature takes 3d10 force damage and the table is rerolled (can repeat); this random conditional damage is not captured as a damage row. Off Target distance is 1d10 x 1d10 percent of the distance traveled."
     },
     {
@@ -14217,6 +15503,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_teleportation-circle",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Draws a 10-foot-diameter circle on the ground containing a portal (a circle area not expressible as a shape here; left NONE). The portal stays open until the end of your next turn. Creatures entering appear within 5 feet of the destination circle. Casting in the same location every day for one year creates a permanent teleportation circle."
     },
     {
@@ -14246,6 +15537,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_thaumaturgy",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Duration is up to 1 minute; some of the six effect options (a sound, a door flying open or slamming shut) are instantaneous. Up to three 1-minute effects can be active at a time, and you can dismiss one as an action."
     },
     {
@@ -14382,6 +15676,12 @@
         }
       ],
       "sourceKey": "srd_thunderwave",
+      "classes": [
+        "bard",
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "On a failed save a creature is also pushed 10 feet away; on a success it takes half damage and isn't pushed. Unsecured objects wholly in the area are pushed 10 feet; the boom is audible out to 300 feet."
     },
     {
@@ -14411,6 +15711,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_time-stop",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "You take 1d4 + 1 turns in a row while time is stopped for others (a variable number of turns, not a damage roll). The spell ends early if an action or effect you create affects another creature or an object worn/carried by someone else, or if you move more than 1,000 feet from where you cast it."
     },
     {
@@ -14440,6 +15744,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_tiny-hut",
+      "classes": [
+        "bard",
+        "wizard"
+      ],
       "curationNote": "Creates a 10-foot-radius immobile dome (hemisphere) of force around and above you; a dome is not one of the model's shapes, so the area is left NONE. The spell ends if you leave the area. Up to nine Medium or smaller creatures can fit inside with you; the spell fails if its area includes a larger creature or more than nine creatures. Only creatures/objects inside at casting can pass through; spells can't extend through the dome."
     },
     {
@@ -14469,6 +15777,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_tongues",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "The touched creature understands any spoken language it hears, and any creature that knows at least one language and can hear it understands what it says."
     },
     {
@@ -14498,6 +15813,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_transport-via-plants",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Links one Large or larger inanimate plant within range to another plant at any distance on the same plane, which you must have seen or touched before. For the duration, any creature can step into the target plant and exit from the destination plant using 5 feet of movement."
     },
     {
@@ -14527,6 +15845,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_tree-stride",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "You can move between living trees of the same kind within 500 feet, once per round, using 5 feet of movement to enter and appearing within 5 feet of the destination tree. You must end each turn outside a tree."
     },
     {
@@ -14556,6 +15878,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_true-polymorph",
+      "classes": [
+        "bard",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Only an unwilling creature makes the Wisdom save. If you concentrate for the full duration, the transformation lasts until dispelled. Transformation lasts until the target drops to 0 hit points or dies. Creature into creature (CR/level limit), object into creature (CR 9 or lower, size limit), or creature into object. No effect on shapechangers or creatures with 0 hit points."
     },
     {
@@ -14585,6 +15912,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_true-resurrection",
+      "classes": [
+        "cleric",
+        "druid"
+      ],
       "curationNote": "Restores one creature dead no longer than 200 years (not from old age) to life with all its hit points, if its soul is free and willing; full restoration can't be a healing row. Also closes wounds, neutralizes poison, cures diseases, lifts curses, and replaces organs and limbs; it can create a new body (you must speak the creature's name), which appears within 10 feet of you. The diamonds (25,000 gp) are consumed."
     },
     {
@@ -14614,6 +15945,13 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_true-seeing",
+      "classes": [
+        "bard",
+        "cleric",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "The willing touched creature gains truesight, notices secret doors hidden by magic, and can see into the Ethereal Plane, all out to 120 feet."
     },
     {
@@ -14643,6 +15981,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_true-strike",
+      "classes": [
+        "bard",
+        "sorcerer",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Advantage on your first attack roll against the target on your next turn is not captured by the model."
     },
     {
@@ -14672,6 +16016,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_unseen-servant",
+      "classes": [
+        "bard",
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "Creates a servant (AC 10, 1 hit point, Strength 2, can't attack) commanded as a bonus action to move up to 15 feet; spell ends if it drops to 0 hp or is sent more than 60 feet away. Not captured by the model."
     },
     {
@@ -14784,6 +16133,10 @@
         }
       ],
       "sourceKey": "srd_vampiric-touch",
+      "classes": [
+        "warlock",
+        "wizard"
+      ],
       "curationNote": "You regain hit points equal to half the necrotic damage dealt (not a fixed healing row). The attack can be repeated as an action on each of your turns until the spell ends."
     },
     {
@@ -14860,6 +16213,9 @@
         }
       ],
       "sourceKey": "srd_vicious-mockery",
+      "classes": [
+        "bard"
+      ],
       "curationNote": "Target must be able to hear you. On a failed save it also has disadvantage on its next attack roll before the end of its next turn; not captured."
     },
     {
@@ -14960,6 +16316,11 @@
         }
       ],
       "sourceKey": "srd_wall-of-fire",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Wall area not modelled: up to 60 ft long, 20 ft high, 1 ft thick, or a ringed wall up to 20 ft in diameter, 20 ft high, 1 ft thick. Ongoing damage not captured as a row: one chosen side deals 5d8 fire to each creature that ends its turn within 10 feet of that side or inside the wall, or enters the wall for the first time on a turn. Upcast text is garbled (\"for each level of higher spell slot to 4\"); read as +1d8 per slot level above 4th."
     },
     {
@@ -14989,6 +16350,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_wall-of-force",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Wall area not modelled: a hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-by-10-foot panels, 1/4 inch thick. Wall is immune to all damage, can't be dispelled by dispel magic, is destroyed by disintegrate, and extends into the Ethereal Plane."
     },
     {
@@ -15065,6 +16429,9 @@
         }
       ],
       "sourceKey": "srd_wall-of-ice",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Wall area not modelled: hemispherical dome or sphere with radius up to 10 feet, or a flat surface of ten 10-foot-square panels, 1 foot thick. Wall has AC 12, 30 hp per 10-foot section, vulnerable to fire. A destroyed section leaves frigid air: a creature moving through it for the first time on a turn makes a Constitution save, taking 5d6 cold damage on a failure (half on success); this conditional damage is not a row, and it scales by +1d6 per slot level above 6th (not captured)."
     },
     {
@@ -15094,6 +16461,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_wall-of-stone",
+      "classes": [
+        "druid",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Wall area not modelled: ten 10-by-10-foot panels 6 inches thick, or 10-by-20-foot panels 3 inches thick. The Dexterity save only applies to a creature that would be enclosed, letting it move out. Each panel has AC 15 and 30 hp per inch of thickness. Wall becomes permanent if concentration is maintained for the full duration."
     },
     {
@@ -15170,6 +16542,9 @@
         }
       ],
       "sourceKey": "srd_wall-of-thorns",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "Wall area not modelled: up to 60 ft long, 10 ft high, 5 ft thick, or a circle 20 ft in diameter, up to 20 ft high, 5 ft thick. Moving through the wall costs 4 feet per foot. Conditional damage not captured as a row: a creature entering the wall for the first time on a turn or ending its turn there makes a Dexterity save, taking 7d8 slashing on a failure (half on success); this also increases by 1d8 per slot level above 6th."
     },
     {
@@ -15199,6 +16574,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_warding-bond",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "Target gains +1 to AC and saving throws and resistance to all damage while within 60 feet of you; you take the same damage it takes. Ends if you drop to 0 hp, are separated by more than 60 feet, or it is recast on either creature. Not captured."
     },
     {
@@ -15228,6 +16606,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_water-breathing",
+      "classes": [
+        "druid",
+        "ranger",
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Grants the ability to breathe underwater; creatures retain normal breathing. Not captured."
     },
     {
@@ -15257,6 +16641,12 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_water-walk",
+      "classes": [
+        "cleric",
+        "druid",
+        "ranger",
+        "sorcerer"
+      ],
       "curationNote": "Material component is flagged true but the input gives no material text. Grants movement across liquid surfaces; submerged targets rise at 60 feet per round. Not captured."
     },
     {
@@ -15286,6 +16676,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_web",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Failed save restrains the creature; escape via Strength check against spell save DC. Webs are difficult terrain and lightly obscure. Conditional damage not captured as a row: a 5-foot cube of webs exposed to fire burns away in 1 round, dealing 2d4 fire damage to any creature that starts its turn in the fire."
     },
     {
@@ -15325,6 +16719,9 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_weird",
+      "classes": [
+        "wizard"
+      ],
       "curationNote": "Initial Wisdom save or frightened for the duration. The 4d10 psychic damage is recurring: at the start of each of a frightened creature's turns it must succeed on another Wisdom save or take the damage; on a success the spell ends for that creature. Row kept as the per-trigger damage; marked unsure because it is ongoing rather than on-cast damage."
     },
     {
@@ -15354,6 +16751,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_wind-walk",
+      "classes": [
+        "druid"
+      ],
       "curationNote": "The caster is affected in addition to up to ten other creatures (\"You and up to ten\"). Cloud form grants 300 ft flying speed and resistance to nonmagical weapon damage; reverting takes 1 minute. Not captured."
     },
     {
@@ -15393,6 +16793,10 @@
       ],
       "upcastRows": [],
       "sourceKey": "srd_wind-wall",
+      "classes": [
+        "druid",
+        "ranger"
+      ],
       "curationNote": "Area is a wall (up to 50 feet long, 15 feet high, 1 foot thick, shapeable along the ground), not expressible as a shape; set to NONE. Half damage on a successful save. Wall's other effects (blocks gases, small flyers, deflects projectiles) not captured."
     },
     {
@@ -15422,6 +16826,10 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_wish",
+      "classes": [
+        "sorcerer",
+        "wizard"
+      ],
       "curationNote": "Effect varies by chosen option: duplicate any spell of 8th level or lower, create an object, heal up to twenty creatures fully, grant resistance or spell immunity to up to ten creatures, force a reroll, or a freeform wish; target counts vary by option so targetCount left null. Stress drawback (1d10 necrotic per spell level to the caster on later casts until a long rest, Strength drops to 3 for 2d4 days, 33 percent chance of never casting wish again) not captured as a damage row."
     },
     {
@@ -15451,6 +16859,9 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_word-of-recall",
+      "classes": [
+        "cleric"
+      ],
       "curationNote": "targetCount unsure: text says 'you and up to five willing creatures', i.e. up to five others plus the caster (six creatures total); recorded 5. Requires a previously designated sanctuary, set by casting the spell in a location dedicated to your deity; not captured."
     },
     {
@@ -15480,6 +16891,11 @@
       "damages": [],
       "upcastRows": [],
       "sourceKey": "srd_zone-of-truth",
+      "classes": [
+        "bard",
+        "cleric",
+        "paladin"
+      ],
       "curationNote": "Save is repeated when a creature first enters the area on a turn or starts its turn there; on a failure it can't speak a deliberate lie. Caster knows each save result."
     }
   ]

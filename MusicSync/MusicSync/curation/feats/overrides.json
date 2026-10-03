@@ -24,5 +24,92 @@
       "picks": 1,
       "grantsSavingThrow": true
     }
+  },
+
+  "magic-initiate": {
+    "curationNote": "The once-per-long-rest casting of the chosen 1st-level spell is the availability of each class option's level-1-spell choice (LIMITED, 1 use, long rest; character creation B3a); 'cast at its lowest level' remains text."
+  },
+  "magic-initiate.spell-list": {
+    "curationNote": "The free casting of the chosen 1st-level spell (once per long rest) sits on each option's level-1-spell choice (availability LIMITED, 1 use, long rest), not on the option."
+  },
+  "magic-initiate.spell-list.bard": { "uses": null },
+  "magic-initiate.spell-list.cleric": { "uses": null },
+  "magic-initiate.spell-list.druid": { "uses": null },
+  "magic-initiate.spell-list.sorcerer": { "uses": null },
+  "magic-initiate.spell-list.warlock": { "uses": null },
+  "magic-initiate.spell-list.wizard": { "uses": null },
+  "magic-initiate.spell-list.bard.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "bard", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+  "magic-initiate.spell-list.cleric.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "cleric", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+  "magic-initiate.spell-list.druid.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "druid", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+  "magic-initiate.spell-list.sorcerer.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "sorcerer", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+  "magic-initiate.spell-list.warlock.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "warlock", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+  "magic-initiate.spell-list.wizard.level-1-spell": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "wizard", "picks": 1, "spellAccess": "LIMITED", "spellUses": 1, "spellRegainAt": "LONG_REST" }
+  },
+
+  "ritual-caster": {
+    "curationNote": "Class pick modelled per the Magic Initiate pattern. The picks are limited to ritual spells (ritualOnly on each nested Selection; character creation B3a); ritual-only casting and later copied rituals are text only."
+  },
+  "ritual-caster.ritual-class.bard.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "bard", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+  "ritual-caster.ritual-class.cleric.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "cleric", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+  "ritual-caster.ritual-class.druid.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "druid", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+  "ritual-caster.ritual-class.sorcerer.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "sorcerer", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+  "ritual-caster.ritual-class.warlock.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "warlock", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+  "ritual-caster.ritual-class.wizard.ritual-spells": {
+    "selection": { "type": "SPELLS", "spellLevel": 1, "spellClass": "wizard", "picks": 2, "ritualOnly": true },
+    "curationNote": "Only ritual spells are offered (ritualOnly; character creation B3a)."
+  },
+
+  "spell-sniper": {
+    "curationNote": "The cantrip picks are limited to spells that need an attack roll (attackRollOnly on each nested cantrip Selection; character creation B3a). Range doubling and cover-ignoring are text."
+  },
+  "spell-sniper.bonus-cantrip.bard.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "bard", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
+  },
+  "spell-sniper.bonus-cantrip.cleric.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "cleric", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
+  },
+  "spell-sniper.bonus-cantrip.druid.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "druid", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
+  },
+  "spell-sniper.bonus-cantrip.sorcerer.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "sorcerer", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
+  },
+  "spell-sniper.bonus-cantrip.warlock.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "warlock", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
+  },
+  "spell-sniper.bonus-cantrip.wizard.cantrip": {
+    "selection": { "type": "SPELLS", "spellLevel": 0, "spellClass": "wizard", "picks": 1, "attackRollOnly": true },
+    "curationNote": "Only cantrips that require an attack roll are offered (attackRollOnly; character creation B3a)."
   }
 }

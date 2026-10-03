@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { makeGrantedSpell, makeSpell, makeSpellbookEntry } from "@/test/spellFixtures";
 import { Spellbook, SpellbookClass, SpellbookEntry } from "@/types/CharacterSheetTypes";
 import { UseCounterActions } from "@/pages/CharacterSheet/BattleView/AbilityRow";
-import { spellEffectCounterKey } from "@/hooks/useUseState";
+import { grantedCounterKey, spellEffectCounterKey } from "@/hooks/useUseState";
 import { EMPTY_SPELL_FILTERS, SpellFilters } from "./spellsUtils";
 import SpellSelectionView from "./SpellSelectionView";
 
@@ -897,6 +897,133 @@ describe("SpellSelectionView", () => {
 
       const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
       expect(within(row).getByTestId("granted-use")).toBeDisabled();
+    });
+  });
+
+  // --- B3a Task 10: picked spells under Granted ----------------------------------
+  describe("picked spells (B3a Task 10)", () => {
+    const pick = (overrides: Partial<Parameters<typeof makeGrantedSpell>[0]> = {}) =>
+      makeGrantedSpell({
+        spellEffectId: null,
+        characterPickId: 7,
+        spellName: "Fire Bolt",
+        spellLevel: 0,
+        accessType: "PERMANENT",
+        maxUses: null,
+        regainAt: null,
+        used: null,
+        featureName: "Spellcasting",
+        sourceName: "Wizard",
+        ...overrides,
+      });
+
+    it("pickedSpellIsListedWithItsSource", () => {
+      renderView({ spellbook: makeSpellbook({ granted: [pick()] }) });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(row).toHaveTextContent("Fire Bolt");
+      expect(within(row).getByTestId("granted-source")).toHaveTextContent("Wizard · Spellcasting");
+      expect(within(row).queryByTestId("granted-use")).not.toBeInTheDocument();
+    });
+
+    it("limitedPickedSpellHasACounter", () => {
+      const spend = vi.fn();
+      const classPick = pick({ accessType: "LIMITED", maxUses: 2, used: 1, regainAt: "LONG_REST" });
+      const featPick = pick({
+        spellEffectId: null,
+        characterPickId: null,
+        characterFeatPickId: 3,
+        characterFeatId: 9,
+        spellName: "Shield",
+        accessType: "LIMITED",
+        maxUses: 1,
+        used: 0,
+        regainAt: "LONG_REST",
+      });
+      renderView({
+        spellbook: makeSpellbook({ granted: [classPick, featPick] }),
+        counters: fakeCounters({ usedFor: (key) => (key === grantedCounterKey(classPick) ? 1 : undefined), spend }),
+      });
+
+      const rows = within(screen.getByTestId("selection-granted")).getAllByTestId("granted-row");
+      expect(within(rows[0]).getAllByTestId("use-hexagon")).toHaveLength(2);
+      fireEvent.click(within(rows[0]).getByTestId("granted-use"));
+      expect(spend).toHaveBeenLastCalledWith(grantedCounterKey(classPick), 1);
+      fireEvent.click(within(rows[1]).getByTestId("granted-use"));
+      expect(spend).toHaveBeenLastCalledWith(grantedCounterKey(featPick), 1);
+      expect(grantedCounterKey(featPick)).not.toBe(grantedCounterKey(classPick));
+    });
+
+    it("atWillBadge", () => {
+      renderView({ spellbook: makeSpellbook({ granted: [pick({ atWill: true })] }) });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).getByTestId("granted-badge")).toHaveTextContent("At will");
+    });
+
+    it("castingNumbersAreShown", () => {
+      renderView({
+        spellbook: makeSpellbook({ granted: [pick({ ability: "INT", saveDc: 14, attackBonus: 6 })] }),
+      });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).getByTestId("granted-casting")).toHaveTextContent("INT · DC 14 · +6 to hit");
+    });
+
+    it("keeps a negative attack bonus signed", () => {
+      renderView({ spellbook: makeSpellbook({ granted: [pick({ ability: "CHA", saveDc: 7, attackBonus: -1 })] }) });
+      expect(screen.getByTestId("granted-casting")).toHaveTextContent("CHA · DC 7 · -1 to hit");
+    });
+
+    it("rowsWithoutNumbersShowNone", () => {
+      renderView({ spellbook: makeSpellbook({ granted: [pick()] }) });
+
+      const row = within(screen.getByTestId("selection-granted")).getByTestId("granted-row");
+      expect(within(row).queryByTestId("granted-casting")).not.toBeInTheDocument();
+      expect(row.textContent).not.toMatch(/null|undefined|NaN/);
+    });
+
+    it("renders only the parts that are present", () => {
+      const { unmount } = renderView({ spellbook: makeSpellbook({ granted: [pick({ ability: "WIS" })] }) });
+      expect(screen.getByTestId("granted-casting")).toHaveTextContent(/^WIS$/);
+      unmount();
+
+      renderView({ spellbook: makeSpellbook({ granted: [pick({ saveDc: 13, attackBonus: 5 })] }) });
+      expect(screen.getByTestId("granted-casting")).toHaveTextContent(/^DC 13 · \+5 to hit$/);
+    });
+
+    it("shows no negative remaining when used exceeds maxUses", () => {
+      const over = pick({ accessType: "LIMITED", maxUses: 1, used: 3, regainAt: "LONG_REST" });
+      renderView({
+        spellbook: makeSpellbook({ granted: [over] }),
+        counters: fakeCounters({ usedFor: () => 3 }),
+      });
+
+      const row = screen.getByTestId("granted-row");
+      expect(within(row).getByTestId("granted-use")).toBeDisabled();
+      expect(row.textContent).not.toMatch(/-\d/);
+    });
+
+    it("keysDoNotCollideAcrossOwners", () => {
+      const effect = makeGrantedSpell({ spellEffectId: 5, spellName: "Misty Step", used: 0, maxUses: 1 });
+      const classPick = pick({ characterPickId: 5, spellName: "Fire Bolt", accessType: "LIMITED", maxUses: 1, used: 0 });
+      const spend = vi.fn();
+      const usedByKey = new Map([
+        [grantedCounterKey(effect), 0],
+        [grantedCounterKey(classPick), 1],
+      ]);
+      renderView({
+        spellbook: makeSpellbook({ granted: [effect, classPick] }),
+        counters: fakeCounters({ usedFor: (key) => usedByKey.get(key), spend }),
+      });
+
+      const rows = within(screen.getByTestId("selection-granted")).getAllByTestId("granted-row");
+      expect(rows).toHaveLength(2);
+      // Separate counters: the effect shows 0 spent, the pick 1 spent.
+      expect(within(rows[0]).getByTestId("granted-use")).not.toBeDisabled();
+      expect(within(rows[1]).getByTestId("granted-use")).toBeDisabled();
+      fireEvent.click(within(rows[0]).getByTestId("granted-use"));
+      expect(spend).toHaveBeenCalledWith("spellEffect:5:", 1);
     });
   });
 });

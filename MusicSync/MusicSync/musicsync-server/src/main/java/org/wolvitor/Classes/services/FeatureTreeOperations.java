@@ -17,6 +17,7 @@ import org.wolvitor.Classes.entities.FeatureUseRow;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.ActionRepository;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.PassiveRepository;
 import org.wolvitor.dtos.Classes.ActionRequestDTO;
@@ -35,6 +36,7 @@ import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
+import org.wolvitor.enums.SpellChoiceAccess;
 import org.wolvitor.enums.UsesSource;
 
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 // The post-lookup half of every feature/action/passive/effect mutation on a
 // FeatureRoot (CharacterClass, Subclass, Species or Feat), shared by
@@ -66,6 +69,7 @@ public class FeatureTreeOperations {
     private final ActionPassiveRules actionPassiveRules;
     private final SubclassCatalog catalog;
     private final SkillDefinitionRepository skillDefinitionRepository;
+    private final CharacterClassRepository characterClassRepository;
 
     // Every feature of the tree: top-level features, their options, and on a
     // feat (D6) the Selections under an option and their options.
@@ -92,12 +96,35 @@ public class FeatureTreeOperations {
         return Optional.empty();
     }
 
+    // B3a: every root may tie a Spells Selection to a class, so the plain
+    // overloads resolve the request's spellClassId themselves.
     public ResponseEntity<?> addFeature(FeatureRoot root, FeatureRequestDTO request) {
-        return addFeature(root, request, null);
+        return withSpellClass(root, request, spellClass -> addFeature(root, request, spellClass));
     }
 
-    // spellClass: the resolved spellClassId of a feat's Spells Selection
-    // (FeatService checks that it is visible); null everywhere else.
+    // The shared first step of every Selection write: the Selection rules
+    // (D6-D8, B3a), then D7/D9's Spells class -- a global class or one of the
+    // root's campaign (a global root could only use global classes). The
+    // operation gets the class, or null for none.
+    public ResponseEntity<?> withSpellClass(FeatureRoot root, FeatureRequestDTO request,
+                                            Function<CharacterClass, ResponseEntity<?>> operation) {
+        ResponseEntity<?> selection = selectionProblem(root, request);
+        if (selection != null) {
+            return selection;
+        }
+        if (request.getKind() != FeatureKind.CHOICE || request.getSpellClassId() == null) {
+            return operation.apply(null);
+        }
+        Optional<CharacterClass> found = characterClassRepository.findById(request.getSpellClassId())
+                .filter(c -> c.isGlobal() || Objects.equals(c.getCampaignId(), root.getCampaignId()));
+        if (found.isEmpty()) {
+            return badRequest("spellClassId must be a global class or a class of this campaign");
+        }
+        return operation.apply(found.get());
+    }
+
+    // spellClass: the resolved spellClassId of a Spells Selection (see
+    // withSpellClass); null for none.
     public ResponseEntity<?> addFeature(FeatureRoot root, FeatureRequestDTO request, CharacterClass spellClass) {
         // A5: options are created only through addOption, under their CHOICE.
         if (request.getKind() == FeatureKind.OPTION) {
@@ -159,7 +186,14 @@ public class FeatureTreeOperations {
     }
 
     public ResponseEntity<?> editFeature(FeatureRoot root, Long featureId, FeatureRequestDTO request) {
-        return editFeature(root, featureId, request, null);
+        Optional<Feature> existing = findInTree(root, featureId);
+        // A missing feature, a kind change and a type change are reported by
+        // the full overload, ahead of any Selection rule.
+        if (existing.isEmpty() || existing.get().getKind() != request.getKind()
+                || typeChangeProblem(existing.get(), request) != null) {
+            return editFeature(root, featureId, request, null);
+        }
+        return withSpellClass(root, request, spellClass -> editFeature(root, featureId, request, spellClass));
     }
 
     public ResponseEntity<?> editFeature(FeatureRoot root, Long featureId, FeatureRequestDTO request,
@@ -316,10 +350,13 @@ public class FeatureTreeOperations {
     }
 
     // Feats D6-D8, D22, seeding spec D4: the Selection fields of a CHOICE
-    // request; ignored for every other kind (D7). Every SelectionType is
-    // allowed on every FeatureRoot -- only a feat's own single-row pickCounts
-    // rule (D8) is root-specific. validateFeatureRequest has already run, so
-    // a CHOICE has pickCounts.
+    // request; ignored for every other kind (D7). Every SelectionType and
+    // every spell setting (including spellClassId, B3a) is allowed on every
+    // FeatureRoot. Root-specific: a feat's single-row pickCounts rule (D8),
+    // the feat-only secondProficiencyCategory and grantsSavingThrow (B2b),
+    // and classScope (class features only). A spellClassId is only checked
+    // for existence here; withSpellClass resolves it. validateFeatureRequest
+    // has already run, so a CHOICE has pickCounts.
     public ResponseEntity<?> selectionProblem(FeatureRoot root, FeatureRequestDTO request) {
         if (request.getKind() != FeatureKind.CHOICE) {
             return null;
@@ -337,19 +374,27 @@ public class FeatureTreeOperations {
                 && !(type == SelectionType.ABILITY && request.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE)) {
             return badRequest("grantsSavingThrow belongs to an Ability Selection that increases scores");
         }
-        // B2b: only the feat derivation honours it (as spellClassId below).
+        // B2b: only the feat derivation honours it.
         if (!feat && Boolean.TRUE.equals(request.getGrantsSavingThrow())) {
             return badRequest("grantsSavingThrow is only supported on feats for now");
         }
         if (type != SelectionType.SPELLS && spellFields) {
             return badRequest("spellLevel and spellClassId belong to a Spells Selection");
         }
-        // I2: spellClassId (a Spells Selection tied to a specific class's
-        // spell list) is a feat-only affordance for now -- a SPELLS
-        // Selection with no spellClassId stays allowed on every root, the
-        // same as spellsSelectionAllowedOnSpeciesRoot proves.
-        if (!feat && request.getSpellClassId() != null) {
-            return badRequest("spellClassId is only supported on feats for now");
+        // B3a: the filters and the availability of a Spells Selection. (Its
+        // spellClassId is allowed on every root; withSpellClass resolves it.)
+        boolean spellSettings = Boolean.TRUE.equals(request.getRitualOnly())
+                || Boolean.TRUE.equals(request.getAttackRollOnly()) || request.getSpellAccess() != null
+                || request.getSpellUses() != null || request.getSpellRegainAt() != null;
+        if (type != SelectionType.SPELLS && spellSettings) {
+            return badRequest("ritualOnly, attackRollOnly, spellAccess, spellUses and spellRegainAt"
+                    + " belong to a Spells Selection");
+        }
+        if (type == SelectionType.SPELLS) {
+            ResponseEntity<?> problem = spellAvailabilityProblem(request);
+            if (problem != null) {
+                return problem;
+            }
         }
         // D4: a Proficiency Selection needs its category; FEAT and every
         // other type take none of their own (this narrowing plus the
@@ -416,6 +461,24 @@ public class FeatureTreeOperations {
         if (type == SelectionType.SPELLS
                 && (request.getSpellLevel() == null || request.getSpellLevel() < 0 || request.getSpellLevel() > 9)) {
             return badRequest("a Spells Selection needs a spellLevel between 0 and 9");
+        }
+        return null;
+    }
+
+    // B3a: a limited Spells Selection has uses per pick and a rest to regain
+    // them on; the other availabilities have neither.
+    private ResponseEntity<?> spellAvailabilityProblem(FeatureRequestDTO request) {
+        Integer uses = request.getSpellUses();
+        RegainAt regain = request.getSpellRegainAt();
+        if (request.getSpellAccess() == SpellChoiceAccess.LIMITED) {
+            if (uses == null || uses < 1 || regain == null) {
+                return badRequest("a limited Spells Selection needs spellUses of at least 1 and a spellRegainAt");
+            }
+            if (regain != RegainAt.SHORT_REST && regain != RegainAt.LONG_REST) {
+                return badRequest("spellRegainAt must be SHORT_REST or LONG_REST");
+            }
+        } else if (uses != null || regain != null) {
+            return badRequest("spellUses and spellRegainAt are only allowed with spellAccess LIMITED");
         }
         return null;
     }
@@ -517,6 +580,13 @@ public class FeatureTreeOperations {
         }
         feature.setSpellLevel(type == SelectionType.SPELLS ? request.getSpellLevel() : null);
         feature.setSpellClass(type == SelectionType.SPELLS ? spellClass : null);
+        boolean spells = type == SelectionType.SPELLS;
+        boolean limited = spells && request.getSpellAccess() == SpellChoiceAccess.LIMITED;
+        feature.setRitualOnly(spells && Boolean.TRUE.equals(request.getRitualOnly()));
+        feature.setAttackRollOnly(spells && Boolean.TRUE.equals(request.getAttackRollOnly()));
+        feature.setSpellAccess(spells ? request.getSpellAccess() : null);
+        feature.setSpellUses(limited ? request.getSpellUses() : null);
+        feature.setSpellRegainAt(limited ? request.getSpellRegainAt() : null);
         feature.setProficiencyCategory(type == SelectionType.PROFICIENCY ? request.getProficiencyCategory() : null);
         boolean proficiency = type == SelectionType.PROFICIENCY;
         feature.setSecondProficiencyCategory(proficiency ? request.getSecondProficiencyCategory() : null);

@@ -3,8 +3,9 @@
 // before a build-seed.mjs writes it. Every build calls it, so a rebuild
 // never loses the grants. Also guarantees the keys the Java seeders now
 // require: `proficiencies` on every passive, `spellcastingAbility` on every
-// subclass entry, and (character creation B1) the five PROFICIENCY choice
-// keys on every class / species / subclass Selection. A patch that targets a
+// subclass entry, and the five PROFICIENCY choice keys (character creation
+// B1) and five SPELLS choice keys (B3a) on every class / species / subclass
+// Selection. A patch that targets a
 // key the file doesn't have FAILS the build -- never guess (same rule as
 // every other curation step).
 import { readFileSync } from "node:fs";
@@ -49,10 +50,16 @@ function ensurePassiveKeys(entries) {
   walk(entries);
 }
 
-// Character creation B2: keys every class / species / subclass seed
-// Selection carries (the feat file has its own Selection shape).
-const SELECTION_DEFAULTS = { allowedValues: [], allowedSkills: [], proficiencyLevel: null, classScope: null, requiresProficiency: false };
-const PROFICIENCY_FIELDS = Object.keys(SELECTION_DEFAULTS);
+// Keys every class / species / subclass seed Selection carries (the feat
+// file has its own Selection shape): the five PROFICIENCY choice keys
+// (character creation B2), then the five SPELLS choice keys (B3a; the feat
+// build emits those itself).
+const PROFICIENCY_DEFAULTS = { allowedValues: [], allowedSkills: [], proficiencyLevel: null, classScope: null, requiresProficiency: false };
+const SPELL_DEFAULTS = { ritualOnly: false, attackRollOnly: false, spellAccess: null, spellUses: null, spellRegainAt: null };
+const SELECTION_DEFAULTS = { ...PROFICIENCY_DEFAULTS, ...SPELL_DEFAULTS };
+const PROFICIENCY_FIELDS = Object.keys(PROFICIENCY_DEFAULTS);
+// A SPELLS choice may also set its spell class (a global class key).
+const SPELL_FIELDS = [...Object.keys(SPELL_DEFAULTS), "spellClass"];
 
 const ensureKeys = (selection) => {
   for (const [k, v] of Object.entries(SELECTION_DEFAULTS)) if (!(k in selection)) selection[k] = Array.isArray(v) ? [] : v;
@@ -69,11 +76,10 @@ function ensureSelectionKeys(entries) {
 }
 
 // The Selection of an addChoices / toChoice patch, in the key order of the
-// file it goes into: only the class file's Selection has `spellClass` (the
-// species record has no such component, and the seed mappers are strict).
-const choiceSelection = (fileName, s) => ({ type: s.type, proficiencyCategory: s.proficiencyCategory ?? null,
+// three files (the SPELLS choice keys are appended by ensureKeys).
+const choiceSelection = (s) => ({ type: s.type, proficiencyCategory: s.proficiencyCategory ?? null,
   abilities: s.abilities ?? [], abilityPurpose: s.abilityPurpose ?? null, allowRepeat: !!s.allowRepeat, spellLevel: null,
-  ...(fileName === "srd-class-features.json" ? { spellClass: null } : {}),
+  spellClass: null,
   pickCounts: s.pickCounts.map((r) => ({ level: r.level, picks: r.picks })),
   allowedValues: s.allowedValues ?? [], allowedSkills: s.allowedSkills ?? [],
   proficiencyLevel: s.proficiencyLevel ?? null, classScope: s.classScope ?? null, requiresProficiency: !!s.requiresProficiency });
@@ -107,7 +113,7 @@ export function applySheetPatches(fileName, entries) {
       problems.push(`addChoices: ${feature.sourceKey} needs abilities and an abilityPurpose`); continue;
     }
     owner.features.push({ sourceKey: feature.sourceKey, name: feature.name, level: feature.level, kind: "CHOICE",
-      description: feature.description, uses: null, selection: choiceSelection(fileName, s), options: [],
+      description: feature.description, uses: null, selection: choiceSelection(s), options: [],
       actions: [], passives: [], curationNote: feature.curationNote ?? null });
     owner.features.sort((a, b) => a.level - b.level);
   }
@@ -123,17 +129,26 @@ export function applySheetPatches(fileName, entries) {
       problems.push(`toChoice: ${key} must be a GRANTED feature without uses, actions or passives`); continue;
     }
     f.kind = "CHOICE";
-    f.selection = choiceSelection(fileName, change.selection);
+    f.selection = choiceSelection(change.selection);
     if (change.curationNote !== undefined) f.curationNote = change.curationNote;
   }
 
   for (const [key, fields] of Object.entries(patch.selectionFields ?? {})) {
     const f = byKey.get(key);
     if (!f) { problems.push(`selectionFields: no feature ${key}`); continue; }
-    if (f.kind !== "CHOICE" || f.selection?.type !== "PROFICIENCY") { problems.push(`selectionFields: ${key} is not a PROFICIENCY choice`); continue; }
-    for (const k of Object.keys(fields)) if (!PROFICIENCY_FIELDS.includes(k)) problems.push(`selectionFields: ${key} has unknown field ${k}`);
-    ensureKeys(f.selection); // first, so the five keys keep one order in the file
+    // A PROFICIENCY choice takes the PROFICIENCY keys, a SPELLS choice the
+    // SPELLS keys and its spell class; a key of the other kind is a problem.
+    const allowed = f.kind !== "CHOICE" ? null
+      : f.selection?.type === "PROFICIENCY" ? PROFICIENCY_FIELDS : f.selection?.type === "SPELLS" ? SPELL_FIELDS : null;
+    if (!allowed) { problems.push(`selectionFields: ${key} is not a PROFICIENCY or SPELLS choice`); continue; }
+    for (const k of Object.keys(fields)) if (!allowed.includes(k)) problems.push(`selectionFields: ${key} (${f.selection.type}) has unknown field ${k}`);
+    ensureKeys(f.selection); // first, so the ten keys keep one order in the file
     Object.assign(f.selection, fields);
+    const s = f.selection;
+    if (s.spellAccess === "LIMITED" ? !(s.spellUses >= 1 && ["SHORT_REST", "LONG_REST"].includes(s.spellRegainAt))
+      : s.spellUses !== null || s.spellRegainAt !== null) {
+      problems.push(`selectionFields: ${key} needs spellUses and a SHORT_REST / LONG_REST spellRegainAt with LIMITED, and neither without`);
+    }
   }
 
   for (const [key, passives] of Object.entries(patch.addPassives ?? {})) {

@@ -84,11 +84,41 @@ class SrdSpeciesSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B2a: the build that made the fixed ability score
-    // increases score effects and added the Half-Elf choice.
+    // Character creation B3a: the build that added the spell choice settings
+    // and the spell class of the High Elf's cantrip.
     @Test
-    void fileVersionIs5() {
-        assertThat(file.version()).isEqualTo(5);
+    void fileVersionIs6() {
+        assertThat(file.version()).isEqualTo(6);
+    }
+
+    // Character creation B3a, on every Selection.
+    @Test
+    void selectionsFollowTheSpellChoiceRules() {
+        features().filter(f -> f.selection() != null).forEach(f -> {
+            Selection s = f.selection();
+            SeedSelectionChecks.checkSpellChoice(f.sourceKey(), s.type(), s.ritualOnly(), s.attackRollOnly(),
+                    s.spellAccess(), s.spellUses(), s.spellRegainAt());
+            if (s.type() != SelectionType.SPELLS) assertThat(s.spellClass()).as(f.sourceKey()).isNull();
+        });
+    }
+
+    // Character creation B3a, pinned from the plan's table: the one species
+    // spell choice is a wizard cantrip, always available (the build stores
+    // ALWAYS as null).
+    @Test
+    void spellChoiceSettingsMatchThePlan() {
+        assertThat(features().filter(f -> f.selection() != null && f.selection().type() == SelectionType.SPELLS))
+                .extracting(SeedFeature::sourceKey).containsExactly("high-elf.cantrip");
+        SeedFeature f = feature("high-elf.cantrip");
+        Selection s = f.selection();
+        assertThat(s.spellLevel()).isZero();
+        assertThat(s.spellClass()).isEqualTo("wizard");
+        assertThat(s.ritualOnly()).isFalse();
+        assertThat(s.attackRollOnly()).isFalse();
+        assertThat(s.spellAccess()).isNull();
+        assertThat(s.spellUses()).isNull();
+        assertThat(s.spellRegainAt()).isNull();
+        SeedSelectionChecks.assertNoStaleSpellChoiceNote(f.sourceKey(), f.curationNote());
     }
 
     private static final Set<AdjustableValue> SCORE_SLOTS = Set.of(AdjustableValue.STRENGTH, AdjustableValue.DEXTERITY,

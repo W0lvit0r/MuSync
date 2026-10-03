@@ -228,6 +228,9 @@ public class SrdClassFeatureSeedApplier {
         feature.setSpellClass(s == null || s.spellClass() == null ? null : globalClass(s.spellClass()));
         writer.applyProficiencySelection(feature, s == null ? null : s.proficiencyLevel(),
                 s == null ? null : s.classScope(), s != null && s.requiresProficiency());
+        writer.applySpellChoice(feature, s != null && s.ritualOnly(), s != null && s.attackRollOnly(),
+                s == null ? null : s.spellAccess(), s == null ? null : s.spellUses(),
+                s == null ? null : s.spellRegainAt());
     }
 
     private void addSelectionChildren(Feature feature, Selection selection) {

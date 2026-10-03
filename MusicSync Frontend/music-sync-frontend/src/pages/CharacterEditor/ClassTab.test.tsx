@@ -138,7 +138,7 @@ describe("ClassTab", () => {
     expect(screen.getByText("Subclass cleared: chosen at level 3.")).toBeInTheDocument();
   });
 
-  it("shows class and subclass features up to the level, with the choice note", () => {
+  it("shows class and subclass features up to the level, unpickable choices as plain rows", () => {
     const catalog = buildCatalog();
     catalog.classes[0] = buildCatalogClass({
       features: [feat(1, "Second Wind", 1), { ...feat(2, "Fighting Style", 1, "CHOICE"), selectionType: "ABILITY" }, feat(3, "Extra Attack", 5)],
@@ -150,7 +150,10 @@ describe("ClassTab", () => {
     expect(screen.getByText("Second Wind")).toBeInTheDocument();
     expect(screen.getByText("Improved Critical")).toBeInTheDocument();
     expect(screen.queryByText("Extra Attack")).not.toBeInTheDocument();
-    expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+    // An ability choice without a purpose has no pick block: a plain row, no note.
+    expect(screen.getByText(/Fighting Style/)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Fighting Style" })).not.toBeInTheDocument();
+    expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
   });
 
   it("shows the entry's level error under it and the classes error at the top", () => {
