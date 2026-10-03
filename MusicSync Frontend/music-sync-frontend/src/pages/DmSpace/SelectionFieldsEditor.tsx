@@ -70,6 +70,7 @@ export default function SelectionFieldsEditor({
   classFeature,
 }: SelectionFieldsEditorProps) {
   const isSkill = value.proficiencyCategory === "SKILL";
+  const twoCategories = value.secondProficiencyCategory !== null;
   const skillOptions = [...skills].sort((a, b) => a.name.localeCompare(b.name));
   const labelMap =
     value.proficiencyCategory === null || isSkill
@@ -137,7 +138,9 @@ export default function SelectionFieldsEditor({
             <select
               aria-label="Purpose"
               value={value.abilityPurpose}
-              onChange={(e) => onChange({ ...value, abilityPurpose: e.target.value as AbilityPurpose })}
+              onChange={(e) =>
+                onChange({ ...value, abilityPurpose: e.target.value as AbilityPurpose, grantsSavingThrow: false })
+              }
               className={FIELD}
             >
               {ABILITY_PURPOSES.map((p) => (
@@ -155,6 +158,16 @@ export default function SelectionFieldsEditor({
             />
             Allow the same ability twice
           </label>
+          {value.abilityPurpose === "SCORE_INCREASE" && (
+            <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+              <input
+                type="checkbox"
+                checked={value.grantsSavingThrow}
+                onChange={(e) => onChange({ ...value, grantsSavingThrow: e.target.checked })}
+              />
+              Also grants the saving throw
+            </label>
+          )}
         </>
       )}
 
@@ -213,6 +226,8 @@ export default function SelectionFieldsEditor({
                 onChange({
                   ...value,
                   proficiencyCategory: e.target.value as ProficiencyCategory,
+                  secondProficiencyCategory:
+                    value.secondProficiencyCategory === e.target.value ? null : value.secondProficiencyCategory,
                   allowedValues: [],
                   allowedSkillIds: [],
                 })
@@ -230,7 +245,40 @@ export default function SelectionFieldsEditor({
             </select>
           </label>
 
-          {value.proficiencyCategory !== null && (
+          <label className="text-xs tracking-wide text-gray-500">
+            Second category
+            <select
+              aria-label="Second category"
+              value={value.secondProficiencyCategory ?? ""}
+              onChange={(e) =>
+                onChange(
+                  e.target.value === ""
+                    ? { ...value, secondProficiencyCategory: null }
+                    : {
+                        ...value,
+                        secondProficiencyCategory: e.target.value as ProficiencyCategory,
+                        allowedValues: [],
+                        allowedSkillIds: [],
+                        proficiencyLevel: "FULL",
+                        requiresProficiency: false,
+                        classScope: "ANY",
+                      },
+                )
+              }
+              className={FIELD}
+            >
+              <option value="">None</option>
+              {PROFICIENCY_CATEGORIES.filter((c) => c !== value.proficiencyCategory).map((c) => (
+                <option key={c} value={c}>
+                  {PROFICIENCY_CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {twoCategories && <p className="text-xs text-gray-500">A two-category choice has no allowed list.</p>}
+
+          {!twoCategories && value.proficiencyCategory !== null && (
             <div className="text-xs tracking-wide text-gray-500">
               Allowed
               <div className="mt-1 flex flex-wrap gap-2">
@@ -288,7 +336,7 @@ export default function SelectionFieldsEditor({
             </div>
           )}
 
-          {isSkill && (
+          {!twoCategories && isSkill && (
             <label className="text-xs tracking-wide text-gray-500">
               Grants
               <select
@@ -313,7 +361,7 @@ export default function SelectionFieldsEditor({
             </label>
           )}
 
-          {isSkill && value.proficiencyLevel === "EXPERTISE" && (
+          {!twoCategories && isSkill && value.proficiencyLevel === "EXPERTISE" && (
             <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
               <input
                 type="checkbox"
@@ -324,7 +372,7 @@ export default function SelectionFieldsEditor({
             </label>
           )}
 
-          {classFeature && (
+          {!twoCategories && classFeature && (
             <label className="text-xs tracking-wide text-gray-500">
               Class scope
               <select

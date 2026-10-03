@@ -170,5 +170,62 @@ describe("SelectionFieldsEditor", () => {
       fireEvent.change(screen.getByLabelText("Class scope"), { target: { value: "FIRST_CLASS" } });
       expect(onChange).toHaveBeenLastCalledWith({ ...skill, classScope: "FIRST_CLASS" });
     });
+
+    it("secondCategoryHidesTheListFields", () => {
+      const loaded = {
+        ...skill, allowedSkillIds: [1], allowedValues: ["X"], proficiencyLevel: "EXPERTISE" as const,
+        requiresProficiency: true, classScope: "FIRST_CLASS" as const,
+      };
+      const onChange = renderEditor(loaded, false, false, true);
+      fireEvent.change(screen.getByLabelText("Second category"), { target: { value: "TOOL" } });
+      expect(onChange).toHaveBeenLastCalledWith({
+        ...loaded, secondProficiencyCategory: "TOOL", allowedSkillIds: [], allowedValues: [],
+        proficiencyLevel: "FULL", requiresProficiency: false, classScope: "ANY",
+      });
+    });
+
+    it("secondCategoryHidesTheListFieldsWhenSet", () => {
+      renderEditor({ ...skill, secondProficiencyCategory: "TOOL" }, false, false, true);
+      expect(screen.queryByText("Allowed")).toBeNull();
+      expect(screen.queryByLabelText("Grants")).toBeNull();
+      expect(screen.queryByLabelText("Class scope")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Arcana" })).toBeNull();
+      expect(screen.getByText("A two-category choice has no allowed list.")).toBeInTheDocument();
+    });
+
+    it("secondCategoryExcludesTheFirst", () => {
+      renderEditor(skill);
+      const options = Array.from(screen.getByLabelText("Second category").querySelectorAll("option")).map(
+        (o) => o.textContent,
+      );
+      expect(options[0]).toBe("None");
+      expect(options).not.toContain("Skill");
+      expect(options).toContain("Tool");
+    });
+
+    it("changingTheFirstCategoryToTheSecondClearsTheSecond", () => {
+      const v = { ...skill, secondProficiencyCategory: "TOOL" as const };
+      const onChange = renderEditor(v);
+      fireEvent.change(screen.getByLabelText("Category"), { target: { value: "TOOL" } });
+      expect(onChange).toHaveBeenLastCalledWith({
+        ...v, proficiencyCategory: "TOOL", secondProficiencyCategory: null, allowedValues: [], allowedSkillIds: [],
+      });
+    });
+  });
+
+  it("savingThrowCheckboxOnlyForScoreIncrease", () => {
+    const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "ABILITY", abilities: ["CON"] };
+    const onChange = renderEditor({ ...v, grantsSavingThrow: true });
+    const box = screen.getByLabelText("Also grants the saving throw");
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, grantsSavingThrow: false });
+    fireEvent.change(screen.getByLabelText("Purpose"), { target: { value: "SPELLCASTING" } });
+    expect(onChange).toHaveBeenLastCalledWith({ ...v, abilityPurpose: "SPELLCASTING", grantsSavingThrow: false });
+  });
+
+  it("savingThrowCheckboxIsHiddenForOtherPurposes", () => {
+    renderEditor({ ...defaultSelectionFields(), selectionType: "ABILITY", abilityPurpose: "SPELLCASTING" });
+    expect(screen.queryByLabelText("Also grants the saving throw")).toBeNull();
   });
 });

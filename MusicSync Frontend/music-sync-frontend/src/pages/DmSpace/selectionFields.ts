@@ -28,6 +28,11 @@ export interface SelectionFieldsValue {
   proficiencyLevel: ProficiencyGrantLevel;
   classScope: ClassScope;
   requiresProficiency: boolean;
+  // Character creation B2b: a PROFICIENCY choice may take its pick from two
+  // categories (then it has no allowed list); an ABILITY score increase may
+  // also grant the saving throw of the ability.
+  secondProficiencyCategory: ProficiencyCategory | null;
+  grantsSavingThrow: boolean;
 }
 
 export function defaultSelectionFields(): SelectionFieldsValue {
@@ -44,6 +49,8 @@ export function defaultSelectionFields(): SelectionFieldsValue {
     proficiencyLevel: "FULL",
     classScope: "ANY",
     requiresProficiency: false,
+    secondProficiencyCategory: null,
+    grantsSavingThrow: false,
   };
 }
 
@@ -62,6 +69,8 @@ export function selectionFieldsOf(feature: FeatureDTO): SelectionFieldsValue {
     proficiencyLevel: feature.proficiencyLevel ?? defaults.proficiencyLevel,
     classScope: feature.classScope ?? defaults.classScope,
     requiresProficiency: feature.requiresProficiency ?? defaults.requiresProficiency,
+    secondProficiencyCategory: feature.secondProficiencyCategory ?? defaults.secondProficiencyCategory,
+    grantsSavingThrow: feature.grantsSavingThrow ?? defaults.grantsSavingThrow,
   };
 }
 
@@ -79,6 +88,8 @@ export type SelectionRequestFields = Pick<
   | "proficiencyLevel"
   | "classScope"
   | "requiresProficiency"
+  | "secondProficiencyCategory"
+  | "grantsSavingThrow"
 >;
 
 // Only the chosen type's fields; the others are omitted, not sent as null.
@@ -100,12 +111,21 @@ export function selectionRequestFields(
         abilities: value.abilities,
         abilityPurpose: value.abilityPurpose,
         allowRepeat: value.allowRepeat,
+        ...(value.grantsSavingThrow && value.abilityPurpose === "SCORE_INCREASE" ? { grantsSavingThrow: true } : {}),
       };
     case "SPELLS":
       return featMode
         ? { selectionType: "SPELLS", spellLevel: value.spellLevel, spellClassId: value.spellClassId }
         : { selectionType: "SPELLS", spellLevel: value.spellLevel };
     case "PROFICIENCY": {
+      // A two-category choice has no allowed list, level, precondition or scope.
+      if (value.secondProficiencyCategory !== null) {
+        return {
+          selectionType: "PROFICIENCY",
+          proficiencyCategory: value.proficiencyCategory,
+          secondProficiencyCategory: value.secondProficiencyCategory,
+        };
+      }
       const skill = value.proficiencyCategory === "SKILL";
       const expertise = skill && value.proficiencyLevel === "EXPERTISE";
       const list = skill ? value.allowedSkillIds : value.allowedValues;
@@ -163,7 +183,8 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
       return `Pick ${picks} option${plural}`;
     case "ABILITY": {
       const repeat = v.allowRepeat ? " · the same ability may be picked twice" : "";
-      return `Pick ${picks} of ${v.abilities.join(", ")} · ${ABILITY_PURPOSE_LABELS[v.abilityPurpose]}${repeat}`;
+      const save = v.grantsSavingThrow ? " · grants the saving throw" : "";
+      return `Pick ${picks} of ${v.abilities.join(", ")} · ${ABILITY_PURPOSE_LABELS[v.abilityPurpose]}${repeat}${save}`;
     }
     case "SPELLS": {
       const what = v.spellLevel === 0 ? `cantrip${plural}` : `level-${v.spellLevel} spell${plural}`;
@@ -175,7 +196,9 @@ export function selectionSummary(feature: FeatureDTO, classes: SelectionClassOpt
     }
     case "PROFICIENCY": {
       const noun = `proficienc${picks === 1 ? "y" : "ies"}`;
-      const category = v.proficiencyCategory === null ? "" : ` · ${PROFICIENCY_CATEGORY_LABELS[v.proficiencyCategory]}`;
+      const second = v.secondProficiencyCategory === null ? "" : ` or ${PROFICIENCY_CATEGORY_LABELS[v.secondProficiencyCategory]}`;
+      const category =
+        v.proficiencyCategory === null ? "" : ` · ${PROFICIENCY_CATEGORY_LABELS[v.proficiencyCategory]}${second}`;
       const skill = v.proficiencyCategory === "SKILL";
       const expertise = skill && v.proficiencyLevel === "EXPERTISE" ? " · Expertise" : "";
       const scope = v.classScope === "FIRST_CLASS" ? " · first class" : v.classScope === "MULTICLASS" ? " · multiclass" : "";
