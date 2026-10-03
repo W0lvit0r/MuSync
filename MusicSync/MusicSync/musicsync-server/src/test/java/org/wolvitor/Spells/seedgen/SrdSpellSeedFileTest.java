@@ -14,7 +14,9 @@ import java.io.InputStream;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
@@ -157,10 +159,35 @@ class SrdSpellSeedFileTest {
         assertThat(spell(file, "Hunter's Mark").classes()).containsExactly("ranger");
         assertThat(spell(file, "Vicious Mockery").classes()).containsExactly("bard");
         assertThat(spell(file, "Wish").classes()).containsExactly("sorcerer", "wizard");
-        // Paladin-only in the SRD: named by no class in the Open5e source, so
-        // they carry a class only through curation/spells/class-lists.json.
+        // Paladin-only in the SRD.
         assertThat(spell(file, "Branding Smite").classes()).containsExactly("paladin");
         assertThat(spell(file, "Find Steed").classes()).containsExactly("paladin");
+    }
+
+    // The lists are the SRD BASE class lists: a spell a class only gets through
+    // a subclass (cleric domain, warlock patron, druid circle) is not on that
+    // class's list. The Open5e snapshot's own class field has all of these.
+    @Test
+    void subclassOnlySpellsAreNotOnTheBaseClassList() throws IOException {
+        SeedSpellFile file = loadSeedFile();
+        assertThat(spell(file, "Burning Hands").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Scorching Ray").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Barkskin").classes()).containsExactly("druid", "ranger");
+        assertThat(spell(file, "Fireball").classes()).containsExactly("sorcerer", "wizard");
+    }
+
+    // One class_spells row per pair: pinned to the "Spells per class" counts of
+    // curation/spells/report.md, so a change to a class list is a seen change.
+    @Test
+    void classListSizesAreTheReportedOnes() throws IOException {
+        Map<String, Long> sizes = loadSeedFile().spells().stream()
+                .flatMap(s -> s.classes().stream())
+                .collect(Collectors.groupingBy(k -> k, Collectors.counting()));
+        assertThat(sizes).containsOnly(
+                Map.entry("bard", 112L), Map.entry("cleric", 105L),
+                Map.entry("druid", 105L), Map.entry("paladin", 31L),
+                Map.entry("ranger", 37L), Map.entry("sorcerer", 120L),
+                Map.entry("warlock", 64L), Map.entry("wizard", 204L));
     }
 
     // The authored Paladin list (curation/spells/class-lists.json) has 31
@@ -184,7 +211,7 @@ class SrdSpellSeedFileTest {
     }
 
     // Pinned to curation/spells/report.md's "Spells without a class" section:
-    // with the authored Paladin list merged, no seeded spell is left classless.
+    // every seeded spell is on at least one base class list.
     @Test
     void spellsWithoutAClassAreTheReportedOnes() throws IOException {
         List<String> classless = loadSeedFile().spells().stream()

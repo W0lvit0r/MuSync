@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "generatedAt": "2026-10-03T18:10:40.198Z",
+  "generatedAt": "2026-10-03T18:23:30.655Z",
   "source": "open5e srd-2014, curated (two passes + owner rulings)",
   "spells": [
     {
@@ -135,7 +135,6 @@
       ],
       "sourceKey": "srd_acid-arrow",
       "classes": [
-        "druid",
         "wizard"
       ],
       "curationNote": "Second row (2d4 acid at the end of the target's next turn) also increases by 1d4 per slot level above 2nd (\"both initial and later\"); upcast rows only scale the base 4d4 row, so the delayed row reaches 3d4 at 3rd ... 9d4 at 9th and is not captured. On a miss the target takes half of the initial damage and no delayed damage; not captured."
@@ -926,7 +925,6 @@
       "upcastRows": [],
       "sourceKey": "srd_arcane-eye",
       "classes": [
-        "cleric",
         "wizard"
       ],
       "curationNote": "Creates an invisible eye with darkvision 30 feet; move it up to 30 feet as an action, no distance limit from you, cannot enter another plane."
@@ -1492,7 +1490,6 @@
       "upcastRows": [],
       "sourceKey": "srd_barkskin",
       "classes": [
-        "cleric",
         "druid",
         "ranger"
       ],
@@ -1651,7 +1648,6 @@
       "upcastRows": [],
       "sourceKey": "srd_black-tentacles",
       "classes": [
-        "warlock",
         "wizard"
       ],
       "curationNote": "Area is a 20-foot square on the ground (not a cube), so shape is NONE. Damage is triggered when a creature enters the area or starts its turn there; a creature already restrained that starts its turn there takes 3d6 bludgeoning damage again without a save. Difficult terrain and restrained condition (escape via Strength or Dexterity check) not captured."
@@ -2050,7 +2046,6 @@
         "bard",
         "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Caster chooses blinded or deafened; target repeats the CON save at the end of each of its turns, ending the spell on a success. Not captured in fields."
@@ -2083,9 +2078,7 @@
       "upcastRows": [],
       "sourceKey": "srd_blink",
       "classes": [
-        "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "d20 roll each turn (11+ shifts caster to the Ethereal Plane) and return within 10 feet are not captured; the d20 is not damage."
@@ -2118,7 +2111,6 @@
       "upcastRows": [],
       "sourceKey": "srd_blur",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -2386,9 +2378,7 @@
       ],
       "sourceKey": "srd_burning-hands",
       "classes": [
-        "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Half damage on a successful save. Ignites unattended flammable objects in the area; not captured."
@@ -2504,7 +2494,6 @@
       ],
       "sourceKey": "srd_call-lightning",
       "classes": [
-        "cleric",
         "druid"
       ],
       "curationNote": "The SPHERE 5 area is each bolt's blast around the chosen point. The spell also creates a storm cloud, a cylinder with a 60-foot radius and 10 feet tall, centered 100 feet above you; the spell fails if there is no room for it. On each of your turns you can use your action to call another bolt. Outdoors in stormy conditions you control the existing storm and damage increases by 1d10. Half damage on a successful save."
@@ -2538,8 +2527,7 @@
       "sourceKey": "srd_calm-emotions",
       "classes": [
         "bard",
-        "cleric",
-        "warlock"
+        "cleric"
       ],
       "curationNote": "Affects only humanoids in the area; a creature can choose to fail the save. Caster chooses one of two effects per failed creature (suppress charmed/frightened, or indifference toward chosen creatures); not captured."
     },
@@ -2749,7 +2737,6 @@
       "sourceKey": "srd_charm-person",
       "classes": [
         "bard",
-        "cleric",
         "druid",
         "sorcerer",
         "warlock",
@@ -2950,7 +2937,6 @@
         "bard",
         "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Creates an invisible sensor; caster chooses seeing or hearing and can switch as an action. Not captured."
@@ -3074,7 +3060,6 @@
       ],
       "sourceKey": "srd_cloudkill",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -3239,8 +3224,7 @@
       "sourceKey": "srd_command",
       "classes": [
         "cleric",
-        "paladin",
-        "warlock"
+        "paladin"
       ],
       "curationNote": "Upcast targets must be within 30 feet of each other. No effect on undead, creatures that don't understand your language, or if the command is directly harmful. Command options (Approach, Drop, Flee, Grovel, Halt) not modelled."
     },
@@ -3463,7 +3447,6 @@
       ],
       "sourceKey": "srd_cone-of-cold",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -3559,7 +3542,6 @@
       "sourceKey": "srd_confusion",
       "classes": [
         "bard",
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -4035,7 +4017,6 @@
       "sourceKey": "srd_create-food-and-water",
       "classes": [
         "cleric",
-        "druid",
         "paladin"
       ],
       "curationNote": "Creates 45 pounds of food and 30 gallons of water, enough for up to fifteen humanoids or five steeds for 24 hours; quantities not modeled."
@@ -4479,7 +4460,6 @@
       "upcastRows": [],
       "sourceKey": "srd_darkness",
       "classes": [
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -4827,7 +4807,6 @@
       "classes": [
         "bard",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Focuses on one creature at a time within 30 feet (can shift to another creature as an action); targetCount 1 marked unsure since it is one at a time rather than a fixed set of targets. WIS save only when probing deeper; target can end the spell with a contested Intelligence check. Can also search for thinking creatures within 30 feet; blocked by 2 feet of rock, 2 inches of metal other than lead, or a thin sheet of lead. Creatures with Intelligence 3 or lower or no language are unaffected."
@@ -4861,7 +4840,6 @@
       "sourceKey": "srd_dimension-door",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
         "warlock",
         "wizard"
@@ -4897,7 +4875,6 @@
       "sourceKey": "srd_disguise-self",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
         "wizard"
       ],
@@ -5082,8 +5059,7 @@
       "upcastRows": [],
       "sourceKey": "srd_divination",
       "classes": [
-        "cleric",
-        "druid"
+        "cleric"
       ],
       "curationNote": "Material component worth at least 25gp, consumed by the spell. Casting two or more times before a long rest gives a cumulative 25 percent chance per extra casting of a random reading."
     },
@@ -5125,7 +5101,6 @@
       "upcastRows": [],
       "sourceKey": "srd_divine-favor",
       "classes": [
-        "cleric",
         "paladin"
       ],
       "curationNote": "The 1d4 radiant damage is an extra rider on each of your weapon attack hits for the duration, not a single instance dealt by the spell."
@@ -5227,10 +5202,8 @@
       ],
       "sourceKey": "srd_dominate-beast",
       "classes": [
-        "cleric",
         "druid",
-        "sorcerer",
-        "warlock"
+        "sorcerer"
       ],
       "curationNote": "Target has advantage on the save if you or friendly creatures are fighting it. Charmed beast obeys telepathic commands; you can take total control as an action. It repeats the WIS save each time it takes damage. Concentration continues at all upcast levels."
     },
@@ -5348,9 +5321,7 @@
       "sourceKey": "srd_dominate-person",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Target must be a humanoid; advantage on the save if you or friendly creatures are fighting it; it repeats the WIS save each time it takes damage. Not modelled."
@@ -5394,7 +5365,6 @@
       "sourceKey": "srd_dream",
       "classes": [
         "bard",
-        "druid",
         "warlock",
         "wizard"
       ],
@@ -5964,9 +5934,7 @@
       "sourceKey": "srd_faerie-fire",
       "classes": [
         "bard",
-        "cleric",
-        "druid",
-        "warlock"
+        "druid"
       ],
       "curationNote": "Affected creatures and objects shed dim light in a 10-foot radius; attack rolls against them have advantage and they can't benefit from being invisible."
     },
@@ -6453,7 +6421,6 @@
       "upcastRows": [],
       "sourceKey": "srd_fire-shield",
       "classes": [
-        "warlock",
         "wizard"
       ],
       "curationNote": "Damage type is chosen: warm shield deals fire, chill shield deals cold (the source text is garbled: 'heat shield or cold, your choice ... depending on the model'), so damageType is null. The 2d8 is retaliatory, dealt to each creature within 5 feet that hits you with a melee attack, not on casting. Also grants resistance (cold for the heat shield, fire for the cold shield). Light in a 10-foot radius is not an area of effect."
@@ -6793,8 +6760,7 @@
       ],
       "sourceKey": "srd_flame-strike",
       "classes": [
-        "cleric",
-        "warlock"
+        "cleric"
       ],
       "curationNote": "A creature takes both the fire and radiant rows on a failed save, half as much on a success. At 6th level or higher the extra 1d6 per slot level above 5th goes to the fire or the radiant damage, at the caster's choice; the upcast rows scale the fire row, and the caster may scale the radiant row instead."
     },
@@ -6921,7 +6887,6 @@
       ],
       "sourceKey": "srd_flaming-sphere",
       "classes": [
-        "cleric",
         "druid",
         "wizard"
       ],
@@ -7224,7 +7189,6 @@
       ],
       "sourceKey": "srd_fog-cloud",
       "classes": [
-        "cleric",
         "druid",
         "ranger",
         "sorcerer",
@@ -7485,7 +7449,6 @@
       "upcastRows": [],
       "sourceKey": "srd_gaseous-form",
       "classes": [
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -7939,9 +7902,7 @@
       "sourceKey": "srd_greater-invisibility",
       "classes": [
         "bard",
-        "druid",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": null
@@ -8245,7 +8206,6 @@
       "upcastRows": [],
       "sourceKey": "srd_gust-of-wind",
       "classes": [
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -8280,8 +8240,7 @@
       "upcastRows": [],
       "sourceKey": "srd_hallow",
       "classes": [
-        "cleric",
-        "warlock"
+        "cleric"
       ],
       "curationNote": "Area is a radius up to 60 feet around the touched point; shape not named (sphere vs cylinder) and size is a maximum, so area left NONE. Save applies only to the bound extra effect (Courage, Darkness, Daylight, Energy Protection, etc.); effect choices not captured."
     },
@@ -8390,7 +8349,6 @@
       "upcastRows": [],
       "sourceKey": "srd_haste",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -8979,7 +8937,6 @@
       "sourceKey": "srd_hideous-laughter",
       "classes": [
         "bard",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Repeat saves at end of each turn and when damaged (advantage if triggered by damage) not captured. Creatures with Intelligence 4 or less are unaffected."
@@ -9062,7 +9019,6 @@
       "sourceKey": "srd_hold-monster",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
         "warlock",
         "wizard"
@@ -9433,7 +9389,6 @@
       ],
       "sourceKey": "srd_ice-storm",
       "classes": [
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -9469,7 +9424,6 @@
       "sourceKey": "srd_identify",
       "classes": [
         "bard",
-        "cleric",
         "wizard"
       ],
       "curationNote": "Alternatively the caster can touch a creature instead of an object to learn spells affecting it; target is one object or one creature."
@@ -9962,7 +9916,6 @@
       "sourceKey": "srd_invisibility",
       "classes": [
         "bard",
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -10320,7 +10273,6 @@
       ],
       "sourceKey": "srd_lightning-bolt",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -10975,7 +10927,6 @@
       "upcastRows": [],
       "sourceKey": "srd_magic-weapon",
       "classes": [
-        "cleric",
         "paladin",
         "wizard"
       ],
@@ -11701,8 +11652,6 @@
       "upcastRows": [],
       "sourceKey": "srd_mirror-image",
       "classes": [
-        "cleric",
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -11770,7 +11719,6 @@
       "upcastRows": [],
       "sourceKey": "srd_misty-step",
       "classes": [
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -11806,7 +11754,6 @@
       "sourceKey": "srd_modify-memory",
       "classes": [
         "bard",
-        "cleric",
         "wizard"
       ],
       "curationNote": "Target has advantage on the save if you are fighting it. Upcasting extends how far back the altered event may be (7 days at 6th, 30 days at 7th, 1 year at 8th, any time at 9th); this is not a spell duration, so it is not captured in upcastRows. Base window is an event within the last 24 hours lasting no more than 10 minutes."
@@ -12001,7 +11948,6 @@
       "sourceKey": "srd_nondetection",
       "classes": [
         "bard",
-        "cleric",
         "ranger",
         "wizard"
       ],
@@ -12035,7 +11981,6 @@
       "upcastRows": [],
       "sourceKey": "srd_pass-without-trace",
       "classes": [
-        "cleric",
         "druid",
         "ranger"
       ],
@@ -12069,7 +12014,6 @@
       "upcastRows": [],
       "sourceKey": "srd_passwall",
       "classes": [
-        "druid",
         "wizard"
       ],
       "curationNote": "Creates a passage up to 5 feet wide, 8 feet tall and 20 feet deep in a wooden, plaster, or stone surface; this is not a modelled area shape, so area is NONE. Creatures/objects in the passage when it disappears are safely ejected."
@@ -12354,6 +12298,7 @@
       "sourceKey": "srd_plane-shift",
       "classes": [
         "cleric",
+        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -12389,10 +12334,8 @@
       "sourceKey": "srd_plant-growth",
       "classes": [
         "bard",
-        "cleric",
         "druid",
-        "ranger",
-        "warlock"
+        "ranger"
       ],
       "curationNote": "The seeded values describe the 1-action use: normal plants in a 100-foot radius become overgrown, creatures spend 4 feet of movement per 1 foot moved, and you can exclude areas. Alternatively, cast over 8 hours, plants in a half-mile radius are enriched for 1 year and yield twice the normal food; that casting time and area are not modelled."
     },
@@ -12507,7 +12450,6 @@
       "sourceKey": "srd_polymorph",
       "classes": [
         "bard",
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -13934,9 +13876,7 @@
       ],
       "sourceKey": "srd_scorching-ray",
       "classes": [
-        "cleric",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Rays can be hurled at one target or several, so no fixed target count."
@@ -14073,7 +14013,6 @@
       "classes": [
         "bard",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Affects any number of creatures you can see within range (no fixed target count). Only unwilling targets may make the Charisma save. Illusion can be discerned by an Intelligence (Investigation) check against your spell save DC; changes fail physical inspection. Can be dismissed early with an action."
@@ -14108,7 +14047,6 @@
       "classes": [
         "bard",
         "cleric",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Message of twenty-five words or less; target can answer immediately. Works across any distance and planes, with a 5 percent chance the message doesn't arrive if the target is on a different plane."
@@ -14302,7 +14240,6 @@
       "sourceKey": "srd_shatter",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
         "warlock",
         "wizard"
@@ -14517,7 +14454,6 @@
       "classes": [
         "bard",
         "cleric",
-        "druid",
         "ranger"
       ],
       "curationNote": "No sound can be created within or pass through the sphere. Creatures/objects entirely inside are immune to thunder damage, creatures are deafened, and casting spells with verbal components there is impossible."
@@ -14618,7 +14554,6 @@
       "classes": [
         "bard",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "No damage or healing: roll 5d8 for a hit-point pool; creatures within 20 feet of a point (area not explicitly called a sphere, so SPHERE 20 is marked unsure) fall unconscious in ascending order of current hit points until the pool runs out. Upcast: roll an additional 2d8 per slot level above 1st (7d8 at 2nd ... 21d8 at 9th); this scales the hit-point pool, not damage, so no upcast rows. Undead and creatures immune to being charmed are unaffected. Sleepers wake on damage or being shaken/slapped awake."
@@ -14651,7 +14586,6 @@
       "upcastRows": [],
       "sourceKey": "srd_sleet-storm",
       "classes": [
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -14686,7 +14620,6 @@
       "upcastRows": [],
       "sourceKey": "srd_slow",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -14753,7 +14686,6 @@
       "sourceKey": "srd_speak-with-animals",
       "classes": [
         "bard",
-        "cleric",
         "druid",
         "ranger"
       ],
@@ -14854,7 +14786,6 @@
       "upcastRows": [],
       "sourceKey": "srd_spider-climb",
       "classes": [
-        "druid",
         "sorcerer",
         "warlock",
         "wizard"
@@ -14899,7 +14830,6 @@
       "upcastRows": [],
       "sourceKey": "srd_spike-growth",
       "classes": [
-        "cleric",
         "druid",
         "ranger"
       ],
@@ -15128,9 +15058,7 @@
       "sourceKey": "srd_stinking-cloud",
       "classes": [
         "bard",
-        "druid",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "On a failed save the creature spends its action retching; the area is heavily obscured and wind can disperse the cloud early. Not captured."
@@ -15197,7 +15125,6 @@
       "upcastRows": [],
       "sourceKey": "srd_stoneskin",
       "classes": [
-        "cleric",
         "druid",
         "ranger",
         "sorcerer",
@@ -15312,7 +15239,6 @@
       "sourceKey": "srd_suggestion",
       "classes": [
         "bard",
-        "cleric",
         "sorcerer",
         "warlock",
         "wizard"
@@ -15480,7 +15406,6 @@
       "sourceKey": "srd_telekinesis",
       "classes": [
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "No saving throw: moving a creature, or an object worn/carried by a creature, uses an ability check with your spellcasting ability contested by the creature's Strength check. Can move a Huge or smaller creature or an object up to 1,000 pounds up to 30 feet; a moved creature is restrained until the end of your next turn. You can use your action each round to affect the same or a new target."
@@ -15753,7 +15678,6 @@
       "sourceKey": "srd_thunderwave",
       "classes": [
         "bard",
-        "cleric",
         "druid",
         "sorcerer",
         "wizard"
@@ -15922,7 +15846,6 @@
       "upcastRows": [],
       "sourceKey": "srd_tree-stride",
       "classes": [
-        "cleric",
         "druid",
         "ranger"
       ],
@@ -16394,10 +16317,8 @@
       ],
       "sourceKey": "srd_wall-of-fire",
       "classes": [
-        "cleric",
         "druid",
         "sorcerer",
-        "warlock",
         "wizard"
       ],
       "curationNote": "Wall area not modelled: up to 60 ft long, 20 ft high, 1 ft thick, or a ringed wall up to 20 ft in diameter, 20 ft high, 1 ft thick. Ongoing damage not captured as a row: one chosen side deals 5d8 fire to each creature that ends its turn within 10 feet of that side or inside the wall, or enters the wall for the first time on a turn. Upcast text is garbled (\"for each level of higher spell slot to 4\"); read as +1d8 per slot level above 4th."
@@ -16756,7 +16677,6 @@
       "upcastRows": [],
       "sourceKey": "srd_web",
       "classes": [
-        "druid",
         "sorcerer",
         "wizard"
       ],
@@ -16874,7 +16794,6 @@
       "upcastRows": [],
       "sourceKey": "srd_wind-wall",
       "classes": [
-        "cleric",
         "druid",
         "ranger"
       ],
