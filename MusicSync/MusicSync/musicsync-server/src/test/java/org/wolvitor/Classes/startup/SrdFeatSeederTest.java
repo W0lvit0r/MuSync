@@ -75,7 +75,7 @@ class SrdFeatSeederTest extends PostgresMigrationTestBase {
     private void seedPrerequisites() {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
         new GlobalClassSeeder(classRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
     }
 
     private SrdFeatSeedApplier applier() {

@@ -16,6 +16,9 @@ import java.util.List;
 // traceability back to the snapshot; the seeder itself upserts by name, per
 // the design) and `curationNote` (every v1 entry carries the same
 // pre-curation note; later curation passes replace it per spell).
+// `classes` (seed v3) is the spell's class list as global class source keys
+// ("wizard", ...), sorted; empty when no class has the spell. The seeder
+// writes it to class_spells.
 public record SeedSpell(String name, int level, SpellSchool school, CastingTime castingTime, int castingTimeAmount,
                          RangeType rangeType, Integer rangeFeet, AreaOfEffectShape areaOfEffectShape,
                          Integer areaOfEffectSize, Integer areaOfEffectSize2, boolean verbalComponent,
@@ -23,5 +26,6 @@ public record SeedSpell(String name, int level, SpellSchool school, CastingTime 
                          boolean concentration, boolean ritual, int duration, DurationUnit durationUnit,
                          String description, String higherLevelDescription, boolean attackRoll,
                          Ability saveAbility, Integer targetCount, List<SeedDamage> damages,
-                         List<SeedUpcastRow> upcastRows, String sourceKey, String curationNote) {
+                         List<SeedUpcastRow> upcastRows, String sourceKey, List<String> classes,
+                         String curationNote) {
 }

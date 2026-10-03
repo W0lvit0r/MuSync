@@ -112,6 +112,86 @@ class SrdSpellSeedFileTest {
         }
     }
 
+    // --- class lists (character creation B3a, seed v3) ------------------------
+
+    // The global class keys a spell may name: the eight SRD caster classes
+    // with a spell list. Artificer has none in the source (plan amendment P8).
+    private static final Set<String> CASTER_CLASS_KEYS =
+            Set.of("bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard");
+
+    private static SeedSpell spell(SeedSpellFile file, String name) {
+        return file.spells().stream().filter(s -> s.name().equals(name)).findFirst()
+                .orElseThrow(() -> new AssertionError("no spell named '" + name + "' in the seed file"));
+    }
+
+    @Test
+    void fileVersionIs3() throws IOException {
+        assertThat(loadSeedFile().version()).isEqualTo(3);
+    }
+
+    @Test
+    void everySpellHasAClassesList() throws IOException {
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            assertThat(spell.classes()).as("classes of '%s'", spell.name()).isNotNull();
+            assertThat(spell.classes()).as("classes of '%s' are sorted and unique", spell.name())
+                    .isSorted().doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void classKeysAreKnownGlobalClasses() throws IOException {
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            assertThat(CASTER_CLASS_KEYS).as("class keys of '%s'", spell.name()).containsAll(spell.classes());
+        }
+    }
+
+    @Test
+    void sampleSpellsHaveTheirClasses() throws IOException {
+        SeedSpellFile file = loadSeedFile();
+        assertThat(spell(file, "Fire Bolt").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Cure Wounds").classes())
+                .containsExactly("bard", "cleric", "druid", "paladin", "ranger");
+        assertThat(spell(file, "Eldritch Blast").classes()).containsExactly("warlock");
+        assertThat(spell(file, "Fireball").classes()).containsExactly("sorcerer", "wizard");
+        assertThat(spell(file, "Guidance").classes()).containsExactly("cleric", "druid");
+        assertThat(spell(file, "Hunter's Mark").classes()).containsExactly("ranger");
+        assertThat(spell(file, "Vicious Mockery").classes()).containsExactly("bard");
+        assertThat(spell(file, "Wish").classes()).containsExactly("sorcerer", "wizard");
+        // Paladin-only in the SRD: named by no class in the Open5e source, so
+        // they carry a class only through curation/spells/class-lists.json.
+        assertThat(spell(file, "Branding Smite").classes()).containsExactly("paladin");
+        assertThat(spell(file, "Find Steed").classes()).containsExactly("paladin");
+    }
+
+    // The authored Paladin list (curation/spells/class-lists.json) has 31
+    // spells, levels 1-5.
+    @Test
+    void paladinListIsTheAuthoredOne() throws IOException {
+        List<SeedSpell> paladin = loadSeedFile().spells().stream()
+                .filter(s -> s.classes().contains("paladin")).toList();
+        assertThat(paladin).hasSize(31);
+        assertThat(paladin).allSatisfy(s -> assertThat(s.level()).as("level of '%s'", s.name()).isBetween(1, 5));
+    }
+
+    @Test
+    void everyCasterClassHasCantripsExceptHalfCasters() throws IOException {
+        Set<String> withCantrips = new HashSet<>();
+        for (SeedSpell spell : loadSeedFile().spells()) {
+            if (spell.level() == 0) withCantrips.addAll(spell.classes());
+        }
+        assertThat(withCantrips)
+                .containsExactlyInAnyOrder("bard", "cleric", "druid", "sorcerer", "warlock", "wizard");
+    }
+
+    // Pinned to curation/spells/report.md's "Spells without a class" section:
+    // with the authored Paladin list merged, no seeded spell is left classless.
+    @Test
+    void spellsWithoutAClassAreTheReportedOnes() throws IOException {
+        List<String> classless = loadSeedFile().spells().stream()
+                .filter(s -> s.classes().isEmpty()).map(SeedSpell::name).toList();
+        assertThat(classless).isEmpty();
+    }
+
     @Test
     void noDamageRowHasNoneDieWithNonZeroAmount() throws IOException {
         SeedSpellFile file = loadSeedFile();

@@ -2,6 +2,7 @@ package org.wolvitor.Spells.startup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -11,9 +12,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.startup.GlobalClassSeeder;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellManagementService;
@@ -35,10 +40,12 @@ import org.wolvitor.enums.ValueSource;
 import org.wolvitor.migrations.PostgresMigrationTestBase;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
@@ -77,7 +84,13 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
     @Autowired
     private SpellRepository spellRepository;
     @Autowired
+    private CharacterClassRepository classRepository;
+    @Autowired
     private SeedStateRepository seedStateRepository;
+    @Autowired
+    private EntityManager entityManager;
+    @Autowired
+    private JdbcTemplate jdbc;
     @Autowired
     private SrdSpellSeedApplier corruptResourceApplier;
 
@@ -87,8 +100,9 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
     static class CorruptResourceConfig {
         @Bean
         SrdSpellSeedApplier corruptResourceApplier(SpellRepository spellRepository,
+                                                     CharacterClassRepository classRepository,
                                                      SeedStateRepository seedStateRepository) {
-            return new SrdSpellSeedApplier(spellRepository, seedStateRepository,
+            return new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository,
                     () -> resourceOf(corruptFile()));
         }
     }
@@ -136,7 +150,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
     }
 
     private SrdSpellSeedApplier applierFor(SeedSpellFile file) {
-        return new SrdSpellSeedApplier(spellRepository, seedStateRepository, () -> resourceOf(file));
+        return new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository, () -> resourceOf(file));
     }
 
     private static SeedSpell minimalSpell(String name, String curationNote, List<SeedDamage> damages,
@@ -147,7 +161,37 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
                 false, false, 0, DurationUnit.INSTANTANEOUS,
                 "a minimal test spell", null, false,
                 null, 1, damages, upcastRows,
-                "test-source-key", curationNote);
+                "test-source-key", List.of(), curationNote);
+    }
+
+    // minimalSpell with a class list (global class keys).
+    private static SeedSpell classedSpell(String name, String... classKeys) {
+        return new SeedSpell(name, 1, SpellSchool.EVOCATION, CastingTime.ACTION, 1,
+                RangeType.RANGED, 30, AreaOfEffectShape.NONE, null, null,
+                true, false, false, null,
+                false, false, 0, DurationUnit.INSTANTANEOUS,
+                "a minimal test spell", null, false,
+                null, 1, List.of(), List.of(),
+                "test-source-key", List.of(classKeys), "pre-curation");
+    }
+
+    // What production has in place before the spell seeder (order 3) runs:
+    // the global classes (GlobalClassSeeder, order 0).
+    private void seedGlobalClasses() {
+        new GlobalClassSeeder(classRepository).onStartup();
+    }
+
+    private CharacterClass globalClass(String key) {
+        return classRepository.findBySourceKey(key).filter(CharacterClass::isGlobal).orElseThrow();
+    }
+
+    // The class keys class_spells really holds for a spell, read past the
+    // persistence context.
+    private List<String> storedClassKeys(Long spellId) {
+        entityManager.flush();
+        return jdbc.queryForList("""
+                SELECT c.source_key FROM class_spells cs JOIN classes c ON c.id = cs.class_id
+                WHERE cs.spell_id = ? ORDER BY c.source_key""", String.class, spellId);
     }
 
     // The seed entry every "update in place" / "insert" test compares
@@ -164,7 +208,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
                 List.of(new SeedDamage(DamageDie.D8, 2, null, DamageTypes.NECROTIC,
                         ValueSource.FLAT, null, 1)),
                 List.of(new SeedUpcastRow(4, 1, DamageDie.D8, null, null, null, null, null, null, null)),
-                "test-source-key", "curated");
+                "test-source-key", List.of(), "curated");
     }
 
     private static SeedSpellFile fileOf(int version, SeedSpell... spells) {
@@ -198,7 +242,8 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
     // fast (this one alone takes a couple of seconds).
     @Test
     void appliesTheRealCommittedSeedFileEndToEnd() {
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        seedGlobalClasses();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
 
         assertThat(seedStateRepository.findById(SrdSpellSeedApplier.SEED_NAME).orElseThrow().getVersion())
                 .isEqualTo(realFileVersion());
@@ -472,6 +517,111 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         assertThat(global.getLevel()).isEqualTo(3);
     }
 
+    // --- class lists ----------------------------------------------------------
+
+    // The real file: Fire Bolt is a Sorcerer and Wizard spell.
+    @Test
+    void classListsAreSeeded() {
+        seedGlobalClasses();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
+        Long fireBoltId = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Fire Bolt").orElseThrow().getId();
+        assertThat(storedClassKeys(fireBoltId)).containsExactly("sorcerer", "wizard");
+
+        entityManager.clear();
+        Spell fireBolt = spellRepository.findById(fireBoltId).orElseThrow();
+        assertThat(fireBolt.getCastingClasses())
+                .containsExactlyInAnyOrder(globalClass("sorcerer"), globalClass("wizard"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM class_spells", Integer.class))
+                .isEqualTo(expectedLinkCount());
+    }
+
+    // One class_spells row per (class, spell) pair the real file names.
+    private static int expectedLinkCount() {
+        try (var in = new org.springframework.core.io.ClassPathResource("seed/srd-spells.json").getInputStream()) {
+            int links = 0;
+            for (var spell : MAPPER.readTree(in).get("spells")) links += spell.get("classes").size();
+            return links;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    // A re-seed REPLACES a spell's links: one removed by hand comes back, one
+    // added by hand goes, and a link the seed keeps is not duplicated.
+    @Test
+    void reseedReplacesTheLinks() {
+        seedGlobalClasses();
+        applierFor(fileOf(1, classedSpell("Zzz Classed Spell", "sorcerer", "wizard"))).apply();
+        Spell spell = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Classed Spell").orElseThrow();
+        Long spellId = spell.getId();
+        assertThat(storedClassKeys(spellId)).containsExactly("sorcerer", "wizard");
+
+        spell.getCastingClasses().remove(globalClass("wizard"));
+        spell.getCastingClasses().add(globalClass("bard"));
+        spellRepository.saveAndFlush(spell);
+        assertThat(storedClassKeys(spellId)).containsExactly("bard", "sorcerer");
+
+        applierFor(fileOf(2, classedSpell("Zzz Classed Spell", "sorcerer", "wizard"))).apply();
+
+        assertThat(storedClassKeys(spellId)).containsExactly("sorcerer", "wizard");
+    }
+
+    @Test
+    void aSpellWithoutClassesLosesItsLinksOnReseed() {
+        seedGlobalClasses();
+        applierFor(fileOf(1, classedSpell("Zzz Classed Spell", "cleric"))).apply();
+        Long spellId = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Classed Spell")
+                .orElseThrow().getId();
+
+        applierFor(fileOf(2, classedSpell("Zzz Classed Spell"))).apply();
+
+        assertThat(storedClassKeys(spellId)).isEmpty();
+    }
+
+    @Test
+    void homebrewSpellsHaveNoSeededClasses() {
+        seedGlobalClasses();
+        Spell homebrew = new Spell();
+        homebrew.setCampaignId(42L);
+        homebrew.setName("Zzz Classed Spell");
+        homebrew.setLevel(1);
+        homebrew.setDurationUnit(DurationUnit.INSTANTANEOUS);
+        Long homebrewId = spellRepository.save(homebrew).getId();
+
+        applierFor(fileOf(1, classedSpell("Zzz Classed Spell", "sorcerer", "wizard"))).apply();
+
+        assertThat(storedClassKeys(homebrewId)).isEmpty();
+        Long globalId = spellRepository.findByCampaignIdIsNullAndNameIgnoreCase("Zzz Classed Spell")
+                .orElseThrow().getId();
+        assertThat(storedClassKeys(globalId)).containsExactly("sorcerer", "wizard");
+    }
+
+    // An unknown class key is a broken seed file, never a silently skipped
+    // link: the apply fails naming the key.
+    @Test
+    void anUnknownClassKeyFailsTheApplyNamingTheKey() {
+        seedGlobalClasses();
+
+        assertThatThrownBy(() -> applierFor(fileOf(1, classedSpell("Zzz Classed Spell", "wizard", "necromancer")))
+                .apply())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("necromancer");
+    }
+
+    // Only GLOBAL classes are resolved: a campaign's class is never linked,
+    // even if it carries the key.
+    @Test
+    void aClassKeyIsNeverResolvedToAHomebrewClass() {
+        seedGlobalClasses();
+        CharacterClass homebrew = new CharacterClass(null, 42L, "Zzz Homebrew Class", new ArrayList<>());
+        homebrew.setSourceKey("zzz-homebrew");
+        classRepository.saveAndFlush(homebrew);
+
+        assertThatThrownBy(() -> applierFor(fileOf(1, classedSpell("Zzz Classed Spell", "zzz-homebrew"))).apply())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("zzz-homebrew");
+    }
+
     // --- same-level upcast re-seed (C1) ---------------------------------------
 
     // EMPIRICALLY REPRODUCED: within a single flush, Hibernate schedules the
@@ -512,7 +662,8 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
     // versions), not just for one hand-picked spell.
     @Test
     void forcingSeedStateBackToZeroAndReapplyingTheRealFileSucceedsWithStableIds() {
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        seedGlobalClasses();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
         List<Spell> before = spellRepository.findByCampaignIdIsNull();
         assertThat(before).hasSize(319);
         List<Long> idsBefore = before.stream().map(Spell::getId).sorted().toList();
@@ -521,7 +672,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         state.setVersion(0);
         seedStateRepository.save(state);
 
-        assertThatCode(() -> new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply())
+        assertThatCode(() -> new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply())
                 .doesNotThrowAnyException();
 
         List<Spell> after = spellRepository.findByCampaignIdIsNull();
@@ -573,7 +724,7 @@ class SrdSpellSeederTest extends PostgresMigrationTestBase {
         ObjectNode root = (ObjectNode) plainMapper.valueToTree(validFile);
         ((ObjectNode) root.get("spells").get(0)).remove("level");
         Resource doctored = new ByteArrayResource(plainMapper.writeValueAsBytes(root));
-        SrdSpellSeedApplier doctoredApplier = new SrdSpellSeedApplier(spellRepository, seedStateRepository,
+        SrdSpellSeedApplier doctoredApplier = new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository,
                 () -> doctored);
 
         assertThatCode(doctoredApplier::apply).isInstanceOf(RuntimeException.class);

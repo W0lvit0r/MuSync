@@ -141,6 +141,9 @@ class SeedFileGenerator {
                 damages,
                 upcastRows,
                 sourceKey,
+                // The v1 generator predates class lists; curation/spells/
+                // build-seed.mjs fills them in.
+                List.of(),
                 PRE_CURATION_NOTE
         );
     }

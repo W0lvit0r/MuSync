@@ -626,3 +626,12 @@
 - **targetCount**: marked unsure
   - A: `5` (unsure) — "You and up to five willing creatures"
   - B: `5` (unsure) — "You and up to five willing creatures"
+
+## Spells without a class
+
+Written by build-seed.mjs. Class lists come from the snapshot's `classes` field plus class-lists.json (Paladin).
+Artificer is in neither and gets no seeded spells.
+
+Spells per class: bard 112, cleric 142, druid 125, paladin 31, ranger 37, sorcerer 120, warlock 88, wizard 204.
+
+None: every seeded spell is on at least one class list.

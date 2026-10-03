@@ -8,7 +8,9 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Damage;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.SpellRepository;
@@ -17,8 +19,10 @@ import org.wolvitor.common.repos.SeedStateRepository;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -45,6 +49,12 @@ import java.util.function.Supplier;
 // left untouched and logged at WARN. A campaign (homebrew) spell sharing a
 // seed spell's name is never even looked up -- the match is scoped to
 // campaignId IS NULL from the start.
+//
+// Class lists (seed v3): each spell's `classes` are GLOBAL class source keys
+// (GlobalClassSeeder, order 0, runs before SrdSpellSeeder's order 3). The
+// spell's castingClasses set is REPLACED with exactly those classes on every
+// apply -- the seeded links are the seed's, a DM's own lists live elsewhere.
+// A key that is not a global class throws and rolls the whole apply back.
 @Component
 @Slf4j
 public class SrdSpellSeedApplier {
@@ -53,6 +63,7 @@ public class SrdSpellSeedApplier {
     private static final String DEFAULT_RESOURCE_PATH = "seed/srd-spells.json";
 
     private final SpellRepository spellRepository;
+    private final CharacterClassRepository classRepository;
     private final SeedStateRepository seedStateRepository;
     private final Supplier<Resource> resourceSupplier;
     // Strict deserialization (I2): a doctored/corrupt seed file that's
@@ -69,17 +80,20 @@ public class SrdSpellSeedApplier {
             .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES);
 
     @Autowired
-    public SrdSpellSeedApplier(SpellRepository spellRepository, SeedStateRepository seedStateRepository) {
-        this(spellRepository, seedStateRepository, () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
+    public SrdSpellSeedApplier(SpellRepository spellRepository, CharacterClassRepository classRepository,
+                                SeedStateRepository seedStateRepository) {
+        this(spellRepository, classRepository, seedStateRepository,
+                () -> new ClassPathResource(DEFAULT_RESOURCE_PATH));
     }
 
     // Test hook (design Part 2): the seed resource is injectable so tests
     // can point the applier at a small doctored file -- including an
     // intentionally corrupt one for the failure-rollback clause -- instead
     // of always reading the real 319-spell committed file.
-    public SrdSpellSeedApplier(SpellRepository spellRepository, SeedStateRepository seedStateRepository,
-                                Supplier<Resource> resourceSupplier) {
+    public SrdSpellSeedApplier(SpellRepository spellRepository, CharacterClassRepository classRepository,
+                                SeedStateRepository seedStateRepository, Supplier<Resource> resourceSupplier) {
         this.spellRepository = spellRepository;
+        this.classRepository = classRepository;
         this.seedStateRepository = seedStateRepository;
         this.resourceSupplier = resourceSupplier;
     }
@@ -99,9 +113,11 @@ public class SrdSpellSeedApplier {
         }
 
         Set<String> seedNames = new HashSet<>();
+        // Each class key is looked up once per apply, not once per spell.
+        Map<String, CharacterClass> classesByKey = new HashMap<>();
         for (SeedSpell seed : file.spells()) {
             seedNames.add(seed.name().toLowerCase(Locale.ROOT));
-            upsert(seed);
+            upsert(seed, classesByKey);
         }
         warnAboutGlobalsAbsentFromSeed(seedNames);
 
@@ -122,7 +138,16 @@ public class SrdSpellSeedApplier {
         }
     }
 
-    private void upsert(SeedSpell seed) {
+    // The same lookup the class seed appliers use (SrdClassFeatureSeedApplier
+    // .globalClass): by source key, global rows only.
+    private CharacterClass globalClass(String sourceKey) {
+        return classRepository.findBySourceKey(sourceKey)
+                .filter(c -> c.getCampaignId() == null)
+                .orElseThrow(() -> new IllegalStateException(
+                        "SRD spell seed references class '" + sourceKey + "', which is not a global class"));
+    }
+
+    private void upsert(SeedSpell seed, Map<String, CharacterClass> classesByKey) {
         // The found branch is already scoped to campaignId IS NULL (the
         // query itself), and Spell's own campaignId field defaults to null
         // for a freshly constructed one -- no need to set it either way.
@@ -151,6 +176,15 @@ public class SrdSpellSeedApplier {
 
         addDamages(spell, seed);
         addUpcastRows(spell, seed);
+        // Replaced, not merged. No flush between the two steps is needed:
+        // class_spells is a plain join table behind a Set, which Hibernate
+        // diffs row by row (a kept link is neither deleted nor re-inserted).
+        Set<CharacterClass> classes = new HashSet<>();
+        for (String key : seed.classes()) {
+            classes.add(classesByKey.computeIfAbsent(key, this::globalClass));
+        }
+        spell.getCastingClasses().retainAll(classes);
+        spell.getCastingClasses().addAll(classes);
         // Also flushed (not a plain save()): without an explicit flush here,
         // an IDENTITY child insert forces an out-of-band INSERT immediately
         // (needed to obtain the generated id) that bypasses the normal

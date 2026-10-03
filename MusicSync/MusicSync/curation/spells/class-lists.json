@@ -1,0 +1,45 @@
+{
+  "paladin": {
+    "1": [
+      "Bless",
+      "Command",
+      "Cure Wounds",
+      "Detect Evil and Good",
+      "Detect Magic",
+      "Detect Poison and Disease",
+      "Divine Favor",
+      "Heroism",
+      "Protection from Evil and Good",
+      "Purify Food and Drink",
+      "Shield of Faith"
+    ],
+    "2": [
+      "Aid",
+      "Branding Smite",
+      "Find Steed",
+      "Lesser Restoration",
+      "Locate Object",
+      "Magic Weapon",
+      "Protection from Poison",
+      "Zone of Truth"
+    ],
+    "3": [
+      "Create Food and Water",
+      "Daylight",
+      "Dispel Magic",
+      "Magic Circle",
+      "Remove Curse",
+      "Revivify"
+    ],
+    "4": [
+      "Banishment",
+      "Death Ward",
+      "Locate Creature"
+    ],
+    "5": [
+      "Dispel Evil and Good",
+      "Geas",
+      "Raise Dead"
+    ]
+  }
+}

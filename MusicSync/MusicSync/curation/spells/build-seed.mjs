@@ -12,6 +12,15 @@
 // from notes.json when present (rewritten notes for overridden spells), else
 // pass 1, else pass 2.
 //
+// Class lists (seed v3): each spell's `classes` are global class keys, sorted.
+// They come from the `classes` field of the Open5e snapshot (source/, matched
+// by sourceKey; "srd_wizard" -> "wizard"), plus the additions authored in
+// class-lists.json ({ "<class key>": { "<spell level>": ["<spell name>", ...] } }
+// -- the snapshot has no Paladin list). An authored name that is not a seed
+// spell, or sits at another level, FAILS the build. A real build also rewrites
+// the "Spells without a class" section at the end of report.md (compare.mjs
+// writes the rest of that file; rerun this build after it).
+//
 // Usage: node build-seed.mjs [--dry-run | --out <path>]
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -60,6 +69,33 @@ const FIELDS = ["level", "school", "castingTime", "castingTimeAmount", "rangeTyp
   "areaOfEffectSize", "areaOfEffectSize2", "verbalComponent", "somaticComponent", "materialComponent", "concentration",
   "ritual", "duration", "durationUnit", "attackRoll", "saveAbility", "targetCount", "damages", "upcastRows"];
 
+// The global classes that have a spell list (GlobalClassSeeder's source keys).
+const CLASS_KEYS = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"];
+const classProblems = [];
+const sourceClasses = new Map(readJson(join(here, "source/open5e-srd-2014-spells.json")).map((s) => [s.key, s.classes ?? []]));
+const authoredClasses = new Map(); // lower-cased spell name -> Set of class keys
+const seedByName = new Map(current.spells.map((s) => [s.name.toLowerCase(), s]));
+for (const [cls, byLevel] of Object.entries(readJson(join(here, "class-lists.json")))) {
+  if (!CLASS_KEYS.includes(cls)) { classProblems.push(`class-lists.json: unknown class '${cls}'`); continue; }
+  for (const [level, names] of Object.entries(byLevel)) for (const name of names) {
+    const spell = seedByName.get(name.toLowerCase());
+    if (!spell) { classProblems.push(`class-lists.json: ${cls} spell '${name}' is not in the seed`); continue; }
+    if (spell.level !== Number(level)) classProblems.push(`class-lists.json: ${cls} spell '${name}' is level ${spell.level}, listed at ${level}`);
+    if (!authoredClasses.has(name.toLowerCase())) authoredClasses.set(name.toLowerCase(), new Set());
+    authoredClasses.get(name.toLowerCase()).add(cls);
+  }
+}
+function classesOf(spell) {
+  const keys = new Set(authoredClasses.get(spell.name.toLowerCase()) ?? []);
+  if (!sourceClasses.has(spell.sourceKey)) classProblems.push(`${spell.name}: ${spell.sourceKey} is missing from the source snapshot`);
+  for (const c of sourceClasses.get(spell.sourceKey) ?? []) {
+    const key = String(c.key).replace(/^srd_/, "");
+    if (CLASS_KEYS.includes(key)) keys.add(key);
+    else classProblems.push(`${spell.name}: unknown source class '${c.key}'`);
+  }
+  return [...keys].sort();
+}
+
 const unresolved = [];
 const spells = current.spells.map((old) => {
   const key = old.sourceKey;
@@ -85,7 +121,7 @@ const spells = current.spells.map((old) => {
     materialDescription: old.materialDescription, concentration: v.concentration, ritual: v.ritual,
     duration: v.duration, durationUnit: v.durationUnit, description: old.description,
     higherLevelDescription: old.higherLevelDescription, attackRoll: v.attackRoll, saveAbility: v.saveAbility ?? null,
-    targetCount: v.targetCount ?? null, damages, upcastRows, sourceKey: key,
+    targetCount: v.targetCount ?? null, damages, upcastRows, sourceKey: key, classes: classesOf(old),
     curationNote: notes[key] ?? a.curationNote?.value ?? b.curationNote?.value ?? null,
   };
 });
@@ -103,6 +139,7 @@ for (const s of spells) {
   for (const d of s.damages) if (d.die === "NONE" && d.amount !== 0) problems.push(`${s.name}: NONE die with amount ${d.amount}`);
   if (s.rangeType === "RANGED" && s.rangeFeet == null) problems.push(`${s.name}: RANGED without rangeFeet`);
 }
+problems.push(...classProblems);
 
 if (unresolved.length || problems.length) {
   console.error(`${unresolved.length} unresolved field(s), ${problems.length} problem(s):`);
@@ -110,6 +147,30 @@ if (unresolved.length || problems.length) {
   process.exit(1);
 }
 const file = { version: current.version + 1, generatedAt: new Date().toISOString(), source: "open5e srd-2014, curated (two passes + owner rulings)", spells };
-if (dryRun) console.log(`OK: ${spells.length} spells would be written as version ${file.version}`);
+
+// The class-list section of report.md: replaced in place (everything from its
+// heading to the end of the file), in the file's own line endings.
+const classless = spells.filter((s) => s.classes.length === 0);
+const CLASS_HEADING = "## Spells without a class";
+function writeClassReport() {
+  const reportPath = join(here, "report.md");
+  const report = readFileSync(reportPath, "utf8");
+  const eol = report.includes("\r\n") ? "\r\n" : "\n";
+  const at = report.indexOf(CLASS_HEADING);
+  const head = (at >= 0 ? report.slice(0, at) : report).replace(/\s+$/, "");
+  const sizes = CLASS_KEYS.map((k) => `${k} ${spells.filter((s) => s.classes.includes(k)).length}`).join(", ");
+  const lines = [CLASS_HEADING, "",
+    "Written by build-seed.mjs. Class lists come from the snapshot's `classes` field plus class-lists.json (Paladin).",
+    "Artificer is in neither and gets no seeded spells.", "",
+    `Spells per class: ${sizes}.`, "",
+    ...(classless.length ? classless.map((s) => `- ${s.name} (\`${s.sourceKey}\`, level ${s.level})`) : ["None: every seeded spell is on at least one class list."])];
+  writeFileSync(reportPath, head + eol + eol + lines.join(eol) + eol);
+}
+
+if (dryRun) console.log(`OK: ${spells.length} spells would be written as version ${file.version} (${classless.length} without a class)`);
 else if (outIdx >= 0) { writeFileSync(process.argv[outIdx + 1], JSON.stringify(file, null, 2) + "\n"); console.log(`wrote ${spells.length} spells to ${process.argv[outIdx + 1]}`); }
-else { writeFileSync(seedPath, JSON.stringify(file, null, 2) + "\n"); console.log(`wrote ${spells.length} spells, version ${file.version}`); }
+else {
+  writeFileSync(seedPath, JSON.stringify(file, null, 2) + "\n");
+  writeClassReport();
+  console.log(`wrote ${spells.length} spells, version ${file.version} (${classless.length} without a class)`);
+}

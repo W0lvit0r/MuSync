@@ -23,6 +23,7 @@ import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.ProficiencyEffect;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.SpellEffect;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.Entry;
 import org.wolvitor.Classes.startup.SeedSpeciesFile.SeedFeature;
@@ -79,6 +80,8 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     @Autowired
     private SpellRepository spellRepository;
     @Autowired
+    private CharacterClassRepository classRepository;
+    @Autowired
     private SkillDefinitionRepository skillDefinitionRepository;
     @Autowired
     private SeedStateRepository seedStateRepository;
@@ -128,10 +131,13 @@ class SrdSpeciesSeederTest extends PostgresMigrationTestBase {
     }
 
     // What production has in place before the species seeder runs: skills
-    // (SkillDefinitionSeeder, order -1) and the global spells (order 3).
+    // (SkillDefinitionSeeder, order -1), the global classes (order 0; the
+    // spell seed links each spell to its classes) and the global spells
+    // (order 3).
     private void seedPrerequisites() {
         new SkillDefinitionSeeder(skillDefinitionRepository).onStartup();
-        new SrdSpellSeedApplier(spellRepository, seedStateRepository).apply();
+        new GlobalClassSeeder(classRepository).onStartup();
+        new SrdSpellSeedApplier(spellRepository, classRepository, seedStateRepository).apply();
     }
 
     private SrdSpeciesSeedApplier realApplier() {
