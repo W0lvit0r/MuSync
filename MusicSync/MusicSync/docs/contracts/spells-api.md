@@ -193,6 +193,16 @@ deliberately deferred.
 
 All DM-only.
 
+**A class's spells in a campaign (B3a).** The seeded standard class lists
+(`class_spells`, global) always count; a campaign's spell lists only ever
+*add* to them. A homebrew class that replaces a global class (`replacesClass`)
+has the global's seeded list and the global's campaign lists, plus its own
+campaign lists. This one rule feeds the character spellbook's `available`
+spells, the PDF import's spell-class filter and the editor's spell list
+(`GET /api/{campaignId}/character-catalog/spells`, see
+`character-sheet-api.md` 5a-2). A campaign with no spell list at all
+therefore still has full seeded class lists.
+
 ### `GET /api/{campaignId}/spelllists`
 
 Lists every SpellList in this campaign.

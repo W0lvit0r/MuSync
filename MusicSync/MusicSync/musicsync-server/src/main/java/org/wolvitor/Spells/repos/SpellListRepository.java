@@ -41,17 +41,54 @@ public interface SpellListRepository extends JpaRepository<SpellList, Long> {
     List<ClassSpellRow> findSpellIdsByClassIds(@Param("campaignId") Long campaignId,
                                                @Param("classIds") Collection<Long> classIds);
 
-    // Feats D7: how many of the campaign's spell lists of this class hold
+    // Feats D7: how many of the campaign's spell lists of these classes hold
     // this spell -- a Spells Selection's class filter passes when > 0.
     @Query("""
             select count(list) from SpellList list
               join list.classes cls
               join list.spells spell
             where list.campaignId = :campaignId
-              and cls.id = :classId
+              and cls.id in :classIds
               and spell.id = :spellId
             """)
-    long countSpellOnClassList(@Param("campaignId") Long campaignId,
-                               @Param("classId") Long classId,
-                               @Param("spellId") Long spellId);
+    long countSpellOnClassLists(@Param("campaignId") Long campaignId,
+                                @Param("classIds") Collection<Long> classIds,
+                                @Param("spellId") Long spellId);
+
+    // B3a S1: every (class, spell) pair of the campaign's own spell lists.
+    @Query("""
+            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(cls.id, spell.id)
+            from SpellList list
+              join list.classes cls
+              join list.spells spell
+            where list.campaignId = :campaignId
+            """)
+    List<ClassSpellRow> findAllSpellIdsByCampaign(@Param("campaignId") Long campaignId);
+
+    // B3a S1: the seeded standard class lists (class_spells), for these
+    // classes. Global; no campaign scope.
+    @Query("""
+            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(cls.id, spell.id)
+            from Spell spell
+              join spell.castingClasses cls
+            where cls.id in :classIds
+            """)
+    List<ClassSpellRow> findSeededSpellIdsByClassIds(@Param("classIds") Collection<Long> classIds);
+
+    // B3a S1: every seeded (class, spell) pair -- the member spell list.
+    @Query("""
+            select distinct new org.wolvitor.Spells.repos.ClassSpellRow(cls.id, spell.id)
+            from Spell spell
+              join spell.castingClasses cls
+            """)
+    List<ClassSpellRow> findAllSeededSpellIds();
+
+    // B3a S1: is this spell on the seeded list of any of these classes.
+    @Query("""
+            select count(spell) from Spell spell
+              join spell.castingClasses cls
+            where cls.id in :classIds
+              and spell.id = :spellId
+            """)
+    long countSeededOnClasses(@Param("classIds") Collection<Long> classIds, @Param("spellId") Long spellId);
 }

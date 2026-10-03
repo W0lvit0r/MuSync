@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 // FeatImporter: feats D10-D17, A2, A11, A12.
 @DataJpaTest
-@Import({FeatImporter.class, FeatCatalog.class, FeatPickRules.class})
+@Import({FeatImporter.class, FeatCatalog.class, FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class FeatImporterTest {
 
     private static final long CAMPAIGN_ID = 61L;
@@ -406,6 +406,24 @@ class FeatImporterTest {
         importer.apply(feats("* Sentinel Plus ·", "* Alert ·"), character);
 
         assertThat(character.isManualReview()).isFalse();
+    }
+
+    // B3a S2: the seeded standard list counts, with no DM spell list in the campaign.
+    @Test
+    void featSpellMatchesThroughTheSeededList() {
+        Spell fireBolt = spell("Fire Bolt", 0);
+        CharacterClass wizard = new CharacterClass(null, null, "Wizard", new ArrayList<>());
+        entityManager.persist(wizard);
+        fireBolt.getCastingClasses().add(wizard);
+        entityManager.flush();
+        Feat feat = new Feat(null, null, "Seeded Initiate");
+        top(feat, spells("Wizard Cantrips", 0, wizard, 1));
+        persist(feat);
+        Character character = character(10, 10, 10);
+
+        importer.apply(feats("* Seeded Initiate ·", "| Fire Bolt ·"), character);
+
+        assertThat(values(character.getFeats().get(0))).containsExactly("Fire Bolt");
     }
 
     // --- D17 re-import ---

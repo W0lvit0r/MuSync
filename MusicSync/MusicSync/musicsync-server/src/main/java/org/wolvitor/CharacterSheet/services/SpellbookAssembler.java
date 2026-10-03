@@ -30,8 +30,7 @@ import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.entities.Spell;
-import org.wolvitor.Spells.repos.ClassSpellRow;
-import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellManagementService;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
@@ -45,7 +44,6 @@ import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.SpellAccessType;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -79,7 +77,7 @@ public class SpellbookAssembler {
 
     private final CharacterClassEntryRepository classEntryRepository;
     private final CharacterSpellRepository characterSpellRepository;
-    private final SpellListRepository spellListRepository;
+    private final ClassSpellLists classSpellLists;
     private final SpellRepository spellRepository;
     private final ClassSpellBudgetRepository classSpellBudgetRepository;
     private final CasterProgressionResolver progressionResolver;
@@ -667,42 +665,20 @@ public class SpellbookAssembler {
         return dto;
     }
 
-    // One query for every class whose spell lists the caster entries reach.
-    // A linked homebrew class that replaces a global class reaches the lists
-    // naming that global too (class-model-merge D8: the replacement stands
-    // in for the global in its campaign). Without this, V28 moving a
-    // dual-linked entry onto "Cleric (Homebrew)" would silently cut it off
-    // from every campaign list the DM built for the global Cleric.
-    // replacesClass is fetch-joined by findEntriesWithSpellcasting, so this
-    // costs no extra statement.
+    // Two statements for every class whose lists the caster entries reach: the
+    // seeded standard lists and the campaign's own (ClassSpellLists, which
+    // also follows a homebrew class to the global it replaces, D8). The
+    // linked class's replacesClass is fetch-joined by
+    // findEntriesWithSpellcasting, so listClassIds costs no statement.
     private Map<Long, Set<Long>> spellIdsByClass(Character character, List<Class> casterEntries) {
         Set<Long> classIds = casterEntries.stream()
                 .flatMap(entry -> spellListClassIdsOf(entry).stream())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (classIds.isEmpty()) {
-            return Map.of();
-        }
-        return group(spellListRepository.findSpellIdsByClassIds(character.getCampaignId(), classIds));
+        return classSpellLists.spellIdsByClass(character.getCampaignId(), classIds);
     }
 
-    // The linked class, plus the global class it replaces (if any).
-    private static List<Long> spellListClassIdsOf(Class entry) {
-        CharacterClass linked = entry.getLinkedClass();
-        if (linked == null || linked.getId() == null) {
-            return List.of();
-        }
-        CharacterClass replaced = linked.getReplacesClass();
-        return replaced == null || replaced.getId() == null
-                ? List.of(linked.getId())
-                : List.of(linked.getId(), replaced.getId());
-    }
-
-    private static Map<Long, Set<Long>> group(Collection<ClassSpellRow> rows) {
-        Map<Long, Set<Long>> byClass = new LinkedHashMap<>();
-        for (ClassSpellRow row : rows) {
-            byClass.computeIfAbsent(row.classId(), key -> new LinkedHashSet<>()).add(row.spellId());
-        }
-        return byClass;
+    private Set<Long> spellListClassIdsOf(Class entry) {
+        return classSpellLists.listClassIds(entry.getLinkedClass());
     }
 
     // --- entries ---------------------------------------------------------

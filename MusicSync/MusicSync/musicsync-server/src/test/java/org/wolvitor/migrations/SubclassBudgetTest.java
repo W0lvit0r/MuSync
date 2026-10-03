@@ -59,6 +59,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         ActionPassiveRules.class, SubclassCatalog.class, SpellbookAssembler.class, SpellSlotCalculator.class,
         SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class,
         SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class,
         org.wolvitor.CharacterSheet.services.ImportAdjustmentService.class})
 class SubclassBudgetTest extends PostgresMigrationTestBase {
 

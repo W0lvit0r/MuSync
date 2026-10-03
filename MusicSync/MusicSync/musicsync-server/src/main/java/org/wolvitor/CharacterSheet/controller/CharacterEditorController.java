@@ -35,6 +35,12 @@ public class CharacterEditorController {
         return characterCatalogService.catalog(campaignId, userId);
     }
 
+    @GetMapping("/{campaignId}/character-catalog/spells")
+    public ResponseEntity<?> catalogSpells(@PathVariable("campaignId") Long campaignId,
+                                           @RequestParam("userId") Long userId) {
+        return characterCatalogService.spells(campaignId, userId);
+    }
+
     @GetMapping("/{campaignId}/characters/{characterId}/editor")
     public ResponseEntity<?> getForEdit(@PathVariable("campaignId") Long campaignId,
                                         @PathVariable("characterId") Long characterId,

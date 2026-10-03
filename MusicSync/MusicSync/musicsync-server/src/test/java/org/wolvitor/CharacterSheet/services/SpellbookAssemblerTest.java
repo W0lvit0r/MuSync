@@ -32,6 +32,8 @@ import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
 import org.wolvitor.Spells.repos.ClassSpellRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
 import org.wolvitor.common.entitites.User;
@@ -81,6 +83,8 @@ class SpellbookAssemblerTest {
     @Mock
     private SpellListRepository spellListRepository;
     @Mock
+    private CharacterClassRepository characterClassRepository;
+    @Mock
     private SpellRepository spellRepository;
     @Mock
     private ClassSpellBudgetRepository classSpellBudgetRepository;
@@ -97,7 +101,7 @@ class SpellbookAssemblerTest {
         return new SpellbookAssembler(
                 classEntryRepository,
                 characterSpellRepository,
-                spellListRepository,
+                new ClassSpellLists(spellListRepository, characterClassRepository),
                 spellRepository,
                 classSpellBudgetRepository,
                 progressionResolver,
@@ -315,6 +319,25 @@ class SpellbookAssemblerTest {
         ArgumentCaptor<Long> campaignId = ArgumentCaptor.forClass(Long.class);
         verify(spellListRepository).findSpellIdsByClassIds(campaignId.capture(), anyCollection());
         assertThat(campaignId.getValue()).isEqualTo(CAMPAIGN_ID);
+    }
+
+    // B3a S2: the seeded standard list reaches the spellbook with no DM list
+    // at all in the campaign.
+    @Test
+    void availableIncludesSeededClassSpellsWithoutAnyDmList() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 5, Ability.INT);
+        givenClasses(wizard);
+        Spell fireBolt = spell(100L, "Fire Bolt", 0);
+        when(spellListRepository.findSeededSpellIdsByClassIds(anyCollection()))
+                .thenReturn(List.of(new ClassSpellRow(linkedClassIdOf(wizard), fireBolt.getId())));
+        givenSpells(fireBolt);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getAvailable()).extracting(entry -> entry.getSpell().getName())
+                .containsExactly("Fire Bolt");
+        assertThat(book.getAvailable().get(0).isUnlisted()).isFalse();
     }
 
     // An available entry the character has already prepared through that

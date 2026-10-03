@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.utils.ClassNames;
 import org.wolvitor.Spells.entities.Spell;
-import org.wolvitor.Spells.repos.SpellListRepository;
+import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.enums.Ability;
 
@@ -28,11 +28,11 @@ public class FeatPickRules {
             Map.entry("int", Ability.INT), Map.entry("wis", Ability.WIS), Map.entry("cha", Ability.CHA));
 
     private final SpellRepository spellRepository;
-    private final SpellListRepository spellListRepository;
+    private final ClassSpellLists classSpellLists;
 
     // D7: a spell qualifies when the campaign can see it, its level is
-    // exactly `level`, and -- with a class -- it is on one of the campaign's
-    // spell lists of that class.
+    // exactly `level`, and -- with a class -- it is on that class's list in
+    // the campaign (seeded list plus the DM's, ClassSpellLists).
     public boolean spellPassesFilter(Long campaignId, Spell spell, Integer level, Long classId) {
         if (spell.getCampaignId() != null && !spell.getCampaignId().equals(campaignId)) {
             return false;
@@ -43,7 +43,7 @@ public class FeatPickRules {
         if (classId == null) {
             return true;
         }
-        return campaignId != null && spellListRepository.countSpellOnClassList(campaignId, classId, spell.getId()) > 0;
+        return classSpellLists.onClassList(campaignId, classId, spell.getId());
     }
 
     // D14: the first visible spell (globals first) with this exact name that

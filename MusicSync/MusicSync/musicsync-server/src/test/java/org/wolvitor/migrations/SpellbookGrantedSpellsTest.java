@@ -64,7 +64,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // rather than writing CharacterUseState rows directly.
 @Import({SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class,
         SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class,
-        CharacterUseStateService.class, CharacterInventoryService.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
+        CharacterUseStateService.class, CharacterInventoryService.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 // M8: this @Import set is unique among the Postgres-backed test classes (see
 // CharacterUseStateServiceTest, which shares the same reasoning), so it gets
 // its own cached Spring context and its own HikariCP pool alongside every

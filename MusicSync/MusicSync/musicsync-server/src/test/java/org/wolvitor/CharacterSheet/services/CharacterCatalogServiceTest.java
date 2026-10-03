@@ -40,6 +40,10 @@ import org.wolvitor.enums.ProficencyLevel;
 import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SizeEnum;
+import org.wolvitor.enums.SpellSchool;
+import org.wolvitor.Spells.entities.Spell;
+import org.wolvitor.Spells.entities.SpellList;
+import org.wolvitor.dtos.CharacterSheet.CatalogSpellDTO;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -50,7 +54,8 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
-@Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class, FeatCatalog.class})
+@Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class, FeatCatalog.class,
+        org.wolvitor.Spells.services.ClassSpellLists.class})
 class CharacterCatalogServiceTest {
 
     @Autowired
@@ -361,6 +366,69 @@ class CharacterCatalogServiceTest {
         assertThat(homebrew.isRepeatable()).isTrue();
         assertThat(homebrew.getPrerequisites()).isEmpty();
         assertThat(homebrew.getFeatures()).isEmpty();
+    }
+
+    private Spell persistSpell(Long campaignId, String name, int level) {
+        Spell spell = new Spell();
+        spell.setCampaignId(campaignId);
+        spell.setName(name);
+        spell.setLevel(level);
+        spell.setSchool(SpellSchool.EVOCATION);
+        entityManager.persist(spell);
+        return spell;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<CatalogSpellDTO> spellsFor(Campaign campaign, User user) {
+        entityManager.flush();
+        entityManager.clear();
+        ResponseEntity<?> response = service.spells(campaign.getId(), user.getId());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        return (List<CatalogSpellDTO>) response.getBody();
+    }
+
+    @Test
+    void spellListIsForMembersOnly() {
+        assertThat(service.spells(campaignA.getId(), outsider.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.spells(-1L, player.getId()).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void spellListCarriesGlobalsAndOwnHomebrew() {
+        persistSpell(null, "Fire Bolt", 0);
+        persistSpell(campaignA.getId(), "Frost Lance", 2);
+        persistSpell(campaignB.getId(), "Their Spell", 1);
+        persistSpell(null, "Bless", 1);
+
+        List<CatalogSpellDTO> spells = spellsFor(campaignA, player);
+
+        assertThat(spells).extracting(CatalogSpellDTO::getName)
+                .containsExactly("Fire Bolt", "Bless", "Frost Lance");
+        assertThat(spells).extracting(CatalogSpellDTO::isHomebrew).containsExactly(false, false, true);
+        assertThat(spells.get(0).getSchool()).isEqualTo(SpellSchool.EVOCATION);
+    }
+
+    @Test
+    void spellListCarriesClassIds() {
+        CharacterClass wizard = persistClass(null, "Wizard", null);
+        CharacterClass arcanist = persistClass(campaignA.getId(), "Arcanist", wizard);
+        CharacterClass cleric = persistClass(null, "Cleric", null);
+        Spell fireBolt = persistSpell(null, "Fire Bolt", 0);
+        Spell frostLance = persistSpell(campaignA.getId(), "Frost Lance", 2);
+        Spell orphan = persistSpell(null, "Orphan", 5);
+        fireBolt.getCastingClasses().add(wizard);
+        entityManager.persist(new SpellList(null, campaignA.getId(), "Cleric list",
+                new ArrayList<>(List.of(cleric)), new ArrayList<>(List.of(frostLance))));
+
+        List<CatalogSpellDTO> spells = spellsFor(campaignA, player);
+
+        assertThat(spells.stream().filter(s -> s.getName().equals("Fire Bolt")).findFirst().orElseThrow()
+                .getClassIds()).containsExactlyInAnyOrder(wizard.getId(), arcanist.getId());
+        assertThat(spells.stream().filter(s -> s.getName().equals("Frost Lance")).findFirst().orElseThrow()
+                .getClassIds()).containsExactly(cleric.getId());
+        assertThat(spells.stream().filter(s -> s.getName().equals("Orphan")).findFirst().orElseThrow()
+                .getClassIds()).isEmpty();
     }
 
     @Test

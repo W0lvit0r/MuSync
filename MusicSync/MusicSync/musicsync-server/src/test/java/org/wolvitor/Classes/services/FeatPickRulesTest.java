@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // FeatPickRules: what a Selection allows (feats D7, D11, D14; A12).
 @DataJpaTest
-@Import(FeatPickRules.class)
+@Import({FeatPickRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 class FeatPickRulesTest {
 
     private static final long CAMPAIGN_ID = 51L;

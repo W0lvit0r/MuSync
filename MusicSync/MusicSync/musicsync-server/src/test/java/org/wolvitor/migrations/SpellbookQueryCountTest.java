@@ -63,7 +63,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 //
 // Mirrors InventoryListQueryCountTest, which is the in-house precedent.
 @Import({SpellbookService.class, CharacterInventoryService.class, SpellbookAssembler.class,
-        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class})
+        SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class, CasterProgressionResolver.class, SpellUpcastResolver.class, org.wolvitor.CharacterSheet.derived.SheetCalculator.class, org.wolvitor.Spells.services.ClassSpellLists.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class SpellbookQueryCountTest extends PostgresMigrationTestBase {
 

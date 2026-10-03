@@ -646,6 +646,28 @@ Rules:
   progression is set and not `NONE`; on a species, it has at least one
   spellcasting ability. Used by the client's "spellcasting" prerequisite.
 
+### 5a-2. Spell list for the editor (B3a)
+
+```
+GET /api/{campaignId}/character-catalog/spells?userId={userId}
+```
+
+Campaign members only (`403` for anyone else, `404` for an unknown
+campaign). A JSON array of the spells the campaign can see -- every global
+spell plus the campaign's own homebrew spells, never another campaign's --
+sorted by level, then name:
+
+```json
+[{ "id": 12, "name": "Fire Bolt", "level": 0, "school": "EVOCATION",
+   "ritual": false, "attackRoll": true, "homebrew": false,
+   "classIds": [3, 41] }]
+```
+
+`classIds` are the classes whose list holds the spell in this campaign: the
+seeded standard class lists, the classes of the campaign's DM spell lists
+that hold it, and every homebrew class of the campaign that replaces one of
+those. A client fit check is `classIds.includes(choice.spellClassId)`.
+
 ### 5b. Create a character
 
 ```
