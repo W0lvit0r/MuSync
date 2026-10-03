@@ -132,6 +132,7 @@ export default function CharacterEditorView() {
       picks: draft.picks ?? [],
       skills: catalog.skills ?? [],
       labels: proficiencyLabels,
+      spells,
       proficient: (featureId) => proficientSkillIds(draft, catalog, baselineSkillIds, featureId),
       errors,
       onChange: (picks) => update({ picks }),

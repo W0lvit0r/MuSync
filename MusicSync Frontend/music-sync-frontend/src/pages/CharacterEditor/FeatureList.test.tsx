@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import FeatureList from "./FeatureList";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import {
-  buildCatalog, buildChoice, buildPick, buildPickContext, buildValidDraft, FEATURES,
+  buildCatalog, buildChoice, buildPick, buildPickContext, buildSpellCatalog, buildValidDraft, FEATURES, HIGH_ELF,
 } from "@/test/characterEditorFixtures";
 
 function feature(over: Partial<FeatureDTO>): FeatureDTO {
@@ -23,7 +23,7 @@ describe("FeatureList", () => {
     expect(screen.getByText("Heal yourself.")).toBeInTheDocument();
   });
 
-  it("notes choices as a later update and hides subclass selection", () => {
+  it("hides choices without a picker and subclass selection", () => {
     render(
       <FeatureList
         features={[
@@ -33,8 +33,8 @@ describe("FeatureList", () => {
         upToLevel={3}
       />,
     );
-    expect(screen.getByText("Fighting Style")).toBeInTheDocument();
-    expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+    expect(screen.queryByText("Fighting Style")).not.toBeInTheDocument();
+    expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
     expect(screen.queryByText("Martial Archetype")).not.toBeInTheDocument();
   });
 
@@ -66,18 +66,28 @@ describe("FeatureList", () => {
       expect(screen.queryByText("Skills")).not.toBeInTheDocument();
     });
 
-    it("abilityChoiceKeepsTheLaterUpdateLine", () => {
+    it("unpickableChoiceShowsNothing", () => {
       const features = [buildChoice(FEATURES.asiScoresChoice, "Scores", 1, "ABILITY", { 1: 2 })];
       render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(draft, catalog)} />);
-      expect(screen.getByText("Scores")).toBeInTheDocument();
-      expect(screen.getByText("choice — available in a later update")).toBeInTheDocument();
+      expect(screen.queryByText("Scores")).not.toBeInTheDocument();
       expect(screen.queryByRole("group")).not.toBeInTheDocument();
     });
 
-    it("withoutContextNothingChanges", () => {
+    it("spellChoiceRendersAPicker", () => {
+      const spellCatalog = buildSpellCatalog();
+      const high = buildValidDraft({ speciesId: HIGH_ELF, size: "MEDIUM" });
+      const features = spellCatalog.species.find((s) => s.id === HIGH_ELF)!.features;
+      render(<FeatureList features={features} upToLevel={3} pickContext={buildPickContext(high, spellCatalog)} />);
+      const group = screen.getByRole("group", { name: "Cantrip" });
+      expect(within(group).getByLabelText("Search spells")).toBeInTheDocument();
+      expect(within(group).getByRole("radio", { name: "Fire Bolt" })).toBeInTheDocument();
+      expect(screen.queryByText("choice — available in a later update")).not.toBeInTheDocument();
+    });
+
+    it("withoutContextChoicesAreNotShown", () => {
       render(<FeatureList features={fighter} upToLevel={3} />);
       expect(screen.queryByRole("group")).not.toBeInTheDocument();
-      expect(screen.getAllByText("choice — available in a later update").length).toBeGreaterThan(0);
+      expect(screen.queryByText("Fighting Style")).not.toBeInTheDocument();
     });
 
     it("pickerClicksReachOnChange", () => {

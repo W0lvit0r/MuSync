@@ -755,6 +755,7 @@ export function buildPickContext(
     picks: draft.picks,
     skills: catalog.skills ?? [],
     labels: null,
+    spells: buildSpells(),
     proficient: (featureId) => proficientSkillIds(draft, catalog, baseline, featureId),
     errors: [],
     onChange: () => {},

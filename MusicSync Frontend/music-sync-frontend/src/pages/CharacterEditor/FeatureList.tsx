@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import { featuresUpTo } from "./classTabUtils";
-import ChoicePicker, { LATER_UPDATE_NOTE } from "./ChoicePicker";
+import ChoicePicker from "./ChoicePicker";
 import type { PickContext } from "./editorFields";
 import { isPickable } from "./picks";
 
@@ -17,11 +17,13 @@ export default function FeatureList({
   pickContext?: PickContext;
 }) {
   const [open, setOpen] = useState<Set<number>>(new Set());
-  // A pickable choice that is not open is out of scope (first class only,
-  // multiclass only): it is not shown at all.
+  // A choice is shown only as its pick block: one that is not pickable (a
+  // one-ability spellcasting choice) or not open (first class only,
+  // multiclass only) is not shown at all.
+  const hasPicker = (f: FeatureDTO) =>
+    pickContext !== undefined && isPickable(f) && pickContext.open.some((c) => c.feature.id === f.id);
   const shown = featuresUpTo(features, upToLevel).filter(
-    (f) => f.kind !== "SUBCLASS_SELECTION"
-      && !(pickContext && f.kind === "CHOICE" && isPickable(f) && !pickContext.open.some((c) => c.feature.id === f.id)),
+    (f) => f.kind !== "SUBCLASS_SELECTION" && (f.kind !== "CHOICE" || hasPicker(f)),
   );
   if (shown.length === 0) return null;
 
@@ -37,7 +39,7 @@ export default function FeatureList({
     <ul className="mt-2 space-y-1">
       {shown.map((f) => (
         <li key={f.id} className="text-sm text-[#EDEDED]">
-          {f.kind === "CHOICE" && pickContext && isPickable(f) ? (
+          {f.kind === "CHOICE" && pickContext ? (
             <ChoicePicker choice={pickContext.open.find((c) => c.feature.id === f.id)!} context={pickContext} />
           ) : f.kind === "GRANTED" ? (
             <>
@@ -52,10 +54,7 @@ export default function FeatureList({
               {open.has(f.id) && <p className="mt-1 whitespace-pre-wrap text-xs text-gray-400">{f.description}</p>}
             </>
           ) : (
-            <>
-              <span>{f.name}</span>{" "}
-              <span className="text-xs text-gray-500">{LATER_UPDATE_NOTE}</span>
-            </>
+            <span>{f.name}</span>
           )}
         </li>
       ))}
