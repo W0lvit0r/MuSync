@@ -522,11 +522,15 @@ public class SpellbookAssembler {
         PickIndex picks = PickIndex.of(character.getPicks());
         SpellPicks spellPicks = spellPicks(character, picks);
         List<GrantedSpellDTO> rows = new ArrayList<>();
+        // A pick is granted once, by the first source that reaches its choice:
+        // two entries linking one class walk the same choices.
+        Set<Long> emittedPickIds = new LinkedHashSet<>();
         for (Class entry : classEntries) {
-            addClassEntryGrantedSpells(rows, entry, picks, spellPicks, classCasting(sheet, entry), used);
+            addClassEntryGrantedSpells(rows, entry, picks, spellPicks, classCasting(sheet, entry), used,
+                    emittedPickIds);
         }
         addSpeciesGrantedSpells(rows, character, characterLevel, picks, spellPicks,
-                abilityCasting(sheet, character.getSpeciesSpellcastingAbility()), used);
+                abilityCasting(sheet, character.getSpeciesSpellcastingAbility()), used, emittedPickIds);
         addFeatGrantedSpells(rows, character, classEntries, characterLevel, picks, sheet, used);
         addItemGrantedSpells(rows, character.getId(), used);
         rows.sort(GRANTED_ORDER);
@@ -622,23 +626,27 @@ public class SpellbookAssembler {
     // subclass-owned feature's spells are sourced to the subclass, not the
     // class.
     private void addClassEntryGrantedSpells(List<GrantedSpellDTO> rows, Class entry, PickIndex picks,
-                                            SpellPicks spellPicks, Casting casting, UseStates used) {
+                                            SpellPicks spellPicks, Casting casting, UseStates used,
+                                            Set<Long> emittedPickIds) {
         List<CharacterChoices.Source> sources = CharacterChoices.entrySources(entry);
         for (CharacterChoices.Source source : sources) {
             // The source's name is the class's or the subclass's, as before.
             ActiveFeatureResolver.activeFeatures(source, picks)
                     .forEach(feature -> addFeatureGrantedSpells(rows, feature, source.name(), null, casting, used));
         }
-        addPickedSpells(rows, sources, picks, spellPicks, casting, used);
+        addPickedSpells(rows, sources, picks, spellPicks, casting, used, emittedPickIds);
     }
 
     // B3a S12: the spells picked in the sources' open spell choices -- the
     // first `allowed` distinct ones of each choice, in pick order (P10). A
     // pick of a closed choice and a surplus pick grant nothing; stored picks
     // are not checked against the choice's filters again (P7). The choice
-    // walk happens only for a character that has a spell pick.
+    // walk happens only for a character that has a spell pick. A pick an
+    // earlier source already granted (emittedPickIds) is skipped after the
+    // limit, so it never makes room for a surplus one.
     private static void addPickedSpells(List<GrantedSpellDTO> rows, List<CharacterChoices.Source> sources,
-                                        PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used) {
+                                        PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used,
+                                        Set<Long> emittedPickIds) {
         if (spellPicks.bySelection().isEmpty() || sources.isEmpty()) {
             return;
         }
@@ -651,6 +659,7 @@ public class SpellbookAssembler {
             spellPicks.bySelection().getOrDefault(selection.getId(), List.of()).stream()
                     .filter(pick -> seen.add(pick.getSpell().getId()))
                     .limit(choice.allowed())
+                    .filter(pick -> emittedPickIds.add(pick.getId()))
                     .forEach(pick -> {
                         Spell spell = spellPicks.spells().get(pick.getSpell().getId());
                         if (spell != null) {
@@ -671,7 +680,8 @@ public class SpellbookAssembler {
     // CharacterActionService's query-based sumLevelsByCharacterId, so
     // reusing it here costs no extra statement.
     private void addSpeciesGrantedSpells(List<GrantedSpellDTO> rows, Character character, int characterLevel,
-                                         PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used) {
+                                         PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used,
+                                         Set<Long> emittedPickIds) {
         Species species = character.getLinkedSpecies();
         if (species == null) {
             return;
@@ -680,7 +690,7 @@ public class SpellbookAssembler {
         ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
                 .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, casting, used));
         addPickedSpells(rows, CharacterChoices.sources(List.of(), species, totalLevel), picks, spellPicks, casting,
-                used);
+                used, emittedPickIds);
     }
 
     // Feats D18, A4, A3 mirrored exactly (CharacterActionService.featRowsFor

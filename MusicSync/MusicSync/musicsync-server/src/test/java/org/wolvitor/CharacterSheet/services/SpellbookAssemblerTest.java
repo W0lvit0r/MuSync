@@ -1216,6 +1216,46 @@ class SpellbookAssemblerTest {
         assertThat(book.getGranted()).isEmpty();
     }
 
+    // Two entries linking one class walk the same choice: a pick is granted once.
+    @Test
+    void pickIsGrantedOnceWhenTwoEntriesLinkOneClass() {
+        Character character = character();
+        Class first = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Class second = baseClassEntry(11L, "Wizard", 2, Ability.INT);
+        second.setLinkedClass(first.getLinkedClass());
+        Feature choice = spellChoice(801L, "Bonus Spells", 1, 1, 0);
+        first.getLinkedClass().getFeatures().add(choice);
+        givenClasses(first, second);
+        Spell light = spell(1L, "Light", 0);
+        character.getPicks().add(spellPick(900L, character, choice, light));
+        givenSpells(light);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getCharacterPickId).containsExactly(900L);
+    }
+
+    // The second entry must not let a surplus pick through in place of the granted one.
+    @Test
+    void secondEntryOfOneClassGrantsNoSurplusPick() {
+        Character character = character();
+        Class first = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Class second = baseClassEntry(11L, "Wizard", 2, Ability.INT);
+        second.setLinkedClass(first.getLinkedClass());
+        Feature choice = spellChoice(801L, "Bonus Spells", 1, 1, 0);
+        first.getLinkedClass().getFeatures().add(choice);
+        givenClasses(first, second);
+        Spell light = spell(1L, "Light", 0);
+        Spell mending = spell(2L, "Mending", 0);
+        character.getPicks().add(spellPick(900L, character, choice, light));
+        character.getPicks().add(spellPick(901L, character, choice, mending));
+        givenSpells(light, mending);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getCharacterPickId).containsExactly(900L);
+    }
+
     // Owner ruling: a picked spell is no prepared row and uses no budget.
     @Test
     void pickedSpellsDoNotCountAgainstTheBudget() {

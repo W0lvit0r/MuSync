@@ -34,4 +34,8 @@ public class CharacterDraftDTO {
     private List<PickDraftDTO> picks;
     // B2b: null leaves the stored feats alone.
     private List<FeatDraftDTO> feats;
+    // B3a: the client sends spell picks (spellIds) and picked spellcasting
+    // abilities. Absent = false, a client built before them: the stored picks
+    // of those kinds are not removed because the draft does not name them.
+    private boolean spellPicks;
 }

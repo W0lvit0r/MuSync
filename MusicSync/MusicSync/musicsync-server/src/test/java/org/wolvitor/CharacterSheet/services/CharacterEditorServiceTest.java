@@ -203,6 +203,8 @@ class CharacterEditorServiceTest {
             scores.put(ability, score++);
         }
         draft.setAbilities(scores);
+        // A current client: its picks replace the stored ones, spell picks included.
+        draft.setSpellPicks(true);
         return draft;
     }
 
@@ -2449,6 +2451,155 @@ class CharacterEditorServiceTest {
         assertThat(picksOf(initiate, bardSpells).getSpellIds()).containsExactly(mockery.getId());
         assertThat(storedFeats(saved.getId()).get(0).getPicks()).filteredOn(p -> p.getAbility() != null)
                 .singleElement().satisfies(p -> assertThat(p.getAbility()).isEqualTo(Ability.CHA));
+    }
+
+    // ---- B3a final fix: a client built before spell picks (no spellPicks flag) ----
+
+    // Such a client never sends spellIds or a picked spellcasting ability.
+    private static CharacterDraftDTO olderClient(CharacterDraftDTO draft) {
+        draft.setSpellPicks(false);
+        return draft;
+    }
+
+    private static List<Long> pickIds(List<CharacterPick> picks) {
+        return picks.stream().map(CharacterPick::getId).sorted().toList();
+    }
+
+    @Test
+    void olderClientKeepsClassSideSpellAndCastingPicks() {
+        persistSpellChoices();
+        Character saved = created(level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, guidance),
+                abilityPick(fighterCasting, "WIS")));
+        List<Long> ids = pickIds(saved.getPicks());
+        assertThat(ids).hasSize(4);
+
+        assertThat(update(saved.getId(), olderClient(level1(optionPick(boon, tomeOption)))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        List<CharacterPick> after = storedPicks(saved.getId());
+        assertThat(pickIds(after)).isEqualTo(ids);
+        assertThat(spellPicks(after)).extracting(p -> p.getSpell().getId())
+                .containsExactlyInAnyOrder(bolt.getId(), guidance.getId());
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.WIS);
+    }
+
+    // What it does send for such a choice is applied as before.
+    @Test
+    void olderClientThatSendsSpellsReplacesThem() {
+        persistSpellChoices();
+        Character saved = created(level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, guidance),
+                abilityPick(fighterCasting, "WIS")));
+
+        assertThat(update(saved.getId(), olderClient(level1(optionPick(boon, tomeOption),
+                spellPick(tomeCantrips, bolt, light), abilityPick(fighterCasting, "CHA")))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(spellPicks(storedPicks(saved.getId()))).extracting(p -> p.getSpell().getId())
+                .containsExactlyInAnyOrder(bolt.getId(), light.getId());
+        assertThat(storedAbilities(saved.getId())).containsExactly(Ability.CHA);
+    }
+
+    @Test
+    void olderClientKeepsFeatSideSpellPicks() {
+        Character saved = bardInitiate();
+        CharacterFeat row = storedFeats(saved.getId()).get(0);
+        List<Long> ids = row.getPicks().stream().map(CharacterFeatPick::getId).toList();
+        assertThat(ids).hasSize(3);
+        Long rowId = row.getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), olderClient(featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, bardOption))))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(picks).extracting(CharacterFeatPick::getId).containsExactlyInAnyOrderElementsOf(ids);
+        assertThat(spellPickOf(picks).getSpell().getId()).isEqualTo(mockery.getId());
+    }
+
+    @Test
+    void olderClientKeepsAFeatsPickedSpellcastingAbility() {
+        persistFeats();
+        Character saved = created(featDraft(featEntry(null, magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption), abilityPick(sorcererCasting, "WIS"))));
+        Long rowId = saved.getFeats().get(0).getId();
+        Long castingPickId = saved.getFeats().get(0).getPicks().stream().filter(p -> p.getAbility() != null)
+                .findFirst().orElseThrow().getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), olderClient(featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, sorcererOption))))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId()).get(0).getPicks()).filteredOn(p -> p.getAbility() != null)
+                .singleElement().satisfies(p -> {
+                    assertThat(p.getId()).isEqualTo(castingPickId);
+                    assertThat(p.getAbility()).isEqualTo(Ability.WIS);
+                    assertThat(p.getSelectionFeature().getId()).isEqualTo(sorcererCasting.getId());
+                });
+    }
+
+    // Only "the draft did not name it" is suppressed: a closed choice loses its picks.
+    @Test
+    void olderClientChangingTheClassOptionDropsItsSpellPicks() {
+        persistSpellChoices();
+        Character saved = created(level1(optionPick(boon, tomeOption), spellPick(tomeCantrips, bolt, guidance)));
+
+        assertThat(update(saved.getId(), olderClient(level1(optionPick(boon, bladeOption)))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).singleElement()
+                .satisfies(p -> assertThat(p.getOptionFeature().getId()).isEqualTo(bladeOption.getId()));
+    }
+
+    @Test
+    void olderClientLoweringTheLevelDropsTheClosedChoicesPicks() {
+        persistSpellChoices();
+        Feature laterCantrip = choice(fighter, "Later Cantrip", SelectionType.SPELLS, 1);
+        laterCantrip.setLevel(3);
+        laterCantrip.setSpellLevel(0);
+        Feature laterCasting = spellcasting(choice(fighter, "Later Casting", SelectionType.ABILITY, 1),
+                Ability.INT, Ability.WIS);
+        laterCasting.setLevel(3);
+        List.of(laterCantrip, laterCasting).forEach(entityManager::persist);
+        entityManager.flush();
+        CharacterDraftDTO level3 = valid();
+        level3.setPicks(new ArrayList<>(List.of(spellPick(laterCantrip, bolt), abilityPick(laterCasting, "INT"),
+                abilityPick(fighterCasting, "WIS"))));
+        Character saved = created(level3);
+        assertThat(saved.getPicks()).hasSize(3);
+
+        assertThat(update(saved.getId(), olderClient(level1())).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedPicks(saved.getId())).singleElement().satisfies(p -> {
+            assertThat(p.getSelectionFeature().getId()).isEqualTo(fighterCasting.getId());
+            assertThat(p.getAbility()).isEqualTo(Ability.WIS);
+        });
+    }
+
+    @Test
+    void olderClientUnpickingAFeatOptionDropsItsSpellAndCastingPicks() {
+        Character saved = bardInitiate();
+        Long rowId = storedFeats(saved.getId()).get(0).getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), olderClient(featDraft(featEntry(rowId, magicInitiate, humanFeat,
+                optionPick(magicClass, wizardOption))))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterFeatPick> picks = storedFeats(saved.getId()).get(0).getPicks();
+        assertThat(picks).filteredOn(p -> p.getSpell() != null).isEmpty();
+        assertThat(picks).filteredOn(p -> p.getAbility() != null).singleElement()
+                .satisfies(p -> assertThat(p.getSelectionFeature().getId()).isEqualTo(wizardCasting.getId()));
+    }
+
+    @Test
+    void olderClientRemovingAFeatRemovesItsSpellPicks() {
+        Character saved = bardInitiate();
+        Long spellPickId = spellPickOf(storedFeats(saved.getId()).get(0).getPicks()).getId();
+        entityManager.clear();
+
+        assertThat(update(saved.getId(), olderClient(featDraft())).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(storedFeats(saved.getId())).isEmpty();
+        assertThat(entityManager.find(CharacterFeatPick.class, spellPickId)).isNull();
     }
 
     @Test

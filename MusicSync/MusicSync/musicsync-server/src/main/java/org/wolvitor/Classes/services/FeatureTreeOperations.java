@@ -374,7 +374,7 @@ public class FeatureTreeOperations {
                 && !(type == SelectionType.ABILITY && request.getAbilityPurpose() == AbilityPurpose.SCORE_INCREASE)) {
             return badRequest("grantsSavingThrow belongs to an Ability Selection that increases scores");
         }
-        // B2b: only the feat derivation honours it (as spellClassId below).
+        // B2b: only the feat derivation honours it.
         if (!feat && Boolean.TRUE.equals(request.getGrantsSavingThrow())) {
             return badRequest("grantsSavingThrow is only supported on feats for now");
         }

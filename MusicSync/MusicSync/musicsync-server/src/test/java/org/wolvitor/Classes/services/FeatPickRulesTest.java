@@ -99,6 +99,27 @@ class FeatPickRulesTest {
         assertThat(rules.findSpell(CAMPAIGN_ID, "Unknown", spellSelection(0, null))).isEmpty();
     }
 
+    // B3a: the import stores no pick the editor would reject.
+    @Test
+    void findSpellHonoursRitualOnlyAndAttackRollOnly() {
+        Spell alarm = spell(null, "Alarm", 1);
+        alarm.setRitual(true);
+        spell(null, "Shield", 1);
+        Spell fireBolt = spell(null, "Fire Bolt", 0);
+        fireBolt.setAttackRoll(true);
+        spell(null, "Light", 0);
+        entityManager.flush();
+        Feature rituals = spellSelection(1, null);
+        rituals.setRitualOnly(true);
+        Feature attacks = spellSelection(0, null);
+        attacks.setAttackRollOnly(true);
+
+        assertThat(rules.findSpell(CAMPAIGN_ID, "Alarm", rituals)).contains(alarm);
+        assertThat(rules.findSpell(CAMPAIGN_ID, "Shield", rituals)).isEmpty();
+        assertThat(rules.findSpell(CAMPAIGN_ID, "Fire Bolt", attacks)).contains(fireBolt);
+        assertThat(rules.findSpell(CAMPAIGN_ID, "Light", attacks)).isEmpty();
+    }
+
     @Test
     void parseAbilityReadsFullNamesAndAbbreviations() { // D14
         assertThat(FeatPickRules.parseAbility("Constitution")).contains(Ability.CON);

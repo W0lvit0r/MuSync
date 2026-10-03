@@ -43,13 +43,17 @@ public class FeatPickRules {
     }
 
     // D14: the first visible spell (globals first) with this exact name that
-    // passes the Selection's filter.
+    // passes the Selection's filter -- its ritual-only and attack-roll-only
+    // restrictions included (B3a), as the editor checks them
+    // (SpellChoiceRules.fits).
     public Optional<Spell> findSpell(Long campaignId, String name, Feature selection) {
         if (name == null || name.isBlank()) {
             return Optional.empty();
         }
         Long classId = selection.getSpellClass() == null ? null : selection.getSpellClass().getId();
         return spellRepository.findVisibleByNormalizedName(campaignId, ClassNames.normalize(name)).stream()
+                .filter(spell -> !selection.isRitualOnly() || spell.isRitual())
+                .filter(spell -> !selection.isAttackRollOnly() || spell.isAttackRoll())
                 .filter(spell -> spellPassesFilter(campaignId, spell, selection.getSpellLevel(), classId))
                 .findFirst();
     }

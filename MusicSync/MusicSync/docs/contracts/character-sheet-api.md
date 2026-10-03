@@ -700,10 +700,28 @@ Request body (`CharacterDraftDTO`):
   "feats": [
     { "id": null, "featId": 3, "choiceFeatureId": 60,
       "picks": [ { "featureId": 61, "optionIds": [], "values": [], "skillIds": [], "abilities": ["CON"] } ] }
-  ]
+  ],
+  "spellPicks": true
 }
 ```
 
+- `spellPicks` (B3a, boolean, **absent = `false`**): the client knows spell
+  picks -- it sends `spellIds` and the spellcasting ability picked among
+  several, on the character's own `picks` and on each feat's. Every current
+  client sends `true`; then `picks` and a feat's `picks` replace the stored
+  ones exactly as described below. Without it (a client built before B3a,
+  which strips those choices from its draft) the replace leaves two kinds of
+  stored picks alone when the draft names no pick of that kind for their
+  choice: a stored **spell pick** (no `spellIds` for its choice) and a stored
+  **spellcasting-ability pick of a choice with several allowed abilities** (no
+  `abilities` for its choice). They keep their rows, and nothing is validated
+  for them being absent. What such a client does send for one of those choices
+  is validated and applied as usual (it replaces that choice's stored picks of
+  that kind). A kept pick still goes when its choice is no longer open on the
+  saved character -- the level was lowered, its option unpicked, its class,
+  species or feat removed, or the feat on its row replaced. Every other pick
+  kind (options, proficiency values, skills, score-increase abilities) and the
+  feat rows themselves follow the draft with or without the flag.
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
   language, ...), skill ids, (B2a) abilities or (B3a) spell ids. `spellIds`
@@ -740,7 +758,8 @@ Request body (`CharacterDraftDTO`):
   spellcasting ability with several allowed abilities (`abilities`). They
   replace the row's stored picks of those kinds (an unchanged pick keeps its
   row; an ability list per choice is replaced as a whole when it changed): a
-  stored spell pick the entry does not send is removed. Every pick of a
+  stored spell pick the entry does not send is removed (with `spellPicks`
+  `true`; see `spellPicks` above for a draft without it). Every pick of a
   choice that is no longer active (its option was unpicked) is deleted. A
   spellcasting-ability choice with exactly one allowed ability is filled by
   the server (F10); that pick is never sent and never touched while its

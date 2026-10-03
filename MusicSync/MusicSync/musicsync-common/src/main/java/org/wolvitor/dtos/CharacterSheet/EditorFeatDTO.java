@@ -20,8 +20,9 @@ public class EditorFeatDTO {
     private String featName;
     // The FEAT choice the feat fills; null = not attached.
     private Long choiceFeatureId;
-    // P7: option, "+1" ability and proficiency picks, one entry per choice;
-    // spell and spellcasting-ability picks are left out.
+    // P7 / B3a P6: option, "+1" ability, proficiency and spell picks and a
+    // spellcasting ability picked among several, one entry per choice; only
+    // the automatic one-ability spellcasting pick is left out.
     private List<PickDraftDTO> picks = new ArrayList<>();
     // F5: the prerequisites the character no longer meets, as text.
     private List<String> unmetPrerequisites = new ArrayList<>();

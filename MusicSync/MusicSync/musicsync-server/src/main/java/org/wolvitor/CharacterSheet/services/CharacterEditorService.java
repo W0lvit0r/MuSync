@@ -9,6 +9,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
@@ -481,8 +482,8 @@ public class CharacterEditorService {
             speciesLinker.link(character, species);
         }
         character.setSpecies(species.getName());
-        applyPicks(character, draft.getPicks());
-        return applyFeats(character, draft.getFeats(), campaignId);
+        applyPicks(character, draft.getPicks(), draft.isSpellPicks());
+        return applyFeats(character, draft.getFeats(), campaignId, draft.isSpellPicks());
     }
 
     // B2b: a feat row that is new in this save -- a new entry, or a stored row
@@ -493,7 +494,8 @@ public class CharacterEditorService {
     // B2b F13: the stored rows follow the draft's feats. A row no entry names
     // is removed (its picks by orphan removal, its use counters by the
     // database's cascade); a kept row keeps its id. null leaves feats alone.
-    private List<NewFeat> applyFeats(Character character, List<FeatDraftDTO> entries, Long campaignId) {
+    private List<NewFeat> applyFeats(Character character, List<FeatDraftDTO> entries, Long campaignId,
+                                     boolean spellPicks) {
         List<NewFeat> added = new ArrayList<>();
         if (entries == null) {
             return added;
@@ -531,7 +533,7 @@ public class CharacterEditorService {
             // picks null leaves a kept row's picks alone ([] clears them); on a
             // new row it is [].
             if (row.getFeat() != null && (fresh || entry.getPicks() != null)) {
-                applyFeatPicks(character, row, entry.getPicks());
+                applyFeatPicks(character, row, entry.getPicks(), spellPicks);
             }
         }
         return added;
@@ -542,15 +544,25 @@ public class CharacterEditorService {
     // it changed, as in applyAbilityPicks). Only the automatic one-ability
     // spellcasting pick is left alone unless its choice is no longer active;
     // F10 then fills a spellcasting ability with one option.
-    private void applyFeatPicks(Character character, CharacterFeat row, List<PickDraftDTO> drafts) {
+    //
+    // spellPicks false (a client built before B3a): a stored spell pick, and a
+    // stored spellcasting ability picked among several, also stays when the
+    // entry names no pick of that kind for its choice -- until that choice is
+    // no longer active.
+    private void applyFeatPicks(Character character, CharacterFeat row, List<PickDraftDTO> drafts,
+                                boolean spellPicks) {
         Map<Long, Feature> choices = choicesById(row.getFeat());
         Set<PickKey> wanted = new LinkedHashSet<>();
+        Set<Long> spellChoices = new HashSet<>();
         Map<Long, List<Ability>> wantedAbilities = new LinkedHashMap<>();
         for (PickDraftDTO draft : nullSafe(drafts)) {
             if (draft == null || draft.getFeatureId() == null) {
                 continue;   // the validator ignores these too (PickIndex)
             }
             wanted.addAll(PickKey.of(draft));
+            if (!nullSafe(draft.getSpellIds()).isEmpty()) {
+                spellChoices.add(draft.getFeatureId());
+            }
             for (String name : nullSafe(draft.getAbilities())) {
                 if (name != null) {
                     wantedAbilities.computeIfAbsent(draft.getFeatureId(), id -> new ArrayList<>())
@@ -569,9 +581,16 @@ public class CharacterEditorService {
             if (!draftKind(pick, choices)) {
                 return false;
             }
+            Long selectionId = pick.getSelectionFeature().getId();
             if (pick.getAbility() != null) {
-                Long selectionId = pick.getSelectionFeature().getId();
+                if (!spellPicks && !wantedAbilities.containsKey(selectionId)
+                        && FeatFeatures.isPickedSpellcastingSelection(choices.get(selectionId))) {
+                    return false;
+                }
                 return !storedAbilities.get(selectionId).equals(wantedAbilities.get(selectionId));
+            }
+            if (!spellPicks && pick.getSpell() != null && !spellChoices.contains(selectionId)) {
+                return false;
             }
             return !wanted.contains(PickKey.of(pick));
         });
@@ -634,8 +653,8 @@ public class CharacterEditorService {
     }
 
     // One pick that is no ability: an option, a proficiency value, a skill or
-    // (B3a) a spell of a choice. The spell reference is a lazy proxy: only its
-    // id is read.
+    // (B3a) a spell of a choice. Only the spell's id is read (a CharacterPick's
+    // spell is a lazy proxy; a CharacterFeatPick's is loaded with the pick).
     private record PickKey(Long selectionId, Long optionId, String value, Long skillId, Long spellId) {
         static PickKey of(CharacterPick pick) {
             return new PickKey(pick.getSelectionFeature().getId(),
@@ -668,18 +687,30 @@ public class CharacterEditorService {
     // B3/B11: the draft's picks replace the stored ones, spell picks (B3a)
     // included. Rows that stay keep their id (pick order = id order); P6: null
     // leaves them alone.
-    private void applyPicks(Character character, List<PickDraftDTO> drafts) {
+    //
+    // spellPicks false (a client built before B3a, which sends neither): a
+    // stored spell pick, and a stored spellcasting ability picked among
+    // several, also stays when the draft names no pick of that kind for its
+    // choice -- unless that choice is no longer open on the saved character
+    // (level lowered, option unpicked, class or species gone).
+    private void applyPicks(Character character, List<PickDraftDTO> drafts, boolean spellPicks) {
         if (drafts == null) {
             return;
         }
         Set<PickKey> wanted = new LinkedHashSet<>();
+        Set<Long> spellChoices = new HashSet<>();
         for (PickDraftDTO draft : drafts) {
             if (draft == null || draft.getFeatureId() == null) {
                 continue;   // the validator ignores these too (PickIndex)
             }
             wanted.addAll(PickKey.of(draft));
+            if (!nullSafe(draft.getSpellIds()).isEmpty()) {
+                spellChoices.add(draft.getFeatureId());
+            }
         }
-        character.getPicks().removeIf(pick -> pick.getAbility() == null && !wanted.contains(PickKey.of(pick)));
+        character.getPicks().removeIf(pick -> pick.getAbility() == null && !wanted.contains(PickKey.of(pick))
+                && (spellPicks || pick.getSpell() == null
+                        || spellChoices.contains(pick.getSelectionFeature().getId())));
         Set<PickKey> stored = new HashSet<>();
         character.getPicks().stream().filter(pick -> pick.getAbility() == null)
                 .forEach(pick -> stored.add(PickKey.of(pick)));
@@ -702,7 +733,27 @@ public class CharacterEditorService {
                 ensureSkillRow(character, skill);
             }
         }
-        applyAbilityPicks(character, drafts);
+        // Only a draft without the flag can keep unnamed picks: the choice walk
+        // is skipped with it, and for a character with no pick of those kinds.
+        boolean keeps = !spellPicks && character.getPicks().stream()
+                .anyMatch(pick -> pick.getSpell() != null || pick.getAbility() != null);
+        Map<Long, Feature> open = keeps ? openChoices(character) : Map.of();
+        if (keeps) {
+            character.getPicks().removeIf(pick -> pick.getSpell() != null
+                    && !open.containsKey(pick.getSelectionFeature().getId()));
+        }
+        applyAbilityPicks(character, drafts, open);
+    }
+
+    // The open choices of the character as it stands (classes, species and
+    // option picks already applied), by id.
+    private static Map<Long, Feature> openChoices(Character character) {
+        List<Class> entries = character.getClasses();
+        Map<Long, Feature> open = new HashMap<>();
+        CharacterChoices.open(CharacterChoices.sources(entries, character.getLinkedSpecies(),
+                        ActiveFeatureResolver.totalLevel(entries)), PickIndex.of(character.getPicks()))
+                .forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice.selection()));
+        return open;
     }
 
     // P9: a picked skill gets a skill row when the character has none.
@@ -716,7 +767,11 @@ public class CharacterEditorService {
 
     // B2a P9: ability picks are a list per choice (repeats allowed). An unchanged
     // list keeps its rows; a changed one is replaced as a whole, in order.
-    private void applyAbilityPicks(Character character, List<PickDraftDTO> drafts) {
+    // keptWhenUnnamed: the open choices of a draft without the spellPicks flag
+    // (empty with it) -- a picked spellcasting ability of one of them stays
+    // when the draft names no ability for it.
+    private void applyAbilityPicks(Character character, List<PickDraftDTO> drafts,
+                                   Map<Long, Feature> keptWhenUnnamed) {
         Map<Long, List<Ability>> wantedAbilities = new LinkedHashMap<>();
         for (PickDraftDTO draft : drafts) {
             if (draft == null || draft.getFeatureId() == null) {
@@ -736,9 +791,18 @@ public class CharacterEditorService {
                         .add(pick.getAbility());
             }
         }
-        character.getPicks().removeIf(pick -> pick.getAbility() != null
-                && !storedAbilities.get(pick.getSelectionFeature().getId())
-                        .equals(wantedAbilities.get(pick.getSelectionFeature().getId())));
+        character.getPicks().removeIf(pick -> {
+            if (pick.getAbility() == null) {
+                return false;
+            }
+            Long selectionId = pick.getSelectionFeature().getId();
+            Feature open = keptWhenUnnamed.get(selectionId);
+            if (open != null && !wantedAbilities.containsKey(selectionId)
+                    && FeatFeatures.isPickedSpellcastingSelection(open)) {
+                return false;
+            }
+            return !storedAbilities.get(selectionId).equals(wantedAbilities.get(selectionId));
+        });
         wantedAbilities.forEach((selectionId, abilities) -> {
             if (!abilities.equals(storedAbilities.get(selectionId))) {
                 Feature selection = featureRepository.getReferenceById(selectionId);
