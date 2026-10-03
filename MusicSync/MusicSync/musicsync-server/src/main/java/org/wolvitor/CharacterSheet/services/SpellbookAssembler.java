@@ -10,6 +10,8 @@ import org.wolvitor.CharacterSheet.derived.SheetCalculator;
 import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
@@ -26,6 +28,7 @@ import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.SpellEffect;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.FeatFeatures;
+import org.wolvitor.Classes.services.FeatureTreeOperations;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
@@ -40,8 +43,12 @@ import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
+import org.wolvitor.dtos.CharacterSheet.SpellcastingValuesDTO;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -116,10 +123,30 @@ public class SpellbookAssembler {
     private record SpellUseKey(Long spellEffectId, Long characterFeatId) {
     }
 
-    // `granted` order: spell name, then spellEffectId as the tiebreaker.
+    // B3a: the whole payload's spent counts, from the one use-state query --
+    // SpellEffect rows by SpellUseKey, picked spells by the id of their pick.
+    private record UseStates(Map<SpellUseKey, Integer> byEffect, Map<Long, Integer> byPick,
+                             Map<Long, Integer> byFeatPick) {
+    }
+
+    // B3a S10: what a granted row's source casts with. Every part is null
+    // when the source defines no spellcasting ability.
+    private record Casting(Ability ability, Integer saveDc, Integer attackBonus) {
+        static final Casting NONE = new Casting(null, null, null);
+    }
+
+    // B3a: the character's stored spell picks by their choice, each list in
+    // pick (id) order, with the picked spells loaded.
+    private record SpellPicks(Map<Long, List<CharacterPick>> bySelection, Map<Long, Spell> spells) {
+    }
+
+    // `granted` order: spell name, then spellEffectId as the tiebreaker; the
+    // picked spells (no spellEffectId) after it, by their pick.
     private static final Comparator<GrantedSpellDTO> GRANTED_ORDER = Comparator
             .comparing(GrantedSpellDTO::getSpellName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
-            .thenComparing(GrantedSpellDTO::getSpellEffectId, Comparator.nullsLast(Comparator.naturalOrder()));
+            .thenComparing(GrantedSpellDTO::getSpellEffectId, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(GrantedSpellDTO::getCharacterPickId, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(GrantedSpellDTO::getCharacterFeatPickId, Comparator.nullsLast(Comparator.naturalOrder()));
 
     // Who the trail can name, fixed once per read. `dm` is the campaign's
     // owner as already loaded with the campaign (SpellbookService) -- NOT
@@ -165,7 +192,7 @@ public class SpellbookAssembler {
         // classEntries, not casterEntries: a GRANTED feature's SpellEffect
         // reaches the sheet regardless of whether its class entry casts --
         // same rule CharacterActionService's feature-action walk applies.
-        book.setGranted(grantedSpells(character, classEntries, characterLevel));
+        book.setGranted(grantedSpells(character, classEntries, characterLevel, sheet));
         return book;
     }
 
@@ -484,35 +511,110 @@ public class SpellbookAssembler {
     // CharacterFeat's GRANTED/picked-option features (per copy), and an
     // ATTUNED item's passives. Mirrors that walk's four sources exactly, one
     // row per SpellEffect found rather than per Action.
-    private List<GrantedSpellDTO> grantedSpells(Character character, List<Class> classEntries, int characterLevel) {
-        Map<SpellUseKey, Integer> usedByKey = usedBySpellEffectKey(character.getId());
+    //
+    // B3a: the first three sources also grant the spells picked in their open
+    // spell choices, one row per pick (S12), and every row carries what its
+    // source casts with (S10).
+    private List<GrantedSpellDTO> grantedSpells(Character character, List<Class> classEntries, int characterLevel,
+                                                DerivedSheet sheet) {
+        UseStates used = useStates(character.getId());
         // Already loaded by the sheet derivation in assemble(): no statement here.
         PickIndex picks = PickIndex.of(character.getPicks());
+        SpellPicks spellPicks = spellPicks(character, picks);
         List<GrantedSpellDTO> rows = new ArrayList<>();
         for (Class entry : classEntries) {
-            addClassEntryGrantedSpells(rows, entry, picks, usedByKey);
+            addClassEntryGrantedSpells(rows, entry, picks, spellPicks, classCasting(sheet, entry), used);
         }
-        addSpeciesGrantedSpells(rows, character, characterLevel, picks, usedByKey);
-        addFeatGrantedSpells(rows, character, classEntries, characterLevel, picks, usedByKey);
-        addItemGrantedSpells(rows, character.getId(), usedByKey);
+        addSpeciesGrantedSpells(rows, character, characterLevel, picks, spellPicks,
+                abilityCasting(sheet, character.getSpeciesSpellcastingAbility()), used);
+        addFeatGrantedSpells(rows, character, classEntries, characterLevel, picks, sheet, used);
+        addItemGrantedSpells(rows, character.getId(), used);
         rows.sort(GRANTED_ORDER);
         return rows;
     }
 
     // ONE query for the whole payload's use-state, same shape as
     // CharacterActionService.applyFeatureUsed -- mapped in memory rather
-    // than looked up per row. Feature-scoped rows (spellEffect null) are
-    // ignored; they belong to the actions payload, not this one.
-    private Map<SpellUseKey, Integer> usedBySpellEffectKey(Long characterId) {
-        Map<SpellUseKey, Integer> usedByKey = new HashMap<>();
+    // than looked up per row. Feature-scoped rows are ignored; they belong to
+    // the actions payload, not this one. The pick references are lazy
+    // proxies: only their ids are read.
+    private UseStates useStates(Long characterId) {
+        UseStates used = new UseStates(new HashMap<>(), new HashMap<>(), new HashMap<>());
         for (CharacterUseState row : characterUseStateRepository.findByCharacter_Id(characterId)) {
-            if (row.getSpellEffect() == null) {
+            if (row.getSpellEffect() != null) {
+                Long characterFeatId = row.getCharacterFeat() == null ? null : row.getCharacterFeat().getId();
+                used.byEffect().put(new SpellUseKey(row.getSpellEffect().getId(), characterFeatId), row.getUsed());
+            } else if (row.getCharacterPick() != null) {
+                used.byPick().put(row.getCharacterPick().getId(), row.getUsed());
+            } else if (row.getCharacterFeatPick() != null) {
+                used.byFeatPick().put(row.getCharacterFeatPick().getId(), row.getUsed());
+            }
+        }
+        return used;
+    }
+
+    // B3a: the stored spell picks of the class / subclass / species choices.
+    // A character without one costs nothing; otherwise ONE statement loads
+    // every picked spell (CharacterPick.spell is a lazy proxy), however many
+    // picks there are.
+    private SpellPicks spellPicks(Character character, PickIndex picks) {
+        if (!picks.hasSpells()) {
+            return new SpellPicks(Map.of(), Map.of());
+        }
+        Map<Long, List<CharacterPick>> bySelection = new HashMap<>();
+        Set<Long> spellIds = new LinkedHashSet<>();
+        character.getPicks().stream()
+                .filter(pick -> pick.getSpell() != null)
+                .sorted(Comparator.comparing(CharacterPick::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .forEach(pick -> {
+                    bySelection.computeIfAbsent(pick.getSelectionFeature().getId(), id -> new ArrayList<>())
+                            .add(pick);
+                    spellIds.add(pick.getSpell().getId());
+                });
+        Map<Long, Spell> spells = spellRepository.findAllById(spellIds).stream()
+                .collect(Collectors.toMap(Spell::getId, spell -> spell, (first, second) -> first));
+        return new SpellPicks(bySelection, spells);
+    }
+
+    // S10: the entry's spellcasting, as the class block of the spellbook shows it.
+    private Casting classCasting(DerivedSheet sheet, Class entry) {
+        SpellcastingValuesDTO values = spellcastingCalculator.calculate(sheet, entry);
+        return new Casting(SpellcastingAbilities.of(entry), values.getSaveDC(), values.getAttackBonus());
+    }
+
+    // S10: DC 8 + proficiency bonus + modifier, attack proficiency bonus +
+    // modifier, from the derived sheet. No ability, no numbers; a missing
+    // score leaves the numbers null.
+    private static Casting abilityCasting(DerivedSheet sheet, Ability ability) {
+        if (ability == null) {
+            return Casting.NONE;
+        }
+        Integer modifier = sheet.abilityModifier(ability);
+        if (modifier == null) {
+            return new Casting(ability, null, null);
+        }
+        int proficiencyBonus = sheet.proficiencyBonus().value();
+        return new Casting(ability, 8 + proficiencyBonus + modifier, proficiencyBonus + modifier);
+    }
+
+    // S10: the feat row's pick on its active spellcasting-ability choice. A
+    // row without an ability pick is not walked.
+    private static Casting featCasting(DerivedSheet sheet, CharacterFeat row) {
+        if (row.getPicks().stream().noneMatch(pick -> pick.getAbility() != null)) {
+            return Casting.NONE;
+        }
+        for (Feature selection : FeatFeatures.activeSelections(row)) {
+            if (!FeatFeatures.isSpellcastingSelection(selection)) {
                 continue;
             }
-            Long characterFeatId = row.getCharacterFeat() == null ? null : row.getCharacterFeat().getId();
-            usedByKey.put(new SpellUseKey(row.getSpellEffect().getId(), characterFeatId), row.getUsed());
+            for (CharacterFeatPick pick : row.getPicks()) {
+                if (pick.getAbility() != null
+                        && ActiveFeatureResolver.sameFeature(pick.getSelectionFeature(), selection)) {
+                    return abilityCasting(sheet, pick.getAbility());
+                }
+            }
         }
-        return usedByKey;
+        return Casting.NONE;
     }
 
     // The class's and the linked subclass's active features (D17 + B8), one
@@ -520,11 +622,44 @@ public class SpellbookAssembler {
     // subclass-owned feature's spells are sourced to the subclass, not the
     // class.
     private void addClassEntryGrantedSpells(List<GrantedSpellDTO> rows, Class entry, PickIndex picks,
-                                            Map<SpellUseKey, Integer> usedByKey) {
-        for (CharacterChoices.Source source : CharacterChoices.entrySources(entry)) {
+                                            SpellPicks spellPicks, Casting casting, UseStates used) {
+        List<CharacterChoices.Source> sources = CharacterChoices.entrySources(entry);
+        for (CharacterChoices.Source source : sources) {
             // The source's name is the class's or the subclass's, as before.
             ActiveFeatureResolver.activeFeatures(source, picks)
-                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, source.name(), null, usedByKey));
+                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, source.name(), null, casting, used));
+        }
+        addPickedSpells(rows, sources, picks, spellPicks, casting, used);
+    }
+
+    // B3a S12: the spells picked in the sources' open spell choices -- the
+    // first `allowed` distinct ones of each choice, in pick order (P10). A
+    // pick of a closed choice and a surplus pick grant nothing; stored picks
+    // are not checked against the choice's filters again (P7). The choice
+    // walk happens only for a character that has a spell pick.
+    private static void addPickedSpells(List<GrantedSpellDTO> rows, List<CharacterChoices.Source> sources,
+                                        PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used) {
+        if (spellPicks.bySelection().isEmpty() || sources.isEmpty()) {
+            return;
+        }
+        for (CharacterChoices.OpenChoice choice : CharacterChoices.open(sources, picks)) {
+            Feature selection = choice.selection();
+            if (FeatureTreeOperations.currentType(selection) != SelectionType.SPELLS) {
+                continue;
+            }
+            Set<Long> seen = new LinkedHashSet<>();
+            spellPicks.bySelection().getOrDefault(selection.getId(), List.of()).stream()
+                    .filter(pick -> seen.add(pick.getSpell().getId()))
+                    .limit(choice.allowed())
+                    .forEach(pick -> {
+                        Spell spell = spellPicks.spells().get(pick.getSpell().getId());
+                        if (spell != null) {
+                            GrantedSpellDTO row = pickedRow(spell, selection, choice.source().name(), casting,
+                                    used.byPick().get(pick.getId()));
+                            row.setCharacterPickId(pick.getId());
+                            rows.add(row);
+                        }
+                    });
         }
     }
 
@@ -536,14 +671,16 @@ public class SpellbookAssembler {
     // CharacterActionService's query-based sumLevelsByCharacterId, so
     // reusing it here costs no extra statement.
     private void addSpeciesGrantedSpells(List<GrantedSpellDTO> rows, Character character, int characterLevel,
-                                         PickIndex picks, Map<SpellUseKey, Integer> usedByKey) {
+                                         PickIndex picks, SpellPicks spellPicks, Casting casting, UseStates used) {
         Species species = character.getLinkedSpecies();
         if (species == null) {
             return;
         }
         int totalLevel = SpeciesFeatures.totalLevel(characterLevel);
         ActiveFeatureResolver.speciesFeatures(species, totalLevel, picks)
-                .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, usedByKey));
+                .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, casting, used));
+        addPickedSpells(rows, CharacterChoices.sources(List.of(), species, totalLevel), picks, spellPicks, casting,
+                used);
     }
 
     // Feats D18, A4, A3 mirrored exactly (CharacterActionService.featRowsFor
@@ -554,7 +691,7 @@ public class SpellbookAssembler {
     // -- a feat on a FEAT choice counts while that choice is open; the choice
     // walk happens only for a character that has such a row.
     private void addFeatGrantedSpells(List<GrantedSpellDTO> rows, Character character, List<Class> classEntries,
-                                      int characterLevel, PickIndex picks, Map<SpellUseKey, Integer> usedByKey) {
+                                      int characterLevel, PickIndex picks, DerivedSheet sheet, UseStates used) {
         List<CharacterFeat> feats = CharacterChoices.activeFeats(
                 characterFeatRepository.findWithFeatByCharacterId(character.getId()), classEntries,
                 character.getLinkedSpecies(), SpeciesFeatures.totalLevel(characterLevel), picks);
@@ -563,8 +700,36 @@ public class SpellbookAssembler {
                 continue;
             }
             String featName = row.getFeat().getName();
+            Casting casting = featCasting(sheet, row);
             FeatFeatures.grantedFeatures(row)
-                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, featName, row.getId(), usedByKey));
+                    .forEach(feature -> addFeatureGrantedSpells(rows, feature, featName, row.getId(), casting, used));
+            addFeatPickedSpells(rows, row, featName, casting, used);
+        }
+    }
+
+    // B3a S12: the spells the feat row picked in its active spell choices, up
+    // to each choice's pick count (as the row's other pick kinds). A row
+    // without a spell pick is not walked.
+    private static void addFeatPickedSpells(List<GrantedSpellDTO> rows, CharacterFeat featRow, String featName,
+                                            Casting casting, UseStates used) {
+        if (featRow.getPicks().stream().noneMatch(pick -> pick.getSpell() != null)) {
+            return;
+        }
+        for (Feature selection : FeatFeatures.activeSelections(featRow)) {
+            if (FeatureTreeOperations.currentType(selection) != SelectionType.SPELLS) {
+                continue;
+            }
+            featRow.getPicks().stream()
+                    .filter(pick -> pick.getSpell() != null
+                            && ActiveFeatureResolver.sameFeature(pick.getSelectionFeature(), selection))
+                    .limit(FeatFeatures.picksNeeded(selection))
+                    .forEach(pick -> {
+                        GrantedSpellDTO row = pickedRow(pick.getSpell(), selection, featName, casting,
+                                used.byFeatPick().get(pick.getId()));
+                        row.setCharacterFeatPickId(pick.getId());
+                        row.setCharacterFeatId(featRow.getId());
+                        rows.add(row);
+                    });
         }
     }
 
@@ -577,8 +742,9 @@ public class SpellbookAssembler {
     // this loop and would otherwise emit two rows for the item's own
     // passive -- deduped by spellEffectId across the WHOLE item walk (one
     // set, declared outside the entry loop), first attuned copy wins.
-    private void addItemGrantedSpells(List<GrantedSpellDTO> rows, Long characterId,
-                                      Map<SpellUseKey, Integer> usedByKey) {
+    //
+    // S10: an item defines no spellcasting ability, so its rows carry none.
+    private void addItemGrantedSpells(List<GrantedSpellDTO> rows, Long characterId, UseStates used) {
         Set<Long> seenSpellEffectIds = new LinkedHashSet<>();
         for (InventoryItem entry : inventoryItemRepository.findByCharacterIdOrderByIdAsc(characterId)) {
             CatalogItem item = entry.getCatalogItem();
@@ -593,19 +759,19 @@ public class SpellbookAssembler {
                 // null and featureName is the passive's OWN name (D5's "for
                 // an item-owned passive, the passive's name" rule).
                 addPassiveGrantedSpells(rows, passive, passive.getName(), item.getName(), null, null,
-                        seenSpellEffectIds, usedByKey);
+                        seenSpellEffectIds, Casting.NONE, used);
             }
         }
     }
 
     private void addFeatureGrantedSpells(List<GrantedSpellDTO> rows, Feature feature, String sourceName,
-                                         Long characterFeatId, Map<SpellUseKey, Integer> usedByKey) {
+                                         Long characterFeatId, Casting casting, UseStates used) {
         if (feature.getPassives() == null) {
             return;
         }
         for (Passive passive : feature.getPassives()) {
             addPassiveGrantedSpells(rows, passive, feature.getName(), sourceName, feature.getId(), characterFeatId,
-                    null, usedByKey);
+                    null, casting, used);
         }
     }
 
@@ -622,7 +788,7 @@ public class SpellbookAssembler {
     // in grantedRow where a null spell would already have thrown.
     private void addPassiveGrantedSpells(List<GrantedSpellDTO> rows, Passive passive, String featureName,
                                          String sourceName, Long featureId, Long characterFeatId,
-                                         Set<Long> dedupeSpellEffectIds, Map<SpellUseKey, Integer> usedByKey) {
+                                         Set<Long> dedupeSpellEffectIds, Casting casting, UseStates used) {
         if (passive.getSpellEffects() == null) {
             return;
         }
@@ -633,7 +799,7 @@ public class SpellbookAssembler {
             if (dedupeSpellEffectIds != null && !dedupeSpellEffectIds.add(effect.getId())) {
                 continue;
             }
-            rows.add(grantedRow(effect, featureName, sourceName, featureId, characterFeatId, usedByKey));
+            rows.add(grantedRow(effect, featureName, sourceName, featureId, characterFeatId, casting, used));
         }
     }
 
@@ -643,8 +809,8 @@ public class SpellbookAssembler {
     // reads the use-state map, keyed the same way CharacterUseState's own
     // per-feat-copy independence works.
     private static GrantedSpellDTO grantedRow(SpellEffect effect, String featureName, String sourceName,
-                                              Long featureId, Long characterFeatId,
-                                              Map<SpellUseKey, Integer> usedByKey) {
+                                              Long featureId, Long characterFeatId, Casting casting,
+                                              UseStates used) {
         GrantedSpellDTO dto = new GrantedSpellDTO();
         dto.setSpellEffectId(effect.getId());
         Spell spell = effect.getSpell();
@@ -660,9 +826,44 @@ public class SpellbookAssembler {
         if (effect.getAccessType() == SpellAccessType.LIMITED) {
             dto.setMaxUses(effect.getMaxUses());
             dto.setRegainAt(effect.getRegainAt());
-            dto.setUsed(usedByKey.get(new SpellUseKey(effect.getId(), characterFeatId)));
+            dto.setUsed(used.byEffect().get(new SpellUseKey(effect.getId(), characterFeatId)));
         }
+        withCasting(dto, casting);
         return dto;
+    }
+
+    // B3a S12: the row of one picked spell. `featureId` is the spell choice
+    // itself, `featureName` the top-level feature it belongs to ("Pact Boon"
+    // for the Tome's nested cantrips). P1: ALWAYS (stored as null) and AT_WILL
+    // are PERMANENT, with `atWill` telling the two apart; only LIMITED has a
+    // counter -- the choice's uses per pick, spent on the pick's own row.
+    private static GrantedSpellDTO pickedRow(Spell spell, Feature selection, String sourceName, Casting casting,
+                                             Integer used) {
+        GrantedSpellDTO dto = new GrantedSpellDTO();
+        dto.setSpellId(spell.getId());
+        dto.setSpellName(spell.getName());
+        dto.setSpellLevel(spell.getLevel());
+        boolean limited = selection.getSpellAccess() == SpellChoiceAccess.LIMITED;
+        dto.setAccessType(limited ? SpellAccessType.LIMITED : SpellAccessType.PERMANENT);
+        dto.setAtWill(selection.getSpellAccess() == SpellChoiceAccess.AT_WILL);
+        dto.setUseCost(1);
+        dto.setFeatureName(ActiveFeatureResolver.topFeatureName(selection));
+        dto.setFeatureId(selection.getId());
+        dto.setSourceName(sourceName);
+        if (limited) {
+            dto.setMaxUses(selection.getSpellUses());
+            dto.setRegainAt(selection.getSpellRegainAt());
+            dto.setUsed(used);
+        }
+        withCasting(dto, casting);
+        return dto;
+    }
+
+    // S10: the one place a granted row gets its casting numbers.
+    private static void withCasting(GrantedSpellDTO dto, Casting casting) {
+        dto.setAbility(casting.ability());
+        dto.setSaveDc(casting.saveDc());
+        dto.setAttackBonus(casting.attackBonus());
     }
 
     // Two statements for every class whose lists the caster entries reach: the

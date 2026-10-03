@@ -1026,6 +1026,96 @@ rule as 5c.
 - `404` — unknown campaign/character, or the id is not an adjustment of this
   character under that kind (a player's own manual row is never deleted here).
 
+## 6. Picked spells on the spellbook and their use counters (B3a)
+
+### 6a. `granted` rows of the spellbook
+
+`GET /api/{campaignId}/characters/{characterId}/spellbook?userId={userId}` returns `granted`:
+the spells a character has without preparing them. Since B3a it holds two
+kinds of rows, sorted by spell name:
+
+- a **SpellEffect row** (a feature's or an attuned item's passive), keyed by
+  `spellEffectId` (plus `characterFeatId` for a feat's copy), as before;
+- a **picked spell** -- one row per spell picked in a spell choice. Its
+  `spellEffectId` is `null` and exactly one of `characterPickId` (a class,
+  subclass or species choice) and `characterFeatPickId` (a feat's choice) is
+  set. That id is the row's key and the owner of its use counter.
+
+```json
+{ "spellEffectId": null, "characterPickId": 91, "characterFeatPickId": null,
+  "spellId": 12, "spellName": "Fire Bolt", "spellLevel": 0,
+  "accessType": "PERMANENT", "atWill": false,
+  "useCost": 1, "maxUses": null, "regainAt": null, "used": null,
+  "featureName": "Cantrip", "featureId": 310, "sourceName": "High Elf",
+  "characterFeatId": null,
+  "ability": "INT", "saveDc": 13, "attackBonus": 5 }
+```
+
+Picked spells:
+
+- A pick counts while its choice is open (reached level, class scope, and
+  for a nested choice the option above it picked) and only the first
+  *allowed* distinct picks of a choice count; a feat's picks count while the
+  feat row is active, up to each choice's pick count. Stored picks are not
+  checked against the choice's filters again.
+- `featureId` is the spell choice; `featureName` is the top-level feature it
+  belongs to (`Pact Boon` for the Tome's nested cantrips). `sourceName` is
+  the class's, subclass's, species' or feat's name. A feat's row also
+  carries `characterFeatId`.
+- Availability (`spellAccess` of the choice): `ALWAYS` (or unset) and
+  `AT_WILL` are `accessType: "PERMANENT"`, with `atWill: true` for
+  `AT_WILL`; `LIMITED` is `accessType: "LIMITED"` with `maxUses` = the
+  choice's `spellUses` **per picked spell**, `regainAt` = its
+  `spellRegainAt` (`SHORT_REST` or `LONG_REST`) and `used` = that pick's
+  counter (`null` = never spent). `atWill` is `false` on every SpellEffect
+  row.
+- Picked spells are never in `prepared` and never count against a class's
+  `preparedCantrips` / `preparedSpells`.
+
+Every granted row carries what its source casts with -- `ability`, `saveDc`
+(8 + proficiency bonus + modifier) and `attackBonus` (proficiency bonus +
+modifier), each `null` when the source defines none:
+
+| Source | Ability |
+|---|---|
+| Class or subclass | The class entry's spellcasting, the same numbers as its block in `classes` |
+| Species | The character's species spellcasting ability; all three `null` when none is set |
+| Feat | The feat row's pick on its active spellcasting-ability choice; all three `null` without one |
+| Item | Always `null` |
+
+With an ability whose score is unknown, `ability` is set and the two numbers
+are `null`.
+
+### 6b. Use counters
+
+```
+PUT /api/{campaignId}/characters/{characterId}/use-state?userId={userId}
+```
+
+Body: `{ featureId?, spellEffectId?, characterPickId?, characterFeatPickId?,
+characterFeatId?, used }`. Exactly one of `featureId`, `spellEffectId`,
+`characterPickId` and `characterFeatPickId` names the counter's owner;
+`characterFeatId` scopes a feature's or spell effect's counter to one copy
+of a feat and is not read with a pick. `200 {"used": n}`; `used: 0` keeps
+the counter at 0.
+
+For a picked spell send the `characterPickId` / `characterFeatPickId` of its
+granted row:
+
+| Case | Response |
+|---|---|
+| None or more than one of the four owner fields | `400` `exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set` |
+| `used` missing or negative | `400` `used must be zero or a positive integer` |
+| Unknown pick | `404` |
+| The pick belongs to another character | `400` `the pick does not belong to this character` |
+| The pick is no spell pick, or its choice is not `LIMITED` | `400` `useState is only tracked for picks of a LIMITED spell choice` |
+| `used` above the choice's `spellUses` | `400` `used must be between 0 and N` |
+
+`POST .../rest` clears a picked spell's counter by its choice's
+`spellRegainAt`: a short rest clears the `SHORT_REST` ones, a long rest
+both; a dawn clears none. A counter is removed with its pick (the editor
+keeps the row of a pick that stays).
+
 ## Open items for the FE worker to flag back if wrong
 
 1. **No update/re-import semantics.** Uploading a second PDF for the same

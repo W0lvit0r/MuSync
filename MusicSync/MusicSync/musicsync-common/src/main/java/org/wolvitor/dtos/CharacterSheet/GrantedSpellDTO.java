@@ -3,6 +3,7 @@ package org.wolvitor.dtos.CharacterSheet;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SpellAccessType;
 
@@ -19,13 +20,35 @@ import org.wolvitor.enums.SpellAccessType;
 @NoArgsConstructor
 public class GrantedSpellDTO {
 
-    // The SpellEffect row this entry mirrors, and the spell it grants.
+    // The SpellEffect row this entry mirrors, and the spell it grants. Null
+    // for a picked spell (B3a), which is keyed by its pick below instead.
     private Long spellEffectId;
+
+    // B3a P4: a spell picked in a spell choice -- the pick that owns the row
+    // and its use counter. characterPickId for a class, subclass or species
+    // choice, characterFeatPickId for a feat's; exactly one of the two is set
+    // on such a row, and both are null on a SpellEffect row.
+    private Long characterPickId;
+    private Long characterFeatPickId;
     private Long spellId;
     private String spellName;
     private int spellLevel;
 
+    // A picked spell maps its choice's availability here (B3a P1): always and
+    // at will are PERMANENT, limited is LIMITED.
     private SpellAccessType accessType;
+
+    // B3a P1: a picked spell of an at-will choice (cast without a slot).
+    // False on every other row.
+    private boolean atWill;
+
+    // B3a S10: what the row's source casts with -- the class entry's
+    // spellcasting, the species' chosen ability, or the feat's picked
+    // spellcasting ability. Each is null when the source defines none (always
+    // for an item); the numbers are also null when the score is unknown.
+    private Ability ability;
+    private Integer saveDc;
+    private Integer attackBonus;
 
     // As stored on the SpellEffect: 1 for everything but a LIMITED pool
     // effect (Flurry-of-Blows-style, where one use costs more than 1). Final

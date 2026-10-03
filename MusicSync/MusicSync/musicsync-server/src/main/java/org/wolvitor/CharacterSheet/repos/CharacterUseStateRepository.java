@@ -19,5 +19,10 @@ public interface CharacterUseStateRepository extends JpaRepository<CharacterUseS
 
     Optional<CharacterUseState> findByCharacter_IdAndSpellEffect_IdAndCharacterFeatIsNull(Long characterId, Long spellEffectId);
 
+    // B3a: a picked spell's counter -- one row per pick (V40's unique indexes).
+    Optional<CharacterUseState> findByCharacterPick_Id(Long characterPickId);
+
+    Optional<CharacterUseState> findByCharacterFeatPick_Id(Long characterFeatPickId);
+
     void deleteByCharacter_IdAndIdIn(Long characterId, Collection<Long> ids);
 }

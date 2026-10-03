@@ -311,7 +311,7 @@ public final class ActiveFeatureResolver {
     }
 
     // Ids when both are persisted, identity otherwise (in-memory fixtures).
-    static boolean sameFeature(Feature a, Feature b) {
+    public static boolean sameFeature(Feature a, Feature b) {
         if (a.getId() != null && b.getId() != null) {
             return a.getId().equals(b.getId());
         }
@@ -320,7 +320,7 @@ public final class ActiveFeatureResolver {
 
     // The name of the top-level feature a (possibly nested) choice belongs to:
     // "Ability Score Improvement" for an ASI's nested "Abilities" choice.
-    private static String topFeatureName(Feature feature) {
+    public static String topFeatureName(Feature feature) {
         Feature top = feature;
         while (top.getParentFeature() != null) {
             top = top.getParentFeature();

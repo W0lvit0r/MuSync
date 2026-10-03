@@ -7,8 +7,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
+import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterUseState;
+import org.wolvitor.CharacterSheet.repos.CharacterFeatPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterPickRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.SpellEffect;
@@ -20,12 +24,15 @@ import org.wolvitor.dtos.CharacterSheet.RestRequestDTO;
 import org.wolvitor.dtos.CharacterSheet.UseStateRequestDTO;
 import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 // E2 sheet parity: per-character spent-use counters (CharacterUseState).
 // Readable/writable under the same owner-or-DM rule as
@@ -44,7 +51,12 @@ public class CharacterUseStateService {
 
     static final String FORBIDDEN_CHANGE =
             "only the character's owner or the campaign's DM can change this character's use state";
-    static final String EXACTLY_ONE_SOURCE = "exactly one of featureId and spellEffectId must be set";
+    static final String EXACTLY_ONE_SOURCE =
+            "exactly one of featureId, spellEffectId, characterPickId and characterFeatPickId must be set";
+    // B3a: counters owned by a picked spell (setPickUseState).
+    static final String PICK_NOT_OWNED = "the pick does not belong to this character";
+    static final String NOT_LIMITED_PICK = "useState is only tracked for picks of a LIMITED spell choice";
+    static final String USED_WITHIN_PICK_USES = "used must be between 0 and ";
     static final String USED_NON_NEGATIVE = "used must be zero or a positive integer";
     static final String FEAT_NOT_OWNED = "characterFeatId does not belong to this character";
     static final String INVALID_REST_TYPE = "restType must be SHORT_REST, LONG_REST or DAWN";
@@ -63,6 +75,8 @@ public class CharacterUseStateService {
     private final FeatureRepository featureRepository;
     private final SpellEffectRepository spellEffectRepository;
     private final CharacterFeatRepository characterFeatRepository;
+    private final CharacterPickRepository characterPickRepository;
+    private final CharacterFeatPickRepository characterFeatPickRepository;
 
     // Idempotent upsert: used:0 sets the row to 0, it never deletes it (a
     // character can zero out a counter and still see it on the sheet).
@@ -79,12 +93,16 @@ public class CharacterUseStateService {
         Character character = access.character();
 
         boolean hasFeature = request.getFeatureId() != null;
-        boolean hasSpellEffect = request.getSpellEffectId() != null;
-        if (hasFeature == hasSpellEffect) {
+        long owners = Stream.of(request.getFeatureId(), request.getSpellEffectId(), request.getCharacterPickId(),
+                request.getCharacterFeatPickId()).filter(Objects::nonNull).count();
+        if (owners != 1) {
             return badRequest(EXACTLY_ONE_SOURCE);
         }
         if (request.getUsed() == null || request.getUsed() < 0) {
             return badRequest(USED_NON_NEGATIVE);
+        }
+        if (request.getCharacterPickId() != null || request.getCharacterFeatPickId() != null) {
+            return setPickUseState(character, request);
         }
 
         Feature feature = null;
@@ -139,11 +157,66 @@ public class CharacterUseStateService {
         return ResponseEntity.ok(Map.of("used", saved.getUsed()));
     }
 
+    // B3a S12: the counter of a picked spell, owned by the pick itself (a
+    // class / subclass / species pick or a feat's pick), so two spells of one
+    // choice count apart. Unlike the feature and effect counters above, the
+    // pick must be this character's own; whether its choice is still open is
+    // not checked (the same looseness as above). Only a LIMITED choice has
+    // uses, and `used` stays within them. characterFeatId is not read.
+    private ResponseEntity<?> setPickUseState(Character character, UseStateRequestDTO request) {
+        CharacterPick pick = null;
+        CharacterFeatPick featPick = null;
+        Long ownerId;
+        Feature choice;
+        boolean spellPick;
+        if (request.getCharacterPickId() != null) {
+            Optional<CharacterPick> pickOptional = characterPickRepository.findById(request.getCharacterPickId());
+            if (pickOptional.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            pick = pickOptional.get();
+            ownerId = pick.getCharacter().getId();
+            choice = pick.getSelectionFeature();
+            spellPick = pick.getSpell() != null;
+        } else {
+            Optional<CharacterFeatPick> pickOptional =
+                    characterFeatPickRepository.findById(request.getCharacterFeatPickId());
+            if (pickOptional.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            featPick = pickOptional.get();
+            ownerId = featPick.getCharacterFeat().getCharacter().getId();
+            choice = featPick.getSelectionFeature();
+            spellPick = featPick.getSpell() != null;
+        }
+        if (!character.getId().equals(ownerId)) {
+            return badRequest(PICK_NOT_OWNED);
+        }
+        if (!spellPick || choice.getSpellAccess() != SpellChoiceAccess.LIMITED) {
+            return badRequest(NOT_LIMITED_PICK);
+        }
+        int uses = choice.getSpellUses() == null ? 0 : choice.getSpellUses();
+        if (request.getUsed() > uses) {
+            return badRequest(USED_WITHIN_PICK_USES + uses);
+        }
+
+        Optional<CharacterUseState> existing = pick != null
+                ? characterUseStateRepository.findByCharacterPick_Id(pick.getId())
+                : characterUseStateRepository.findByCharacterFeatPick_Id(featPick.getId());
+        CharacterUseState row = existing.orElseGet(() -> new CharacterUseState(null, character, null, null, null, 0));
+        row.setCharacterPick(pick);
+        row.setCharacterFeatPick(featPick);
+        row.setUsed(request.getUsed());
+        CharacterUseState saved = characterUseStateRepository.save(row);
+        return ResponseEntity.ok(Map.of("used", saved.getUsed()));
+    }
+
     // Deletes this character's counters whose owning Feature/SpellEffect
     // regainAt matches the rest taken. SHORT_REST clears SHORT_REST rows;
     // LONG_REST clears SHORT_REST and LONG_REST rows (a long rest includes a
     // short rest's worth of recovery); DAWN clears DAWN rows. A row whose
-    // regainAt is null or NEVER is never cleared, by any rest.
+    // regainAt is null or NEVER is never cleared, by any rest. B3a: a picked
+    // spell's counter follows its choice's spellRegainAt the same way.
     @Transactional
     public ResponseEntity<?> rest(Long campaignId, Long userId, Long characterId, RestRequestDTO request) {
         Object accessOrError = characterInventoryService.findCharacterForUpdate(campaignId, characterId);
@@ -190,6 +263,12 @@ public class CharacterUseStateService {
         }
         if (row.getSpellEffect() != null) {
             return cleared.contains(row.getSpellEffect().getRegainAt());
+        }
+        if (row.getCharacterPick() != null) {
+            return cleared.contains(row.getCharacterPick().getSelectionFeature().getSpellRegainAt());
+        }
+        if (row.getCharacterFeatPick() != null) {
+            return cleared.contains(row.getCharacterFeatPick().getSelectionFeature().getSpellRegainAt());
         }
         return false;
     }

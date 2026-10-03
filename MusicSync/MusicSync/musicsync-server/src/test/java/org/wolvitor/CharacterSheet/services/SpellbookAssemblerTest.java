@@ -11,6 +11,7 @@ import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.CharacterUseState;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SpellClass;
@@ -26,7 +27,9 @@ import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
 import org.wolvitor.Classes.entities.Passive;
 import org.wolvitor.Classes.entities.SpellEffect;
+import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.Inventory.entities.InventoryItem;
 import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellUpcastRow;
@@ -36,18 +39,22 @@ import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.Spells.services.SpellUpcastResolver;
+import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.entitites.User;
 import org.wolvitor.dtos.CharacterSheet.GrantedSpellDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookClassDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookDTO;
 import org.wolvitor.dtos.CharacterSheet.SpellbookEntryDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.AbilityPurpose;
 import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.DamageDie;
 import org.wolvitor.enums.DamageTypes;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.RegainAt;
 import org.wolvitor.enums.SelectionType;
 import org.wolvitor.enums.SpellAccessType;
+import org.wolvitor.enums.SpellChoiceAccess;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -950,6 +957,531 @@ class SpellbookAssemblerTest {
 
         assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getSourceName)
                 .containsExactly(tuple("Misty Step", "Fey Touched"));
+    }
+
+    // --- granted: picked spells (character creation B3a) ---------------------
+
+    @Test
+    void pickedSpeciesCantripIsGranted() {
+        Character character = character();
+        givenClasses();
+        Feature cantrip = spellChoice(801L, "Cantrip", 1, 1, 0);
+        character.setLinkedSpecies(species("High Elf", cantrip));
+        Spell fireBolt = spell(1L, "Fire Bolt", 0);
+        character.getPicks().add(spellPick(900L, character, cantrip, fireBolt));
+        givenSpells(fireBolt);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getSpellId()).isEqualTo(1L);
+            assertThat(row.getSpellName()).isEqualTo("Fire Bolt");
+            assertThat(row.getSpellLevel()).isZero();
+            assertThat(row.getSourceName()).isEqualTo("High Elf");
+            assertThat(row.getFeatureName()).isEqualTo("Cantrip");
+            assertThat(row.getFeatureId()).isEqualTo(801L);
+            assertThat(row.getAccessType()).isEqualTo(SpellAccessType.PERMANENT);
+            assertThat(row.isAtWill()).isFalse();
+            assertThat(row.getCharacterPickId()).isEqualTo(900L);
+            assertThat(row.getCharacterFeatPickId()).isNull();
+            assertThat(row.getSpellEffectId()).isNull();
+            assertThat(row.getCharacterFeatId()).isNull();
+            assertThat(row.getUseCost()).isEqualTo(1);
+            assertThat(row.getMaxUses()).isNull();
+            assertThat(row.getRegainAt()).isNull();
+            assertThat(row.getUsed()).isNull();
+        });
+    }
+
+    // The choice is reached at class level 5; the entry is level 3.
+    @Test
+    void pickedSpellOfAClosedChoiceIsNot() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Feature later = spellChoice(801L, "Later Spell", 5, 1, 1);
+        wizard.getLinkedClass().getFeatures().add(later);
+        givenClasses(wizard);
+        Spell shield = spell(1L, "Shield", 1);
+        character.getPicks().add(spellPick(900L, character, later, shield));
+        givenSpells(shield);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).isEmpty();
+    }
+
+    // One pick allowed, three stored (one of them twice the same spell): the
+    // first distinct one in pick order counts.
+    @Test
+    void surplusPickedSpellsAreIgnored() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Feature choice = spellChoice(801L, "Bonus Spells", 1, 2, 1);
+        wizard.getLinkedClass().getFeatures().add(choice);
+        givenClasses(wizard);
+        Spell shield = spell(1L, "Shield", 1);
+        Spell sleep = spell(2L, "Sleep", 1);
+        Spell alarm = spell(3L, "Alarm", 1);
+        // Added out of id order on purpose.
+        character.getPicks().add(spellPick(903L, character, choice, alarm));
+        character.getPicks().add(spellPick(901L, character, choice, shield));
+        character.getPicks().add(spellPick(900L, character, choice, shield));
+        character.getPicks().add(spellPick(902L, character, choice, sleep));
+        givenSpells(shield, sleep, alarm);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getCharacterPickId)
+                .containsExactly(tuple("Shield", 900L), tuple("Sleep", 902L));
+    }
+
+    // Pact of the Tome: its cantrips count only while the Tome option is
+    // picked. The row names the top-level feature and carries the nested choice.
+    @Test
+    void nestedSpellPicksNeedTheirOption() {
+        Character character = character();
+        Class warlock = classEntry(10L, "Warlock", CasterProgression.PACT, 3, Ability.CHA);
+        Feature boon = new Feature(810L, null, 3, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        boon.setName("Pact Boon");
+        boon.setKind(FeatureKind.CHOICE);
+        boon.setSelectionType(SelectionType.OPTIONS);
+        boon.getPickCounts().add(new FeaturePickCount(null, boon, 3, 1));
+        Feature tome = option(boon, 811L, "Pact of the Tome");
+        option(boon, 812L, "Pact of the Blade");
+        Feature cantrips = spellChoice(813L, "Cantrips", 3, 3, 0);
+        cantrips.setParentFeature(tome);
+        tome.getOptions().add(cantrips);
+        warlock.getLinkedClass().getFeatures().add(boon);
+        givenClasses(warlock);
+        Spell guidance = spell(1L, "Guidance", 0);
+        character.getPicks().add(spellPick(900L, character, cantrips, guidance));
+        givenSpells(guidance);
+
+        assertThat(assembler().assemble(character, null).getGranted()).isEmpty();
+
+        character.getPicks().add(optionPick(901L, character, boon, tome));
+
+        assertThat(assembler().assemble(character, null).getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getSpellName()).isEqualTo("Guidance");
+            assertThat(row.getFeatureName()).isEqualTo("Pact Boon");
+            assertThat(row.getFeatureId()).isEqualTo(813L);
+            assertThat(row.getSourceName()).isEqualTo("Warlock");
+            assertThat(row.getCharacterPickId()).isEqualTo(900L);
+        });
+    }
+
+    // Mystic Arcanum: once per long rest, counted on the pick.
+    @Test
+    void limitedPickHasItsOwnCounter() {
+        Character character = character();
+        Class warlock = classEntry(10L, "Warlock", CasterProgression.PACT, 11, Ability.CHA);
+        Feature arcanum = limitedSpellChoice(801L, "Mystic Arcanum", 11, 1, 6, 1, RegainAt.LONG_REST);
+        warlock.getLinkedClass().getFeatures().add(arcanum);
+        givenClasses(warlock);
+        Spell eyebite = spell(1L, "Eyebite", 6);
+        CharacterPick pick = spellPick(900L, character, arcanum, eyebite);
+        character.getPicks().add(pick);
+        givenSpells(eyebite);
+        givenUseStates(pickUseState(character, pick, 1));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAccessType()).isEqualTo(SpellAccessType.LIMITED);
+            assertThat(row.isAtWill()).isFalse();
+            assertThat(row.getMaxUses()).isEqualTo(1);
+            assertThat(row.getRegainAt()).isEqualTo(RegainAt.LONG_REST);
+            assertThat(row.getUsed()).isEqualTo(1);
+            assertThat(row.getCharacterPickId()).isEqualTo(900L);
+        });
+    }
+
+    // Signature Spells: each picked spell once per short rest, on its own.
+    @Test
+    void twoLimitedPicksOfOneChoiceCountSeparately() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 20, Ability.INT);
+        Feature signature = limitedSpellChoice(801L, "Signature Spells", 20, 2, 3, 1, RegainAt.SHORT_REST);
+        wizard.getLinkedClass().getFeatures().add(signature);
+        givenClasses(wizard);
+        Spell fireball = spell(1L, "Fireball", 3);
+        Spell counterspell = spell(2L, "Counterspell", 3);
+        CharacterPick spent = spellPick(900L, character, signature, fireball);
+        character.getPicks().add(spent);
+        character.getPicks().add(spellPick(901L, character, signature, counterspell));
+        givenSpells(fireball, counterspell);
+        givenUseStates(pickUseState(character, spent, 1));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted())
+                .extracting(GrantedSpellDTO::getSpellName, GrantedSpellDTO::getCharacterPickId,
+                        GrantedSpellDTO::getMaxUses, GrantedSpellDTO::getUsed)
+                .containsExactly(tuple("Counterspell", 901L, 1, null), tuple("Fireball", 900L, 1, 1));
+    }
+
+    @Test
+    void atWillPickIsFlagged() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 18, Ability.INT);
+        Feature mastery = spellChoice(801L, "Spell Mastery", 18, 1, 1);
+        mastery.setSpellAccess(SpellChoiceAccess.AT_WILL);
+        wizard.getLinkedClass().getFeatures().add(mastery);
+        givenClasses(wizard);
+        Spell shield = spell(1L, "Shield", 1);
+        character.getPicks().add(spellPick(900L, character, mastery, shield));
+        givenSpells(shield);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAccessType()).isEqualTo(SpellAccessType.PERMANENT);
+            assertThat(row.isAtWill()).isTrue();
+            assertThat(row.getMaxUses()).isNull();
+            assertThat(row.getUsed()).isNull();
+        });
+    }
+
+    // Magic Initiate: the picked class option opens its spell choices.
+    @Test
+    void featSpellPicksAreGranted() {
+        Character character = character();
+        givenClasses();
+        Spell light = spell(1L, "Light", 0);
+        Spell bless = spell(2L, "Bless", 1);
+        MagicInitiate feat = magicInitiate(character);
+        feat.row.getPicks().add(featOptionPick(950L, feat.row, feat.spellList, feat.cleric));
+        CharacterFeatPick cantripPick = featSpellPick(951L, feat.row, feat.cantrips, light);
+        CharacterFeatPick spellPick = featSpellPick(952L, feat.row, feat.firstLevel, bless);
+        feat.row.getPicks().add(cantripPick);
+        feat.row.getPicks().add(spellPick);
+        // One cantrip allowed: the second pick is surplus.
+        feat.row.getPicks().add(featSpellPick(953L, feat.row, feat.cantrips, spell(3L, "Mending", 0)));
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(feat.row));
+        givenUseStates(featPickUseState(character, spellPick, 1));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).extracting(GrantedSpellDTO::getSpellName).containsExactly("Bless", "Light");
+        assertThat(book.getGranted()).allSatisfy(row -> {
+            assertThat(row.getSourceName()).isEqualTo("Magic Initiate");
+            assertThat(row.getFeatureName()).isEqualTo("Spell List");
+            assertThat(row.getCharacterFeatId()).isEqualTo(feat.row.getId());
+            assertThat(row.getCharacterPickId()).isNull();
+            assertThat(row.getSpellEffectId()).isNull();
+        });
+        GrantedSpellDTO blessRow = book.getGranted().get(0);
+        assertThat(blessRow.getCharacterFeatPickId()).isEqualTo(952L);
+        assertThat(blessRow.getFeatureId()).isEqualTo(feat.firstLevel.getId());
+        assertThat(blessRow.getAccessType()).isEqualTo(SpellAccessType.LIMITED);
+        assertThat(blessRow.getMaxUses()).isEqualTo(1);
+        assertThat(blessRow.getRegainAt()).isEqualTo(RegainAt.LONG_REST);
+        assertThat(blessRow.getUsed()).isEqualTo(1);
+        GrantedSpellDTO lightRow = book.getGranted().get(1);
+        assertThat(lightRow.getCharacterFeatPickId()).isEqualTo(951L);
+        assertThat(lightRow.getFeatureId()).isEqualTo(feat.cantrips.getId());
+        assertThat(lightRow.getAccessType()).isEqualTo(SpellAccessType.PERMANENT);
+        assertThat(lightRow.getUsed()).isNull();
+    }
+
+    @Test
+    void featSpellUnderAnUnpickedOptionIsNot() {
+        Character character = character();
+        givenClasses();
+        MagicInitiate feat = magicInitiate(character);
+        feat.row.getPicks().add(featSpellPick(951L, feat.row, feat.cantrips, spell(1L, "Light", 0)));
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(feat.row));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).isEmpty();
+    }
+
+    // The feat fills a FEAT choice no class of the character has.
+    @Test
+    void inactiveFeatGrantsNothing() {
+        Character character = character();
+        givenClasses();
+        MagicInitiate feat = magicInitiate(character);
+        feat.row.getPicks().add(featOptionPick(950L, feat.row, feat.spellList, feat.cleric));
+        feat.row.getPicks().add(featSpellPick(951L, feat.row, feat.cantrips, spell(1L, "Light", 0)));
+        Feature featChoice = new Feature(500L, null, 4, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        featChoice.setKind(FeatureKind.CHOICE);
+        featChoice.setSelectionType(SelectionType.FEAT);
+        feat.row.setChoiceFeature(featChoice);
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(feat.row));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).isEmpty();
+    }
+
+    // Owner ruling: a picked spell is no prepared row and uses no budget.
+    @Test
+    void pickedSpellsDoNotCountAgainstTheBudget() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Feature choice = spellChoice(801L, "Bonus Spells", 1, 2, 0);
+        wizard.getLinkedClass().getFeatures().add(choice);
+        givenClasses(wizard);
+        Spell light = spell(1L, "Light", 0);
+        Spell mending = spell(2L, "Mending", 0);
+        character.getPicks().add(spellPick(900L, character, choice, light));
+        character.getPicks().add(spellPick(901L, character, choice, mending));
+        givenSpells(light, mending);
+        givenCharacterSpells(
+                preparedSpell(1L, character, spell(100L, "Fire Bolt", 0), wizard),
+                preparedSpell(2L, character, spell(101L, "Shield", 1), wizard));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).hasSize(2);
+        assertThat(classNamed(book, "Wizard").getPreparedCantrips()).isEqualTo(1);
+        assertThat(classNamed(book, "Wizard").getPreparedSpells()).isEqualTo(1);
+        assertThat(book.getPrepared()).extracting(entry -> entry.getSpell().getName())
+                .containsExactly("Fire Bolt", "Shield");
+    }
+
+    // INT 18 (+4), proficiency bonus 2 -- the class entry's own numbers.
+    @Test
+    void castingNumbersForAClassSource() {
+        Character character = character();
+        Class wizard = classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT);
+        Feature choice = spellChoice(801L, "Bonus Spells", 1, 1, 0);
+        wizard.getLinkedClass().getFeatures().add(choice);
+        givenClasses(wizard);
+        Spell light = spell(1L, "Light", 0);
+        character.getPicks().add(spellPick(900L, character, choice, light));
+        givenSpells(light);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAbility()).isEqualTo(Ability.INT);
+            assertThat(row.getSaveDc()).isEqualTo(14);        // 8 + 2 + 4
+            assertThat(row.getAttackBonus()).isEqualTo(6);    // 2 + 4
+        });
+        assertThat(classNamed(book, "Wizard").getSpellcasting().getSaveDC()).isEqualTo(14);
+    }
+
+    // The ability the species link chose (CHA 14, +2); nothing when it chose none.
+    @Test
+    void castingNumbersForASpeciesSource() {
+        Character character = character();
+        givenClasses();
+        Feature cantrip = spellChoice(801L, "Cantrip", 1, 1, 0);
+        character.setLinkedSpecies(species("High Elf", cantrip));
+        Spell fireBolt = spell(1L, "Fire Bolt", 0);
+        character.getPicks().add(spellPick(900L, character, cantrip, fireBolt));
+        givenSpells(fireBolt);
+
+        assertThat(assembler().assemble(character, null).getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAbility()).isNull();
+            assertThat(row.getSaveDc()).isNull();
+            assertThat(row.getAttackBonus()).isNull();
+        });
+
+        character.setSpeciesSpellcastingAbility(Ability.CHA);
+
+        assertThat(assembler().assemble(character, null).getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAbility()).isEqualTo(Ability.CHA);
+            assertThat(row.getSaveDc()).isEqualTo(12);        // 8 + 2 + 2
+            assertThat(row.getAttackBonus()).isEqualTo(4);    // 2 + 2
+        });
+    }
+
+    // The feat row's pick on its active spellcasting-ability choice (WIS 16, +3).
+    @Test
+    void castingNumbersForAFeatSource() {
+        Character character = character();
+        givenClasses();
+        MagicInitiate feat = magicInitiate(character);
+        feat.row.getPicks().add(featOptionPick(950L, feat.row, feat.spellList, feat.cleric));
+        feat.row.getPicks().add(featSpellPick(951L, feat.row, feat.cantrips, spell(1L, "Light", 0)));
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of(feat.row));
+
+        assertThat(assembler().assemble(character, null).getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAbility()).isNull();
+            assertThat(row.getSaveDc()).isNull();
+            assertThat(row.getAttackBonus()).isNull();
+        });
+
+        CharacterFeatPick abilityPick = CharacterFeatPick.ability(feat.row, feat.ability, Ability.WIS);
+        abilityPick.setId(954L);
+        feat.row.getPicks().add(abilityPick);
+
+        assertThat(assembler().assemble(character, null).getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getAbility()).isEqualTo(Ability.WIS);
+            assertThat(row.getSaveDc()).isEqualTo(13);        // 8 + 2 + 3
+            assertThat(row.getAttackBonus()).isEqualTo(5);    // 2 + 3
+        });
+    }
+
+    // A SpellEffect row of a subclass feature casts with its class entry's numbers.
+    @Test
+    void effectBasedGrantsGetCastingNumbersToo() {
+        Character character = character();
+        Class entry = classEntry(10L, "Cleric", CasterProgression.FULL, 3, Ability.WIS);
+        Subclass life = new Subclass(70L, entry.getLinkedClass(), null, "Life Domain");
+        Feature blessing = new Feature(71L, null, 3, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        blessing.setName("Blessing");
+        blessing.setKind(FeatureKind.CHOICE);
+        blessing.setSelectionType(SelectionType.OPTIONS);
+        blessing.getPickCounts().add(new FeaturePickCount(null, blessing, 3, 1));
+        Feature dawn = spellOption(blessing, 72L, "Dawn", 720L, spell(1L, "Light", 0));
+        life.getFeatures().add(blessing);
+        entry.setLinkedSubclass(life);
+        givenClasses(entry);
+        character.getPicks().add(CharacterPick.option(character, blessing, dawn));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getSpellEffectId()).isEqualTo(720L);
+            assertThat(row.getCharacterPickId()).isNull();
+            assertThat(row.isAtWill()).isFalse();
+            assertThat(row.getAbility()).isEqualTo(Ability.WIS);
+            assertThat(row.getSaveDc()).isEqualTo(13);        // 8 + 2 + 3
+            assertThat(row.getAttackBonus()).isEqualTo(5);
+        });
+    }
+
+    // An item defines no spellcasting ability of its own.
+    @Test
+    void itemGrantsHaveNone() {
+        Character character = character();
+        givenClasses(classEntry(10L, "Wizard", CasterProgression.FULL, 3, Ability.INT));
+        CatalogItem ring = new CatalogItem(60L, "Ring of Sparks", "d", null, null, 1.0);
+        Passive passive = new Passive(null, null, "Sparks", "d", new ArrayList<>(), new ArrayList<>(),
+                new ArrayList<>());
+        SpellEffect effect = new SpellEffect();
+        effect.setId(600L);
+        effect.setPassive(passive);
+        effect.setSpell(spell(1L, "Spark Bolt", 0));
+        effect.setAccessType(SpellAccessType.PERMANENT);
+        passive.getSpellEffects().add(effect);
+        ring.getPassives().add(passive);
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID))
+                .thenReturn(List.of(new InventoryItem(61L, CAMPAIGN_ID, 3L, ring, 1)));
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getGranted()).singleElement().satisfies(row -> {
+            assertThat(row.getSourceName()).isEqualTo("Ring of Sparks");
+            assertThat(row.getAbility()).isNull();
+            assertThat(row.getSaveDc()).isNull();
+            assertThat(row.getAttackBonus()).isNull();
+        });
+    }
+
+    // A SPELLS choice reached at `level` with `picks` picks of `spellLevel`.
+    private static Feature spellChoice(long id, String name, int level, int picks, int spellLevel) {
+        Feature choice = new Feature(id, null, level, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setName(name);
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setSelectionType(SelectionType.SPELLS);
+        choice.setSpellLevel(spellLevel);
+        choice.getPickCounts().add(new FeaturePickCount(null, choice, level, picks));
+        return choice;
+    }
+
+    private static Feature limitedSpellChoice(long id, String name, int level, int picks, int spellLevel, int uses,
+                                              RegainAt regainAt) {
+        Feature choice = spellChoice(id, name, level, picks, spellLevel);
+        choice.setSpellAccess(SpellChoiceAccess.LIMITED);
+        choice.setSpellUses(uses);
+        choice.setSpellRegainAt(regainAt);
+        return choice;
+    }
+
+    private static Feature option(Feature selection, long id, String name) {
+        Feature option = new Feature(id, null, selection.getLevel(), "d", null, null, new ArrayList<>(),
+                new ArrayList<>());
+        option.setName(name);
+        option.setKind(FeatureKind.OPTION);
+        option.setParentFeature(selection);
+        selection.getOptions().add(option);
+        return option;
+    }
+
+    private static Species species(String name, Feature... features) {
+        Species species = new Species(40L, null, null, name);
+        species.getFeatures().addAll(List.of(features));
+        return species;
+    }
+
+    private static CharacterPick spellPick(long id, Character character, Feature selection, Spell spell) {
+        CharacterPick pick = CharacterPick.spell(character, selection, spell);
+        pick.setId(id);
+        return pick;
+    }
+
+    private static CharacterPick optionPick(long id, Character character, Feature selection, Feature option) {
+        CharacterPick pick = CharacterPick.option(character, selection, option);
+        pick.setId(id);
+        return pick;
+    }
+
+    private static CharacterFeatPick featSpellPick(long id, CharacterFeat row, Feature selection, Spell spell) {
+        CharacterFeatPick pick = CharacterFeatPick.spell(row, selection, spell);
+        pick.setId(id);
+        return pick;
+    }
+
+    private static CharacterFeatPick featOptionPick(long id, CharacterFeat row, Feature selection, Feature option) {
+        CharacterFeatPick pick = CharacterFeatPick.option(row, selection, option);
+        pick.setId(id);
+        return pick;
+    }
+
+    private static CharacterUseState pickUseState(Character character, CharacterPick pick, int used) {
+        CharacterUseState state = new CharacterUseState(null, character, null, null, null, used);
+        state.setCharacterPick(pick);
+        return state;
+    }
+
+    private static CharacterUseState featPickUseState(Character character, CharacterFeatPick pick, int used) {
+        CharacterUseState state = new CharacterUseState(null, character, null, null, null, used);
+        state.setCharacterFeatPick(pick);
+        return state;
+    }
+
+    private void givenUseStates(CharacterUseState... rows) {
+        when(characterUseStateRepository.findByCharacter_Id(CHARACTER_ID)).thenReturn(List.of(rows));
+    }
+
+    // Magic Initiate as seeded: "Spell List" (one class option) whose option
+    // nests one cantrip (always), one 1st-level spell (once per long rest) and
+    // the spellcasting ability.
+    private record MagicInitiate(CharacterFeat row, Feature spellList, Feature cleric, Feature cantrips,
+                                 Feature firstLevel, Feature ability) {
+    }
+
+    private static MagicInitiate magicInitiate(Character character) {
+        Feat feat = new Feat(700L, null, "Magic Initiate");
+        Feature spellList = new Feature(701L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        spellList.setName("Spell List");
+        spellList.setKind(FeatureKind.CHOICE);
+        spellList.setSelectionType(SelectionType.OPTIONS);
+        spellList.getPickCounts().add(new FeaturePickCount(null, spellList, 1, 1));
+        spellList.setFeat(feat);
+        feat.getFeatures().add(spellList);
+        Feature cleric = option(spellList, 702L, "Cleric");
+        Feature cantrips = spellChoice(703L, "Cantrip", 1, 1, 0);
+        Feature firstLevel = limitedSpellChoice(704L, "1st-level Spell", 1, 1, 1, 1, RegainAt.LONG_REST);
+        Feature ability = new Feature(705L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        ability.setName("Spellcasting Ability");
+        ability.setKind(FeatureKind.CHOICE);
+        ability.setSelectionType(SelectionType.ABILITY);
+        ability.setAbilityPurpose(AbilityPurpose.SPELLCASTING);
+        ability.getSelectionAbilities().add(Ability.WIS);
+        ability.getPickCounts().add(new FeaturePickCount(null, ability, 1, 1));
+        for (Feature nested : List.of(cantrips, firstLevel, ability)) {
+            nested.setParentFeature(cleric);
+            cleric.getOptions().add(nested);
+        }
+        return new MagicInitiate(new CharacterFeat(706L, character, "Magic Initiate", feat, 0), spellList, cleric,
+                cantrips, firstLevel, ability);
     }
 
     // An OPTION under `selection` whose one passive always prepares `spell`.
