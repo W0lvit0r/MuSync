@@ -126,10 +126,17 @@ describe("SpellPicker", () => {
     expect(screen.queryByText("No spell fits this choice.")).not.toBeInTheDocument();
   });
 
-  it("couldNotLoadStateKeepsThePickedSpellsUnpickable", () => {
-    setup(SPELL_CHOICES.tomeCantrips, [buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.guidance)], { spells: null });
+  it("couldNotLoadStatePickedSpellCanBeUnpicked", () => {
+    const { onChange } = setup(
+      SPELL_CHOICES.tomeCantrips, [buildSpellPick(SPELL_CHOICES.tomeCantrips, SPELLS.guidance)], { spells: null },
+    );
     expect(screen.getByText("Could not load the spell list.")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: `Spell #${SPELLS.guidance}` })).toBeChecked();
+    const row = screen.getByRole("checkbox", { name: `Spell #${SPELLS.guidance}` });
+    expect(row).toBeChecked();
+
+    fireEvent.click(row);
+
+    expect(onChange).toHaveBeenCalledWith([buildPick(SPELL_CHOICES.pactBoon, { optionIds: [SPELL_CHOICES.tome] })]);
   });
 
   it("emptyState", () => {

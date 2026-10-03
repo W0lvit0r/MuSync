@@ -7,7 +7,7 @@ import { FieldError, type PickContext } from "./editorFields";
 import { pickCount, pickOf, setAbilityPick, togglePick, type OpenChoice, type PickValue } from "./picks";
 import { ABILITY_LABELS } from "./AbilitiesTab";
 import FeatPicker from "./FeatPicker";
-import SpellPicker, { SpellcastingAbilityLine } from "./SpellPicker";
+import SpellPicker, { isOneAbilitySpellcasting, SpellcastingAbilityLine } from "./SpellPicker";
 import type { Ability } from "@/types/CharacterSheetTypes";
 
 const ROW_CLASS = "flex items-start gap-2 text-sm text-[#EDEDED]";
@@ -119,11 +119,14 @@ export default function ChoicePicker({ choice, context, idPrefix = "pick" }: {
     if (nested.length === 0) return null;
     // A nested choice that is not open has no pick block: a feat's one-ability
     // spellcasting choice shows its ability, any other shows nothing.
-    const shown = nested.map((n) => {
+    const shown = nested.flatMap((n) => {
       const open = context.open.find((c) => c.feature.id === n.id);
-      if (open) return <ChoicePicker key={n.id} choice={open} context={context} idPrefix={idPrefix} />;
-      return choice.source.tab === "FEATS" ? <SpellcastingAbilityLine key={n.id} feature={n} /> : null;
+      if (open) return [<ChoicePicker key={n.id} choice={open} context={context} idPrefix={idPrefix} />];
+      return choice.source.tab === "FEATS" && isOneAbilitySpellcasting(n) && (n.abilities ?? []).length === 1
+        ? [<SpellcastingAbilityLine key={n.id} feature={n} />]
+        : [];
     });
+    if (shown.length === 0) return null;
     return <div className="ml-6 mt-1 space-y-2">{shown}</div>;
   }
 

@@ -111,7 +111,7 @@ async function loadCatalogSpells(campaignId: number, userId: number): Promise<Ca
 export function useCharacterDraft(campaignId: number, characterId: number | null) {
   const [userId, setUserId] = useState<number | null>(null);
   const [catalog, setCatalog] = useState<CharacterCatalog | null>(null);
-  // B3a: the member spell list; null while loading and after a failed load.
+  // B3a: the member spell list; null when it could not be loaded (loading is `loading`).
   const [spells, setSpells] = useState<CatalogSpell[] | null>(null);
   const [draft, setDraftState] = useState<CharacterDraft>(emptyDraft);
   const [dirty, setDirty] = useState(false);

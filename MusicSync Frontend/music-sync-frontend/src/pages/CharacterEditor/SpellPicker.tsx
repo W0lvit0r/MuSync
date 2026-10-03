@@ -12,12 +12,14 @@ const NOTE_CLASS = "text-xs text-gray-500";
 
 // B3a: the line that stands in for a one-ability spellcasting choice. The
 // server picks that ability itself, so the pick block shows nothing to pick.
+export function isOneAbilitySpellcasting(feature: FeatureDTO): boolean {
+  return feature.kind === "CHOICE" && feature.selectionType === "ABILITY"
+    && feature.abilityPurpose === "SPELLCASTING" && (feature.abilities ?? []).length <= 1;
+}
+
 export function SpellcastingAbilityLine({ feature }: { feature: FeatureDTO }) {
   const abilities = feature.abilities ?? [];
-  if (feature.selectionType !== "ABILITY" || feature.abilityPurpose !== "SPELLCASTING"
-    || abilities.length !== 1 || isPickable(feature)) {
-    return null;
-  }
+  if (!isOneAbilitySpellcasting(feature) || abilities.length !== 1 || isPickable(feature)) return null;
   return <p className="text-sm text-[#EDEDED]">Spellcasting ability: {ABILITY_LABELS[abilities[0]]}</p>;
 }
 
