@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { SelectionClassOption } from "@/types/FeatsTypes";
 import { SkillDefinitionDTO, SpellSummaryDTO } from "@/types/ClassesTypes";
 import { SpeciesDTO, SpeciesRequestDTO, isReadOnlySpecies } from "@/types/SpeciesTypes";
 import type { SpeciesTreeApi } from "@/hooks/useSpeciesData";
@@ -16,6 +17,8 @@ export interface SpeciesDetailProps {
   api: SpeciesTreeApi;
   skillDefinitions: SkillDefinitionDTO[];
   spells: SpellSummaryDTO[];
+  // The classes a SPELLS Selection can name.
+  spellClasses?: SelectionClassOption[];
   referenceError: string | null;
 }
 
@@ -40,6 +43,7 @@ export default function SpeciesDetail({
   api,
   skillDefinitions,
   spells,
+  spellClasses,
   referenceError,
 }: SpeciesDetailProps) {
   const { labels: proficiencyLabels } = useProficiencyLabels();
@@ -179,6 +183,7 @@ export default function SpeciesDetail({
           spells={spells}
           referenceError={referenceError}
           levelLabel="Character level"
+          spellClasses={spellClasses}
         />
       ) : (
         <div>
@@ -201,6 +206,7 @@ export default function SpeciesDetail({
         <FeatureFormModal
           skills={skillDefinitions}
           proficiencyLabels={proficiencyLabels}
+          spellClasses={spellClasses}
           allowedKinds={["GRANTED", "CHOICE"]}
           levelLabel="Character level"
           onClose={() => setShowCreateModal(false)}

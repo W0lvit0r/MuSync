@@ -24,7 +24,7 @@ export default function DmSpaceSpeciesView() {
   const navigate = useNavigate();
   const {
     species, loading, error, createSpecies, updateSpecies, deleteSpecies, treeApiFor,
-    skillDefinitions, spells, referenceError,
+    skillDefinitions, spells, spellClasses, referenceError,
   } = useSpeciesData(Number(campaignId));
   const { entries, loading: entriesLoading, error: entriesError, assign } = useSpeciesEntries(Number(campaignId));
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -93,6 +93,7 @@ export default function DmSpaceSpeciesView() {
                 api={treeApiFor(selected.species.id)}
                 skillDefinitions={skillDefinitions}
                 spells={spells}
+                spellClasses={spellClasses}
                 referenceError={referenceError}
               />
             ) : (

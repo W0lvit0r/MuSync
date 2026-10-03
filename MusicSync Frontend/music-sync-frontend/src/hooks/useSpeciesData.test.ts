@@ -6,6 +6,7 @@ import * as speciesService from "@/services/speciesService";
 import * as featureTreeService from "@/services/featureTreeService";
 import * as characterSheetService from "@/services/characterSheetService";
 import * as spellsService from "@/services/spellsService";
+import * as classesService from "@/services/classesService";
 import { loadAuthData } from "@/utils/storage";
 import { SpeciesDTO } from "@/types/SpeciesTypes";
 
@@ -17,6 +18,10 @@ vi.mock("@/services/featureTreeService", async (importOriginal) => {
 vi.mock("@/utils/storage");
 vi.mock("@/services/characterSheetService", () => ({ getSkillDefinitions: vi.fn() }));
 vi.mock("@/services/spellsService", () => ({ getSpells: vi.fn() }));
+vi.mock("@/services/classesService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/classesService")>();
+  return { ...actual, getClasses: vi.fn() };
+});
 
 function species(overrides: Partial<SpeciesDTO>): SpeciesDTO {
   return {
@@ -40,9 +45,37 @@ beforeEach(() => {
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "dm", jwt: "token" });
   vi.mocked(characterSheetService.getSkillDefinitions).mockResolvedValue([]);
   vi.mocked(spellsService.getSpells).mockResolvedValue([]);
+  vi.mocked(classesService.getClasses).mockResolvedValue([]);
 });
 
 describe("useSpeciesData", () => {
+  it("exposesTheCampaignClassesForSpellChoices", async () => {
+    vi.mocked(speciesService.getSpeciesTree).mockResolvedValue([]);
+    vi.mocked(classesService.getClasses).mockResolvedValue([
+      { id: 4, name: "Wizard", campaignId: null } as never,
+      { id: 9, name: "Tinker", campaignId: 7 } as never,
+    ]);
+
+    const { result } = renderHook(() => useSpeciesData(7));
+
+    await waitFor(() => expect(result.current.spellClasses).toHaveLength(2));
+    expect(classesService.getClasses).toHaveBeenCalledWith(7, 5);
+    expect(result.current.spellClasses).toEqual([{ id: 4, name: "Wizard" }, { id: 9, name: "Tinker" }]);
+    expect(result.current.referenceError).toBeNull();
+  });
+
+  it("a failing class list is not a reference error", async () => {
+    vi.mocked(speciesService.getSpeciesTree).mockResolvedValue([]);
+    vi.mocked(classesService.getClasses).mockRejectedValue(new Error("boom"));
+
+    const { result } = renderHook(() => useSpeciesData(7));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(classesService.getClasses).toHaveBeenCalled());
+    expect(result.current.spellClasses).toEqual([]);
+    expect(result.current.referenceError).toBeNull();
+  });
+
   it("loads the tree as the DM", async () => {
     vi.mocked(speciesService.getSpeciesTree).mockResolvedValue([species({})]);
 

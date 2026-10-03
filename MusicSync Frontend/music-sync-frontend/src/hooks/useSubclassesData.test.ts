@@ -4,6 +4,7 @@ import { useSubclassesData } from "./useSubclassesData";
 import * as subclassesService from "@/services/subclassesService";
 import * as characterSheetService from "@/services/characterSheetService";
 import * as spellsService from "@/services/spellsService";
+import * as classesService from "@/services/classesService";
 import { loadAuthData } from "@/utils/storage";
 import { SubclassDTO, SubclassGroupDTO } from "@/types/ClassesTypes";
 
@@ -30,6 +31,10 @@ vi.mock("@/services/characterSheetService", () => ({
 vi.mock("@/services/spellsService", () => ({
   getSpells: vi.fn(),
 }));
+vi.mock("@/services/classesService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/services/classesService")>();
+  return { ...actual, getClasses: vi.fn() };
+});
 
 function sub(overrides: Partial<SubclassDTO>): SubclassDTO {
   return {
@@ -75,9 +80,22 @@ beforeEach(() => {
   vi.mocked(loadAuthData).mockResolvedValue({ id: 5, username: "dm", jwt: "token" });
   vi.mocked(characterSheetService.getSkillDefinitions).mockResolvedValue([]);
   vi.mocked(spellsService.getSpells).mockResolvedValue([]);
+  vi.mocked(classesService.getClasses).mockResolvedValue([]);
 });
 
 describe("useSubclassesData", () => {
+  it("exposesTheCampaignClassesForSpellChoices", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue([]);
+    vi.mocked(classesService.getClasses).mockResolvedValue([
+      { id: 4, name: "Wizard", campaignId: null } as never,
+    ]);
+    const { result } = renderHook(() => useSubclassesData(7));
+
+    await waitFor(() => expect(result.current.spellClasses).toEqual([{ id: 4, name: "Wizard" }]));
+    expect(classesService.getClasses).toHaveBeenCalledWith(7, 5);
+    expect(result.current.referenceError).toBeNull();
+  });
+
   it("loads the subclass groups for the current DM", async () => {
     vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
     const { result } = renderHook(() => useSubclassesData(7));

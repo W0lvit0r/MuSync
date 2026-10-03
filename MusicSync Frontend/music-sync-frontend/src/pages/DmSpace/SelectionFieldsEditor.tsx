@@ -7,10 +7,12 @@ import {
   PROFICIENCY_GRANT_LEVELS,
   PROFICIENCY_GRANT_LEVEL_LABELS,
   ProficiencyGrantLevel,
+  RegainAt,
   SkillDefinitionDTO,
   SELECTION_TYPES,
   SELECTION_TYPE_LABELS,
   SelectionType,
+  SpellChoiceAccess,
 } from "@/types/ClassesTypes";
 import {
   PROFICIENCY_CATEGORIES,
@@ -23,6 +25,16 @@ import { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import { proficiencyLabel } from "@/pages/CharacterSheet/specialProficienciesUtils";
 import { proficiencyLabelsFor } from "./effectUtils";
 import { SelectionFieldsValue } from "./selectionFields";
+
+const SPELL_CHOICE_ACCESSES: SpellChoiceAccess[] = ["ALWAYS", "AT_WILL", "LIMITED"];
+const SPELL_CHOICE_ACCESS_LABELS: Record<SpellChoiceAccess, string> = {
+  ALWAYS: "Always available",
+  AT_WILL: "At will",
+  LIMITED: "Limited uses",
+};
+// A limited spell choice regains on a rest only (the server rejects the rest).
+const SPELL_REGAIN_OPTIONS: RegainAt[] = ["SHORT_REST", "LONG_REST"];
+const SPELL_REGAIN_LABELS: Partial<Record<RegainAt, string>> = { SHORT_REST: "Short rest", LONG_REST: "Long rest" };
 
 const CLASS_SCOPES: ClassScope[] = ["ANY", "FIRST_CLASS", "MULTICLASS"];
 const CLASS_SCOPE_LABELS: Record<ClassScope, string> = {
@@ -37,10 +49,8 @@ export interface SelectionFieldsEditorProps {
   // D7: the type is fixed once the Selection exists.
   typeLocked: boolean;
   classes: SelectionClassOption[];
-  // E1 ruling: the backend 400s "spellClassId is only supported on feats for
-  // now", so the SPELLS class picker only renders for a feat's Selection. A
-  // non-feat SPELLS Selection (once one exists) still gets the spell-level
-  // input, just not the class picker.
+  // The feat-only fields (second proficiency category, saving-throw grant).
+  // The SPELLS class picker shows on every root.
   featMode: boolean;
   // The allowed-list toggles of a PROFICIENCY Selection: skills by name for
   // SKILL, the category's labels otherwise.
@@ -183,35 +193,108 @@ export default function SelectionFieldsEditor({
               max={9}
               aria-label="Spell level"
               value={value.spellLevel}
-              onChange={(e) => onChange({ ...value, spellLevel: Number(e.target.value) })}
+              onChange={(e) => {
+                const spellLevel = Number(e.target.value);
+                onChange({
+                  ...value,
+                  spellLevel,
+                  ...(spellLevel === 0 ? {} : { attackRollOnly: false }),
+                });
+              }}
               className={FIELD}
             />
           </label>
-          {featMode && (
+          <label className="text-xs tracking-wide text-gray-500">
+            Class
+            <select
+              aria-label="Spell class"
+              value={value.spellClassId ?? ""}
+              onChange={(e) =>
+                onChange({ ...value, spellClassId: e.target.value === "" ? null : Number(e.target.value) })
+              }
+              className={FIELD}
+            >
+              <option value="">Any class</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              {missingClass && <option value={value.spellClassId!}>{`Class #${value.spellClassId}`}</option>}
+            </select>
+          </label>
+          <p className="text-xs text-gray-500">
+            With a class, a spell qualifies when it is on any of the campaign&apos;s spell lists linked to that class.
+          </p>
+          <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+            <input
+              type="checkbox"
+              checked={value.ritualOnly}
+              onChange={(e) => onChange({ ...value, ritualOnly: e.target.checked })}
+            />
+            Ritual spells only
+          </label>
+          {value.spellLevel === 0 && (
+            <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
+              <input
+                type="checkbox"
+                checked={value.attackRollOnly}
+                onChange={(e) => onChange({ ...value, attackRollOnly: e.target.checked })}
+              />
+              Attack-roll cantrips only
+            </label>
+          )}
+          <label className="text-xs tracking-wide text-gray-500">
+            Availability
+            <select
+              aria-label="Availability"
+              value={value.spellAccess}
+              onChange={(e) => {
+                const spellAccess = e.target.value as SpellChoiceAccess;
+                // Uses and rest belong to LIMITED; leaving it drops them.
+                onChange({
+                  ...value,
+                  spellAccess,
+                  ...(spellAccess === "LIMITED" ? {} : { spellUses: 1, spellRegainAt: "LONG_REST" as RegainAt }),
+                });
+              }}
+              className={FIELD}
+            >
+              {SPELL_CHOICE_ACCESSES.map((a) => (
+                <option key={a} value={a}>
+                  {SPELL_CHOICE_ACCESS_LABELS[a]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {value.spellAccess === "LIMITED" && (
             <>
               <label className="text-xs tracking-wide text-gray-500">
-                Class
+                Uses
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Uses"
+                  value={value.spellUses}
+                  onChange={(e) => onChange({ ...value, spellUses: Number(e.target.value) })}
+                  className={FIELD}
+                />
+              </label>
+              <label className="text-xs tracking-wide text-gray-500">
+                Regains on
                 <select
-                  aria-label="Spell class"
-                  value={value.spellClassId ?? ""}
-                  onChange={(e) =>
-                    onChange({ ...value, spellClassId: e.target.value === "" ? null : Number(e.target.value) })
-                  }
+                  aria-label="Regains on"
+                  value={value.spellRegainAt}
+                  onChange={(e) => onChange({ ...value, spellRegainAt: e.target.value as RegainAt })}
                   className={FIELD}
                 >
-                  <option value="">Any class</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
+                  {SPELL_REGAIN_OPTIONS.map((r) => (
+                    <option key={r} value={r}>
+                      {SPELL_REGAIN_LABELS[r]}
                     </option>
                   ))}
-                  {missingClass && <option value={value.spellClassId!}>{`Class #${value.spellClassId}`}</option>}
                 </select>
               </label>
-              <p className="text-xs text-gray-500">
-                With a class, a spell qualifies when it is on any of the campaign&apos;s spell lists linked to that
-                class.
-              </p>
             </>
           )}
         </>

@@ -12,7 +12,7 @@ import {
   SpellSummaryDTO,
 } from "@/types/ClassesTypes";
 import { useProficiencyLabels } from "@/hooks/useProficiencyLabels";
-import type { FeatTreeContext } from "@/types/FeatsTypes";
+import type { FeatTreeContext, SelectionClassOption } from "@/types/FeatsTypes";
 import ActionFormModal from "./ActionFormModal";
 import FeatureFormModal from "./FeatureFormModal";
 import FeatureCard from "./FeatureCard";
@@ -69,6 +69,9 @@ export interface FeatureTreeProps {
   // A class's own tree (A11): proficiency grants may be first-class-only.
   // Subclass, species and feat trees leave it off.
   allowFirstClassOnly?: boolean;
+  // B3a: the classes a SPELLS Selection on a class, subclass or species
+  // feature can name (a feat's tree gets them through featMode).
+  spellClasses?: SelectionClassOption[];
 }
 
 export default function FeatureTree({
@@ -83,6 +86,7 @@ export default function FeatureTree({
   levelLabel,
   featMode,
   allowFirstClassOnly = false,
+  spellClasses,
 }: FeatureTreeProps) {
   const { labels: proficiencyLabels } = useProficiencyLabels();
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
@@ -168,6 +172,7 @@ export default function FeatureTree({
           skills={skillDefinitions}
           proficiencyLabels={proficiencyLabels}
           classFeature={allowFirstClassOnly}
+          spellClasses={spellClasses}
           onClose={() => setEditingFeature(null)}
           onSubmit={(dto) => api.updateFeature(editingFeature.id, dto)}
         />

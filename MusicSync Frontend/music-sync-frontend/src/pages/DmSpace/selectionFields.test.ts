@@ -21,9 +21,12 @@ describe("selectionRequestFields", () => {
     });
   });
 
-  it("omits spellClassId for a non-feat SPELLS Selection (E1 ruling)", () => {
+  it("spellRequestSendsTheClassOnEveryRoot", () => {
     const v: SelectionFieldsValue = { ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 3, spellClassId: 4 };
-    expect(selectionRequestFields(v, false)).toEqual({ selectionType: "SPELLS", spellLevel: 3 });
+    expect(selectionRequestFields(v, false)).toEqual({ selectionType: "SPELLS", spellLevel: 3, spellClassId: 4 });
+    expect(selectionRequestFields({ ...v, spellClassId: null }, false, true)).toEqual({
+      selectionType: "SPELLS", spellLevel: 3, spellClassId: null,
+    });
   });
 
   it("sends a PROFICIENCY Selection's category and no ability/spell keys", () => {
@@ -105,6 +108,7 @@ describe("selectionFieldsOf", () => {
       spellLevel: 1, spellClassId: 4, proficiencyCategory: null,
       allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
       secondProficiencyCategory: null, grantsSavingThrow: false,
+      ritualOnly: false, attackRollOnly: false, spellAccess: "ALWAYS", spellUses: 1, spellRegainAt: "LONG_REST",
     });
   });
 
@@ -119,7 +123,90 @@ describe("selectionFieldsOf", () => {
       spellLevel: 0, spellClassId: null, proficiencyCategory: "TOOL",
       allowedValues: [], allowedSkillIds: [], proficiencyLevel: "FULL", classScope: "ANY", requiresProficiency: false,
       secondProficiencyCategory: null, grantsSavingThrow: false,
+      ritualOnly: false, attackRollOnly: false, spellAccess: "ALWAYS", spellUses: 1, spellRegainAt: "LONG_REST",
     });
+  });
+
+  it("readsTheSpellSettingsWithDefaults", () => {
+    const choice = (o: Partial<FeatureDTO>) =>
+      ({
+        id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+        actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }],
+        selectionType: "SPELLS", spellLevel: 1, ...o,
+      }) as FeatureDTO;
+    expect(selectionFieldsOf(choice({ spellAccess: null, spellUses: null, spellRegainAt: null }))).toMatchObject({
+      ritualOnly: false, attackRollOnly: false, spellAccess: "ALWAYS", spellUses: 1, spellRegainAt: "LONG_REST",
+    });
+    expect(
+      selectionFieldsOf(
+        choice({ ritualOnly: true, attackRollOnly: true, spellAccess: "LIMITED", spellUses: 3, spellRegainAt: "SHORT_REST" }),
+      ),
+    ).toMatchObject({
+      ritualOnly: true, attackRollOnly: true, spellAccess: "LIMITED", spellUses: 3, spellRegainAt: "SHORT_REST",
+    });
+  });
+});
+
+describe("spell choice settings", () => {
+  const SPELLS: SelectionFieldsValue = {
+    ...defaultSelectionFields(), selectionType: "SPELLS", spellLevel: 1, spellClassId: 4,
+  };
+  const choice = (o: Partial<FeatureDTO>): FeatureDTO => ({
+    id: 1, kind: "CHOICE", name: "x", level: 1, description: "x", maxUses: null, regainAt: null,
+    actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }],
+    selectionType: "SPELLS", spellLevel: 1, ...o,
+  });
+
+  it("limitedSendsUsesAndRest", () => {
+    const v = {
+      ...SPELLS, ritualOnly: true, spellAccess: "LIMITED" as const, spellUses: 2, spellRegainAt: "SHORT_REST" as const,
+    };
+    expect(selectionRequestFields(v, false)).toEqual({
+      selectionType: "SPELLS", spellLevel: 1, spellClassId: 4, ritualOnly: true,
+      spellAccess: "LIMITED", spellUses: 2, spellRegainAt: "SHORT_REST",
+    });
+    expect(selectionRequestFields({ ...SPELLS, spellAccess: "AT_WILL", spellUses: 2 }, true)).toEqual({
+      selectionType: "SPELLS", spellLevel: 1, spellClassId: 4, spellAccess: "AT_WILL",
+    });
+  });
+
+  it("alwaysSendsNoAccessFields", () => {
+    const sent = selectionRequestFields({ ...SPELLS, spellUses: 5, spellRegainAt: "SHORT_REST" }, false);
+    expect(sent).toEqual({ selectionType: "SPELLS", spellLevel: 1, spellClassId: 4 });
+    for (const key of ["spellAccess", "spellUses", "spellRegainAt", "ritualOnly", "attackRollOnly"]) {
+      expect(sent).not.toHaveProperty(key);
+    }
+  });
+
+  it("sendsTheAttackRollFilterOnlyForCantrips", () => {
+    const v = { ...SPELLS, attackRollOnly: true };
+    expect(selectionRequestFields(v, false)).not.toHaveProperty("attackRollOnly");
+    expect(selectionRequestFields({ ...v, spellLevel: 0 }, false)).toHaveProperty("attackRollOnly", true);
+  });
+
+  it("limitedNeedsAtLeastOneUse", () => {
+    const v = { ...SPELLS, spellAccess: "LIMITED" as const };
+    const message = "a limited Spells Selection needs spellUses of at least 1 and a spellRegainAt";
+    expect(validateSelection({ ...v, spellUses: 0 }, 1)).toBe(message);
+    expect(validateSelection({ ...v, spellUses: 1.5 }, 1)).toBe(message);
+    expect(validateSelection({ ...v, spellUses: 1 }, 1)).toBeNull();
+    expect(validateSelection({ ...SPELLS, spellUses: 0 }, 1)).toBeNull();
+  });
+
+  it("summaryNamesRestrictionsAndAvailability", () => {
+    const classes = [{ id: 4, name: "Wizard" }];
+    expect(selectionSummary(choice({ spellClassId: 4, ritualOnly: true }), classes)).toBe(
+      "Pick 1 level-1 spell from Wizard · rituals only",
+    );
+    expect(selectionSummary(choice({ spellLevel: 0, attackRollOnly: true, spellAccess: "AT_WILL" }), classes)).toBe(
+      "Pick 1 cantrip from any class · attack-roll cantrips · at will",
+    );
+    expect(
+      selectionSummary(choice({ spellAccess: "LIMITED", spellUses: 2, spellRegainAt: "SHORT_REST" }), classes),
+    ).toBe("Pick 1 level-1 spell from any class · 2/short rest");
+    expect(
+      selectionSummary(choice({ spellAccess: "LIMITED", spellUses: 1, spellRegainAt: "LONG_REST" }), classes),
+    ).toBe("Pick 1 level-1 spell from any class · 1/long rest");
   });
 });
 

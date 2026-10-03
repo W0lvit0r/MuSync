@@ -656,22 +656,99 @@ describe("FeatureFormModal", () => {
       );
     });
 
-    it("a non-feat SPELLS Choice has no class picker and never sends spellClassId (E1 ruling)", () => {
+    it("a non-feat SPELLS Choice offers the spell classes and sends the picked one", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
-      render(<FeatureFormModal allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+      render(
+        <FeatureFormModal
+          allowedKinds={["GRANTED", "CHOICE"]}
+          spellClasses={[{ id: 4, name: "Wizard" }]}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
 
       fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "CHOICE" } });
       fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Cantrips" } });
       fireEvent.change(screen.getByLabelText("Level"), { target: { value: "1" } });
       fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Two cantrips." } });
       fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "SPELLS" } });
-      expect(screen.queryByLabelText("Spell class")).toBeNull();
+      expect(screen.getByRole("option", { name: "Wizard" })).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Spell class"), { target: { value: "4" } });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
       const sent = onSubmit.mock.calls[0][0];
       expect(sent).toHaveProperty("selectionType", "SPELLS");
       expect(sent).toHaveProperty("spellLevel", 0);
-      expect(sent).not.toHaveProperty("spellClassId");
+      expect(sent).toHaveProperty("spellClassId", 4);
+    });
+
+    it("submitsAndLoadsTheSpellSettings", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const choice: FeatureDTO = {
+        id: 30, kind: "CHOICE", name: "Ritual", level: 1, description: "One ritual.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 1 }],
+        selectionType: "SPELLS", spellLevel: 1, spellClassId: 4, ritualOnly: true,
+        spellAccess: "LIMITED", spellUses: 2, spellRegainAt: "SHORT_REST",
+      };
+      render(
+        <FeatureFormModal
+          initial={choice}
+          spellClasses={[{ id: 4, name: "Wizard" }]}
+          onClose={vi.fn()}
+          onSubmit={onSubmit}
+        />,
+      );
+
+      expect(screen.getByLabelText("Ritual spells only")).toBeChecked();
+      expect(screen.getByLabelText("Availability")).toHaveValue("LIMITED");
+      expect(screen.getByLabelText("Uses")).toHaveValue(2);
+      expect(screen.getByLabelText("Regains on")).toHaveValue("SHORT_REST");
+
+      fireEvent.change(screen.getByLabelText("Uses"), { target: { value: "3" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          selectionType: "SPELLS", spellLevel: 1, spellClassId: 4, ritualOnly: true,
+          spellAccess: "LIMITED", spellUses: 3, spellRegainAt: "SHORT_REST",
+        }),
+      );
+    });
+
+    it("switchingBackToAlwaysSendsNoStaleUsesOrRest", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const choice: FeatureDTO = {
+        id: 30, kind: "CHOICE", name: "Ritual", level: 1, description: "One ritual.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 1 }],
+        selectionType: "SPELLS", spellLevel: 1, spellClassId: 4, ritualOnly: true,
+        spellAccess: "LIMITED", spellUses: 2, spellRegainAt: "SHORT_REST",
+      };
+      render(<FeatureFormModal initial={choice} onClose={vi.fn()} onSubmit={onSubmit} />);
+
+      fireEvent.change(screen.getByLabelText("Availability"), { target: { value: "ALWAYS" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const sent = onSubmit.mock.calls[0][0];
+      expect(sent).toHaveProperty("ritualOnly", true);
+      for (const key of ["spellAccess", "spellUses", "spellRegainAt"]) expect(sent).not.toHaveProperty(key);
+    });
+
+    it("submitsNoSpellSettingsForAnOldSelection", () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const choice: FeatureDTO = {
+        id: 31, kind: "CHOICE", name: "Cantrips", level: 1, description: "Two.",
+        maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+        pickCounts: [{ level: 1, picks: 2 }],
+        selectionType: "SPELLS", spellLevel: 0, spellClassId: null, ritualOnly: false, attackRollOnly: false,
+        spellAccess: null, spellUses: null, spellRegainAt: null,
+      };
+      render(<FeatureFormModal initial={choice} onClose={vi.fn()} onSubmit={onSubmit} />);
+      expect(screen.getByLabelText("Availability")).toHaveValue("ALWAYS");
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const sent = onSubmit.mock.calls[0][0];
+      for (const key of ["spellAccess", "spellUses", "spellRegainAt", "ritualOnly", "attackRollOnly"]) {
+        expect(sent).not.toHaveProperty(key);
+      }
     });
 
     it("shows the Selection type as locked text when editing an existing non-feat Choice", () => {

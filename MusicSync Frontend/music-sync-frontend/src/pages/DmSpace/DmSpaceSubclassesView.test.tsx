@@ -76,6 +76,7 @@ function hookResult(overrides: Partial<UseSubclassesDataResult> = {}): UseSubcla
     }),
     skillDefinitions: [],
     spells: [],
+    spellClasses: [],
     referenceError: null,
     setCasterProgression: noop,
     clearCasterProgression: noop,
