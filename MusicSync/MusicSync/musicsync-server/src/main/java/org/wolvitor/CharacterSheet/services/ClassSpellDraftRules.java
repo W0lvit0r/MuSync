@@ -6,6 +6,7 @@ import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,11 +26,14 @@ public final class ClassSpellDraftRules {
 
     // What the checks need about one entry, independent of JPA so the tests
     // stay small. index: the entry's position in the draft's classes.
-    // castsOrHasStored (P3): the entry gets a spell block. storedChosen: the
+    // className: the entry's class; listClassName: the class whose spell list
+    // it chooses from (differs for a casting subclass that names a list).
+    // castsOrHasStored (P3): the entry gets a spell block. hasCantrips: false
+    // only for a KNOWN cantrip number of 0. storedChosen: the
     // entry's chosen spells before this save (empty on create). draftSpellIds
     // null: the entry sends no list -- its stored spells stay and nothing is
     // checked; the other fields are then only read for className/storedChosen.
-    public record EntrySpells(int index, String className, boolean castsOrHasStored,
+    public record EntrySpells(int index, String className, String listClassName, boolean castsOrHasStored,
                               Set<Long> listSpellIds, int maxSpellLevel, boolean hasCantrips,
                               Set<Long> storedChosen, List<Long> draftSpellIds) {
     }
@@ -37,7 +41,8 @@ public final class ClassSpellDraftRules {
     // Checks 1 to 5: one error per new spell (the first failing check), in
     // the order of the entries and of each entry's list.
     // chosenElsewhereOutsideTheDraft: spell id -> the name of the class it is
-    // chosen through outside the draft's entries ("" = without a class).
+    // chosen through outside the draft's entries ("" = without a class); see
+    // chosenOutsideLinkedClasses.
     public static List<DraftFieldErrorDTO> problems(List<EntrySpells> entries, Map<Long, Spell> visibleSpells,
                                                     Map<Long, String> chosenElsewhereOutsideTheDraft) {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
@@ -53,7 +58,9 @@ public final class ClassSpellDraftRules {
                 continue;
             }
             for (Long spellId : new LinkedHashSet<>(entry.draftSpellIds())) {
-                if (entry.storedChosen().contains(spellId)) {
+                // A null id is never stored (and Set.of rejects contains(null));
+                // it is reported as an unknown spell, field "...spells[null]".
+                if (spellId != null && entry.storedChosen().contains(spellId)) {
                     continue;   // T9: existing spells stay
                 }
                 String message = problem(entry, spellId, entries, visibleSpells, chosenElsewhereOutsideTheDraft);
@@ -81,7 +88,8 @@ public final class ClassSpellDraftRules {
                     : "Already chosen through " + elsewhere + ".";
         }
         if (!entry.listSpellIds().contains(spellId)) {
-            return "Not on the " + entry.className() + " spell list.";
+            // The class whose list applies, e.g. Wizard for an Eldritch Knight.
+            return "Not on the " + entry.listClassName() + " spell list.";
         }
         if (spell.getLevel() == 0) {
             return entry.hasCantrips() ? null : entry.className() + " has no cantrips.";
@@ -112,7 +120,8 @@ public final class ClassSpellDraftRules {
     // holds more of a kind than the entry's number AND at least one of that
     // kind is new -- being over through existing spells alone never blocks. A
     // null maximum is unknown, so no limit. Run on the saved character's
-    // numbers, after the draft is applied.
+    // numbers, after the draft is applied. `spells` must hold the stored AND
+    // the new spells of the list: an id missing from it is not counted.
     public static List<DraftFieldErrorDTO> countProblems(int index, List<Long> draftSpellIds, Set<Long> storedChosen,
                                                          Map<Long, Spell> spells, Integer maxCantrips,
                                                          Integer maxSpells) {
@@ -162,7 +171,10 @@ public final class ClassSpellDraftRules {
         return entry.getLinkedClass().getId();
     }
 
-    // The spell ids of a character's rows chosen through this class.
+    // The spell ids of a character's rows chosen through this class. A
+    // character with two stored entries of one class (only an import can make
+    // one) gets the union of both entries' spells, on purpose: the baseline
+    // follows the class id (P7), so none of them is treated as new.
     public static Set<Long> storedChosen(List<CharacterSpell> rows, Long classId) {
         Set<Long> ids = new LinkedHashSet<>();
         for (CharacterSpell row : rows) {
@@ -171,5 +183,22 @@ public final class ClassSpellDraftRules {
             }
         }
         return ids;
+    }
+
+    // T8: the chosen spells the editor does not manage but that stay whatever
+    // the draft says -- switched-on rows without a class entry ("") or on an
+    // unlinked class entry (that entry's name). Spell id -> name, in row
+    // order; the first row of a spell names it. The validator's check 3 and
+    // the editor data (spellsChosenElsewhere) both read this.
+    public static Map<Long, String> chosenOutsideLinkedClasses(List<CharacterSpell> rows) {
+        Map<Long, String> chosen = new LinkedHashMap<>();
+        for (CharacterSpell row : rows) {
+            Class entry = row.getCharacterClass();
+            if (!row.isPrepared() || (entry != null && entry.getLinkedClass() != null)) {
+                continue;
+            }
+            chosen.putIfAbsent(row.getSpell().getId(), entry == null || entry.getName() == null ? "" : entry.getName());
+        }
+        return chosen;
     }
 }

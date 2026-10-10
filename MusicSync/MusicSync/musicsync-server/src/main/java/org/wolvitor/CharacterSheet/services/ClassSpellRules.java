@@ -6,6 +6,7 @@ import org.wolvitor.CharacterSheet.derived.DerivedSheet;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Spells.services.ClassSpellLists;
 import org.wolvitor.dtos.CharacterSheet.SpellBudgetDTO;
@@ -69,6 +70,12 @@ public class ClassSpellRules {
     // the subclass casts and names one, else of the linked class.
     public Set<Long> listSpellIds(Long campaignId, Class entry) {
         return classSpellLists.spellIdsOf(campaignId, classSpellLists.listClassIds(entry));
+    }
+
+    // The class whose list listSpellIds reads (ClassSpellLists.listClass):
+    // the one the spell messages name. Null for an unlinked entry.
+    public CharacterClass listClass(Class entry) {
+        return classSpellLists.listClass(entry);
     }
 
     // The same selection rule as SpellbookAssembler.resolveBudget: an entry

@@ -885,7 +885,8 @@ derived values). Only the character's owner or the campaign's DM.
   "importedSpellcasting": false,
   "unlinkedClassLevels": 3,
   "manualScoreBonuses": { "STR": 2 },
-  "spellcastingAbilities": { "4": "INT" }
+  "spellcastingAbilities": { "4": "INT" },
+  "spellsChosenElsewhere": { "87": "", "140": "Artificer" }
 }
 ```
 
@@ -903,6 +904,15 @@ derived values). Only the character's owner or the campaign's DM.
   subclass's, else the linked class's. Entries that do not cast are left out.
   The client uses it while the entry's subclass is unchanged, and the
   catalogue's `spellcastingAbility` (subclass first, then class) otherwise.
+- `spellsChosenElsewhere` (B3b) maps a spell id to where the character has
+  already chosen that spell outside the class entries the editor manages: the
+  stored switched-on (`prepared`) spell rows that have no class entry (value
+  `""`) or sit on an unlinked class entry (value: that entry's name, as in
+  `unlinkedClassNames`). Switched-off rows and the rows of linked entries are
+  not in it. These rows stay whatever the draft says, so the server rejects
+  adding one of these spells to a class (rule 3 of "Spell validation"); the
+  client mirrors that with this map: `""` gives `Already chosen without a
+  class.`, a name gives `Already chosen through <name>.`.
 - `feats` (B2b) are every stored feat row in position order, attached or not
   (the editor trims rows whose choice closed). `featId` is `null` for a PDF
   feat the import did not find in the catalogue; `featName` is the row's name
@@ -1107,12 +1117,16 @@ One error per new spell, the first failing rule:
 |---|---|---|
 | 1 | A spell id the campaign cannot see (unknown, or another campaign's homebrew) | `Unknown spell.` |
 | 2 | Listed more than once in the entry | `This is already chosen.` |
-| 3 | Already chosen elsewhere: in another entry's `spellIds`; among the stored chosen spells of another entry of the draft that sends no `spellIds` (they stay); or a stored switched-on spell row without a class or on an unlinked class entry. The stored spells of a class the draft drops do not count. | `Already chosen through <class name>.` / `Already chosen without a class.` |
+| 3 | Already chosen elsewhere: in another entry's `spellIds`; among the stored chosen spells of another entry of the draft that sends no `spellIds` (they stay); or a stored switched-on spell row on an unlinked class entry (named after that entry) or without any class entry (5c `spellsChosenElsewhere`). The stored spells of a class the draft drops do not count. | `Already chosen through <class name>.` / `Already chosen without a class.` (only a row without a class entry) |
 | 4 | Not on the entry's spell list in the campaign: the list of the class its casting subclass names (`spellListClassId`, e.g. Wizard for Eldritch Knight), else of its class -- the seeded standard list (also through a homebrew class that replaces the standard one) plus the campaign's DM spell lists | `Not on the <class name> spell list.` |
 | 5 | A spell of level 1+ above the highest spell level the entry casts at its own class level, as if single-classed (the catalogue's `maxSpellLevel`) | `<Class name> can't cast level <n> spells yet.` |
-| 5 | A cantrip on an entry whose cantrip number at its level is not above 0 (0 or unknown) | `<Class name> has no cantrips.` |
+| 5 | A cantrip on an entry whose cantrip number at its level is a known 0. An unknown number (a casting class without budget rows; `cantrips: null` in the catalogue) does not block a cantrip. | `<Class name> has no cantrips.` |
 
-`<class name>` is the name of the entry's class (also for a subclass caster).
+In rule 4 `<class name>` is the class whose list applies: for a fighter with
+a casting subclass that names the Wizard list the message is `Not on the
+Wizard spell list.`. In rule 5 it is the entry's own class (`Fighter can't
+cast level 2 spells yet.`, `Fighter has no cantrips.`), and in rule 3 the
+class of the entry the spell is chosen through.
 
 An entry that does not cast at its level -- no cantrip number above 0 and no
 castable spell level -- and has no stored chosen spells must not carry

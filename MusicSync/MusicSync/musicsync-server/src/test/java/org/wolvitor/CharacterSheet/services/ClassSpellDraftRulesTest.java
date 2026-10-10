@@ -50,13 +50,13 @@ class ClassSpellDraftRulesTest {
 
     // A level 3 wizard: cantrips, spells up to level 2, everything but Bless on its list.
     private static EntrySpells wizard(int index, Set<Long> storedChosen, Long... draft) {
-        return new EntrySpells(index, "Wizard", true,
+        return new EntrySpells(index, "Wizard", "Wizard", true,
                 Set.of(LIGHT, SHIELD, WEB, FIREBALL, MAGE_HAND, PRESTO, MENDING), 2, true,
                 storedChosen, draft == null ? null : Arrays.asList(draft));
     }
 
     private static EntrySpells cleric(int index, Set<Long> storedChosen, Long... draft) {
-        return new EntrySpells(index, "Cleric", true, Set.of(LIGHT, BLESS, SHIELD), 2, true,
+        return new EntrySpells(index, "Cleric", "Cleric", true, Set.of(LIGHT, BLESS, SHIELD), 2, true,
                 storedChosen, draft == null ? null : Arrays.asList(draft));
     }
 
@@ -131,10 +131,48 @@ class ClassSpellDraftRulesTest {
     // Check 5, cantrips.
     @Test
     void cantripNeedsACantripNumber() {
-        EntrySpells paladin = new EntrySpells(0, "Paladin", true, Set.of(LIGHT, BLESS), 1, false,
+        EntrySpells paladin = new EntrySpells(0, "Paladin", "Paladin", true, Set.of(LIGHT, BLESS), 1, false,
                 Set.of(), List.of(BLESS, LIGHT));
 
         assertSingle(problems(paladin), "classes[0].spells[1]", "Paladin has no cantrips.");
+    }
+
+    // R1: check 4 names the class whose list applies (the list a casting
+    // subclass names); check 5 names the entry's own class.
+    @Test
+    void theListMessageNamesTheListClass() {
+        // An Eldritch Knight: a fighter entry choosing from the wizard list.
+        EntrySpells knight = new EntrySpells(0, "Fighter", "Wizard", true, Set.of(LIGHT, SHIELD, WEB), 1, false,
+                Set.of(), List.of(BLESS, WEB, LIGHT, SHIELD));
+
+        assertThat(problems(knight)).extracting(DraftFieldErrorDTO::getField, DraftFieldErrorDTO::getMessage)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("classes[0].spells[5]", "Not on the Wizard spell list."),
+                        org.assertj.core.groups.Tuple.tuple("classes[0].spells[3]",
+                                "Fighter can't cast level 2 spells yet."),
+                        org.assertj.core.groups.Tuple.tuple("classes[0].spells[1]", "Fighter has no cantrips."));
+        // Chosen elsewhere names the entry's class, not its list class.
+        assertSingle(problems(wizard(0, Set.of(), SHIELD), new EntrySpells(1, "Fighter", "Wizard", true,
+                        Set.of(SHIELD), 1, false, Set.of(SHIELD), List.of(SHIELD))),
+                "classes[0].spells[2]", "Already chosen through Fighter.");
+    }
+
+    // A null id in the list is an unknown spell, whatever set type the
+    // caller passes for the stored spells (Set.of rejects contains(null)).
+    @Test
+    void nullSpellIdIsUnknown() {
+        assertSingle(problems(wizard(0, Set.of(SHIELD), null, SHIELD, LIGHT), cleric(1, Set.of(BLESS), BLESS)),
+                "classes[0].spells[null]", "Unknown spell.");
+        // One error, however often null is listed.
+        assertSingle(problems(wizard(0, Set.of(), null, null)), "classes[0].spells[null]", "Unknown spell.");
+    }
+
+    // A chosen row on an unlinked class entry is named after that entry.
+    @Test
+    void chosenThroughAnUnlinkedEntryNamesIt() {
+        assertSingle(ClassSpellDraftRules.problems(List.of(wizard(0, Set.of(), SHIELD)), SPELLS,
+                        Map.of(SHIELD, "Mystic")),
+                "classes[0].spells[2]", "Already chosen through Mystic.");
     }
 
     @Test
@@ -151,7 +189,7 @@ class ClassSpellDraftRulesTest {
     // unknown, or sits on a class that no longer has cantrips.
     @Test
     void existingSpellsAreNeverChecked() {
-        EntrySpells paladin = new EntrySpells(0, "Paladin", true, Set.of(), 0, false,
+        EntrySpells paladin = new EntrySpells(0, "Paladin", "Paladin", true, Set.of(), 0, false,
                 Set.of(LIGHT, UNKNOWN), List.of(LIGHT, LIGHT, UNKNOWN));
 
         assertThat(problems(paladin)).isEmpty();
@@ -160,7 +198,8 @@ class ClassSpellDraftRulesTest {
     @Test
     void orderOfChecks() {
         // Fireball: chosen through the cleric (3), off the list (4), too high (5).
-        EntrySpells wizard = new EntrySpells(0, "Wizard", true, Set.of(LIGHT), 2, true, Set.of(), List.of(FIREBALL));
+        EntrySpells wizard = new EntrySpells(0, "Wizard", "Wizard", true, Set.of(LIGHT), 2, true, Set.of(),
+                List.of(FIREBALL));
 
         assertSingle(problems(wizard, cleric(1, Set.of(FIREBALL), FIREBALL)),
                 "classes[0].spells[4]", "Already chosen through Cleric.");
@@ -175,8 +214,9 @@ class ClassSpellDraftRulesTest {
 
     @Test
     void entryThatCantCastCarriesNoSpells() {
-        EntrySpells fighter = new EntrySpells(1, "Fighter", false, Set.of(), 0, false, Set.of(), List.of(SHIELD, LIGHT));
-        EntrySpells empty = new EntrySpells(1, "Fighter", false, Set.of(), 0, false, Set.of(), List.of());
+        EntrySpells fighter = new EntrySpells(1, "Fighter", "Fighter", false, Set.of(), 0, false, Set.of(),
+                List.of(SHIELD, LIGHT));
+        EntrySpells empty = new EntrySpells(1, "Fighter", "Fighter", false, Set.of(), 0, false, Set.of(), List.of());
 
         assertSingle(problems(wizard(0, Set.of()), fighter), "classes[1].spells", "This class can't choose spells.");
         assertThat(problems(empty)).isEmpty();
@@ -184,7 +224,7 @@ class ClassSpellDraftRulesTest {
 
     @Test
     void nullListIsSkipped() {
-        EntrySpells fighter = new EntrySpells(0, "Fighter", false, Set.of(), 0, false, Set.of(), null);
+        EntrySpells fighter = new EntrySpells(0, "Fighter", "Fighter", false, Set.of(), 0, false, Set.of(), null);
 
         assertThat(problems(fighter, wizard(1, Set.of(), (Long[]) null))).isEmpty();
     }

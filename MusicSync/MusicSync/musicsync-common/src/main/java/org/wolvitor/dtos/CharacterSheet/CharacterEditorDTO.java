@@ -68,4 +68,8 @@ public class CharacterEditorDTO {
     // linked entries that have one (an imported spellcasting row wins over
     // the subclass's and the class's ability).
     private Map<Long, Ability> spellcastingAbilities = new LinkedHashMap<>();
+    // B3b: the chosen spells the editor does not manage but that still count
+    // as "already chosen" (T8): spell id -> the name of the unlinked class
+    // entry the stored switched-on row sits on, "" for a row without a class.
+    private Map<Long, String> spellsChosenElsewhere = new LinkedHashMap<>();
 }

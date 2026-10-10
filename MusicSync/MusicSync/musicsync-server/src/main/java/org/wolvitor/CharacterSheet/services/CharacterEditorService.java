@@ -273,6 +273,8 @@ public class CharacterEditorService {
             return d;
         }).toList());
         dto.setSpellcastingAbilities(spellcastingAbilities);
+        // The same rows the validator's check 3 reads, for the client's mirror.
+        dto.setSpellsChosenElsewhere(ClassSpellDraftRules.chosenOutsideLinkedClasses(spellRows));
         dto.setUnlinkedClassNames(c.getClasses().stream().filter(e -> e.getLinkedClass() == null)
                 .map(Class::getName).toList());
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());

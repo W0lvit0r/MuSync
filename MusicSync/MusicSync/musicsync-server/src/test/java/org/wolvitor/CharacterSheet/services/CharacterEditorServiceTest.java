@@ -2707,6 +2707,35 @@ class CharacterEditorServiceTest {
                 .containsExactly(Map.entry(wizard.getId(), Ability.CHA));
     }
 
+    // The rows the editor does not manage but that block choosing the spell
+    // again (check 3), for the client's mirror.
+    @Test
+    void editorDataCarriesSpellsChosenElsewhere() {
+        Character c = fighterWizard();
+        Class unlinked = new Class();
+        unlinked.setCharacter(c);
+        unlinked.setName("Artificer");
+        unlinked.setLevel(2);
+        c.getClasses().add(unlinked);
+        entityManager.persist(c);
+        Spell classless = persistSpell("Guidance", 0);
+        Spell onUnlinked = persistSpell("Mending", 0);
+        Spell switchedOff = persistSpell("Sleep", 1);
+        Spell onWizard = persistSpell("Shield", 1);
+        storeSpell(c, null, classless, true);
+        storeSpell(c, unlinked, onUnlinked, true);
+        storeSpell(c, null, switchedOff, false);
+        storeSpell(c, entryOf(c, wizard), onWizard, true);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), c.getId());
+
+        assertThat(dto.getSpellsChosenElsewhere()).containsOnly(
+                Map.entry(classless.getId(), ""), Map.entry(onUnlinked.getId(), "Artificer"));
+        assertThat(load(player.getId(), created(valid()).getId()).getSpellsChosenElsewhere()).isEmpty();
+    }
+
     // T13: a draft entry without spellIds is a JSON object without the key.
     @Test
     void absentSpellIdsStayNull() throws Exception {

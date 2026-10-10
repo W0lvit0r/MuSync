@@ -51,13 +51,21 @@ public class ClassSpellLists {
     // linked class's. Empty for an unlinked entry. No statement beyond what
     // the entry's fetched associations already cost.
     public Set<Long> listClassIds(Class entry) {
+        return listClassIds(listClass(entry));
+    }
+
+    // P1: the class whose spell list a class entry chooses from -- the one
+    // its casting subclass names, else its linked class. Null for an unlinked
+    // entry. The spell messages name this class ("Not on the Wizard spell
+    // list." for an Eldritch Knight).
+    public CharacterClass listClass(Class entry) {
         Subclass subclass = entry.getLinkedSubclass();
         if (subclass != null && subclass.getSpellListClass() != null
                 && subclass.getCasterProgression() != null
                 && subclass.getCasterProgression() != CasterProgression.NONE) {
-            return listClassIds(subclass.getSpellListClass());
+            return subclass.getSpellListClass();
         }
-        return listClassIds(entry.getLinkedClass());
+        return entry.getLinkedClass();
     }
 
     public boolean onClassList(Long campaignId, Long classId, Long spellId) {

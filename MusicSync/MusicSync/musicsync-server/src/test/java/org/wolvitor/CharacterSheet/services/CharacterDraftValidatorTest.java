@@ -892,7 +892,7 @@ class CharacterDraftValidatorTest {
         assertThat(tuples(validateStored(keepsCleric, stored))).containsExactly(
                 error("classes[1].spells[" + shield.getId() + "]", "Already chosen through Cleric."),
                 error("classes[1].spells[" + web.getId() + "]", "Already chosen without a class."),
-                error("classes[1].spells[" + bolt.getId() + "]", "Already chosen without a class."));
+                error("classes[1].spells[" + bolt.getId() + "]", "Already chosen through Mystic."));
 
         // The cleric's list no longer names Shield: it is free.
         CharacterDraftDTO clericLetsGo = spellDraft(entry(sorcerer, 3, shield), entry(cleric, 3));
@@ -954,7 +954,34 @@ class CharacterDraftValidatorTest {
         draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(web.getId(), bless.getId())));
         assertThat(tuples(validate(draft))).containsExactly(
                 error("classes[0].spells[" + web.getId() + "]", "Fighter can't cast level 2 spells yet."),
-                error("classes[0].spells[" + bless.getId() + "]", "Not on the Fighter spell list."));
+                // R1: the list is the sorcerer's, so the message names it.
+                error("classes[0].spells[" + bless.getId() + "]", "Not on the Sorcerer spell list."));
+    }
+
+    // R2: a casting class without budget rows has an UNKNOWN cantrip number,
+    // which does not block a new cantrip; only a known 0 does.
+    @Test
+    void anUnknownCantripNumberDoesNotBlockACantrip() {
+        persistCasters();
+        CharacterClass runeblade = persistCaster("Runeblade", CasterProgression.FULL, Ability.CHA);
+        Spell spark = persistSpell(null, "Spark", 0, runeblade);
+        Spell ward = persistSpell(null, "Ward", 1, runeblade);
+        CharacterClass paladin = persistCaster("Paladin", CasterProgression.HALF, Ability.CHA);
+        entityManager.persist(new ClassSpellBudget(null, paladin, 3, 0, null));
+        Spell glow = persistSpell(null, "Glow", 0, paladin);
+
+        assertThat(validate(spellDraft(entry(runeblade, 3, spark, ward)))).isEmpty();
+        assertSingle(spellDraft(entry(paladin, 3, glow)),
+                "SPELLS", "classes[1].spells[" + glow.getId() + "]", "Paladin has no cantrips.");
+    }
+
+    @Test
+    void aNullSpellIdIsUnknown() {
+        persistCasters();
+        ClassEntryDraftDTO withNull = entry(sorcerer, 3, bolt);
+        withNull.getSpellIds().add(null);
+
+        assertSingle(spellDraft(withNull), "SPELLS", "classes[1].spells[null]", "Unknown spell.");
     }
 
     @Test

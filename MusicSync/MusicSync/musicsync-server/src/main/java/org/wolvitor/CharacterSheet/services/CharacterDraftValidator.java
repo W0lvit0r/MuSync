@@ -25,7 +25,6 @@ import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -142,8 +141,8 @@ public class CharacterDraftValidator {
             if (entryDraft.getSpellIds() == null) {
                 // Only its name and its stored spells matter: they stay, so
                 // another entry can't choose them (T8).
-                entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(), false, Set.of(), 0, false,
-                        storedChosen, null));
+                entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(), cls.getName(), false, Set.of(),
+                        0, false, storedChosen, null));
                 continue;
             }
             // The entry as the save will leave it; ClassSpellRules reads
@@ -155,24 +154,21 @@ public class CharacterDraftValidator {
             ClassSpellRules.Limits limits = classSpellRules.tableLimits(entry);
             // P3: the entry casts at its level, or has spells from before.
             boolean castsOrHasStored = limits.casts() || !storedChosen.isEmpty();
-            entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(), castsOrHasStored,
+            // An unknown cantrip number (a casting class without budget rows)
+            // does not block a cantrip; only a known 0 does.
+            boolean hasCantrips = limits.cantrips() == null || limits.cantrips() > 0;
+            entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(),
+                    classSpellRules.listClass(entry).getName(), castsOrHasStored,
                     castsOrHasStored ? classSpellRules.listSpellIds(campaignId, entry) : Set.of(),
-                    limits.maxSpellLevel(), limits.cantrips() != null && limits.cantrips() > 0,
-                    storedChosen, entryDraft.getSpellIds()));
+                    limits.maxSpellLevel(), hasCantrips, storedChosen, entryDraft.getSpellIds()));
             entryDraft.getSpellIds().stream().filter(id -> !storedChosen.contains(id)).forEach(newSpellIds::add);
         }
+        // One statement for every spell the draft adds (as for spell picks).
         // T8: a chosen spell without a class, or on an entry without a linked
         // class, stays whatever the draft says. (A linked entry the draft
         // drops loses its rows on save, so those do not count.)
-        Map<Long, String> chosenWithoutAClass = new HashMap<>();
-        for (CharacterSpell row : rows) {
-            if (row.isPrepared() && ClassSpellDraftRules.chosenThroughClassId(row) == null) {
-                chosenWithoutAClass.put(row.getSpell().getId(), "");
-            }
-        }
-        // One statement for every spell the draft adds (as for spell picks).
         return ClassSpellDraftRules.problems(entries, spellChoiceRules.visibleSpells(campaignId, newSpellIds),
-                chosenWithoutAClass);
+                ClassSpellDraftRules.chosenOutsideLinkedClasses(rows));
     }
 
     // The subclass of the class's effective set in this campaign, if the id names one.
