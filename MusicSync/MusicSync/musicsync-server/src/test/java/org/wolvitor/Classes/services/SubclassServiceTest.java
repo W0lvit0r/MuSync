@@ -328,6 +328,87 @@ class SubclassServiceTest {
         assertThat(((SubclassDTO) cleared.getBody()).getSpellListClassId()).isNull();
     }
 
+    private SubclassDTO persistCastingSubclassWithList(CharacterClass wizard) {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        flushAndClear();
+        SubclassRequestDTO request = new SubclassRequestDTO(globalFighter.getId(), "Eldritch Knight");
+        request.setCasterProgression(CasterProgression.THIRD);
+        request.setSpellListClassId(wizard.getId());
+        return (SubclassDTO) service.createSubclass(campaign.getId(), dm.getId(), request).getBody();
+    }
+
+    @Test
+    void clearSpellListClassKeepsCasting() {
+        CharacterClass wizard = persistClass(null, "Wizard");
+        SubclassDTO created = persistCastingSubclassWithList(wizard);
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(null, "Eldritch Knight");
+        request.setClearSpellListClass(true);
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), created.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        SubclassDTO body = (SubclassDTO) response.getBody();
+        assertThat(body.getSpellListClassId()).isNull();
+        assertThat(body.getCasterProgression()).isEqualTo(CasterProgression.THIRD);
+        flushAndClear();
+        Subclass stored = subclassRepository.findById(created.getId()).orElseThrow();
+        assertThat(stored.getSpellListClass()).isNull();
+        assertThat(stored.getCasterProgression()).isEqualTo(CasterProgression.THIRD);
+    }
+
+    @Test
+    void clearAndSetTogetherIsRejected() {
+        CharacterClass wizard = persistClass(null, "Wizard");
+        SubclassDTO created = persistCastingSubclassWithList(wizard);
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(null, "Renamed");
+        request.setClearSpellListClass(true);
+        request.setSpellListClassId(wizard.getId());
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), created.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "Send either spellListClassId or clearSpellListClass, not both."));
+        flushAndClear();
+        Subclass stored = subclassRepository.findById(created.getId()).orElseThrow();
+        assertThat(stored.getName()).isEqualTo("Eldritch Knight");
+        assertThat(stored.getSpellListClass().getId()).isEqualTo(wizard.getId());
+    }
+
+    @Test
+    void settingProgressionToNoneClearsTheList() {
+        CharacterClass wizard = persistClass(null, "Wizard");
+        SubclassDTO created = persistCastingSubclassWithList(wizard);
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(null, "Eldritch Knight");
+        request.setCasterProgression(CasterProgression.NONE);
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), created.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) response.getBody()).getSpellListClassId()).isNull();
+        flushAndClear();
+        Subclass stored = subclassRepository.findById(created.getId()).orElseThrow();
+        assertThat(stored.getSpellListClass()).isNull();
+        assertThat(stored.getCasterProgression()).isEqualTo(CasterProgression.NONE);
+    }
+
+    @Test
+    void nameOnlyUpdateStillKeepsTheList() {
+        CharacterClass wizard = persistClass(null, "Wizard");
+        SubclassDTO created = persistCastingSubclassWithList(wizard);
+        flushAndClear();
+
+        ResponseEntity<?> response = service.renameSubclass(campaign.getId(), dm.getId(), created.getId(),
+                new SubclassRequestDTO(null, "Eldritch Knight II"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SubclassDTO) response.getBody()).getSpellListClassId()).isEqualTo(wizard.getId());
+    }
+
     @Test
     void spellListClassOfAnotherCampaignIsRejected() {
         CharacterClass globalFighter = persistClass(null, "Fighter");

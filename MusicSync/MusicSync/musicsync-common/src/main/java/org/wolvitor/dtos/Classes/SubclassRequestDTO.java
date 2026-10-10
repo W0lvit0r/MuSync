@@ -38,6 +38,11 @@ public class SubclassRequestDTO {
     // null on the rename PUT = unchanged.
     private Long spellListClassId;
 
+    // PUT only: true clears spellListClass and keeps the progression and
+    // ability. false when absent. Sent together with a non-null
+    // spellListClassId it is a 400. Ignored on create.
+    private boolean clearSpellListClass;
+
     public SubclassRequestDTO(Long classId, String name) {
         this.classId = classId;
         this.name = name;

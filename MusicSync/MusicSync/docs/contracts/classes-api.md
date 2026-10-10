@@ -455,8 +455,12 @@ parent class's own list. It must name a global class or a class of the
 campaign (`400 {"message":"Unknown class."}`) and is only valid when the
 subclass's progression (the body's, else the stored one on PUT) is not
 `null`/`NONE` (`400 {"message":"Only a casting subclass can name a spell
-list."}`). On PUT, `null`/absent leaves it unchanged;
-`DELETE .../subclasses/{id}/caster-progression` clears it together with
+list."}`). On PUT, `null`/absent leaves it unchanged; the PUT body's
+`clearSpellListClass` (boolean, `false` when absent, ignored on POST) clears
+it and keeps the progression and ability (sent together with a non-null
+`spellListClassId`: `400 {"message":"Send either spellListClassId or
+clearSpellListClass, not both."}`). A PUT whose effective progression is
+`NONE` clears a stored list as well. `DELETE .../subclasses/{id}/caster-progression` clears it together with
 `casterProgression`. Deleting a class a subclass names is
 `409 {"message":"a subclass uses this class's spell list; change that subclass first"}`.
 The spellbook's available spells for an entry linked to such a subclass come

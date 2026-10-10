@@ -167,6 +167,9 @@ public class SubclassService {
         // this PUT sets, else the stored one.
         CasterProgression effectiveProgression = request.getCasterProgression() != null
                 ? request.getCasterProgression() : subclass.getCasterProgression();
+        if (request.isClearSpellListClass() && request.getSpellListClassId() != null) {
+            return badRequest("Send either spellListClassId or clearSpellListClass, not both.");
+        }
         Optional<ResponseEntity<?>> listProblem =
                 spellListProblem(campaignId, request.getSpellListClassId(), effectiveProgression);
         if (listProblem.isPresent()) {
@@ -191,6 +194,11 @@ public class SubclassService {
         // Same null-means-unchanged rule; only clearCasterProgression clears it.
         if (request.getSpellListClassId() != null) {
             subclass.setSpellListClass(characterClassRepository.findById(request.getSpellListClassId()).orElseThrow());
+        }
+        // An explicit clear, or a subclass that stops casting, drops the list
+        // (a non-casting subclass must not keep an inert one).
+        if (request.isClearSpellListClass() || effectiveProgression == CasterProgression.NONE) {
+            subclass.setSpellListClass(null);
         }
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
