@@ -28,7 +28,7 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells, spellContext,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -44,7 +44,8 @@ export default function CharacterEditorView() {
 
   const errors: DraftFieldError[] =
     serverErrors ?? (attempted && catalog
-      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells)
+      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells,
+        spellContext)
       : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
@@ -85,7 +86,8 @@ export default function CharacterEditorView() {
     const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
     if (catalog) {
       // Picks and feats: a changed choice takes its feat entry along (F12).
-      const trimmed = trimDraft(next, catalog, featContext, spells);
+      // B3b: a class's newly chosen spells that stopped fitting go too.
+      const trimmed = trimDraft(next, catalog, featContext, spells, spellContext);
       setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {
@@ -107,7 +109,7 @@ export default function CharacterEditorView() {
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
     const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext,
-      spells);
+      spells, spellContext);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;

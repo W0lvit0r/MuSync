@@ -18,6 +18,7 @@ import {
   postRest,
   getCharacterCatalog,
   getCatalogSpells,
+  getCatalogSpell,
   createCharacter,
   getCharacterForEdit,
   updateCharacter,
@@ -301,6 +302,13 @@ describe("character editor service calls", () => {
     const result = await getCatalogSpells(7, 5);
     expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog/spells", { params: { userId: 5 } });
     expect(result).toEqual(spells);
+  });
+
+  it("getCatalogSpell GETs one spell in full", async () => {
+    mockedApi.get.mockResolvedValue({ data: { id: 3, name: "Fire Bolt" } });
+    const result = await getCatalogSpell(7, 5, 3);
+    expect(mockedApi.get).toHaveBeenCalledWith("/7/character-catalog/spells/3", { params: { userId: 5 } });
+    expect(result).toEqual({ id: 3, name: "Fire Bolt" });
   });
 
   it("createCharacter POSTs the draft as-is", async () => {

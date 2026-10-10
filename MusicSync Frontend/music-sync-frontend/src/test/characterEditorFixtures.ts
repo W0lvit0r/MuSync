@@ -4,6 +4,8 @@ import type {
   CatalogSkill,
   CatalogSpecies,
   CatalogSpell,
+  CatalogSpellLimit,
+  CatalogSubclass,
   CharacterCatalog,
   CharacterDraft,
   CharacterEditorData,
@@ -22,6 +24,28 @@ import { openChoices, proficientSkillIds } from "@/pages/CharacterEditor/picks";
 // Changeling (leaf, Small or Medium). buildPickCatalog() adds a Rogue and
 // the species Variant Human and Half-Elf.
 // The choices (character creation B1) are listed at FEATURES below.
+// A subclass that does not cast on its own.
+export function buildCatalogSubclass(
+  overrides: Partial<CatalogSubclass> & Pick<CatalogSubclass, "id" | "name">,
+): CatalogSubclass {
+  return {
+    homebrew: false,
+    features: [],
+    spellcaster: false,
+    spellLimits: [],
+    preparedFormula: "NONE",
+    spellcastingAbility: null,
+    spellListClassId: null,
+    ...overrides,
+  };
+}
+
+// B3b P4: the 20 rows of a casting class or subclass, each level's numbers
+// from `row`.
+export function buildSpellLimits(row: (level: number) => Omit<CatalogSpellLimit, "level">): CatalogSpellLimit[] {
+  return Array.from({ length: 20 }, (_, i) => ({ level: i + 1, ...row(i + 1) }));
+}
+
 export function buildCatalogClass(overrides: Partial<CatalogClass> = {}): CatalogClass {
   return {
     id: 1,
@@ -31,8 +55,12 @@ export function buildCatalogClass(overrides: Partial<CatalogClass> = {}): Catalo
     subclassChoiceLevel: 3,
     replacedById: null,
     spellcaster: false,
+    // No rows: the shared catalogue's classes get no spell block (B3b P3).
+    spellLimits: [],
+    preparedFormula: "NONE",
+    spellcastingAbility: null,
     features: [],
-    subclasses: [{ id: 11, name: "Champion", homebrew: false, features: [], spellcaster: false }],
+    subclasses: [buildCatalogSubclass({ id: 11, name: "Champion" })],
     ...overrides,
   };
 }
@@ -309,7 +337,7 @@ export function buildCatalog(): CharacterCatalog {
     classes: [
       buildCatalogClass({
         features: fighterFeatures(),
-        subclasses: [{ id: 11, name: "Champion", homebrew: false, features: championFeatures(), spellcaster: false }],
+        subclasses: [buildCatalogSubclass({ id: 11, name: "Champion", features: championFeatures() })],
       }),
       buildCatalogClass({
         id: 2,
@@ -317,7 +345,7 @@ export function buildCatalog(): CharacterCatalog {
         hitDie: "D6",
         subclassChoiceLevel: 2,
         spellcaster: true,
-        subclasses: [{ id: 12, name: "Evoker", homebrew: false, features: [], spellcaster: true }],
+        subclasses: [buildCatalogSubclass({ id: 12, name: "Evoker", spellcaster: true })],
       }),
       buildCatalogClass({ id: 3, name: "Commoner", subclassChoiceLevel: null, subclasses: [] }),
     ],
@@ -409,6 +437,8 @@ export function buildEditorData(overrides: Partial<CharacterEditorData> = {}): C
     importedSpellcasting: false,
     unlinkedClassLevels: 0,
     manualScoreBonuses: {},
+    spellcastingAbilities: {},
+    spellsChosenElsewhere: {},
     ...overrides,
   };
 }
@@ -649,7 +679,8 @@ export const SPELL_CHOICES = {
 
 export function buildCatalogSpell(overrides: Partial<CatalogSpell> & Pick<CatalogSpell, "id" | "name">): CatalogSpell {
   return {
-    level: 0, school: "EVOCATION", ritual: false, attackRoll: false, homebrew: false, classIds: [], ...overrides,
+    level: 0, school: "EVOCATION", ritual: false, attackRoll: false, homebrew: false, concentration: false,
+    classIds: [], ...overrides,
   };
 }
 
@@ -711,6 +742,20 @@ export function buildSpellCatalog(): CharacterCatalog {
       spellLevel: 0, spellClassId: SPELL_CLASSES.wizard,
     })],
   }));
+  return catalog;
+}
+
+// B3b: buildCatalog() with a Wizard that chooses spells -- 3 cantrips, its
+// spells by the formula (Int modifier + level), full-caster spell levels.
+// The Fighter and the Commoner stay without a spell block.
+export function buildCastingCatalog(): CharacterCatalog {
+  const catalog = buildCatalog();
+  catalog.classes[1] = {
+    ...catalog.classes[1],
+    preparedFormula: "LEVEL",
+    spellcastingAbility: "INT",
+    spellLimits: buildSpellLimits((level) => ({ cantrips: 3, spells: null, maxSpellLevel: Math.ceil(level / 2) })),
+  };
   return catalog;
 }
 

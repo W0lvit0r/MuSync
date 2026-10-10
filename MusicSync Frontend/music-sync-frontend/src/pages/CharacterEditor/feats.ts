@@ -40,6 +40,7 @@ import {
   type ScoreIncrease,
   type SpellIndex,
 } from "./picks";
+import { draftSpellBlocks, trimClassSpells, type SpellContext } from "./classSpells";
 import { scorePreviews } from "./scorePreview";
 import { spellsById } from "./spells";
 
@@ -621,19 +622,27 @@ function partName(feat: CatalogFeat, id: number): string {
 }
 
 // trimPicks, then trimFeats on the trimmed picks. A feat's picks never touch
-// the character's picks, so this one pass is the fixpoint of both. Returns
-// the same draft when nothing changes.
+// the character's picks, so this one pass is the fixpoint of both. B3b: then
+// the classes' chosen spells (trimClassSpells) against the numbers of the
+// trimmed draft, when the spell context is given -- without it every chosen
+// spell would count as new, so nothing is trimmed. Returns the same draft
+// when nothing changes.
 export function trimDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: FeatContext,
   spells?: CatalogSpell[] | null,
+  spellContext?: SpellContext,
 ): { draft: CharacterDraft; notices: string[] } {
   const picks = trimPicks(draft, catalog, spells);
   const withPicks = picks.picks === draft.picks ? draft : { ...draft, picks: picks.picks };
   const feats = trimFeats(withPicks, catalog, context, spells);
   const result = feats.feats === withPicks.feats ? withPicks : { ...withPicks, feats: feats.feats };
-  return { draft: result, notices: [...picks.notices, ...feats.notices] };
+  const notices = [...picks.notices, ...feats.notices];
+  if (!spellContext) return { draft: result, notices };
+  const blocks = draftSpellBlocks(result, catalog, spellContext, context.adjustments ?? []);
+  const chosen = trimClassSpells(result, blocks, spellsById(spells), spellContext.baseline);
+  return { draft: chosen.draft, notices: [...notices, ...chosen.notices] };
 }
 
 // The feat items of the unfinished list (never an error): every empty open

@@ -13,7 +13,9 @@ import {
   validateFeats,
   type FeatContext,
 } from "./feats";
+import { NO_SPELL_CONTEXT } from "./classSpells";
 import {
+  buildCastingCatalog,
   buildFeatCatalog,
   buildFeatContext,
   buildFeatDraft,
@@ -31,6 +33,7 @@ import {
   FEATURES,
   PDF_FEATS,
   SKILLS,
+  SPELL_CLASSES,
   SPELLS,
   VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
@@ -739,6 +742,30 @@ describe("trimFeats", () => {
     const draft = asiDraft([onAsi(FEATS.resilient, [abilities(FEAT_PARTS.resilientScore, "CON")])]);
     expect(trimFeats(draft, catalog, buildFeatContext())).toEqual({ feats: draft.feats, notices: [] });
     expect(trimFeats(draft, catalog, buildFeatContext()).feats).toBe(draft.feats);
+  });
+
+  // B3b: the rules themselves are covered in classSpells.test.ts.
+  it("trims the classes' newly chosen spells when the spell context is given", () => {
+    const casting = buildCastingCatalog();
+    const stored = [SPELLS.guidance, SPELLS.eyebite];
+    // Wizard 1 (Int 16: 4 spells): Guidance and Eyebite are stored; Magic
+    // Missile fits, the Warlock's cantrip does not.
+    const draft = buildValidDraft({
+      abilities: { STR: 10, DEX: 12, CON: 14, INT: 16, WIS: 13, CHA: 15 },
+      classes: [{
+        classId: SPELL_CLASSES.wizard, level: 1, subclassId: null,
+        spellIds: [...stored, SPELLS.magicMissile, SPELLS.eldritchBlast],
+      }],
+    });
+    const context = { ...NO_SPELL_CONTEXT, baseline: { [SPELL_CLASSES.wizard]: stored } };
+
+    const trimmed = trimDraft(draft, casting, buildFeatContext(), spells, context);
+    expect(trimmed.draft.classes[0].spellIds).toEqual([...stored, SPELLS.magicMissile]);
+    expect(trimmed.notices).toEqual(["Removed Eldritch Blast from Wizard: no longer allowed."]);
+    // Without the context every spell would count as new: nothing is touched.
+    expect(trimDraft(draft, casting, buildFeatContext(), spells).draft).toBe(draft);
+    // Without the spell list nothing is trimmed either.
+    expect(trimDraft(draft, casting, buildFeatContext(), null, context).draft).toBe(draft);
   });
 
   it("reaches a fixpoint with trimPicks", () => {

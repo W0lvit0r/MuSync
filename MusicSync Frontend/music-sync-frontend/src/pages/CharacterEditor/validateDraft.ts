@@ -10,14 +10,19 @@ import type {
 } from "@/types/CharacterEditorTypes";
 import { validatePicks } from "./picks";
 import { validateFeats, type FeatContext } from "./feats";
+import { classSpellErrors, draftSpellBlocks, NO_SPELL_CONTEXT, type SpellContext } from "./classSpells";
+import { spellsById } from "./spells";
 
 // Mirrors the server's CharacterDraftValidator: same tabs, field paths,
 // messages and order, so a client check and a server rejection look alike.
 // The catalogue stands in for the server's visibility lookups. The pick
 // rules (CharacterPickValidator) are in picks.ts, the feat rules
-// (CharacterFeatValidator) in feats.ts.
+// (CharacterFeatValidator) in feats.ts, the rules of a class's chosen spells
+// (ClassSpellDraftRules) in classSpells.ts.
 
-export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = ["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS"];
+export const TAB_ORDER: Exclude<DraftTab, "BACKGROUND">[] = [
+  "GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS",
+];
 
 export const ABILITIES: Ability[] = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 
@@ -68,6 +73,8 @@ const NEW_CHARACTER: FeatContext = {
 // featContext (B2b): the stored character's feats and what the prerequisite
 // mirror reads from it; omitted when creating. spells (B3a): the member
 // spell list a spell pick is checked against, when it is loaded.
+// spellContext (B3b): the stored character's chosen spells per class and
+// what else the spell rules read from it; omitted when creating.
 export function validateDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -76,6 +83,7 @@ export function validateDraft(
   labels?: ProficiencyLabelsDTO | null,
   featContext?: FeatContext,
   spells?: CatalogSpell[] | null,
+  spellContext?: SpellContext,
 ): DraftFieldError[] {
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
@@ -92,6 +100,14 @@ export function validateDraft(
     errors.push(
       ...validateFeats(draft, catalog, featContext ?? NEW_CHARACTER, labels, proficientBaseline ?? [], spells),
     );
+  }
+  // B3b: the chosen spells need the class entries to be valid, nothing else.
+  // Checks 1 to 5, then the count (check 6), which the server runs on the
+  // saved character; here it reads the previewed scores.
+  if (!errors.some((e) => e.tab === "CLASS")) {
+    const context = spellContext ?? NO_SPELL_CONTEXT;
+    const blocks = draftSpellBlocks(draft, catalog, context, (featContext ?? NEW_CHARACTER).adjustments ?? []);
+    errors.push(...classSpellErrors(blocks, spellsById(spells), context.chosenElsewhere));
   }
   return errors;
 }

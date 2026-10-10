@@ -3,15 +3,20 @@ import type { FeatureDTO } from "@/types/ClassesTypes";
 import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
 import type { SpellSchool } from "@/types/SpellsTypes";
 
-// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1, B2a, B2b and B3a).
+// Mirrors the Java DTOs in org.wolvitor.dtos.CharacterSheet (Character Creation, Parts A, B1, B2a, B2b, B3a and B3b).
 
-export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "FEATS" | "BACKGROUND";
+export type DraftTab = "GENERAL" | "CLASS" | "SPECIES" | "ABILITIES" | "FEATS" | "SPELLS" | "BACKGROUND";
 
 // Index 0 of CharacterDraft.classes is the first class.
 export interface ClassEntryDraft {
   classId: number;
   level: number;
   subclassId: number | null;
+  // B3b: the spells chosen through this class (cantrips and known or prepared
+  // spells, one list). In a save, an absent key leaves the entry's stored
+  // spells alone (T13) and [] removes them all; the editor data always
+  // carries the entry's stored chosen spells.
+  spellIds?: number[] | null;
 }
 
 // B1: the picks a draft makes for one choice feature, each list in pick order.
@@ -70,12 +75,27 @@ export interface CharacterDraftRequest extends CharacterDraft {
 }
 
 // field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
-// (the choice feature's id), "feats[0]", "feats[0].picks[12]".
+// (the choice feature's id), "feats[0]", "feats[0].picks[12]",
+// "classes[1].spells[87]" (the spell's id), "classes[1].spells" (B3b P6).
 export interface DraftFieldError {
   tab: Exclude<DraftTab, "BACKGROUND">;
   field: string;
   message: string;
 }
+
+// B3b P4: one class level of a casting class's (or casting subclass's) spell
+// numbers. cantrips/spells are null when unknown; spells is also null for a
+// class that computes its count (PreparedFormula other than NONE).
+export interface CatalogSpellLimit {
+  level: number;
+  cantrips: number | null;
+  spells: number | null;
+  maxSpellLevel: number;
+}
+
+// B3b P4: how a class computes its prepared spells -- ability modifier plus
+// the level, half the level rounded down, or half the level rounded up.
+export type PreparedFormula = "NONE" | "LEVEL" | "HALF_DOWN" | "HALF_UP";
 
 export interface CatalogSubclass {
   id: number;
@@ -84,6 +104,13 @@ export interface CatalogSubclass {
   features: FeatureDTO[];
   // B2b P3: the caster progression is set and not NONE.
   spellcaster: boolean;
+  // B3b P4: the subclass's own 20 rows when it casts on its own, else empty.
+  spellLimits: CatalogSpellLimit[];
+  // Its class's formula.
+  preparedFormula: PreparedFormula;
+  spellcastingAbility: Ability | null;
+  // P1: the class whose spell list the subclass uses; null = its class's.
+  spellListClassId: number | null;
 }
 
 export interface CatalogClass {
@@ -99,6 +126,11 @@ export interface CatalogClass {
   replacedById: number | null;
   // B2b P3: the caster progression is set and not NONE.
   spellcaster: boolean;
+  // B3b P4: 20 rows (level 1..20) when the class casts on its own, else empty.
+  spellLimits: CatalogSpellLimit[];
+  preparedFormula: PreparedFormula;
+  // The class's own spellcasting ability (an imported row's override is not here).
+  spellcastingAbility: Ability | null;
 }
 
 export interface CatalogSpecies {
@@ -143,6 +175,8 @@ export interface CatalogSpell {
   ritual: boolean;
   attackRoll: boolean;
   homebrew: boolean;
+  // B3b: the spell needs concentration.
+  concentration: boolean;
   classIds: number[];
 }
 
@@ -211,6 +245,13 @@ export interface CharacterEditorData extends CharacterDraft {
   // B2b: per score, the sum of the player's own BONUS rows on its slot
   // (abilities with 0 are left out).
   manualScoreBonuses: Partial<Record<Ability, number>>;
+  // B3b P5: class id -> the ability that class entry casts with, for the
+  // linked entries that have one (an imported spellcasting row wins).
+  spellcastingAbilities: Record<number, Ability>;
+  // B3b: the chosen spells the editor does not manage but that still count
+  // as "already chosen" (T8): spell id -> the name of the unlinked class
+  // entry they sit on, "" for one without a class.
+  spellsChosenElsewhere: Record<number, string>;
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [
