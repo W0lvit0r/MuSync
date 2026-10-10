@@ -650,15 +650,24 @@ Rules:
   also carries `spellListClassId` (the class whose spell list it uses, or
   `null` for its parent class's).
   - `spellLimits` is 20 rows `{ level, cantrips, spells, maxSpellLevel }`
-    (levels 1..20) when the class or subclass casts on its own (`spellcaster`
-    is true), else `[]`. `cantrips`/`spells` are `null` when the tables have
-    no row for that level (unknown, not zero); `spells` is always `null` for a
-    class with a `preparedFormula`. `maxSpellLevel` is the highest spell level
-    cast at that level under the single-class rounding (the pact slot level
-    for a warlock-style class), `0` for none.
-  - A casting subclass's rows are its own: a level it has no row for is `null`,
-    never the parent class's number. A subclass that does not cast on its own
-    has `[]` and the client uses the class's rows.
+    (levels 1..20), or `[]`. `cantrips`/`spells` are `null` when the tables
+    have no row for that level (unknown, not zero); `spells` is always `null`
+    for a class with a `preparedFormula`. `maxSpellLevel` is the highest spell
+    level cast at that level under the single-class rounding (the pact slot
+    level for a warlock-style class), `0` for none.
+  - A class has rows when it casts (`spellcaster` is true), else `[]`.
+  - A subclass's rows are what the save enforces for a class entry of the
+    class it is listed under with that subclass; they do not depend on its
+    `spellcaster` flag. It has rows when its caster progression is set
+    (an explicit "no casting" included) or it has at least one number row of
+    its own; otherwise `[]`, and the client uses the class's rows, which is
+    the same thing. In its rows:
+    - `cantrips`/`spells` of a level are the subclass's own number row for
+      that level; a level it has no row for gives the class's own number
+      (`null` only when the class has no row for it either);
+    - `maxSpellLevel` follows the subclass's caster progression when it is
+      set, else the class's. A subclass set to "no casting" therefore has 20
+      rows with `maxSpellLevel` `0` (and the class's cantrip numbers).
   - `preparedFormula` is how the class computes the spells it prepares:
     `LEVEL` (ability modifier + level; cleric, druid, wizard, and a class
     replacing one), `HALF_DOWN` (paladin), `HALF_UP` (artificer) or `NONE`

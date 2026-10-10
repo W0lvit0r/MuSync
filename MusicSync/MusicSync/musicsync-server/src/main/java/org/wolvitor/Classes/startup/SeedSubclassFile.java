@@ -31,8 +31,8 @@ public record SeedSubclassFile(int version, String generatedAt, String source, L
     // `budgets` are set for the third casters only (seeding spec D5), and so
     // is `spellcastingAbility` (derived-sheet-values A9: INT for both).
     // `spellListClass` (character creation B3b, plan P1) is the global class
-    // source key of the list such a subclass casts from; the key is absent
-    // for every other subclass.
+    // source key of the list such a subclass casts from; it is null for
+    // every other subclass.
     public record Entry(String sourceKey, String name, String parentClass, boolean srd,
                         CasterProgression casterProgression, Ability spellcastingAbility,
                         String spellListClass, List<Budget> budgets, List<SeedFeature> features) {

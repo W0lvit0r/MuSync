@@ -13,11 +13,17 @@ import org.wolvitor.dtos.CharacterSheet.SpellBudgetDTO;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 // Character creation B3b: the ONE answer to what a class entry may choose --
 // the spells on its list, the highest spell level it casts, and how many
-// cantrips and spells it may have. The catalogue, the draft validator and the
-// save all ask here.
+// cantrips and spells it may have. The draft validator and the save ask here.
+// The editor catalogue (CharacterCatalogService) does not: it builds its
+// per-level number tables from rows it reads in bulk, with the same parts --
+// the row choice (rowFor below), SpellBudgetCalculator.formulaOf, the
+// progression rule of CasterProgressionResolver and
+// SpellSlotCalculator.maxSpellLevel. CharacterCatalogServiceTest
+// (catalogueNumbersAreTheServersNumbers) holds the two together.
 //
 // Nothing here reads the entry's id or its character, so a TRANSIENT entry
 // (linked class, linked subclass, level) built from a draft gets the same
@@ -89,19 +95,24 @@ public class ClassSpellRules {
         }
         List<Integer> level = List.of(entry.getLevel());
         Subclass subclass = entry.getLinkedSubclass();
-        if (subclass != null && subclass.getId() != null) {
-            List<ClassSpellBudget> subclassRows = classSpellBudgetRepository
-                    .findBySubclass_IdInAndClassLevelIn(List.of(subclass.getId()), level);
-            if (!subclassRows.isEmpty()) {
-                return subclassRows.get(0);
-            }
-        }
+        ClassSpellBudget subclassRow = subclass == null || subclass.getId() == null ? null
+                : classSpellBudgetRepository.findBySubclass_IdInAndClassLevelIn(List.of(subclass.getId()), level)
+                        .stream().findFirst().orElse(null);
         // The finder also returns the subclass-scoped rows stored under the
         // class; those never answer for the class itself.
-        return classSpellBudgetRepository
+        return rowFor(subclassRow, () -> classSpellBudgetRepository
                 .findByCharacterClass_IdInAndClassLevelIn(List.of(entry.getLinkedClass().getId()), level).stream()
                 .filter(row -> row.getSubclass() == null)
                 .findFirst()
-                .orElse(null);
+                .orElse(null));
+    }
+
+    // The ONE row choice for a class level: the subclass's row, else the
+    // class's own (subclass IS NULL) row. budgetRow reads its rows one level
+    // at a time, the catalogue (CharacterCatalogService) reads them all at
+    // once; both choose here, so the numbers the editor shows are the numbers
+    // the save enforces. The class's row is only asked for when needed.
+    static ClassSpellBudget rowFor(ClassSpellBudget subclassRow, Supplier<ClassSpellBudget> classOwnRow) {
+        return subclassRow != null ? subclassRow : classOwnRow.get();
     }
 }
