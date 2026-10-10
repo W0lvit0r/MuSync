@@ -57,7 +57,9 @@ public class SpellBudgetCalculator {
         return new SpellBudgetDTO(cantrips, Math.max(1, modifier + effectiveLevel), true);
     }
 
+    // No sheet (ClassSpellRules.tableLimits: the tables alone) is a missing
+    // modifier like any other: the formula's count stays unknown.
     private Integer abilityModifier(DerivedSheet sheet, Ability ability) {
-        return ability == null ? null : sheet.abilityModifier(ability);
+        return ability == null || sheet == null ? null : sheet.abilityModifier(ability);
     }
 }

@@ -113,6 +113,29 @@ public class SpellSlotCalculator {
                 warlockLevel == null ? null : PACT_SLOT_LEVEL[pactIndex(warlockLevel)]);
     }
 
+    // The highest spell level one class casts at a class level (character
+    // creation B3b, P2): the pact slot level for Pact Magic, otherwise the
+    // highest slot level its own class table has a slot for. Always the
+    // SINGLE-class rounding -- which spells a class may choose follows its own
+    // table, whatever the character multiclasses into. 0 for a non-caster and
+    // below level 1; a level beyond 20 answers as level 20.
+    public int maxSpellLevel(CasterProgression progression, int classLevel) {
+        if (progression == null || classLevel < 1) {
+            return 0;
+        }
+        int level = Math.min(classLevel, MAX_TABLE_LEVEL);
+        if (progression == CasterProgression.PACT) {
+            return PACT_SLOT_LEVEL[pactIndex(level)];
+        }
+        int[] slots = sharedSlots(effectiveCasterLevel(progression, level, false));
+        for (int spellLevel = MAX_SPELL_LEVEL; spellLevel >= 1; spellLevel--) {
+            if (slots[spellLevel - 1] > 0) {
+                return spellLevel;
+            }
+        }
+        return 0;
+    }
+
     private static int[] sharedSlots(int casterLevel) {
         if (casterLevel < 1) {
             return new int[MAX_SPELL_LEVEL];
