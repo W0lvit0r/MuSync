@@ -752,8 +752,10 @@ describe("CharacterEditorView", () => {
     });
 
     it("leavingTheLastCasterReturnsToAnotherTab", async () => {
-      // The server names a Spells error although the editor sees no entry that
-      // chooses spells: the tab is not there, so the Class tab opens.
+      // Pins the fallback when the Spells tab disappears while it is active:
+      // the server names a Spells error although the editor sees no entry that
+      // chooses spells, so the tab jump lands on a tab that is not there and
+      // the Class tab opens. The error text is listed under the save message.
       vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
       vi.mocked(service.updateCharacter).mockRejectedValue({
         isAxiosError: true,
@@ -772,6 +774,7 @@ describe("CharacterEditorView", () => {
       await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
       await waitFor(() => expect(tab("Class")).toHaveAttribute("aria-selected", "true"));
       expect(screen.queryByRole("tab", { name: /^Spells/ })).not.toBeInTheDocument();
+      expect(screen.getByText("Too many cantrips: 1 of 0.")).toBeInTheDocument();
     });
 
     it("unfinishedSpellChipsAreListed", async () => {

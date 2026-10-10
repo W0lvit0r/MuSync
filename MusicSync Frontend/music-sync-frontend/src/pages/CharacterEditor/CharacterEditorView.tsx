@@ -203,6 +203,10 @@ export default function CharacterEditorView() {
             <p key={`${index}-${notice}`} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
           ))}
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
+          {/* Spell errors have no tab to show them in while no entry chooses spells. */}
+          {!spellsTabShown && errors.filter((e) => e.tab === "SPELLS").map((e, index) => (
+            <p key={`${index}-${e.message}`} className="px-8 pt-1 text-xs text-red-500">{e.message}</p>
+          ))}
           <AdjustmentList
             adjustments={adjustments}
             // The open choices include the FEAT choices (B2b).

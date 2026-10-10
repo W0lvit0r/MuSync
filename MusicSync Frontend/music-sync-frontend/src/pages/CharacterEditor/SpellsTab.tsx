@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { spellsById } from "./spells";
 import type {
   CatalogSpell, CharacterDraft, ClassEntryDraft, DraftFieldError,
 } from "@/types/CharacterEditorTypes";
@@ -23,16 +25,18 @@ export default function SpellsTab({
   onChange: (classes: ClassEntryDraft[]) => void;
 }) {
   const entries = draft.classes;
+  const spellMap = useMemo(() => spellsById(spells), [spells]);
 
   return (
     <div className="max-w-5xl space-y-4">
       {spells === null && <p className="text-xs text-red-500">{LOAD_FAILED}</p>}
       {blocks.map((block) => (
         <ClassSpellBlock
-          key={block.index}
+          key={block.classId}
           block={block}
           blocks={blocks}
           spells={spells}
+          spellMap={spellMap}
           chosenElsewhere={chosenElsewhere}
           level={entries[block.index]?.level ?? 0}
           errors={errors}

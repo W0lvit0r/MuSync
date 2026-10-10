@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ClassSpellBlock from "./ClassSpellBlock";
 import type { SpellBlock } from "./classSpells";
 import { useSpellDetail, type SpellDetails } from "@/hooks/useSpellDetail";
@@ -8,6 +8,7 @@ import {
   buildCatalogSpell, buildSpellBlock, buildSpells, SPELL_CLASSES, SPELLS,
 } from "@/test/characterEditorFixtures";
 import { makeSpell } from "@/test/spellFixtures";
+import { spellsById } from "./spells";
 import type { CatalogSpell, DraftFieldError } from "@/types/CharacterEditorTypes";
 
 vi.mock("@/services/characterSheetService");
@@ -30,10 +31,12 @@ function setup(options: {
 } = {}) {
   const block = buildSpellBlock(options.block);
   const onChange = vi.fn();
+  const spells = options.spells === undefined ? buildSpells() : options.spells;
   const props = {
     block,
     blocks: options.blocks ?? [block],
-    spells: options.spells === undefined ? buildSpells() : options.spells,
+    spells,
+    spellMap: spellsById(spells),
     chosenElsewhere: options.chosenElsewhere ?? {},
     level: 3,
     errors: options.errors ?? [],
@@ -62,12 +65,14 @@ describe("ClassSpellBlock", () => {
       expect(within(header).getByText("Cantrips 2 / 3")).toBeInTheDocument();
       expect(within(header).getByText("Prepared 2 / 6")).toBeInTheDocument();
       expect(within(header).getByText("Int +3 + level 3")).toBeInTheDocument();
+      expect(within(header).getByText("Spellcasting: Int")).toBeInTheDocument();
     });
 
     it("says Known for a table class", () => {
       setup({ block: { prepared: false, formulaText: null, chosen: [SPELLS.magicMissile] } });
 
       expect(screen.getByText("Known 1 / 6")).toBeInTheDocument();
+      expect(within(screen.getByTestId("spell-block-header")).getByText("Spellcasting: Int")).toBeInTheDocument();
       expect(screen.queryByText(/level 3/)).not.toBeInTheDocument();
     });
 
@@ -152,6 +157,73 @@ describe("ClassSpellBlock", () => {
       expect(onChange).not.toHaveBeenCalled();
       // A cantrip still fits.
       expect(screen.getByRole("button", { name: "Add Fire Bolt" })).not.toHaveAttribute("aria-disabled");
+    });
+
+    it("removedStoredRuleBreakerCanBePutBack", () => {
+      const { onChange } = setup({ block: { stored: [SPELLS.guidance], chosen: [SPELLS.guidance] } });
+      // Guidance is a Cleric spell: it is chosen, so it is not offered yet.
+      expect(addNames()).not.toContain("Add Guidance");
+
+      // The parent drops it; the block is rendered again with the shorter list.
+      cleanup();
+      const block = buildSpellBlock({ stored: [SPELLS.guidance], chosen: [] });
+      const spells = buildSpells();
+      const again = vi.fn();
+      render(
+        <ClassSpellBlock
+          block={block} blocks={[block]} spells={spells} spellMap={spellsById(spells)} chosenElsewhere={{}}
+          level={3} errors={[]} details={NO_DETAILS} onChange={again}
+        />,
+      );
+
+      const add = screen.getByRole("button", { name: "Add Guidance" });
+      expect(add).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(add);
+      expect(again).toHaveBeenCalledWith([SPELLS.guidance]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("offers a removed stored spell of a level above the castable one, and filters by its level", () => {
+      const spells = [
+        buildCatalogSpell({ id: 700, name: "Wish", level: 9, classIds: [SPELL_CLASSES.wizard] }),
+        ...buildSpells(),
+      ];
+      setup({ spells, block: { maxCantrips: 0, maxSpellLevel: 1, stored: [700], chosen: [] } });
+
+      expect(addNames()).toContain("Add Wish");
+      const level = screen.getByLabelText("Filter by level");
+      expect(within(level).queryByRole("option", { name: "Cantrips" })).not.toBeInTheDocument();
+      expect(within(level).getByRole("option", { name: "Level 9" })).toBeInTheDocument();
+      fireEvent.change(level, { target: { value: "9" } });
+      expect(addNames()).toEqual(["Add Wish"]);
+    });
+
+    it("offers cantrips when the cantrip number is unknown", () => {
+      setup({ block: { maxCantrips: null } });
+
+      expect(addNames()).toContain("Add Fire Bolt");
+    });
+
+    it("offers no levelled spell at spell level 0", () => {
+      setup({ block: { maxSpellLevel: 0 } });
+
+      expect(addNames()).toEqual(["Add Fire Bolt"]);
+    });
+
+    it("adds to the stored list when the draft entry has no list of its own", () => {
+      const { onChange } = setup({ block: { stored: [SPELLS.magicMissile], chosen: [SPELLS.magicMissile] } });
+
+      fireEvent.click(screen.getByRole("button", { name: "Add Fire Bolt" }));
+
+      expect(onChange).toHaveBeenCalledWith([SPELLS.magicMissile, SPELLS.fireBolt]);
+    });
+
+    it("links a disabled Add to its reason", () => {
+      setup({ block: { maxSpells: 1, chosen: [SPELLS.magicMissile] } });
+
+      const add = screen.getByRole("button", { name: "Add Detect Magic" });
+      const reason = document.getElementById(add.getAttribute("aria-describedby") as string);
+      expect(reason).toHaveTextContent("Class is full");
     });
 
     it("says which class a spell is chosen through", () => {

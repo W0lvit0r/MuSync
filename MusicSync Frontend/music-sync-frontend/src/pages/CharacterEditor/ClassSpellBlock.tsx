@@ -4,8 +4,9 @@ import { SPELL_SCHOOL_LABELS, type SpellSchool } from "@/types/SpellsTypes";
 import type { SpellDetail, SpellDetails } from "@/hooks/useSpellDetail";
 import { FieldError, inputClass } from "./editorFields";
 import { errorFor } from "./validateDraft";
-import { addProblem, storedWarning, type SpellBlock } from "./classSpells";
-import { spellsById } from "./spells";
+import {
+  abilityLabel, addProblem, availableSpells, spellCounts, storedWarning, type SpellBlock,
+} from "./classSpells";
 import {
   formatAreaOfEffect, formatCastingTime, formatComponents, formatDuration, formatRange,
 } from "@/pages/DmSpace/Spells/spellFormat";
@@ -51,13 +52,15 @@ const levelHeading = (level: number | null) =>
 // whether a spell can be added is classSpells.addProblem's answer, a tag on a
 // stored spell is storedWarning's. Only Add and Remove change the list.
 export default function ClassSpellBlock({
-  block, blocks, spells, chosenElsewhere, level, errors, details, onChange,
+  block, blocks, spells, spellMap, chosenElsewhere, level, errors, details, onChange,
 }: {
   block: SpellBlock;
   // Every block of the draft: another entry may already have the spell.
   blocks: SpellBlock[];
   // The member spell list; null when it could not be loaded.
   spells: CatalogSpell[] | null;
+  // The same list by id (built once by the tab); null with it.
+  spellMap: Map<number, CatalogSpell> | null;
   chosenElsewhere: Record<number, string>;
   // The entry's class level.
   level: number;
@@ -70,24 +73,24 @@ export default function ClassSpellBlock({
   const [school, setSchool] = useState("");
   const [open, setOpen] = useState<Set<number>>(new Set());
 
-  const known = spellsById(spells);
+  const known = spellMap;
   const chosenIds = [...new Set(block.chosen)];
   const chosenItems: Item[] = chosenIds.map((id) => ({ id, spell: known?.get(id) })).sort(byLevelThenName);
 
-  // The class list up to the castable level, without what is chosen.
-  const offered: Item[] = (spells ?? [])
-    .filter((spell) => !chosenIds.includes(spell.id)
-      && (spell.classIds ?? []).includes(block.listClassId)
-      && (spell.level === 0 ? block.maxCantrips !== 0 : spell.level <= block.maxSpellLevel))
-    .map((spell) => ({ id: spell.id, spell }))
-    .sort(byLevelThenName);
+  // What the block can choose from (classSpells.availableSpells: the class
+  // list up to the castable level plus the stored spells), without what is
+  // chosen.
+  const offered: Item[] = (spells === null ? [] : availableSpells(block, spells))
+    .filter((spell) => !chosenIds.includes(spell.id))
+    .map((spell) => ({ id: spell.id, spell }));
+  const offeredLevels = [...new Set(offered.map(({ spell }) => spell?.level ?? 0))].sort((a, b) => a - b);
   const needle = name.trim().toLowerCase();
   const shown = offered.filter(({ spell }) => spell !== undefined
     && spell.name.toLowerCase().includes(needle)
     && (levelFilter === "" || spell.level === Number(levelFilter))
     && (school === "" || spell.school === school));
 
-  const counts = countKinds(chosenItems);
+  const counts = known ? spellCounts(block, known) : { cantrips: 0, spells: 0 };
   const over = (block.maxCantrips != null && counts.cantrips > block.maxCantrips)
     || (block.maxSpells != null && counts.spells > block.maxSpells);
   const headerErrors = errors.filter((e) => e.field === `classes[${block.index}].spells`);
@@ -188,7 +191,8 @@ export default function ClassSpellBlock({
               {counter(block.prepared ? "Prepared" : "Known", counts.spells, block.maxSpells)}
             </span>
           )}
-          {block.formulaText && <span className="text-xs text-gray-500">{block.formulaText}</span>}
+          {block.ability && <span className="text-xs text-gray-500">{`Spellcasting: ${abilityLabel(block.ability)}`}</span>}
+          {block.formulaText &&<span className="text-xs text-gray-500">{block.formulaText}</span>}
           {over && <span className={WARNING_CLASS}>Over the limit</span>}
         </div>
         {headerErrors.map((error) => (
@@ -223,9 +227,8 @@ export default function ClassSpellBlock({
                 className={inputClass(undefined)}
               >
                 <option value="">All levels</option>
-                <option value="0">Cantrips</option>
-                {Array.from({ length: block.maxSpellLevel }, (_, i) => i + 1).map((l) => (
-                  <option key={l} value={l}>{`Level ${l}`}</option>
+                {offeredLevels.map((l) => (
+                  <option key={l} value={l}>{l === 0 ? "Cantrips" : `Level ${l}`}</option>
                 ))}
               </select>
               <select
@@ -253,18 +256,6 @@ export default function ClassSpellBlock({
 // "Cantrips 2 / 3", or the count alone while the number is unknown.
 function counter(label: string, count: number, max: number | null): string {
   return max === null ? `${label} ${count}` : `${label} ${count} / ${max}`;
-}
-
-// How many cantrips and levelled spells are chosen; a spell the list does not
-// know can't be told apart and counts for neither.
-function countKinds(items: Item[]): { cantrips: number; spells: number } {
-  const counts = { cantrips: 0, spells: 0 };
-  for (const { spell } of items) {
-    if (!spell) continue;
-    if (spell.level === 0) counts.cantrips++;
-    else counts.spells++;
-  }
-  return counts;
 }
 
 // The full text of an expanded spell, laid out with the DM space's helpers.
