@@ -88,6 +88,9 @@ export function validateDraft(
   const errors: DraftFieldError[] = [];
   validateGeneral(draft, errors);
   validateClasses(draft, catalog, errors);
+  // Decided here, as on the server: a pick error of a class choice also
+  // carries the tab CLASS and must not hide the spell errors.
+  const classesValid = !errors.some((e) => e.tab === "CLASS");
   validateSpecies(draft, catalog, errors);
   validateAbilities(draft, originalAbilities ?? null, errors);
   // P6/P7: picks and feats are checked only when sent and only once the
@@ -103,10 +106,10 @@ export function validateDraft(
   }
   // B3b: the chosen spells need the class entries to be valid, nothing else.
   // Checks 1 to 5, then the count (check 6), which the server runs on the
-  // saved character; here it reads the previewed scores.
-  if (!errors.some((e) => e.tab === "CLASS")) {
+  // saved character; here it reads the draft's derived scores.
+  if (classesValid) {
     const context = spellContext ?? NO_SPELL_CONTEXT;
-    const blocks = draftSpellBlocks(draft, catalog, context, (featContext ?? NEW_CHARACTER).adjustments ?? []);
+    const blocks = draftSpellBlocks(draft, catalog, context, featContext ?? NEW_CHARACTER);
     errors.push(...classSpellErrors(blocks, spellsById(spells), context.chosenElsewhere));
   }
   return errors;

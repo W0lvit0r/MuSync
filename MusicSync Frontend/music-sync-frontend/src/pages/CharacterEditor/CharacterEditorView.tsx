@@ -40,8 +40,8 @@ export default function CharacterEditorView() {
   // B3b: the class entries that choose spells; the Spells tab exists while
   // there is one. The spell texts are kept for the whole editor session.
   const spellBlocks = useMemo(
-    () => (catalog ? draftSpellBlocks(draft, catalog, spellContext, adjustments) : []),
-    [draft, catalog, spellContext, adjustments],
+    () => (catalog ? draftSpellBlocks(draft, catalog, spellContext, featContext) : []),
+    [draft, catalog, spellContext, featContext],
   );
   const spellDetails = useSpellDetail(Number(campaignId), userId);
   const spellsTabShown = spellBlocks.length > 0;

@@ -41,7 +41,7 @@ import {
   type SpellIndex,
 } from "./picks";
 import { draftSpellBlocks, trimClassSpells, type SpellContext } from "./classSpells";
-import { scorePreviews } from "./scorePreview";
+import { derivedScores } from "./scorePreview";
 import { spellsById } from "./spells";
 
 // Character creation B2b: the feat rules of a draft. Mirrors the server's
@@ -231,15 +231,10 @@ function derivedState(
 ): PrerequisiteState {
   const without: CharacterDraft = { ...draft, feats: (draft.feats ?? []).filter((other) => other !== entry) };
   const others = activeFeats(without, catalog);
-  const previews = scorePreviews(without, catalog, [], context.adjustments ?? []);
-  // The player's own rows count outside the cap, as on the derived score.
-  const scores = Object.fromEntries(ABILITY_ORDER.map((a) => {
-    const total = previews[a].total;
-    return [a, total === null ? null : total + (context.manualScoreBonuses?.[a] ?? 0)];
-  })) as Record<Ability, number | null>;
   return {
     totalLevel: totalLevel(draft, context),
-    scores,
+    // The player's own rows count outside the cap, as on the derived score.
+    scores: derivedScores(without, catalog, context),
     proficiencies: proficiencies(without, catalog, context, others),
     spellcasting: hasSpellcasting(draft, catalog, context, others),
     otherFeatIds: new Set(others.map((other) => other.featId).filter((id): id is number => id != null)),
@@ -640,8 +635,8 @@ export function trimDraft(
   const result = feats.feats === withPicks.feats ? withPicks : { ...withPicks, feats: feats.feats };
   const notices = [...picks.notices, ...feats.notices];
   if (!spellContext) return { draft: result, notices };
-  const blocks = draftSpellBlocks(result, catalog, spellContext, context.adjustments ?? []);
-  const chosen = trimClassSpells(result, blocks, spellsById(spells), spellContext.baseline);
+  const blocks = draftSpellBlocks(result, catalog, spellContext, context);
+  const chosen = trimClassSpells(result, blocks, spellsById(spells), spellContext.baseline, catalog);
   return { draft: chosen.draft, notices: [...notices, ...chosen.notices] };
 }
 

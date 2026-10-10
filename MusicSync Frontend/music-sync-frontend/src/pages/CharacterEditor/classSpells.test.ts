@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  abilityLabel,
   addProblem,
+  availableSpells,
   classSpellErrors,
   draftSpellBlocks,
   NO_SPELL_CONTEXT,
   spellBlocks,
+  spellCounts,
   storedWarning,
   trimClassSpells,
   unfinishedSpellItems,
@@ -228,8 +231,94 @@ describe("spellBlocks", () => {
     });
     // The import adjustment counts inside the previewed score: 14 + 2.
     const adjustments = [{ kind: "VALUE" as const, id: 1, target: "WISDOM", value: 2 }];
-    expect(draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, [])[0].maxSpells).toBe(5);
-    expect(draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, adjustments)[0].maxSpells).toBe(6);
+    const none = { adjustments: [], manualScoreBonuses: {} };
+    expect(draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, none)[0].maxSpells).toBe(5);
+    expect(draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, { ...none, adjustments })[0].maxSpells).toBe(6);
+  });
+
+  it("draftSpellBlocksCountsThePlayersOwnScoreBonuses", () => {
+    // Cleric 1 with Wis 8 prepares 1 spell; the player's own +4 on Wisdom
+    // makes it 2, as on the sheet.
+    const draft = buildValidDraft({
+      classes: [entry(CLERIC, 1, [S.bless, S.detectMagic])],
+      abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 8, CHA: 10 },
+    });
+    const without = draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, { adjustments: [], manualScoreBonuses: {} });
+    expect(without[0]).toMatchObject({ maxSpells: 1, formulaText: "Wis -1 + level 1" });
+    expect(classSpellErrors(without, SPELLS, {}).map((e) => e.message)).toEqual(["Too many spells: 2 of 1."]);
+
+    const bonus = draftSpellBlocks(draft, catalog(), NO_SPELL_CONTEXT, {
+      adjustments: [], manualScoreBonuses: { WIS: 4 },
+    });
+    expect(bonus[0]).toMatchObject({ maxSpells: 2, formulaText: "Wis +1 + level 1" });
+    expect(classSpellErrors(bonus, SPELLS, {})).toEqual([]);
+  });
+});
+
+describe("availableSpells", () => {
+  const ids = (block: SpellBlock) => availableSpells(block, SPELL_LIST).map((s) => s.id);
+
+  it("listsTheListClassUpToTheCastableLevelByLevelThenName", () => {
+    // Wizard 1: its cantrips and 1st-level spells; chosen ones stay listed.
+    const [wizard] = blocksOf([entry(WIZARD, 1, [S.shield, S.fireBolt])]);
+    expect(ids(wizard)).toEqual([
+      S.fireBolt, S.light, S.mageHand, S.prestidigitation, S.rayOfFrost,
+      S.detectMagic, S.magicMissile, S.shield, S.sleep,
+    ]);
+    // Level 5 reaches the 3rd-level spells.
+    expect(ids(blocksOf([entry(WIZARD, 5)])[0]).slice(-2)).toEqual([S.counterspell, S.fireball]);
+    // Neither the count nor a spell chosen through another class hides one.
+    const [full] = blocksOf([entry(CLERIC, 1, [S.guidance, S.light, S.bless]), entry(WIZARD, 1, [S.detectMagic])]);
+    expect(ids(full)).toEqual([S.guidance, S.light, S.bless, S.detectMagic]);
+    // The input is not reordered.
+    expect(SPELL_LIST[0].id).toBe(S.fireBolt);
+  });
+
+  it("cantripsNeedANumberThatIsNotAKnownZero", () => {
+    // The Paladin has no cantrips: Spark is on its list but not offered.
+    expect(ids(blocksOf([entry(PALADIN, 2)])[0])).toEqual([S.bless]);
+    // An unknown cantrip number offers them.
+    expect(ids(blocksOf([entry(HEXER, 1)])[0])).toEqual([S.fireBolt]);
+  });
+
+  it("aSubclassCasterIsOfferedItsListClass", () => {
+    const [knight] = blocksOf([entry(FIGHTER, 3, undefined, ELDRITCH_KNIGHT)]);
+    expect(ids(knight)).toEqual([
+      S.fireBolt, S.light, S.mageHand, S.prestidigitation, S.rayOfFrost,
+      S.detectMagic, S.magicMissile, S.shield, S.sleep,
+    ]);
+  });
+
+  it("aStoredSpellIsOfferedWhateverRuleItBreaks", () => {
+    // Stored for the Cleric 1: Guidance fits, Shield is off its list, Fireball
+    // off its list and too high. All were removed in this session; addProblem
+    // lets them be put back, so they are offered. Counterspell is not stored.
+    const ctx = context({ baseline: { [CLERIC]: [S.fireball, S.shield, S.guidance] } });
+    const [cleric] = blocksOf([entry(CLERIC, 1, [])], ctx);
+    expect(ids(cleric)).toEqual([S.guidance, S.light, S.bless, S.detectMagic, S.shield, S.fireball]);
+    expect(ids(cleric)).not.toContain(S.counterspell);
+    for (const id of [S.shield, S.fireball]) expect(addProblem(cleric, spell(id), [cleric], SPELLS, {})).toBeNull();
+    // A stored cantrip of a class without cantrips.
+    const [paladin] = blocksOf([entry(PALADIN, 2, [])], context({ baseline: { [PALADIN]: [S.spark] } }));
+    expect(ids(paladin)).toEqual([S.spark, S.bless]);
+    // A block kept only for stored spells offers exactly those.
+    const [commoner] = blocksOf([entry(COMMONER, 1)], context({ baseline: { [COMMONER]: [S.fireBolt] } }));
+    expect(ids(commoner)).toEqual([S.fireBolt]);
+  });
+});
+
+describe("spellCounts / abilityLabel", () => {
+  it("countsTheChosenSpellsAsTheChecksDo", () => {
+    // Each id once; an id the spell list does not know is not counted.
+    const [wizard] = blocksOf([entry(WIZARD, 3, [S.fireBolt, S.light, S.shield, S.shield, S.unknown, S.fireball])]);
+    expect(spellCounts(wizard, SPELLS)).toEqual({ cantrips: 2, spells: 2 });
+    expect(spellCounts(blocksOf([entry(WIZARD, 3, [])])[0], SPELLS)).toEqual({ cantrips: 0, spells: 0 });
+  });
+
+  it("labelsAnAbilityAsTheFormulaTextDoes", () => {
+    expect(abilityLabel("INT")).toBe("Int");
+    expect(abilityLabel("WIS")).toBe("Wis");
+    expect(blocksOf([entry(CLERIC, 3)])[0].formulaText).toContain(abilityLabel("WIS"));
   });
 });
 
@@ -425,7 +514,7 @@ describe("storedWarning", () => {
 describe("trimClassSpells", () => {
   function trim(classes: ClassEntryDraft[], ctx: SpellContext = NO_SPELL_CONTEXT, spells: typeof SPELLS | null = SPELLS) {
     const draft: CharacterDraft = buildValidDraft({ classes });
-    const result = trimClassSpells(draft, spellBlocks(draft, catalog(), ctx, SCORES), spells, ctx.baseline);
+    const result = trimClassSpells(draft, spellBlocks(draft, catalog(), ctx, SCORES), spells, ctx.baseline, catalog());
     return { draft, result, lists: result.draft.classes.map((c) => c.spellIds) };
   }
 
@@ -441,7 +530,9 @@ describe("trimClassSpells", () => {
     // The subclass changed away from Eldritch Knight: the block is gone.
     const { result, lists } = trim([entry(FIGHTER, 3, [S.shield, S.fireBolt], CHAMPION)]);
     expect(lists).toEqual([[]]);
-    expect(result.notices).toEqual(["Removed Shield, Fire Bolt: the class can no longer choose spells."]);
+    expect(result.notices).toEqual([
+      "Removed Shield, Fire Bolt from Fighter: the class can no longer choose spells.",
+    ]);
     // A new cantrip on a class without cantrips, and a spell of another list.
     const paladin = trim([entry(PALADIN, 2, [S.spark, S.bless, S.shield])]);
     expect(paladin.lists).toEqual([[S.bless]]);
@@ -474,6 +565,8 @@ describe("trimClassSpells", () => {
     // A stored spell of an entry that lost its block (the class no longer casts) stays.
     const kept = trim([entry(77, 1, [S.fireBolt, S.light])], context({ baseline: { 77: [S.fireBolt] } }));
     expect(kept.lists).toEqual([[S.fireBolt]]);
+    // A class the catalogue does not know has no name to give.
+    expect(kept.result.notices).toEqual(["Removed Light: the class can no longer choose spells."]);
   });
 
   it("trimLeavesAFittingDraftAlone", () => {

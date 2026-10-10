@@ -1011,6 +1011,30 @@ describe("validateDraft class spells (B3b)", () => {
     ]);
   });
 
+  // The server decides "the classes are valid" before the pick errors, which
+  // carry the tab of their source.
+  it("a pick error of a class choice does not hide the spell errors", () => {
+    const draft = buildValidDraft({
+      classes: [
+        { classId: 1, level: 3, subclassId: 11 },
+        { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: [SPELLS.guidance] },
+      ],
+      picks: [buildPick(FEATURES.fightingStyle, { optionIds: [999] })],
+    });
+    const errors = validateDraft(draft, casting, null, [], null, undefined, buildSpells());
+    expect(errors.map((e) => [e.tab, e.field])).toEqual([
+      ["CLASS", `picks[${FEATURES.fightingStyle}]`],
+      ["SPELLS", `classes[1].spells[${SPELLS.guidance}]`],
+    ]);
+  });
+
+  it("the prepared number counts the player's own score bonuses", () => {
+    // Int 8 at level 1 prepares 1 spell; a manual +4 makes it 2.
+    const draft = wizard([SPELLS.detectMagic, SPELLS.magicMissile]);
+    const stored = buildFeatContext({ manualScoreBonuses: { INT: 4 } });
+    expect(validateDraft(draft, casting, null, [], null, stored, buildSpells())).toEqual([]);
+  });
+
   it("spells are checked only once the classes are valid, and not without the spell list", () => {
     expect(spellErrors(wizard([SPELLS.guidance], 0))).toEqual([]);
     expect(validateDraft(wizard([SPELLS.guidance]), casting)).toEqual([]);

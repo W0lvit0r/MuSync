@@ -290,7 +290,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       // B3a: the one place every save passes through. The flag tells the
       // server the sent picks replace the stored spell picks too. B3b: only
       // the entries with a spell block send their chosen spells.
-      const blocks = draftSpellBlocks(draft, catalog, spellContext, adjustments);
+      const blocks = draftSpellBlocks(draft, catalog, spellContext, featContext);
       const body: CharacterDraftRequest = { ...draft, classes: classesForSave(draft, blocks), spellPicks: true };
       const saved = characterId === null
         ? await createCharacter(campaignId, userId, body)
@@ -306,7 +306,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       setSaving(false);
     }
   }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-    spells, spellContext, adjustments, userId]);
+    spells, spellContext, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.

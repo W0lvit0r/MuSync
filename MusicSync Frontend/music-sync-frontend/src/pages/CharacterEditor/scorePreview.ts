@@ -92,6 +92,29 @@ export function scorePreviews(
   return result;
 }
 
+// What the scores of a rule read from the stored character (the feat
+// context holds both).
+export interface StoredScoreParts {
+  adjustments: ImportAdjustmentRow[];
+  // Per score, the sum of the player's own BONUS rows on its slot.
+  manualScoreBonuses: Partial<Record<Ability, number>>;
+}
+
+// The scores the rules read (a feat's prerequisites, a prepared caster's
+// number): the preview's total plus the player's own rows, which count
+// outside the cap, as on the derived score. Null while the base is unknown.
+export function derivedScores(
+  draft: CharacterDraft,
+  catalog: CharacterCatalog,
+  stored: StoredScoreParts,
+): Record<Ability, number | null> {
+  const previews = scorePreviews(draft, catalog, [], stored.adjustments ?? []);
+  return Object.fromEntries((Object.keys(SLOTS) as Ability[]).map((ability) => {
+    const total = previews[ability].total;
+    return [ability, total === null ? null : total + (stored.manualScoreBonuses?.[ability] ?? 0)];
+  })) as Record<Ability, number | null>;
+}
+
 // The flat BONUS value effects of a feature's passives.
 function flatBonuses(feature: FeatureDTO, label: string): { slot: AdjustableValue; label: string; amount: number }[] {
   return (feature.passives ?? []).flatMap((passive) =>

@@ -716,6 +716,44 @@ describe("useCharacterDraft", () => {
     ]);
   });
 
+  it("a class removed and added again in one session keeps its stored spells", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: d.classes.filter((c) => c.classId !== SPELL_CLASSES.wizard),
+    })));
+    // The Class tab adds an entry without a spell list.
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: [...d.classes, { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null }],
+    })));
+    expect(result.current.draft.classes[1].spellIds).toBeUndefined();
+
+    const body = await savedBody(result);
+    expect(body.classes[1]).toEqual({
+      classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: STORED_WIZARD_SPELLS,
+    });
+  });
+
+  it("the save's spell blocks count the player's own score bonuses", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    // Int 8 prepares 1 spell at level 1; the manual +4 allows the second new one.
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData({
+      classes: [{ classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: [] }],
+      spellcastingAbilities: {},
+      spellsChosenElsewhere: {},
+      manualScoreBonuses: { INT: 4 },
+    }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: [{ ...d.classes[0], spellIds: [SPELLS.detectMagic, SPELLS.magicMissile] }],
+    })));
+
+    expect((await savedBody(result)).classes[0].spellIds).toEqual([SPELLS.detectMagic, SPELLS.magicMissile]);
+  });
+
   it("without the spell list the stored class spells are sent as they are", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(service.getCatalogSpells).mockRejectedValue(new Error("down"));

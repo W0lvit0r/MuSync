@@ -4,12 +4,11 @@ import type {
   CharacterDraft,
   ClassEntryDraft,
   DraftFieldError,
-  ImportAdjustmentRow,
   PreparedFormula,
 } from "@/types/CharacterEditorTypes";
 import type { Ability } from "@/types/CharacterSheetTypes";
 import type { UnfinishedItem } from "./EditorTabBar";
-import { scorePreviews } from "./scorePreview";
+import { derivedScores, type StoredScoreParts } from "./scorePreview";
 
 // Character creation B3b: the spells a class entry chooses in the editor.
 // Mirrors the server's ClassSpellRules (which entries choose, from which
@@ -69,6 +68,11 @@ const ABILITY_LABELS: Record<Ability, string> = {
   STR: "Str", DEX: "Dex", CON: "Con", INT: "Int", WIS: "Wis", CHA: "Cha",
 };
 
+// An ability as the formula text names it ("Int").
+export function abilityLabel(ability: Ability): string {
+  return ABILITY_LABELS[ability];
+}
+
 // P3: a linked entry gets a block when, at its level, its cantrip number or
 // its highest spell level is above 0, or it has stored chosen spells. A
 // subclass that casts on its own answers with its own rows and names the
@@ -122,19 +126,17 @@ export function spellBlocks(
   return blocks;
 }
 
-// spellBlocks with the scores of the score preview, as the editor shows them
-// (adjustments: the stored character's import adjustments).
+// spellBlocks with the draft's scores as the sheet will derive them: the
+// score preview plus the player's own score bonuses (`stored`: the feat
+// context holds the import adjustments and those bonuses), so a prepared
+// caster's number equals the sheet's.
 export function draftSpellBlocks(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
   context: SpellContext,
-  adjustments: ImportAdjustmentRow[],
+  stored: StoredScoreParts,
 ): SpellBlock[] {
-  const previews = scorePreviews(draft, catalog, [], adjustments);
-  const scores = Object.fromEntries(
-    (Object.keys(ABILITY_LABELS) as Ability[]).map((ability) => [ability, previews[ability].total]),
-  ) as Record<Ability, number | null>;
-  return spellBlocks(draft, catalog, context, scores);
+  return spellBlocks(draft, catalog, context, derivedScores(draft, catalog, stored));
 }
 
 // T7 (SpellBudgetCalculator): ability modifier + the level, half the level
@@ -216,7 +218,10 @@ interface Counts {
 }
 
 // Check 6's counting (ClassSpellDraftRules.countProblems): each id once, an
-// id the spell list does not know not at all.
+// id the spell list does not know not at all. The server looks its spells up
+// by id, so it does count a STORED spell that is missing from the member
+// spell list (one the campaign can no longer see); the client can therefore
+// undercount such an entry, and the server's count stays the judge.
 function countKinds(block: SpellBlock, ids: (number | null)[], spells: Map<number, CatalogSpell>): Counts {
   const counts: Counts = { cantrips: 0, spells: 0, newCantrip: false, newSpell: false };
   for (const id of new Set(ids)) {
@@ -296,6 +301,24 @@ export function addProblem(
   return full ? "Class is full" : null;
 }
 
+// The spells the block can choose from: every spell that passes checks 4
+// and 5 (on the list class's list, castable), plus every stored spell of the
+// block whatever its list or level -- addProblem lets a removed one be put
+// back (T9). By level, then name. Chosen spells stay in; the count and check
+// 3 are not applied -- addProblem gives those as the reason of a disabled Add.
+export function availableSpells(block: SpellBlock, spells: CatalogSpell[]): CatalogSpell[] {
+  return spells
+    .filter((spell) => block.stored.includes(spell.id) || (onList(block, spell) && castable(block, spell)))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+}
+
+// The block's chosen cantrips and spells as the checks count them (each id
+// once, an id the spell list does not know not at all), for the counters.
+export function spellCounts(block: SpellBlock, spells: Map<number, CatalogSpell>): { cantrips: number; spells: number } {
+  const counts = countKinds(block, block.chosen, spells);
+  return { cantrips: counts.cantrips, spells: counts.spells };
+}
+
 // The tag of a chosen spell that breaks a rule it is exempt from (T9).
 export function storedWarning(block: SpellBlock, spell: CatalogSpell): string | null {
   if (!onList(block, spell)) return `Not on the ${block.listClassName} list`;
@@ -321,6 +344,7 @@ export function trimClassSpells(
   blocks: SpellBlock[],
   spells: Map<number, CatalogSpell> | null,
   baseline: Record<number, number[]>,
+  catalog: CharacterCatalog,
 ): { draft: CharacterDraft; notices: string[] } {
   if (spells == null) return { draft, notices: [] };
   const notices: string[] = [];
@@ -331,7 +355,8 @@ export function trimClassSpells(
     const block = blocks.find((b) => b.index === index);
     const kept = block
       ? trimBlock(block, entry.spellIds, spells, notices)
-      : trimWithoutBlock(entry.spellIds, baseline[entry.classId] ?? [], spells, notices);
+      : trimWithoutBlock(entry.spellIds, baseline[entry.classId] ?? [], spells, notices,
+        catalog.classes.find((c) => c.id === entry.classId)?.name);
     if (kept.length === entry.spellIds.length) return entry;
     changed = true;
     return { ...entry, spellIds: kept };
@@ -379,16 +404,19 @@ function trimBlock(
 }
 
 // An entry without a block chooses nothing (P3); what it carries was added
-// before it lost the block.
+// before it lost the block. className: undefined for a class the catalogue
+// does not know.
 function trimWithoutBlock(
   ids: number[],
   stored: number[],
   spells: Map<number, CatalogSpell>,
   notices: string[],
+  className: string | undefined,
 ): number[] {
   const removed = [...new Set(ids.filter((id) => !stored.includes(id)))];
   if (removed.length === 0) return ids;
-  notices.push(`Removed ${names(removed, spells)}: the class can no longer choose spells.`);
+  const from = className === undefined ? "" : ` from ${className}`;
+  notices.push(`Removed ${names(removed, spells)}${from}: the class can no longer choose spells.`);
   return ids.filter((id) => stored.includes(id));
 }
 
