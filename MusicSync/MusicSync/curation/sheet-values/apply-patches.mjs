@@ -195,7 +195,13 @@ export function applySheetPatches(fileName, entries) {
   if (fileName === "srd-subclasses.json") {
     const fields = patch.subclassFields ?? {};
     for (const key of Object.keys(fields)) if (!entries.some((e) => e.sourceKey === key)) problems.push(`subclassFields: no subclass ${key}`);
-    for (const e of entries) e.spellcastingAbility = fields[e.sourceKey]?.spellcastingAbility ?? null;
+    // spellListClass (B3b): the global class key of the list a casting subclass
+    // casts from; null elsewhere (the Java mapper requires the key on every entry).
+    for (const e of entries) {
+      e.spellcastingAbility = fields[e.sourceKey]?.spellcastingAbility ?? null;
+      e.spellListClass = fields[e.sourceKey]?.spellListClass ?? null;
+      if (e.spellListClass && !e.casterProgression) problems.push(`${e.sourceKey}: spellListClass without a caster progression`);
+    }
   }
 
   ensurePassiveKeys(entries);

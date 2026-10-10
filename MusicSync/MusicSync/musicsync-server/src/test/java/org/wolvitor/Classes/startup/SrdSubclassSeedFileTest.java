@@ -76,11 +76,33 @@ class SrdSubclassSeedFileTest {
         assertThat(file.version()).isGreaterThanOrEqualTo(1);
     }
 
-    // Character creation B3a: the build that added the spell choice settings
-    // and the spell class of the two druid cantrip choices.
+    // Character creation B3b: the build that added the spell list class of the
+    // two third casters (B3a was version 5).
     @Test
-    void fileVersionIs5() {
-        assertThat(file.version()).isEqualTo(5);
+    void fileVersionIs6() {
+        assertThat(file.version()).isEqualTo(6);
+    }
+
+    // Character creation B3b: the third casters cast from the wizard list.
+    @Test
+    void eldritchKnightNamesTheWizardList() {
+        for (String key : List.of("eldritch-knight", "arcane-trickster")) {
+            Entry e = file.entries().stream().filter(x -> key.equals(x.sourceKey())).findFirst().orElseThrow();
+            assertThat(e.spellListClass()).as(key).isEqualTo("wizard");
+        }
+    }
+
+    // Character creation B3b: a subclass names a spell list only if it casts,
+    // and the list is a seeded global class.
+    @Test
+    void onlyCastingSubclassesNameAList() {
+        Set<String> classKeys = SELECTION_LEVEL.keySet();
+        for (Entry e : file.entries()) {
+            if (e.spellListClass() == null) continue;
+            assertThat(e.casterProgression()).as(e.sourceKey()).isNotNull().isNotEqualTo(CasterProgression.NONE);
+            assertThat(classKeys).as(e.sourceKey()).contains(e.spellListClass());
+        }
+        assertThat(file.entries().stream().filter(e -> e.spellListClass() != null)).hasSize(2);
     }
 
     // Character creation B3a, on every Selection.

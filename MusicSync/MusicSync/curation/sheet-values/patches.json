@@ -1515,10 +1515,12 @@
     },
     "subclassFields": {
       "eldritch-knight": {
-        "spellcastingAbility": "INT"
+        "spellcastingAbility": "INT",
+        "spellListClass": "wizard"
       },
       "arcane-trickster": {
-        "spellcastingAbility": "INT"
+        "spellcastingAbility": "INT",
+        "spellListClass": "wizard"
       }
     },
     "curationNotes": {
