@@ -75,9 +75,9 @@ export function abilityLabel(ability: Ability): string {
 
 // P3: a linked entry gets a block when, at its level, its cantrip number or
 // its highest spell level is above 0, or it has stored chosen spells. A
-// subclass that casts on its own answers with its own rows and names the
-// list (P4, P1); a level without a row has no numbers. `scores`: the final
-// scores of the score preview.
+// subclass with rows answers with them (P4: the server's numbers for the
+// class with that subclass), else the class's rows do; a subclass that casts
+// names the list (P1). `scores`: the final scores of the score preview.
 export function spellBlocks(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -90,8 +90,8 @@ export function spellBlocks(
     const cls = entry == null ? undefined : catalog.classes.find((c) => c.id === entry.classId);
     if (entry == null || !cls) return;
     const subclass = entry.subclassId == null ? undefined : cls.subclasses.find((s) => s.id === entry.subclassId);
-    const caster = subclass && (subclass.spellLimits ?? []).length > 0 ? subclass : undefined;
-    const row = ((caster ?? cls).spellLimits ?? []).find((limit) => limit.level === entry.level);
+    const withRows = subclass && (subclass.spellLimits ?? []).length > 0 ? subclass : undefined;
+    const row = ((withRows ?? cls).spellLimits ?? []).find((limit) => limit.level === entry.level);
     const maxCantrips = row?.cantrips ?? null;
     const maxSpellLevel = row?.maxSpellLevel ?? 0;
     const stored = context.baseline[cls.id] ?? [];
@@ -106,7 +106,10 @@ export function spellBlocks(
     const formula = cls.preparedFormula ?? "NONE";
     const prepared = formula !== "NONE";
     const sum = prepared ? formulaSum(formula, entry.level, ability, scores) : null;
-    const listClassId = caster?.spellListClassId ?? cls.id;
+    // ClassSpellLists.listClass: only a subclass that CASTS names the list.
+    // Its rows alone do not say so: a subclass set to "no casting", or one
+    // with a number row of its own, has rows too.
+    const listClassId = (subclass?.spellcaster ? subclass.spellListClassId : null) ?? cls.id;
     blocks.push({
       index,
       classId: cls.id,
@@ -333,12 +336,16 @@ function names(ids: number[], spells: Map<number, CatalogSpell>): string {
 
 // T11: a spell added in this editor session that stops fitting goes, with a
 // notice naming it -- one that is off the list or not castable any more
-// (level lowered, class or subclass changed), then, while the entry holds
-// more of a kind than its number, the last added new ones (score lowered).
-// An entry that lost its block loses what was added to it. A spell in the
-// baseline of its class id is NEVER removed. `blocks`: the draft's own.
-// Without the spell list nothing is trimmed. Returns the same draft when
-// nothing changes.
+// (level lowered, class or subclass changed). An entry that lost its block
+// loses what was added to it. A spell in the baseline of its class id is
+// NEVER removed. `blocks`: the draft's own. Without the spell list nothing is
+// trimmed. Returns the same draft when nothing changes.
+//
+// NEVER for the number: an entry holding more of a kind than its number keeps
+// every spell. The number moves with every keystroke of a score (16 -> "1" ->
+// 17), and what a half-typed score removed would be gone for good. Being over
+// is said instead -- the block's "Over the limit" tag, Add disabled with
+// "Class is full" (addProblem) -- and check 6 (classSpellErrors) stops Finish.
 export function trimClassSpells(
   draft: CharacterDraft,
   blocks: SpellBlock[],
@@ -376,31 +383,9 @@ function trimBlock(
     const spell = isNew(id) ? spells.get(id) : undefined;
     return spell !== undefined && !(onList(block, spell) && castable(block, spell));
   }));
-  let kept = ids.filter((id) => !disallowed.has(id));
-  if (disallowed.size > 0) {
-    notices.push(`Removed ${names([...disallowed], spells)} from ${block.className}: no longer allowed.`);
-  }
-  for (const kind of ["cantrips", "spells"] as const) {
-    const max = kind === "cantrips" ? block.maxCantrips : block.maxSpells;
-    if (max == null) continue;
-    const ofKind = (id: number) => {
-      const spell = spells.get(id);
-      return spell !== undefined && (spell.level === 0) === (kind === "cantrips");
-    };
-    const surplus: number[] = [];
-    let count = new Set(kept.filter(ofKind)).size;
-    for (let i = kept.length - 1; i >= 0 && count > max; i--) {
-      const id = kept[i];
-      if (!isNew(id) || !ofKind(id) || surplus.includes(id)) continue;
-      surplus.unshift(id);
-      count--;
-    }
-    if (surplus.length === 0) continue;
-    kept = kept.filter((id) => !surplus.includes(id));
-    const unit = kind === "cantrips" ? (max === 1 ? "cantrip" : "cantrips") : (max === 1 ? "spell" : "spells");
-    notices.push(`Removed ${names(surplus, spells)} from ${block.className}: the class allows ${max} ${unit}.`);
-  }
-  return kept;
+  if (disallowed.size === 0) return ids;
+  notices.push(`Removed ${names([...disallowed], spells)} from ${block.className}: no longer allowed.`);
+  return ids.filter((id) => !disallowed.has(id));
 }
 
 // An entry without a block chooses nothing (P3); what it carries was added

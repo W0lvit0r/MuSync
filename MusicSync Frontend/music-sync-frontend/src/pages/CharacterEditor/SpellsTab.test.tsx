@@ -52,6 +52,32 @@ describe("SpellsTab", () => {
     expect(screen.getAllByTestId("spell-block-header")).toHaveLength(2);
   });
 
+  it("twoEntriesOfOneClassEachGetTheirBlock", () => {
+    // An imported character can carry a class twice until the player removes one.
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const twice = buildValidDraft({
+      classes: [
+        { classId: SPELL_CLASSES.wizard, level: 3, subclassId: null, spellIds: [SPELLS.magicMissile] },
+        { classId: SPELL_CLASSES.wizard, level: 2, subclassId: null, spellIds: [] },
+      ],
+    });
+    const { onChange } = setup({
+      draft: twice,
+      blocks: [buildSpellBlock({ chosen: [SPELLS.magicMissile] }), buildSpellBlock({ index: 1 })],
+    });
+
+    const blocks = screen.getAllByRole("region", { name: "Wizard spells" });
+    expect(blocks).toHaveLength(2);
+    // React reports two children with one key here.
+    expect(error).not.toHaveBeenCalled();
+    fireEvent.click(within(blocks[1]).getByRole("button", { name: "Add Fire Bolt" }));
+    expect(onChange).toHaveBeenCalledWith([
+      twice.classes[0],
+      { classId: SPELL_CLASSES.wizard, level: 2, subclassId: null, spellIds: [SPELLS.fireBolt] },
+    ]);
+    error.mockRestore();
+  });
+
   it("reports the class entries with the block's list changed, the others untouched", () => {
     const { onChange } = setup();
 

@@ -174,6 +174,24 @@ describe("spellBlocks", () => {
     expect(wizard).toMatchObject({ listClassId: WIZARD, listClassName: "Wizard", maxCantrips: 3, maxSpellLevel: 2 });
   });
 
+  it("aSubclassWithRowsThatDoesNotCastKeepsTheClassList", () => {
+    // The catalogue gives a subclass rows whenever the server's numbers for
+    // it differ from the class's (an explicit "no casting", a number row of
+    // its own); the list is the subclass's only when it CASTS
+    // (ClassSpellLists.listClass).
+    const withRows = catalog();
+    const sorcerer = withRows.classes.find((c) => c.id === SORCERER)!;
+    sorcerer.subclasses = [buildCatalogSubclass({
+      id: 81, name: "Wild Magic", spellcaster: false, spellListClassId: WIZARD,
+      spellLimits: buildSpellLimits(() => ({ cantrips: 5, spells: 9, maxSpellLevel: 1 })),
+    })];
+    const [block] = spellBlocks(buildValidDraft({ classes: [entry(SORCERER, 1, undefined, 81)] }), withRows,
+      NO_SPELL_CONTEXT, SCORES);
+    expect(block).toMatchObject({
+      listClassId: SORCERER, listClassName: "Sorcerer", maxCantrips: 5, maxSpells: 9, maxSpellLevel: 1,
+    });
+  });
+
   it("formulaBudget", () => {
     // LEVEL: modifier + level.
     expect(blocksOf([entry(CLERIC, 3)])[0]).toMatchObject({
@@ -539,17 +557,45 @@ describe("trimClassSpells", () => {
     expect(paladin.result.notices).toEqual(["Removed Spark, Shield from Paladin: no longer allowed."]);
   });
 
-  it("trimSurplusRemovesTheLastAddedNewSpells", () => {
+  it("overTheNumberIsNeverTrimmed", () => {
+    // A formula class whose score was lowered: a Wizard 1 with Int 16 prepares
+    // 4 spells, with Int 1 (a "17" half typed) only 1.
+    const four = [S.magicMissile, S.shield, S.detectMagic, S.sleep];
+    const draft: CharacterDraft = buildValidDraft({ classes: [entry(WIZARD, 1, four)] });
+    const blocks = spellBlocks(draft, catalog(), NO_SPELL_CONTEXT, { ...SCORES, INT: 1 });
+    expect(blocks[0].maxSpells).toBe(1);
+    const lowered = trimClassSpells(draft, blocks, SPELLS, {}, catalog());
+    expect(lowered.draft).toBe(draft);
+    expect(lowered.notices).toEqual([]);
+    // Finish is what stops it (check 6).
+    expect(classSpellErrors(blocks, SPELLS, {}).map((e) => e.message)).toEqual(["Too many spells: 4 of 1."]);
+
+    // A table class whose level was lowered: a Sorcerer 1 knows 2 spells.
+    const sorcerer = trim([entry(SORCERER, 1, [S.magicMissile, S.shield, S.fireBolt, S.sleep])]);
+    expect(sorcerer.result.draft).toBe(sorcerer.draft);
+    expect(sorcerer.result.notices).toEqual([]);
+    expect(errorsOf(sorcerer.draft.classes).map((e) => e.message)).toEqual(["Too many spells: 3 of 2."]);
+
+    // Cantrips, with a stored one among them: a Wizard has 3.
     const ctx = context({ baseline: { [WIZARD]: [S.fireBolt] } });
     const cantrips = [S.light, S.fireBolt, S.mageHand, S.prestidigitation, S.shield, S.rayOfFrost];
-    const { result, lists } = trim([entry(WIZARD, 1, cantrips)], ctx);
-    expect(lists).toEqual([[S.light, S.fireBolt, S.mageHand, S.shield]]);
-    expect(result.notices).toEqual(["Removed Prestidigitation, Ray of Frost from Wizard: the class allows 3 cantrips."]);
+    const wizard = trim([entry(WIZARD, 1, cantrips)], ctx);
+    expect(wizard.result.draft).toBe(wizard.draft);
+    expect(wizard.result.notices).toEqual([]);
+    expect(errorsOf(wizard.draft.classes, ctx).map((e) => e.message)).toEqual(["Too many cantrips: 5 of 3."]);
+  });
 
-    // Spells are counted on their own: Sorcerer 1 knows 2.
-    const sorcerer = trim([entry(SORCERER, 1, [S.magicMissile, S.shield, S.fireBolt, S.sleep])]);
-    expect(sorcerer.lists).toEqual([[S.magicMissile, S.shield, S.fireBolt]]);
-    expect(sorcerer.result.notices).toEqual(["Removed Sleep from Sorcerer: the class allows 2 spells."]);
+  it("aSpellOffTheListStillGoesFromAnOverFullClass", () => {
+    // List and level trimming is untouched: Bless is not a Wizard spell and
+    // Fireball is too high. The four cantrips stay although a Wizard has 3.
+    const { result, lists } = trim([entry(WIZARD, 1, [
+      S.magicMissile, S.bless, S.shield, S.fireball, S.detectMagic, S.sleep, S.fireBolt, S.light, S.mageHand,
+      S.prestidigitation,
+    ])]);
+    expect(lists).toEqual([[
+      S.magicMissile, S.shield, S.detectMagic, S.sleep, S.fireBolt, S.light, S.mageHand, S.prestidigitation,
+    ]]);
+    expect(result.notices).toEqual(["Removed Bless, Fireball from Wizard: no longer allowed."]);
   });
 
   it("trimNeverRemovesStoredSpells", () => {
@@ -559,9 +605,12 @@ describe("trimClassSpells", () => {
     const { draft, result } = trim([entry(WIZARD, 1, stored)], ctx);
     expect(result.draft).toBe(draft);
     expect(result.notices).toEqual([]);
-    // Over through stored spells, one new on top: only the new one goes.
+    // Over through stored spells, one new on top: nothing goes for the
+    // number; Finish reports it.
     const more = trim([entry(WIZARD, 1, [...stored, S.rayOfFrost])], ctx);
-    expect(more.lists).toEqual([stored]);
+    expect(more.result.draft).toBe(more.draft);
+    expect(more.result.notices).toEqual([]);
+    expect(errorsOf(more.draft.classes, ctx).map((e) => e.message)).toEqual(["Too many cantrips: 5 of 3."]);
     // A stored spell of an entry that lost its block (the class no longer casts) stays.
     const kept = trim([entry(77, 1, [S.fireBolt, S.light])], context({ baseline: { 77: [S.fireBolt] } }));
     expect(kept.lists).toEqual([[S.fireBolt]]);

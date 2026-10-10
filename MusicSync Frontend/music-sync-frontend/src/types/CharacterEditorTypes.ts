@@ -104,7 +104,10 @@ export interface CatalogSubclass {
   features: FeatureDTO[];
   // B2b P3: the caster progression is set and not NONE.
   spellcaster: boolean;
-  // B3b P4: the subclass's own 20 rows when it casts on its own, else empty.
+  // B3b P4: the 20 rows the server enforces for the class with this subclass
+  // (per level its own number, else the class's; all with highest level 0
+  // for an explicit "no casting"). Empty when it has neither a progression
+  // nor a row of its own: the class's rows apply. Not tied to `spellcaster`.
   spellLimits: CatalogSpellLimit[];
   // Its class's formula.
   preparedFormula: PreparedFormula;

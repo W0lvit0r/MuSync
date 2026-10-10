@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { CatalogSpell, DraftFieldError } from "@/types/CharacterEditorTypes";
-import { SPELL_SCHOOL_LABELS, type SpellSchool } from "@/types/SpellsTypes";
+import { SPELL_SCHOOL_LABELS, SPELL_SCHOOLS } from "@/types/SpellsTypes";
 import type { SpellDetail, SpellDetails } from "@/hooks/useSpellDetail";
 import { FieldError, inputClass } from "./editorFields";
 import { errorFor } from "./validateDraft";
@@ -15,8 +15,6 @@ const BUTTON_CLASS =
   "border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-xs tracking-wide text-gray-400 transition hover:bg-[#1A1A1A]";
 const TAG_CLASS = "text-xs text-gray-500";
 const WARNING_CLASS = "text-xs text-amber-400";
-
-const SCHOOLS = Object.keys(SPELL_SCHOOL_LABELS) as SpellSchool[];
 
 // A spell of a list: the member list's entry, or only its id when the list
 // does not hold it ("Spell #id").
@@ -84,10 +82,13 @@ export default function ClassSpellBlock({
     .filter((spell) => !chosenIds.includes(spell.id))
     .map((spell) => ({ id: spell.id, spell }));
   const offeredLevels = [...new Set(offered.map(({ spell }) => spell?.level ?? 0))].sort((a, b) => a - b);
+  // A filter on a level with nothing left to offer (its last spell was just
+  // added) is no filter, and the select says "All levels".
+  const activeLevel = offeredLevels.some((l) => String(l) === levelFilter) ? levelFilter : "";
   const needle = name.trim().toLowerCase();
   const shown = offered.filter(({ spell }) => spell !== undefined
     && spell.name.toLowerCase().includes(needle)
-    && (levelFilter === "" || spell.level === Number(levelFilter))
+    && (activeLevel === "" || spell.level === Number(activeLevel))
     && (school === "" || spell.school === school));
 
   const counts = known ? spellCounts(block, known) : { cantrips: 0, spells: 0 };
@@ -192,7 +193,7 @@ export default function ClassSpellBlock({
             </span>
           )}
           {block.ability && <span className="text-xs text-gray-500">{`Spellcasting: ${abilityLabel(block.ability)}`}</span>}
-          {block.formulaText &&<span className="text-xs text-gray-500">{block.formulaText}</span>}
+          {block.formulaText && <span className="text-xs text-gray-500">{block.formulaText}</span>}
           {over && <span className={WARNING_CLASS}>Over the limit</span>}
         </div>
         {headerErrors.map((error) => (
@@ -222,7 +223,7 @@ export default function ClassSpellBlock({
               />
               <select
                 aria-label="Filter by level"
-                value={levelFilter}
+                value={activeLevel}
                 onChange={(e) => setLevelFilter(e.target.value)}
                 className={inputClass(undefined)}
               >
@@ -238,7 +239,7 @@ export default function ClassSpellBlock({
                 className={inputClass(undefined)}
               >
                 <option value="">All schools</option>
-                {SCHOOLS.map((s) => <option key={s} value={s}>{SPELL_SCHOOL_LABELS[s]}</option>)}
+                {SPELL_SCHOOLS.map((s) => <option key={s} value={s}>{SPELL_SCHOOL_LABELS[s]}</option>)}
               </select>
             </div>
             <div className="max-h-96 overflow-y-auto">

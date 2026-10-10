@@ -5,7 +5,7 @@ import CharacterEditorView from "./CharacterEditorView";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import {
-  buildCastingCatalog, buildCatalog, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
+  buildCastingCatalog, buildCatalog, buildCatalogSpell, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
   buildSpellCatalog, buildSpellPick, buildSpells, FEAT_PARTS, FEATS, FEATURES, HIGH_ELF, PDF_FEATS, SKILLS,
   SPELL_CHOICES, SPELLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
@@ -799,6 +799,51 @@ describe("CharacterEditorView", () => {
       finish();
       await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
       expect(savedDraft().classes[0].spellIds).toEqual([SPELLS.fireBolt]);
+    });
+
+    it("typingAScoreNeverRemovesChosenSpells", async () => {
+      // A Wizard 1 with Int 16 prepares 4 spells. Typing 17 over the 16 passes
+      // through "1" (1 prepared spell): nothing may be removed on the way.
+      const names = ["Detect Magic", "Magic Missile", "Shield", "Sleep"];
+      const data = buildEditorData();
+      loadWizard({
+        classes: [{ classId: 2, level: 1, subclassId: null, spellIds: [] }],
+        abilities: { ...data.abilities, INT: 16 },
+      });
+      vi.mocked(service.getCatalogSpells).mockResolvedValue([
+        ...buildSpells(),
+        buildCatalogSpell({ id: 601, name: "Shield", level: 1, classIds: [2] }),
+        buildCatalogSpell({ id: 602, name: "Sleep", level: 1, classIds: [2] }),
+      ]);
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Spells"));
+      for (const name of names) fireEvent.click(screen.getByRole("button", { name: `Add ${name}` }));
+      expect(screen.getByText("Prepared 4 / 4")).toBeInTheDocument();
+
+      fireEvent.click(tab("Abilities"));
+      fireEvent.change(screen.getByLabelText("Intelligence"), { target: { value: "1" } });
+
+      expect(screen.queryByText(/^Removed /)).not.toBeInTheDocument();
+      fireEvent.click(tab("Spells"));
+      // Over the number: said, and Finish is what stops it.
+      expect(screen.getByText("Prepared 4 / 1")).toBeInTheDocument();
+      expect(screen.getByText("Over the limit")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add Fire Bolt" })).not.toHaveAttribute("aria-disabled");
+      finish();
+      expect(screen.getByText("Too many spells: 4 of 1.")).toBeInTheDocument();
+      expect(service.updateCharacter).not.toHaveBeenCalled();
+
+      fireEvent.click(tab("Abilities"));
+      fireEvent.change(screen.getByLabelText("Intelligence"), { target: { value: "17" } });
+
+      expect(screen.queryByText(/^Removed /)).not.toBeInTheDocument();
+      fireEvent.click(tab("Spells"));
+      expect(screen.getByText("Prepared 4 / 4")).toBeInTheDocument();
+      for (const name of names) expect(screen.getByRole("button", { name: `Remove ${name}` })).toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().classes[0].spellIds).toEqual([SPELLS.detectMagic, SPELLS.magicMissile, 601, 602]);
     });
 
     it("expandingASpellAsksForItWithTheUser", async () => {

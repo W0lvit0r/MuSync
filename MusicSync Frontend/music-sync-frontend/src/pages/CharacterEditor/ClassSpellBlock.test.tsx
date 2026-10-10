@@ -198,6 +198,34 @@ describe("ClassSpellBlock", () => {
       expect(addNames()).toEqual(["Add Wish"]);
     });
 
+    it("aLevelFilterWithNothingLeftToOfferIsNoFilter", () => {
+      const spells = buildSpells();
+      const props = {
+        blocks: [], spells, spellMap: spellsById(spells), chosenElsewhere: {}, level: 3, errors: [],
+        details: NO_DETAILS, onChange: vi.fn(),
+      };
+      const before = buildSpellBlock({ maxSpellLevel: 1, chosen: [SPELLS.magicMissile] });
+      const { rerender } = render(<ClassSpellBlock {...props} block={before} />);
+      const level = () => screen.getByLabelText("Filter by level") as HTMLSelectElement;
+      fireEvent.change(level(), { target: { value: "1" } });
+      expect(addNames()).toEqual(["Add Detect Magic"]);
+
+      // The last offered 1st-level spell is added: the level leaves the filter.
+      rerender(<ClassSpellBlock
+        {...props} block={buildSpellBlock({ maxSpellLevel: 1, chosen: [SPELLS.magicMissile, SPELLS.detectMagic] })}
+      />);
+
+      expect(screen.queryByText("No spell matches.")).not.toBeInTheDocument();
+      expect(addNames()).toEqual(["Add Fire Bolt"]);
+      expect(level().value).toBe("");
+      expect(within(level()).queryByRole("option", { name: "Level 1" })).not.toBeInTheDocument();
+
+      // Removed again: the filter the player chose is back.
+      rerender(<ClassSpellBlock {...props} block={before} />);
+      expect(level().value).toBe("1");
+      expect(addNames()).toEqual(["Add Detect Magic"]);
+    });
+
     it("offers cantrips when the cantrip number is unknown", () => {
       setup({ block: { maxCantrips: null } });
 

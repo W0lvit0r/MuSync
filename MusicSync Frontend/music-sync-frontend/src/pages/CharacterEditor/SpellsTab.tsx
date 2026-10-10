@@ -32,7 +32,9 @@ export default function SpellsTab({
       {spells === null && <p className="text-xs text-red-500">{LOAD_FAILED}</p>}
       {blocks.map((block) => (
         <ClassSpellBlock
-          key={block.classId}
+          // An imported character can carry a class twice until the player
+          // removes one: the class id alone is not a key.
+          key={`${block.classId}-${block.index}`}
           block={block}
           blocks={blocks}
           spells={spells}

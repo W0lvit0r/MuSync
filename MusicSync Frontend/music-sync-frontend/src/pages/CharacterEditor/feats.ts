@@ -618,10 +618,10 @@ function partName(feat: CatalogFeat, id: number): string {
 
 // trimPicks, then trimFeats on the trimmed picks. A feat's picks never touch
 // the character's picks, so this one pass is the fixpoint of both. B3b: then
-// the classes' chosen spells (trimClassSpells) against the numbers of the
-// trimmed draft, when the spell context is given -- without it every chosen
-// spell would count as new, so nothing is trimmed. Returns the same draft
-// when nothing changes.
+// the classes' chosen spells (trimClassSpells) against the lists and castable
+// levels of the trimmed draft -- never against its numbers -- when the spell
+// context is given; without it every chosen spell would count as new, so
+// nothing is trimmed. Returns the same draft when nothing changes.
 export function trimDraft(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
