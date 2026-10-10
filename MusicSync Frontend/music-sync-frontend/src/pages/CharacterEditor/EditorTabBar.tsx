@@ -7,6 +7,7 @@ export const EDITOR_TABS: { id: DraftTab; label: string }[] = [
   { id: "SPECIES", label: "Species" },
   { id: "ABILITIES", label: "Abilities" },
   { id: "FEATS", label: "Feats" },
+  { id: "SPELLS", label: "Spells" },
   { id: "BACKGROUND", label: "Background" },
 ];
 
@@ -22,17 +23,21 @@ export interface EditorTabBarProps {
   errors: DraftFieldError[];
   saving: boolean;
   unfinished: UnfinishedItem[];
+  // B3b: the Spells tab exists while an entry of the draft chooses spells.
+  showSpells: boolean;
   onSelect: (tab: DraftTab) => void;
   onFinish: () => void;
 }
 
 // DmSpaceSpellsView's tab markup plus a red dot on every tab with an error,
 // and the Finish button to the right of the tabs.
-export default function EditorTabBar({ activeTab, errors, saving, unfinished, onSelect, onFinish }: EditorTabBarProps) {
+export default function EditorTabBar({
+  activeTab, errors, saving, unfinished, showSpells, onSelect, onFinish,
+}: EditorTabBarProps) {
   return (
     <div className="flex items-center justify-between border-b border-[#1E1E1E] px-8">
       <div role="tablist" className="flex gap-6">
-        {EDITOR_TABS.map((tab) => {
+        {EDITOR_TABS.filter((tab) => tab.id !== "SPELLS" || showSpells).map((tab) => {
           const hasError = errors.some((e) => e.tab === tab.id);
           return (
             <button

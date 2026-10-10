@@ -16,6 +16,7 @@ import type { AdjustableValue, FeatureDTO, MainAbility, PassiveDTO, SelectionTyp
 import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
 import type { PickContext } from "@/pages/CharacterEditor/editorFields";
 import type { FeatContext } from "@/pages/CharacterEditor/feats";
+import type { SpellBlock } from "@/pages/CharacterEditor/classSpells";
 import { openChoices, proficientSkillIds } from "@/pages/CharacterEditor/picks";
 
 // Shared catalogue for the character editor tests:
@@ -757,6 +758,27 @@ export function buildCastingCatalog(): CharacterCatalog {
     spellLimits: buildSpellLimits((level) => ({ cantrips: 3, spells: null, maxSpellLevel: Math.ceil(level / 2) })),
   };
   return catalog;
+}
+
+// B3b: a Wizard 3's spell block (3 cantrips, 6 prepared spells up to level 2)
+// that has chosen nothing; the fields `overrides` names change.
+export function buildSpellBlock(overrides: Partial<SpellBlock> = {}): SpellBlock {
+  return {
+    index: 0,
+    classId: SPELL_CLASSES.wizard,
+    className: "Wizard",
+    ability: "INT",
+    listClassId: SPELL_CLASSES.wizard,
+    listClassName: "Wizard",
+    maxCantrips: 3,
+    maxSpells: 6,
+    formulaText: "Int +3 + level 3",
+    maxSpellLevel: 2,
+    prepared: true,
+    stored: [],
+    chosen: [],
+    ...overrides,
+  };
 }
 
 // A spell pick entry.

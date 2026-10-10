@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { DraftUpdate, useCharacterDraft } from "@/hooks/useCharacterDraft";
 import { DISCARD_CHANGES_MESSAGE } from "@/hooks/useSpellListDraft";
@@ -16,6 +16,10 @@ import { scorePreviews } from "./scorePreview";
 import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
 import { trimDraft, unfinishedFeatItems } from "./feats";
 import FeatsTab from "./FeatsTab";
+import SpellsTab from "./SpellsTab";
+import { draftSpellBlocks, unfinishedSpellItems } from "./classSpells";
+import { spellsById } from "./spells";
+import { useSpellDetail } from "@/hooks/useSpellDetail";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -29,9 +33,22 @@ export default function CharacterEditorView() {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
     proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells, spellContext,
+    userId,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
+  // B3b: the class entries that choose spells; the Spells tab exists while
+  // there is one. The spell texts are kept for the whole editor session.
+  const spellBlocks = useMemo(
+    () => (catalog ? draftSpellBlocks(draft, catalog, spellContext, adjustments) : []),
+    [draft, catalog, spellContext, adjustments],
+  );
+  const spellDetails = useSpellDetail(Number(campaignId), userId);
+  const spellsTabShown = spellBlocks.length > 0;
+  // The last entry that chooses spells can go while the tab is open.
+  useEffect(() => {
+    if (activeTab === "SPELLS" && !spellsTabShown) setActiveTab("CLASS");
+  }, [activeTab, spellsTabShown]);
   // After the first Finish, client errors follow the draft live; server
   // errors are shown until the next change.
   const [attempted, setAttempted] = useState(false);
@@ -176,7 +193,9 @@ export default function CharacterEditorView() {
             unfinished={[
               ...unfinishedChoices(draft, catalog),
               ...unfinishedFeatItems(draft, catalog, featContext, proficiencyLabels),
+              ...unfinishedSpellItems(spellBlocks, spellsById(spells)),
             ]}
+            showSpells={spellsTabShown}
             onSelect={setActiveTab}
             onFinish={finish}
           />
@@ -228,6 +247,17 @@ export default function CharacterEditorView() {
               />
             )}
             {activeTab === "FEATS" && pickContext && <FeatsTab pickContext={pickContext} />}
+            {activeTab === "SPELLS" && spellsTabShown && (
+              <SpellsTab
+                draft={draft}
+                blocks={spellBlocks}
+                spells={spells}
+                chosenElsewhere={spellContext.chosenElsewhere}
+                errors={errors}
+                details={spellDetails}
+                onChange={(classes) => update({ classes })}
+              />
+            )}
             {activeTab === "BACKGROUND" && <BackgroundTab />}
           </div>
         </>

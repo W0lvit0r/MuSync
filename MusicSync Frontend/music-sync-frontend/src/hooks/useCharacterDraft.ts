@@ -317,6 +317,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   }, [campaignId, characterId, userId]);
 
   return {
+    userId,
     catalog,
     spells,
     draft,
