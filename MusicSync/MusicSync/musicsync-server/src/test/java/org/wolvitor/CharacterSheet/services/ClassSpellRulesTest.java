@@ -177,6 +177,19 @@ class ClassSpellRulesTest {
         assertThat(rules.maxSpellLevel(entry(fighter, null, 3))).isZero();
     }
 
+    // A row scoped to a subclass never answers for the class itself.
+    @Test
+    void aLevelOnlyASubclassHasARowForIsUnknownForTheClass() {
+        CharacterClass fighter = global("Fighter", CasterProgression.NONE, null);
+        Subclass knight = subclass(fighter, "Eldritch Knight", CasterProgression.THIRD, null);
+        Subclass champion = subclass(fighter, "Champion", null, null);
+        budget(fighter, knight, 7, 2, 5);
+
+        assertThat(rules.budgetRow(entry(fighter, null, 7))).isNull();
+        assertThat(rules.budgetRow(entry(fighter, champion, 7))).isNull();
+        assertThat(rules.budgetRow(entry(fighter, knight, 7)).getSpellsKnown()).isEqualTo(5);
+    }
+
     @Test
     void customClassWithoutRowsIsUnknown() {
         CharacterClass runeblade = homebrew("Runeblade", CasterProgression.HALF, Ability.CHA, null);

@@ -574,6 +574,33 @@ class CharacterCatalogServiceTest {
         assertThat(other.getSpellListClassId()).isNull();
     }
 
+    // A class's own rows are the rows with no subclass, even at the level a
+    // subclass of it has a row for.
+    @Test
+    void classRowsIgnoreASubclassRowOfTheSameLevel() {
+        CharacterClass cleric = persistCaster("Cleric", "cleric", CasterProgression.FULL, Ability.WIS);
+        Subclass domain = persistSubclass(cleric, null, "Odd Domain");
+        domain.setCasterProgression(CasterProgression.THIRD);
+        persistRow(cleric, domain, 3, 7, 7);
+        persistRow(cleric, null, 3, 3, null);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Cleric");
+
+        assertLimit(limitAt(dto.getSpellLimits(), 3), 3, null, 2);
+        assertLimit(limitAt(dto.getSubclasses().get(0).getSpellLimits(), 3), 7, null, 1);
+    }
+
+    @Test
+    void aNonCastingSubclassOfAFormulaClassCarriesTheClassFormula() {
+        CharacterClass cleric = persistCaster("Cleric", "cleric", CasterProgression.FULL, Ability.WIS);
+        persistSubclass(cleric, null, "Life Domain");
+
+        CatalogSubclassDTO sub = named(catalogFor(campaignA, player), "Cleric").getSubclasses().get(0);
+
+        assertThat(sub.getPreparedFormula()).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(sub.getSpellLimits()).isEmpty();
+    }
+
     @Test
     void customCasterWithoutRowsHasNullNumbers() {
         persistCaster("Witch", null, CasterProgression.HALF, Ability.WIS);
