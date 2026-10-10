@@ -12,6 +12,9 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
@@ -24,6 +27,7 @@ import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.services.FeatCatalog;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SubclassCatalog;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.SettingsEntity;
 import org.wolvitor.common.entitites.User;
@@ -33,6 +37,7 @@ import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 import org.wolvitor.enums.Ability;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.CharacterSheetView;
 import org.wolvitor.enums.Die;
 import org.wolvitor.enums.FeatureKind;
@@ -53,7 +58,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import({CharacterDraftValidator.class, CharacterPickValidator.class, CharacterFeatValidator.class, FeatCatalog.class,
         SubclassCatalog.class, SpeciesCatalog.class, SpellChoiceRules.class,
-        org.wolvitor.Spells.services.ClassSpellLists.class})
+        org.wolvitor.Spells.services.ClassSpellLists.class,
+        // B3b: the validator asks ClassSpellRules about a draft entry's spells.
+        ClassSpellRules.class, SpellBudgetCalculator.class, SpellSlotCalculator.class, CasterProgressionResolver.class})
 class CharacterDraftValidatorTest {
 
     @Autowired
@@ -679,5 +686,293 @@ class CharacterDraftValidatorTest {
             assertThat(e.getField()).isEqualTo("feats[0]");
             assertThat(e.getMessage()).isEqualTo("Unknown feat.");
         });
+    }
+
+    // ---- character creation B3b Task 5: chosen spells (checks 1-5) ----
+
+    private CharacterClass sorcerer;
+    private CharacterClass cleric;
+    private Spell bolt;        // cantrip, sorcerer
+    private Spell shield;      // level 1, sorcerer
+    private Spell web;         // level 2, sorcerer
+    private Spell fireball;    // level 3, sorcerer
+    private Spell bless;       // level 1, cleric
+
+    // A level 3 sorcerer casts up to level 2 and has cantrips; so does a
+    // level 3 cleric. The fighter casts nothing.
+    private void persistCasters() {
+        sorcerer = persistCaster("Sorcerer", CasterProgression.FULL, Ability.CHA);
+        entityManager.persist(new ClassSpellBudget(null, sorcerer, 3, 4, 4));
+        cleric = persistCaster("Cleric", CasterProgression.FULL, Ability.WIS);
+        entityManager.persist(new ClassSpellBudget(null, cleric, 3, 3, null));
+        bolt = persistSpell(null, "Fire Bolt", 0, sorcerer);
+        shield = persistSpell(null, "Shield", 1, sorcerer);
+        web = persistSpell(null, "Web", 2, sorcerer);
+        fireball = persistSpell(null, "Fireball", 3, sorcerer);
+        bless = persistSpell(null, "Bless", 1, cleric);
+        entityManager.flush();
+    }
+
+    private CharacterClass persistCaster(String name, CasterProgression progression, Ability ability) {
+        CharacterClass cls = persistClass(null, name);
+        cls.setSourceKey(name.toLowerCase());
+        cls.setCasterProgression(progression);
+        cls.setSpellcastingAbility(ability);
+        return cls;
+    }
+
+    // On the standard list of the given classes.
+    private Spell persistSpell(Long campaignId, String name, int level, CharacterClass... lists) {
+        Spell spell = new Spell();
+        spell.setCampaignId(campaignId);
+        spell.setName(name);
+        spell.setLevel(level);
+        spell.getCastingClasses().addAll(List.of(lists));
+        return entityManager.persist(spell);
+    }
+
+    private static ClassEntryDraftDTO entry(CharacterClass cls, int level, Spell... spells) {
+        ClassEntryDraftDTO e = entry(cls.getId(), level, null);
+        e.setSpellIds(spells == null ? null : new ArrayList<>(java.util.Arrays.stream(spells).map(Spell::getId).toList()));
+        return e;
+    }
+
+    // The valid fighter 3 (no spell list sent) plus the given entries.
+    private CharacterDraftDTO spellDraft(ClassEntryDraftDTO... more) {
+        CharacterDraftDTO draft = valid();
+        draft.getClasses().addAll(List.of(more));
+        return draft;
+    }
+
+    // A stored character with one level 3 entry per class.
+    private Character storedWith(CharacterClass... classes) {
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        for (CharacterClass cls : classes) {
+            Class e = new Class();
+            e.setCharacter(stored);
+            e.setName(cls.getName());
+            e.setLinkedClass(cls);
+            e.setLevel(3);
+            stored.getClasses().add(e);
+        }
+        return entityManager.persist(stored);
+    }
+
+    private static Class entryOf(Character stored, CharacterClass cls) {
+        return stored.getClasses().stream()
+                .filter(e -> e.getLinkedClass() != null && e.getLinkedClass().getId().equals(cls.getId()))
+                .findFirst().orElseThrow();
+    }
+
+    private void storeSpell(Character stored, Class through, Spell spell, boolean prepared) {
+        CharacterSpell row = new CharacterSpell(null, stored, spell, prepared, true);
+        row.setCharacterClass(through);
+        entityManager.persist(row);
+    }
+
+    private List<DraftFieldErrorDTO> validateStored(CharacterDraftDTO draft, Character stored) {
+        entityManager.flush();
+        entityManager.clear();
+        return validator.validate(campaignA.getId(), draft, Map.of(), Set.of(),
+                entityManager.find(Character.class, stored.getId()));
+    }
+
+    private static org.assertj.core.groups.Tuple error(String field, String message) {
+        return org.assertj.core.groups.Tuple.tuple("SPELLS", field, message);
+    }
+
+    private static List<org.assertj.core.groups.Tuple> tuples(List<DraftFieldErrorDTO> errors) {
+        return errors.stream()
+                .map(e -> org.assertj.core.groups.Tuple.tuple(e.getTab(), e.getField(), e.getMessage())).toList();
+    }
+
+    @Test
+    void chosenSpellsThatFitAreValid() {
+        persistCasters();
+        assertThat(validate(spellDraft(entry(sorcerer, 3, bolt, shield, web), entry(cleric, 3, bless)))).isEmpty();
+    }
+
+    @Test
+    void spellErrorsCarryTabAndField() {
+        persistCasters();
+        assertSingle(spellDraft(entry(sorcerer, 3, bolt, fireball)),
+                "SPELLS", "classes[1].spells[" + fireball.getId() + "]", "Sorcerer can't cast level 3 spells yet.");
+    }
+
+    // The entry's own class level decides, not the character's.
+    @Test
+    void theEntrysLevelDecidesTheCastableLevel() {
+        persistCasters();
+        entityManager.persist(new ClassSpellBudget(null, sorcerer, 5, 5, 6));
+        assertThat(validate(spellDraft(entry(sorcerer, 5, fireball)))).isEmpty();
+        assertSingle(spellDraft(entry(sorcerer, 1, web)),
+                "SPELLS", "classes[1].spells[" + web.getId() + "]", "Sorcerer can't cast level 2 spells yet.");
+    }
+
+    @Test
+    void aSpellOffTheClassListIsRejected() {
+        persistCasters();
+        assertSingle(spellDraft(entry(sorcerer, 3, bless)),
+                "SPELLS", "classes[1].spells[" + bless.getId() + "]", "Not on the Sorcerer spell list.");
+    }
+
+    @Test
+    void theSameNewSpellThroughTwoClassesIsRejectedOnBoth() {
+        persistCasters();
+        Spell light = persistSpell(null, "Light", 0, sorcerer, cleric);
+        assertThat(tuples(validate(spellDraft(entry(sorcerer, 3, light), entry(cleric, 3, light)))))
+                .containsExactly(
+                        error("classes[1].spells[" + light.getId() + "]", "Already chosen through Cleric."),
+                        error("classes[2].spells[" + light.getId() + "]", "Already chosen through Sorcerer."));
+    }
+
+    // On create nothing is stored, so nothing is exempt; on update the
+    // entry's stored chosen spells are (block new, keep existing).
+    @Test
+    void createHasNoStoredSpells() {
+        persistCasters();
+        Character stored = storedWith(fighter, sorcerer);
+        storeSpell(stored, entryOf(stored, sorcerer), fireball, true);
+        storeSpell(stored, entryOf(stored, sorcerer), bless, true);
+        CharacterDraftDTO draft = spellDraft(entry(sorcerer, 3, fireball, bless, bolt));
+
+        assertThat(validateStored(draft, stored)).isEmpty();
+        assertThat(tuples(validate(draft))).containsExactly(
+                error("classes[1].spells[" + fireball.getId() + "]", "Sorcerer can't cast level 3 spells yet."),
+                error("classes[1].spells[" + bless.getId() + "]", "Not on the Sorcerer spell list."));
+    }
+
+    // A switched-off row and another class's row are not this entry's chosen spells.
+    @Test
+    void onlyTheEntrysOwnSwitchedOnRowsAreExempt() {
+        persistCasters();
+        Character stored = storedWith(fighter, sorcerer, cleric);
+        storeSpell(stored, entryOf(stored, sorcerer), fireball, false);
+        storeSpell(stored, entryOf(stored, cleric), bless, true);
+
+        assertThat(tuples(validateStored(spellDraft(entry(sorcerer, 3, fireball, bless),
+                entry(cleric, 3, bless)), stored))).containsExactly(
+                error("classes[1].spells[" + fireball.getId() + "]", "Sorcerer can't cast level 3 spells yet."),
+                error("classes[1].spells[" + bless.getId() + "]", "Already chosen through Cleric."));
+    }
+
+    // P7: the baseline follows the class, so a stored spell is kept when the
+    // entry's level or position changes.
+    @Test
+    void storedSpellsStayWhenTheLevelIsLowered() {
+        persistCasters();
+        Character stored = storedWith(sorcerer, fighter);
+        storeSpell(stored, entryOf(stored, sorcerer), web, true);
+
+        assertThat(validateStored(spellDraft(entry(sorcerer, 1, web)), stored)).isEmpty();
+    }
+
+    @Test
+    void chosenElsewhereOutsideTheDraft() {
+        persistCasters();
+        Character stored = storedWith(fighter, sorcerer, cleric);
+        Class unlinked = new Class();
+        unlinked.setCharacter(stored);
+        unlinked.setName("Mystic");
+        unlinked.setLevel(2);
+        stored.getClasses().add(unlinked);
+        entityManager.persist(stored);
+        // Shield through the cleric, Web without a class, Fire Bolt on an
+        // unlinked entry; a switched-off class-less row does not count.
+        storeSpell(stored, entryOf(stored, cleric), shield, true);
+        storeSpell(stored, null, web, true);
+        storeSpell(stored, unlinked, bolt, true);
+        Spell ray = persistSpell(null, "Ray of Frost", 0, sorcerer);
+        storeSpell(stored, null, ray, false);
+
+        // The cleric sends no list: its spells stay, so Shield is taken.
+        CharacterDraftDTO keepsCleric = spellDraft(entry(sorcerer, 3, shield, web, bolt, ray),
+                entry(cleric, 3, (Spell[]) null));
+        assertThat(tuples(validateStored(keepsCleric, stored))).containsExactly(
+                error("classes[1].spells[" + shield.getId() + "]", "Already chosen through Cleric."),
+                error("classes[1].spells[" + web.getId() + "]", "Already chosen without a class."),
+                error("classes[1].spells[" + bolt.getId() + "]", "Already chosen without a class."));
+
+        // The cleric's list no longer names Shield: it is free.
+        CharacterDraftDTO clericLetsGo = spellDraft(entry(sorcerer, 3, shield), entry(cleric, 3));
+        assertThat(validateStored(clericLetsGo, stored)).isEmpty();
+
+        // The draft drops the cleric: its rows are deleted on save.
+        assertThat(validateStored(spellDraft(entry(sorcerer, 3, shield)), stored)).isEmpty();
+    }
+
+    @Test
+    void otherCampaignsHomebrewSpellIsUnknown() {
+        persistCasters();
+        Spell foreign = persistSpell(campaignB.getId(), "Foreign Flame", 1, sorcerer);
+        Spell own = persistSpell(campaignA.getId(), "Own Flame", 1, sorcerer);
+
+        assertSingle(spellDraft(entry(sorcerer, 3, own, foreign)),
+                "SPELLS", "classes[1].spells[" + foreign.getId() + "]", "Unknown spell.");
+    }
+
+    // P3: an entry that does not cast carries no spells -- unless it has
+    // stored ones, which stay; a new one is then checked like any other.
+    @Test
+    void anEntryThatDoesNotCastCarriesNoSpells() {
+        persistCasters();
+        CharacterDraftDTO draft = valid();
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(bolt.getId())));
+        assertSingle(draft, "SPELLS", "classes[0].spells", "This class can't choose spells.");
+
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>());
+        assertThat(validate(draft)).isEmpty();
+
+        Character stored = storedWith(fighter);
+        storeSpell(stored, entryOf(stored, fighter), bolt, true);
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(bolt.getId())));
+        assertThat(validateStored(draft, stored)).isEmpty();
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(bolt.getId(), shield.getId())));
+        assertThat(tuples(validateStored(draft, stored))).containsExactly(
+                error("classes[0].spells[" + shield.getId() + "]", "Not on the Fighter spell list."));
+    }
+
+    // P1: Eldritch Knight chooses from the list its subclass names, at the
+    // spell level of its own (third caster) table.
+    @Test
+    void aSubclassCasterUsesItsOwnListAndTable() {
+        persistCasters();
+        Subclass knight = persistSubclass(fighter, null, "Eldritch Knight");
+        knight.setCasterProgression(CasterProgression.THIRD);
+        knight.setSpellcastingAbility(Ability.INT);
+        knight.setSpellListClass(sorcerer);
+        ClassSpellBudget row = new ClassSpellBudget(null, fighter, 3, 2, 3);
+        row.setSubclass(knight);
+        entityManager.persist(row);
+        CharacterDraftDTO draft = valid();
+        draft.getClasses().get(0).setSubclassId(knight.getId());
+
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(bolt.getId(), shield.getId())));
+        assertThat(validate(draft)).isEmpty();
+
+        draft.getClasses().get(0).setSpellIds(new ArrayList<>(List.of(web.getId(), bless.getId())));
+        assertThat(tuples(validate(draft))).containsExactly(
+                error("classes[0].spells[" + web.getId() + "]", "Fighter can't cast level 2 spells yet."),
+                error("classes[0].spells[" + bless.getId() + "]", "Not on the Fighter spell list."));
+    }
+
+    @Test
+    void spellsAreSkippedWhileClassesAreInvalid() {
+        persistCasters();
+        CharacterDraftDTO draft = spellDraft(entry(sorcerer, 0, fireball));
+        assertSingle(draft, "CLASS", "classes[1].level", "Level must be between 1 and 20.");
+    }
+
+    // Spell errors come last, and do not wait for the species.
+    @Test
+    void spellErrorsComeLast() {
+        persistCasters();
+        CharacterDraftDTO draft = spellDraft(entry(sorcerer, 3, fireball));
+        draft.setName(" ");
+        draft.setSpeciesId(null);
+
+        assertThat(validate(draft)).extracting(DraftFieldErrorDTO::getTab)
+                .containsExactly("GENERAL", "SPECIES", "SPELLS");
     }
 }

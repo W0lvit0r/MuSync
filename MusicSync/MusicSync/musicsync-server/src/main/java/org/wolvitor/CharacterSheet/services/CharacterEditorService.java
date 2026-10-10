@@ -11,10 +11,12 @@ import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
@@ -35,6 +37,7 @@ import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -252,13 +255,24 @@ public class CharacterEditorService {
                 .sorted(Comparator.comparing((Class e) -> !e.isFirstClass())
                         .thenComparing(Class::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
+        // B3b: one statement, the rows with their spell and class entry.
+        List<CharacterSpell> spellRows = c.getId() == null ? List.of()
+                : characterSpellRepository.findByCharacterIdWithSpells(c.getId());
+        Map<Long, Ability> spellcastingAbilities = new LinkedHashMap<>();
         dto.setClasses(linked.stream().map(e -> {
             ClassEntryDraftDTO d = new ClassEntryDraftDTO();
             d.setClassId(e.getLinkedClass().getId());
             d.setLevel(e.getLevel());
             d.setSubclassId(e.getLinkedSubclass() == null ? null : e.getLinkedSubclass().getId());
+            d.setSpellIds(chosenSpellIds(spellRows, d.getClassId()));
+            // P5: the server's one rule; an imported spellcasting row wins.
+            Ability ability = SpellcastingAbilities.of(e);
+            if (ability != null) {
+                spellcastingAbilities.putIfAbsent(d.getClassId(), ability);
+            }
             return d;
         }).toList());
+        dto.setSpellcastingAbilities(spellcastingAbilities);
         dto.setUnlinkedClassNames(c.getClasses().stream().filter(e -> e.getLinkedClass() == null)
                 .map(Class::getName).toList());
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
@@ -282,6 +296,22 @@ public class CharacterEditorService {
                 .mapToInt(Class::getLevel).sum());
         dto.setManualScoreBonuses(manualScoreBonuses(c));
         return dto;
+    }
+
+    // B3b T3/P8: the stored chosen spells of the entry linked to this class
+    // (the editor's baseline for "existing"), by spell level, then name, then
+    // id. Switched-off rows, rows without a class and rows of unlinked entries
+    // are not the editor's (T4).
+    private static List<Long> chosenSpellIds(List<CharacterSpell> rows, Long classId) {
+        return rows.stream()
+                .filter(row -> classId.equals(ClassSpellDraftRules.chosenThroughClassId(row)))
+                .map(CharacterSpell::getSpell)
+                .sorted(Comparator.comparingInt(Spell::getLevel)
+                        .thenComparing(Spell::getName, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(Spell::getId))
+                .map(Spell::getId)
+                .distinct()
+                .toList();
     }
 
     // B2b: the player's own BONUS rows per score slot, which the server's

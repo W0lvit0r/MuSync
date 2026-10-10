@@ -97,7 +97,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         org.wolvitor.CharacterSheet.services.SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3a Task 7: the spellbook and the use-state routes over a created character.
         SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class,
-        CasterProgressionResolver.class, SpellUpcastResolver.class, CharacterUseStateService.class})
+        CasterProgressionResolver.class, SpellUpcastResolver.class, CharacterUseStateService.class,
+        // B3b: the validator asks ClassSpellRules about a draft entry's spells.
+        org.wolvitor.CharacterSheet.services.ClassSpellRules.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
         "spring.datasource.hikari.minimum-idle=1"

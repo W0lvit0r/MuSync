@@ -100,7 +100,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
         CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
-        SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class})
+        SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
+        // B3b: the validator asks ClassSpellRules about a draft entry's spells.
+        ClassSpellRules.class, SpellBudgetCalculator.class, SpellSlotCalculator.class, CasterProgressionResolver.class})
 class CharacterEditorServiceTest {
 
     @Autowired
@@ -2618,5 +2620,101 @@ class CharacterEditorServiceTest {
             assertThat(f.getFeatName()).isEqualTo("Resilient");
             assertThat(f.getFeatId()).isEqualTo(resilient.getId());
         });
+    }
+
+    // ---- character creation B3b Task 5: chosen spells in the editor data ----
+
+    private Spell persistSpell(String name, int level) {
+        Spell spell = new Spell();
+        spell.setName(name);
+        spell.setLevel(level);
+        return entityManager.persist(spell);
+    }
+
+    private void storeSpell(Character c, Class through, Spell spell, boolean prepared) {
+        CharacterSpell row = new CharacterSpell(null, c, spell, prepared, true);
+        row.setCharacterClass(through);
+        entityManager.persist(row);
+    }
+
+    private Character fighterWizard() {
+        CharacterDraftDTO create = valid();
+        create.setClasses(new ArrayList<>(List.of(entry(fighter.getId(), 3, champion.getId()),
+                entry(wizard.getId(), 2, null))));
+        return created(create);
+    }
+
+    @Test
+    void editorDataCarriesChosenSpellsPerClass() {
+        Character c = fighterWizard();
+        Class unlinked = new Class();
+        unlinked.setCharacter(c);
+        unlinked.setName("Artificer");
+        unlinked.setLevel(2);
+        c.getClasses().add(unlinked);
+        entityManager.persist(c);
+        // Stored against the order of P8 (level, then name, then id).
+        Spell web = persistSpell("Web", 2);
+        Spell shield = persistSpell("Shield", 1);
+        Spell alarmLowerId = persistSpell("Alarm", 1);
+        Spell light = persistSpell("Light", 0);
+        Spell alarmHigherId = persistSpell("Alarm", 1);
+        Spell switchedOff = persistSpell("Sleep", 1);
+        Spell classless = persistSpell("Guidance", 0);
+        Spell onUnlinked = persistSpell("Mending", 0);
+        Class wizardEntry = entryOf(c, wizard);
+        for (Spell spell : List.of(web, shield, alarmHigherId, light, alarmLowerId)) {
+            storeSpell(c, wizardEntry, spell, true);
+        }
+        storeSpell(c, wizardEntry, switchedOff, false);
+        storeSpell(c, null, classless, true);
+        storeSpell(c, unlinked, onUnlinked, true);
+        entityManager.flush();
+        entityManager.clear();
+
+        CharacterEditorDTO dto = load(player.getId(), c.getId());
+
+        assertThat(dto.getClasses()).extracting(ClassEntryDraftDTO::getClassId)
+                .containsExactly(fighter.getId(), wizard.getId());
+        // An entry without chosen spells carries an empty list, never null.
+        assertThat(dto.getClasses().get(0).getSpellIds()).isNotNull().isEmpty();
+        assertThat(dto.getClasses().get(1).getSpellIds()).containsExactly(light.getId(),
+                alarmLowerId.getId(), alarmHigherId.getId(), shield.getId(), web.getId());
+    }
+
+    @Test
+    void editorDataCarriesSpellcastingAbilities() {
+        wizard.setSpellcastingAbility(Ability.INT);
+        entityManager.flush();
+        Character c = fighterWizard();
+
+        // The class's ability; the fighter has none and is left out.
+        assertThat(load(player.getId(), c.getId()).getSpellcastingAbilities())
+                .containsExactly(Map.entry(wizard.getId(), Ability.INT));
+
+        // The imported row's ability wins.
+        Class wizardEntry = entryOf(c, wizard);
+        SpellClass imported = new SpellClass();
+        imported.setCharacterClass(wizardEntry);
+        imported.setName("Wizard");
+        imported.setSpellcastingAbility(Ability.CHA);
+        wizardEntry.getSpellcasting().add(imported);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getSpellcastingAbilities())
+                .containsExactly(Map.entry(wizard.getId(), Ability.CHA));
+    }
+
+    // T13: a draft entry without spellIds is a JSON object without the key.
+    @Test
+    void absentSpellIdsStayNull() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        assertThat(mapper.readValue("{\"classId\":4,\"level\":3}", ClassEntryDraftDTO.class).getSpellIds()).isNull();
+        assertThat(new ClassEntryDraftDTO().getSpellIds()).isNull();
+        assertThat(mapper.readValue("{\"classId\":4,\"level\":3,\"spellIds\":[]}", ClassEntryDraftDTO.class)
+                .getSpellIds()).isEmpty();
     }
 }
