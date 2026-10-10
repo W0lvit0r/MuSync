@@ -645,6 +645,26 @@ Rules:
 - **`spellcaster`** (B2b P2/P3): on a class or subclass, its caster
   progression is set and not `NONE`; on a species, it has at least one
   spellcasting ability. Used by the client's "spellcasting" prerequisite.
+- **Spell numbers** (B3b P4): a class and a subclass also carry
+  `spellLimits`, `preparedFormula` and `spellcastingAbility`; a subclass
+  also carries `spellListClassId` (the class whose spell list it uses, or
+  `null` for its parent class's).
+  - `spellLimits` is 20 rows `{ level, cantrips, spells, maxSpellLevel }`
+    (levels 1..20) when the class or subclass casts on its own (`spellcaster`
+    is true), else `[]`. `cantrips`/`spells` are `null` when the tables have
+    no row for that level (unknown, not zero); `spells` is always `null` for a
+    class with a `preparedFormula`. `maxSpellLevel` is the highest spell level
+    cast at that level under the single-class rounding (the pact slot level
+    for a warlock-style class), `0` for none.
+  - A casting subclass's rows are its own: a level it has no row for is `null`,
+    never the parent class's number. A subclass that does not cast on its own
+    has `[]` and the client uses the class's rows.
+  - `preparedFormula` is how the class computes the spells it prepares:
+    `LEVEL` (ability modifier + level; cleric, druid, wizard, and a class
+    replacing one), `HALF_DOWN` (paladin), `HALF_UP` (artificer) or `NONE`
+    (the number is read from the table). A subclass carries its class's.
+  - `spellcastingAbility` is the definition's own (class or subclass); a
+    character's imported spellcasting row is not applied here.
 
 ### 5a-2. Spell list for the editor (B3a)
 
@@ -660,13 +680,26 @@ sorted by level, then name:
 ```json
 [{ "id": 12, "name": "Fire Bolt", "level": 0, "school": "EVOCATION",
    "ritual": false, "attackRoll": true, "homebrew": false,
-   "classIds": [3, 41] }]
+   "concentration": false, "classIds": [3, 41] }]
 ```
+
+`concentration` (B3b) is whether the spell needs concentration.
 
 `classIds` are the classes whose list holds the spell in this campaign: the
 seeded standard class lists, the classes of the campaign's DM spell lists
 that hold it, and every homebrew class of the campaign that replaces one of
 those. A client fit check is `classIds.includes(choice.spellClassId)`.
+
+### 5a-3. One spell in full (B3b)
+
+```
+GET /api/{campaignId}/character-catalog/spells/{spellId}?userId={userId}
+```
+
+Campaign members only (`403` for anyone else, `404` for an unknown campaign).
+Returns the full `SpellDTO` (the same shape as the DM spell routes) for a
+global spell or one of the campaign's own homebrew spells. `404` for an
+unknown spell id and for another campaign's homebrew spell.
 
 ### 5b. Create a character
 

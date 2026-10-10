@@ -10,6 +10,7 @@ import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.dtos.CharacterSheet.SpellBudgetDTO;
 import org.wolvitor.enums.Ability;
 import org.wolvitor.enums.CasterProgression;
+import org.wolvitor.enums.PreparedFormula;
 
 import java.util.ArrayList;
 
@@ -190,5 +191,34 @@ class SpellBudgetCalculatorTest {
 
         assertThat(result.getMaxSpells()).isEqualTo(6);   // max(1, 3 + 3)
         assertThat(result.isPrepared()).isTrue();
+    }
+
+    // The catalogue and calculate share one rule: a replacing class follows
+    // the SRD class it replaces.
+    @Test
+    void formulaOfFollowsTheReplacedClass() {
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("cleric"))).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("druid"))).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("wizard"))).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("paladin"))).isEqualTo(PreparedFormula.HALF_DOWN);
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("artificer"))).isEqualTo(PreparedFormula.HALF_UP);
+        assertThat(SpellBudgetCalculator.formulaOf(srdClass("bard"))).isEqualTo(PreparedFormula.NONE);
+
+        CharacterClass homebrew = new CharacterClass();
+        homebrew.setName("Cleric (Homebrew)");
+        homebrew.setReplacesClass(srdClass("cleric"));
+        assertThat(SpellBudgetCalculator.formulaOf(homebrew)).isEqualTo(PreparedFormula.LEVEL);
+
+        CharacterClass custom = new CharacterClass();
+        custom.setName("Witch");
+        assertThat(SpellBudgetCalculator.formulaOf(custom)).isEqualTo(PreparedFormula.NONE);
+        assertThat(SpellBudgetCalculator.formulaOf(null)).isEqualTo(PreparedFormula.NONE);
+    }
+
+    private static CharacterClass srdClass(String key) {
+        CharacterClass cls = new CharacterClass();
+        cls.setName(key);
+        cls.setSourceKey(key);
+        return cls;
     }
 }

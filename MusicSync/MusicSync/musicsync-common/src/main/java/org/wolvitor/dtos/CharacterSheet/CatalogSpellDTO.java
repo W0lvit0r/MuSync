@@ -23,5 +23,6 @@ public class CatalogSpellDTO {
     private boolean ritual;
     private boolean attackRoll;
     private boolean homebrew;
+    private boolean concentration;
     private List<Long> classIds;
 }
