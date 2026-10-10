@@ -759,7 +759,8 @@ Request body (`CharacterDraftDTO`):
   its cantrips and its known or prepared spells, one list of spell ids.
   **Absent (or `null`) leaves that entry's stored spells alone and skips
   their validation** (a client built before B3b never sends it); `[]` means
-  none. A sent list is validated as described under "Spell validation" below.
+  none. A sent list is validated and saved as described under "Spell
+  validation" below.
   An entry that does not cast must send no list or `[]`.
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
@@ -1008,8 +1009,9 @@ PUT /api/{campaignId}/characters/{characterId}?userId={userId}
 
 Body is the same `CharacterDraftDTO` as 5b (the whole draft); same access
 rule and `403`/`404` as 5c. `400` with `fieldErrors` as in 5b leaves the
-character unchanged (also for a prerequisite failure found after the draft
-was applied: the save is rolled back). `200` returns the derived sheet
+character unchanged (also for a prerequisite failure or too many chosen
+spells, found after the draft was applied: the save is rolled back). `200`
+returns the derived sheet
 (`CharacterDTO`).
 
 - A class that stays keeps its entry row (its spell rows survive); a class
@@ -1132,6 +1134,47 @@ An entry that does not cast at its level -- no cantrip number above 0 and no
 castable spell level -- and has no stored chosen spells must not carry
 spells: a non-empty `spellIds` there is one error on `classes[<index>].spells`,
 `This class can't choose spells.` (`[]` is fine).
+
+**The number (rule 6), after the draft is applied.** Rules 1 to 5 run on the
+draft. The number of cantrips and of spells an entry may have depends on the
+saved character (a prepared caster's is its spellcasting ability modifier +
+level, with the derived score -- a raise in the same draft counts -- and the
+ability of the entry's imported spellcasting row when it has one), so it is
+checked after the draft is applied, after the feat prerequisites, and only
+when those pass. Cantrips and spells of level 1+ are counted separately, each
+against the entry's number at its level (the catalogue's `spellLimits`; an
+unknown number is no limit):
+
+| Rule | Message |
+|---|---|
+| The list holds more cantrips than the entry's number **and at least one of them is new** to the entry | `Too many cantrips: <chosen> of <max>.` |
+| The list holds more spells of level 1+ than the entry's number **and at least one of them is new** to the entry | `Too many spells: <chosen> of <max>.` |
+
+`field` is `classes[<index>].spells`, `tab` is `SPELLS`; an entry can get
+both. Being over the number through stored spells alone never fails -- the
+same list, or a shorter one, is always saved. On failure the response is the
+usual `400` and the whole save is rolled back, exactly like a prerequisite
+failure: nothing of the draft is stored (on create, no character).
+
+**How the lists are saved.** After the class entries are reconciled, for each
+entry that sends `spellIds` the entry's **chosen rows** -- `character_spells`
+rows linked to that class entry with `prepared = true` -- follow the list:
+
+- a listed spell without a row of this entry gets one (`known` and `prepared`
+  true, linked to the entry, `lastModifiedBy` the saving user);
+- a listed spell with a switched-off row of this entry (`prepared = false`)
+  is switched on -- the same row, stamped with the saving user;
+- a chosen row of this entry that the list does not name is deleted;
+- a listed spell that already has a chosen row keeps it untouched (same id,
+  same change trail).
+
+Never touched: the rows of an entry that sends no `spellIds`, rows without a
+class entry, rows of unlinked class entries, and switched-off rows the list
+does not name. Removing a class removes its rows as before; putting another
+class in an entry's place is removing the one and adding the other, so the
+new class starts without spells and every spell sent for it is new. A stored
+character with two entries of the same class keeps the first: a listed spell
+that was stored on the other moves to the one that stays.
 
 ### 5e. Delete an import adjustment
 

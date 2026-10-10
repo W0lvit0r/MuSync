@@ -45,7 +45,10 @@ import org.wolvitor.enums.RangeType;
 import org.wolvitor.enums.SpellSchool;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
@@ -2745,5 +2748,478 @@ class CharacterEditorServiceTest {
         assertThat(new ClassEntryDraftDTO().getSpellIds()).isNull();
         assertThat(mapper.readValue("{\"classId\":4,\"level\":3,\"spellIds\":[]}", ClassEntryDraftDTO.class)
                 .getSpellIds()).isEmpty();
+    }
+
+    // ---- character creation B3b Task 6: the chosen spells are saved ----
+
+    @Autowired
+    private CharacterSpellRepository characterSpellRepository;
+
+    private CharacterClass cleric;
+
+    // Wizard and Cleric as full casters that prepare ability modifier + level
+    // (valid(): INT 13 = +1, WIS 14 = +2). Without table rows their cantrip
+    // number is unknown, so no limit.
+    private void persistCasters() {
+        wizard.setSourceKey("wizard");
+        wizard.setCasterProgression(CasterProgression.FULL);
+        wizard.setSpellcastingAbility(Ability.INT);
+        cleric = persistClass("Cleric");
+        cleric.setSourceKey("cleric");
+        cleric.setCasterProgression(CasterProgression.FULL);
+        cleric.setSpellcastingAbility(Ability.WIS);
+        entityManager.flush();
+    }
+
+    // A spell on the standard list of the given classes.
+    private Spell listed(String name, int level, CharacterClass... lists) {
+        Spell spell = new Spell();
+        spell.setName(name);
+        spell.setLevel(level);
+        spell.getCastingClasses().addAll(List.of(lists));
+        return entityManager.persist(spell);
+    }
+
+    private static ClassEntryDraftDTO spellEntry(CharacterClass cls, int level, Spell... spells) {
+        ClassEntryDraftDTO e = entry(cls.getId(), level, null);
+        e.setSpellIds(new ArrayList<>(java.util.Arrays.stream(spells).map(Spell::getId).toList()));
+        return e;
+    }
+
+    private CharacterDraftDTO casterDraft(ClassEntryDraftDTO... entries) {
+        CharacterDraftDTO draft = valid();
+        draft.setClasses(new ArrayList<>(List.of(entries)));
+        return draft;
+    }
+
+    private CharacterSpell storedRow(Character c, Class through, Spell spell, boolean prepared) {
+        CharacterSpell row = new CharacterSpell(null, c, spell, prepared, true);
+        row.setCharacterClass(through);
+        return entityManager.persist(row);
+    }
+
+    // Every spell row of the character as the database has it, in id order.
+    private List<CharacterSpell> spellRows(Long characterId) {
+        entityManager.flush();
+        entityManager.clear();
+        return characterSpellRepository.findByCharacterIdWithSpells(characterId);
+    }
+
+    private static CharacterSpell spellRow(List<CharacterSpell> rows, Spell spell) {
+        return rows.stream().filter(row -> row.getSpell().getId().equals(spell.getId())).findFirst().orElseThrow();
+    }
+
+    private static List<Long> rowIds(List<CharacterSpell> rows) {
+        return rows.stream().map(CharacterSpell::getId).toList();
+    }
+
+    @Test
+    void createLinksSpellsToTheirNewEntries() {
+        persistCasters();
+        Spell guidance = listed("Guidance", 0, cleric);
+        Spell bless = listed("Bless", 1, cleric);
+        Spell light = listed("Light", 0, wizard);
+        Spell shield = listed("Shield", 1, wizard);
+        entityManager.flush();
+
+        Character c = created(casterDraft(spellEntry(cleric, 1, guidance, bless), spellEntry(wizard, 1, light, shield)));
+
+        Long clericEntryId = entryOf(c, cleric).getId();
+        Long wizardEntryId = entryOf(c, wizard).getId();
+        List<CharacterSpell> rows = spellRows(c.getId());
+        assertThat(rows).hasSize(4).allSatisfy(row -> {
+            assertThat(row.isKnown()).isTrue();
+            assertThat(row.isPrepared()).isTrue();
+            assertThat(row.getLastModifiedBy()).isEqualTo(player.getId());
+            assertThat(row.getLastModifiedAt()).isNotNull();
+        });
+        assertThat(spellRow(rows, guidance).getCharacterClass().getId()).isEqualTo(clericEntryId);
+        assertThat(spellRow(rows, bless).getCharacterClass().getId()).isEqualTo(clericEntryId);
+        assertThat(spellRow(rows, light).getCharacterClass().getId()).isEqualTo(wizardEntryId);
+        assertThat(spellRow(rows, shield).getCharacterClass().getId()).isEqualTo(wizardEntryId);
+    }
+
+    // T13: an older client sends no list.
+    @Test
+    void absentListLeavesSpellsAlone() {
+        persistCasters();
+        Spell shield = listed("Shield", 1, wizard);
+        Spell web = listed("Web", 2, wizard);
+        Spell sleep = listed("Sleep", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3, shield, web)));
+        storedRow(c, entryOf(c, wizard), sleep, false);
+        List<Long> before = rowIds(spellRows(c.getId()));
+        assertThat(before).hasSize(3);
+
+        CharacterDraftDTO draft = casterDraft(entry(wizard.getId(), 3, null));
+        draft.setName("Changed");
+        assertThat(update(c.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterSpell> after = spellRows(c.getId());
+        assertThat(rowIds(after)).isEqualTo(before);
+        assertThat(spellRow(after, shield).isPrepared()).isTrue();
+        assertThat(spellRow(after, web).isPrepared()).isTrue();
+        assertThat(spellRow(after, sleep).isPrepared()).isFalse();
+        assertThat(characterRepository.findById(c.getId()).orElseThrow().getName()).isEqualTo("Changed");
+    }
+
+    @Test
+    void emptyListRemovesChosenSpells() {
+        persistCasters();
+        Spell shield = listed("Shield", 1, wizard);
+        Spell web = listed("Web", 2, wizard);
+        Spell sleep = listed("Sleep", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3, shield, web)));
+        Long switchedOffId = storedRow(c, entryOf(c, wizard), sleep, false).getId();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(wizard, 3))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        // Only the chosen rows go: the switched-off one is not the editor's (T4).
+        assertThat(rowIds(spellRows(c.getId()))).containsExactly(switchedOffId);
+    }
+
+    // T9: block new, keep existing. The editor data's lists saved back
+    // unchanged never fail and never touch a row, whatever the rows break.
+    @Test
+    void unchangedSaveKeepsRowIds() {
+        persistCasters();
+        // Wizard 2 with INT 13: one cantrip, three spells of level 1.
+        entityManager.persist(new ClassSpellBudget(null, wizard, 2, 1, null));
+        Character c = created(casterDraft(entry(fighter.getId(), 3, champion.getId()), entry(wizard.getId(), 2, null)));
+        Class wizardEntry = entryOf(c, wizard);
+        Spell everywhere = listed("Shield", 1, wizard);
+        List<Spell> throughWizard = List.of(
+                listed("Bless", 1, cleric),            // not on the wizard list
+                listed("Wish", 9, wizard),             // a level the entry can't cast
+                listed("Unlisted", 3),                 // on no list at all
+                listed("Sleep", 1, wizard), listed("Alarm", 1, wizard), everywhere,   // six spells of three
+                listed("Light", 0, wizard), listed("Mage Hand", 0, wizard));          // two cantrips of one
+        throughWizard.forEach(spell -> storedRow(c, wizardEntry, spell, true));
+        storedRow(c, null, everywhere, true);                                  // also chosen without a class
+        storedRow(c, entryOf(c, fighter), listed("Mending", 0, wizard), true);   // a class that can't choose spells
+        List<Long> before = rowIds(spellRows(c.getId()));
+        assertThat(before).hasSize(10);
+
+        CharacterDraftDTO draft = valid();
+        draft.setClasses(new ArrayList<>(load(player.getId(), c.getId()).getClasses()));
+        assertThat(draft.getClasses().get(1).getSpellIds()).hasSize(8);
+        entityManager.clear();
+        ResponseEntity<?> response = update(c.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<CharacterSpell> after = spellRows(c.getId());
+        assertThat(rowIds(after)).isEqualTo(before);
+        assertThat(after).allSatisfy(row -> {
+            assertThat(row.isPrepared()).isTrue();
+            assertThat(row.getLastModifiedBy()).isNull();   // untouched: nobody is recorded
+        });
+    }
+
+    @Test
+    void removedSpellIsDeleted() {
+        persistCasters();
+        Spell shield = listed("Shield", 1, wizard);
+        Spell web = listed("Web", 2, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3, shield, web)));
+        Long shieldRowId = spellRow(spellRows(c.getId()), shield).getId();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(wizard, 3, shield))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(rowIds(spellRows(c.getId()))).containsExactly(shieldRowId);
+    }
+
+    // The unique key is (character, spell, class entry): a second row for the
+    // same spell of the same entry is impossible, the stored one is used.
+    @Test
+    void switchedOffRowIsSwitchedOn() {
+        persistCasters();
+        Spell sleep = listed("Sleep", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3)));
+        Long rowId = storedRow(c, entryOf(c, wizard), sleep, false).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        ResponseEntity<?> response = service.update(campaign.getId(), dm.getId(), c.getId(),
+                casterDraft(spellEntry(wizard, 3, sleep)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(spellRows(c.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getId()).isEqualTo(rowId);
+            assertThat(row.isPrepared()).isTrue();
+            assertThat(row.getLastModifiedBy()).isEqualTo(dm.getId());
+            assertThat(row.getLastModifiedAt()).isNotNull();
+        });
+    }
+
+    // T4: a spell without a class, a spell of an unlinked entry and a
+    // switched-off row the list does not name are not the editor's.
+    @Test
+    void rowsOutsideTheEditorAreUntouched() {
+        persistCasters();
+        Spell shield = listed("Shield", 1, wizard);
+        Spell classless = listed("Guidance", 0, cleric);
+        Spell onUnlinked = listed("Mending", 0, wizard);
+        Spell switchedOff = listed("Sleep", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3, shield)));
+        Class unlinked = new Class();
+        unlinked.setCharacter(c);
+        unlinked.setName("Artificer");
+        unlinked.setLevel(2);
+        c.getClasses().add(unlinked);
+        entityManager.persist(c);
+        Long classlessId = storedRow(c, null, classless, true).getId();
+        Long unlinkedId = storedRow(c, unlinked, onUnlinked, true).getId();
+        Long switchedOffId = storedRow(c, entryOf(c, wizard), switchedOff, false).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(wizard, 3))).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        List<CharacterSpell> rows = spellRows(c.getId());
+        assertThat(rowIds(rows)).containsExactly(classlessId, unlinkedId, switchedOffId);
+        assertThat(rows).extracting(CharacterSpell::isPrepared).containsExactly(true, true, false);
+        assertThat(rows).allSatisfy(row -> assertThat(row.getLastModifiedBy()).isNull());
+        assertThat(rows.get(0).getCharacterClass()).isNull();
+        assertThat(rows.get(1).getCharacterClass().getName()).isEqualTo("Artificer");
+    }
+
+    // T7/T9: the number only blocks adding. The rollback itself is proven on
+    // real transactions in NativeCharacterRoundTripTest.tooManySpellsStoresNothing;
+    // here the service joins the test's transaction (see the feat tests).
+    @Test
+    void overTheNumberBlocksOnlyNewSpells() {
+        persistCasters();
+        Spell[] six = {listed("Alarm", 1, wizard), listed("Shield", 1, wizard), listed("Sleep", 1, wizard),
+                listed("Grease", 1, wizard), listed("Web", 2, wizard), listed("Knock", 2, wizard)};
+        Spell seventh = listed("Blur", 2, wizard);
+        entityManager.flush();
+        CharacterDraftDTO draft = casterDraft(spellEntry(wizard, 3, six));
+        draft.getAbilities().put(Ability.INT, 16);   // +3 and level 3: six spells
+        Character c = created(draft);
+        List<Long> before = rowIds(spellRows(c.getId()));
+        assertThat(before).hasSize(6);
+
+        // INT lowered: +1 and level 3 is four, the six stay.
+        draft.getAbilities().put(Ability.INT, 13);
+        assertThat(update(c.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rowIds(spellRows(c.getId()))).isEqualTo(before);
+        // ... and removing one while still over is fine too.
+        draft.setClasses(new ArrayList<>(List.of(spellEntry(wizard, 3, java.util.Arrays.copyOf(six, 5)))));
+        assertThat(update(c.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(rowIds(spellRows(c.getId()))).isEqualTo(before.subList(0, 5));
+
+        Spell[] more = java.util.Arrays.copyOf(six, 7);
+        more[6] = seventh;
+        draft.setClasses(new ArrayList<>(List.of(spellEntry(wizard, 3, more))));
+        draft.setName("Changed");
+        ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), c.getId(), draft);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(response)).singleElement().satisfies(e -> {
+            assertThat(e.getTab()).isEqualTo("SPELLS");
+            assertThat(e.getField()).isEqualTo("classes[0].spells");
+            assertThat(e.getMessage()).isEqualTo("Too many spells: 7 of 4.");
+        });
+        // No spell row was written before the check failed.
+        assertThat(characterSpellRepository.findByCharacter_Id(c.getId())).hasSize(5);
+        assertThat(transactionIsRollbackOnly()).isTrue();
+    }
+
+    @Test
+    void overTheCantripNumberBlocksOnlyNewCantrips() {
+        persistCasters();
+        entityManager.persist(new ClassSpellBudget(null, wizard, 3, 3, null));
+        Spell[] four = {listed("Light", 0, wizard), listed("Mage Hand", 0, wizard), listed("Fire Bolt", 0, wizard),
+                listed("Mending", 0, wizard)};
+        entityManager.flush();
+        long before = characterRepository.count();
+
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(),
+                casterDraft(spellEntry(wizard, 3, four)));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(response)).singleElement().satisfies(e -> {
+            assertThat(e.getTab()).isEqualTo("SPELLS");
+            assertThat(e.getField()).isEqualTo("classes[0].spells");
+            assertThat(e.getMessage()).isEqualTo("Too many cantrips: 4 of 3.");
+        });
+        assertThat(characterRepository.count()).isEqualTo(before);
+        assertThat(transactionIsRollbackOnly()).isTrue();
+    }
+
+    @Test
+    void storedCantripsOverTheNumberStay() {
+        persistCasters();
+        Spell[] three = {listed("Light", 0, wizard), listed("Mage Hand", 0, wizard), listed("Fire Bolt", 0, wizard)};
+        Spell shield = listed("Shield", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3, three)));
+        List<Long> before = rowIds(spellRows(c.getId()));
+        entityManager.persist(new ClassSpellBudget(null, wizard, 3, 2, null));   // now two cantrips
+        entityManager.flush();
+
+        // Over through existing cantrips; a new spell of level 1 is another count.
+        Spell[] withShield = java.util.Arrays.copyOf(three, 4);
+        withShield[3] = shield;
+        assertThat(update(c.getId(), casterDraft(spellEntry(wizard, 3, withShield))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        List<CharacterSpell> after = spellRows(c.getId());
+        assertThat(rowIds(after).subList(0, 3)).isEqualTo(before);
+        assertThat(after).hasSize(4);
+    }
+
+    // Check 6 runs on the character as the draft leaves it: an increase that
+    // comes with the same draft counts.
+    @Test
+    void countUsesTheDerivedScore() {
+        persistCasters();
+        Spell[] five = {listed("Alarm", 1, wizard), listed("Shield", 1, wizard), listed("Sleep", 1, wizard),
+                listed("Grease", 1, wizard), listed("Web", 2, wizard)};
+        entityManager.flush();
+
+        // INT 13 (+1) and level 3: four.
+        ResponseEntity<?> tooMany = service.create(campaign.getId(), player.getId(),
+                casterDraft(spellEntry(wizard, 3, five)));
+        assertThat(tooMany.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(tooMany)).singleElement()
+                .satisfies(e -> assertThat(e.getMessage()).isEqualTo("Too many spells: 5 of 4."));
+
+        // The species adds INT +2: 15 (+2) and level 3 is five.
+        Feature trait = SheetFixtures.feature("Ability Score Increase", 1, SheetFixtures.passive("Ability Score Increase",
+                SheetFixtures.onValue(AdjustableValue.INTELLIGENCE, SheetFixtures.flat(ModificationType.BONUS, 2))));
+        hillDwarf.adopt(trait);
+        hillDwarf.getFeatures().add(trait);
+        entityManager.persist(trait);
+        entityManager.flush();
+
+        ResponseEntity<?> fits = service.create(campaign.getId(), player.getId(),
+                casterDraft(spellEntry(wizard, 3, five)));
+        assertThat(fits.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(spellRows(((CharacterDTO) fits.getBody()).getId())).hasSize(5);
+    }
+
+    // The number is the stored entry's: an imported spellcasting row names
+    // the ability (SpellcastingAbilities), which a class id alone can't tell.
+    @Test
+    void countUsesTheEntrysImportedAbility() {
+        persistCasters();
+        Spell[] six = {listed("Alarm", 1, wizard), listed("Shield", 1, wizard), listed("Sleep", 1, wizard),
+                listed("Grease", 1, wizard), listed("Web", 2, wizard), listed("Knock", 2, wizard)};
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 3)));
+        Class wizardEntry = entryOf(c, wizard);
+        SpellClass imported = new SpellClass();
+        imported.setCharacterClass(wizardEntry);
+        imported.setName("Wizard");
+        imported.setSpellcastingAbility(Ability.CHA);   // 15 (+2) and level 3: five, not INT's four
+        wizardEntry.getSpellcasting().add(imported);
+        entityManager.persist(c);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(wizard, 3, java.util.Arrays.copyOf(six, 5))))
+                .getStatusCode()).isEqualTo(HttpStatus.OK);
+        ResponseEntity<?> sixth = service.update(campaign.getId(), player.getId(), c.getId(),
+                casterDraft(spellEntry(wizard, 3, six)));
+        assertThat(sixth.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(sixth)).singleElement()
+                .satisfies(e -> assertThat(e.getMessage()).isEqualTo("Too many spells: 6 of 5."));
+    }
+
+    @Test
+    void removingAClassRemovesItsSpells() {
+        persistCasters();
+        Spell bless = listed("Bless", 1, cleric);
+        Spell shield = listed("Shield", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(cleric, 1, bless), spellEntry(wizard, 1, shield)));
+        Long blessRowId = spellRow(spellRows(c.getId()), bless).getId();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(cleric, 1, bless))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        assertThat(rowIds(spellRows(c.getId()))).containsExactly(blessRowId);
+    }
+
+    // T12/P7: another class in the entry's place is a new entry. The old
+    // class's spells are gone and are new to the one that replaces it.
+    @Test
+    void changingTheClassStartsEmpty() {
+        persistCasters();
+        Spell bless = listed("Bless", 1, cleric);
+        Spell shield = listed("Shield", 1, wizard);
+        entityManager.flush();
+        Character c = created(casterDraft(spellEntry(wizard, 1, shield)));
+
+        ResponseEntity<?> carried = service.update(campaign.getId(), player.getId(), c.getId(),
+                casterDraft(spellEntry(cleric, 1, shield)));
+        assertThat(carried.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(fieldErrors(carried)).singleElement().satisfies(e -> {
+            assertThat(e.getField()).isEqualTo("classes[0].spells[" + shield.getId() + "]");
+            assertThat(e.getMessage()).isEqualTo("Not on the Cleric spell list.");
+        });
+        entityManager.clear();
+
+        assertThat(update(c.getId(), casterDraft(spellEntry(cleric, 1, bless))).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        Character saved = characterRepository.findById(c.getId()).orElseThrow();
+        Long clericEntryId = entryOf(saved, cleric).getId();
+        assertThat(spellRows(c.getId())).singleElement().satisfies(row -> {
+            assertThat(row.getSpell().getId()).isEqualTo(bless.getId());
+            assertThat(row.getCharacterClass().getId()).isEqualTo(clericEntryId);
+        });
+    }
+
+    // Two stored entries of one class (an import, or a DM link): the save
+    // keeps the first and drops the other with its rows. The editor data and
+    // the validator treat both entries' spells as that class's, so a listed
+    // spell of the dropped entry moves to the kept one instead of vanishing.
+    @Test
+    void duplicateEntriesOfOneClassKeepTheirSpells() {
+        persistCasters();
+        Spell shield = listed("Shield", 1, wizard);
+        Spell sleep = listed("Sleep", 1, wizard);
+        Spell alarm = listed("Alarm", 1, wizard);
+        entityManager.flush();
+        // Wizard 1 with INT 13: two spells. Three are stored.
+        Character c = created(casterDraft(spellEntry(wizard, 1, shield, sleep)));
+        Class first = entryOf(c, wizard);
+        Class second = new Class();
+        second.setCharacter(c);
+        second.setName("Wizard");
+        second.setLinkedClass(wizard);
+        second.setLevel(1);
+        c.getClasses().add(second);
+        entityManager.persist(c);
+        storedRow(c, second, alarm, true);
+        List<CharacterSpell> before = spellRows(c.getId());
+        Long firstEntryId = first.getId();
+
+        CharacterEditorDTO editor = load(player.getId(), c.getId());
+        assertThat(editor.getClasses().get(0).getSpellIds())
+                .containsExactlyInAnyOrder(shield.getId(), sleep.getId(), alarm.getId());
+        entityManager.clear();
+        CharacterDraftDTO draft = casterDraft(spellEntry(wizard, 1, alarm, shield, sleep));
+        assertThat(update(c.getId(), draft).getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        Character saved = characterRepository.findById(c.getId()).orElseThrow();
+        assertThat(saved.getClasses()).singleElement()
+                .satisfies(entry -> assertThat(entry.getId()).isEqualTo(firstEntryId));
+        List<CharacterSpell> after = spellRows(c.getId());
+        assertThat(after).hasSize(3).allSatisfy(row -> {
+            assertThat(row.isPrepared()).isTrue();
+            assertThat(row.getCharacterClass().getId()).isEqualTo(firstEntryId);
+        });
+        assertThat(spellRow(after, shield).getId()).isEqualTo(spellRow(before, shield).getId());
+        assertThat(spellRow(after, sleep).getId()).isEqualTo(spellRow(before, sleep).getId());
+        assertThat(spellRow(after, alarm).getSpell().getId()).isEqualTo(alarm.getId());
     }
 }
