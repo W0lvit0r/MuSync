@@ -8,6 +8,7 @@ import {
   deleteSubclass,
   clearSubclassCasterProgression,
   setSubclassSpellcastingAbility,
+  setSubclassSpellList,
   setSubclassBudgets,
   createSubclassAction,
   createSubclassFeature,
@@ -103,6 +104,28 @@ describe("subclassesService", () => {
       { params: { userId: 5 } },
     );
     expect(result).toBe(updated);
+  });
+
+  it("setSubclassSpellList PUTs the name and the list class id", async () => {
+    const updated = { id: 4, spellListClassId: 9 };
+    mockedApi.put.mockResolvedValue({ data: updated });
+    const result = await setSubclassSpellList(7, 5, 4, "Eldritch Knight", 9);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Eldritch Knight", spellListClassId: 9 },
+      { params: { userId: 5 } },
+    );
+    expect(result).toBe(updated);
+  });
+
+  it("setSubclassSpellList with null sends clearSpellListClass and no id", async () => {
+    mockedApi.put.mockResolvedValue({ data: { id: 4 } });
+    await setSubclassSpellList(7, 5, 4, "Eldritch Knight", null);
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/7/subclasses/4",
+      { name: "Eldritch Knight", clearSpellListClass: true },
+      { params: { userId: 5 } },
+    );
   });
 
   it("getSubclass fetches the single subclass's URL", async () => {

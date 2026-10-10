@@ -95,6 +95,28 @@ export async function setSubclassSpellcastingAbility(
   return response.data;
 }
 
+// PUT with the name and only the spell list class. The backend treats a
+// null/absent spellListClassId as "unchanged," so null here sends
+// clearSpellListClass instead (never both).
+export async function setSubclassSpellList(
+  campaignId: number,
+  dmId: number,
+  subclassId: number,
+  name: string,
+  spellListClassId: number | null,
+): Promise<SubclassDTO> {
+  const body =
+    spellListClassId === null
+      ? { name, clearSpellListClass: true }
+      : { name, spellListClassId };
+  const response = await api.put<SubclassDTO>(
+    `/${campaignId}/subclasses/${subclassId}`,
+    body,
+    { params: { userId: dmId } },
+  );
+  return response.data;
+}
+
 // GET .../subclasses/{subclassId}: unlike getSubclassGroups, this returns
 // the subclass's real spell-budget rows (the group listing always attaches
 // an empty array -- see SubclassDTO.budgets).

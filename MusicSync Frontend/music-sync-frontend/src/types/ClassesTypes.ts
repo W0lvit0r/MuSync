@@ -390,6 +390,9 @@ export interface SubclassDTO {
   casterProgression?: CasterProgression | null;
   // The subclass's own spellcasting ability; null = inherit from the class.
   spellcastingAbility?: MainAbility | null;
+  // The class whose spell list a casting subclass uses (V41); null/absent =
+  // the parent class's own list.
+  spellListClassId?: number | null;
   // Task 9 (Subclasses D5): this subclass's own spell-budget rows. Always
   // empty on the listGroups/rename/tree-mutation responses (the backend
   // only attaches real rows to the single-subclass GET and the budgets PUT

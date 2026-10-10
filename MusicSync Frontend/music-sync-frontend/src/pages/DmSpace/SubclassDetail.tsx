@@ -45,6 +45,8 @@ export interface SubclassDetailProps {
   // Own spellcasting ability. Only a real ability can be PUT; Inherit on
   // either select clears both through onClearCasterProgression.
   onSetSpellcastingAbility: (ability: MainAbility) => Promise<void>;
+  // The class whose spell list a casting subclass uses; null = its class's list.
+  onSetSpellListClass: (classId: number | null) => Promise<void>;
   // The subclass's real spell-budget rows, fetched by the caller (the
   // group listing this subclass came from never carries them -- see
   // useSubclassesData.loadSubclassBudgets) and cached there.
@@ -77,6 +79,7 @@ export default function SubclassDetail({
   onSetCasterProgression,
   onClearCasterProgression,
   onSetSpellcastingAbility,
+  onSetSpellListClass,
   budgets,
   budgetsLoaded,
   budgetsError,
@@ -96,6 +99,16 @@ export default function SubclassDetail({
   useEffect(() => {
     setNameValue(subclass.name);
   }, [subclass.name]);
+
+  const spellListClassId = subclass.spellListClassId ?? null;
+  const spellListClassName =
+    spellListClassId === null
+      ? null
+      : spellClasses?.find((c) => c.id === spellListClassId)?.name ?? `Class #${spellListClassId}`;
+  const casts = !!subclass.casterProgression && subclass.casterProgression !== "NONE";
+  // A stored class missing from the list is kept and shown as "Class #id".
+  const missingSpellListClass =
+    spellListClassId !== null && !spellClasses?.some((c) => c.id === spellListClassId);
 
   async function handleRename() {
     const trimmed = nameValue.trim();
@@ -141,6 +154,18 @@ export default function SubclassDetail({
       } else {
         await onSetSpellcastingAbility(value as MainAbility);
       }
+    } catch (err) {
+      setCasterProgressionError((err as Error).message);
+    } finally {
+      setSavingCasterProgression(false);
+    }
+  }
+
+  async function handleSpellListChange(value: string) {
+    setCasterProgressionError(null);
+    setSavingCasterProgression(true);
+    try {
+      await onSetSpellListClass(value === INHERIT_VALUE ? null : Number(value));
     } catch (err) {
       setCasterProgressionError((err as Error).message);
     } finally {
@@ -219,6 +244,10 @@ export default function SubclassDetail({
 
       {error && <p className="mb-4 text-xs text-red-500">{error}</p>}
 
+      {spellListClassName && (
+        <p className="mb-4 text-sm text-gray-400">{`Spell list: ${spellListClassName}`}</p>
+      )}
+
       {!readOnly && (
         <div className="mb-4 flex items-center gap-2">
           <label className="flex items-center gap-2 text-xs tracking-wide text-gray-500">
@@ -261,6 +290,31 @@ export default function SubclassDetail({
               ))}
             </select>
           </label>
+          {casts && (
+            <label className="flex flex-col gap-0.5 text-xs tracking-wide text-gray-500">
+              <span className="flex items-center gap-2">
+                Spell list
+                <select
+                  aria-label="Spell list"
+                  value={spellListClassId ?? INHERIT_VALUE}
+                  disabled={savingCasterProgression}
+                  onChange={(e) => handleSpellListChange(e.target.value)}
+                  className="border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                >
+                  <option value={INHERIT_VALUE}>Its class's list</option>
+                  {(spellClasses ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  {missingSpellListClass && (
+                    <option value={spellListClassId!}>{`Class #${spellListClassId}`}</option>
+                  )}
+                </select>
+              </span>
+              <span>The class whose spell list this subclass chooses from.</span>
+            </label>
+          )}
         </div>
       )}
       {casterProgressionError && (
