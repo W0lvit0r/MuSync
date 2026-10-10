@@ -302,6 +302,68 @@ class SubclassServiceTest {
     }
 
     @Test
+    void spellListClassRoundTrips() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        CharacterClass wizard = persistClass(null, "Wizard");
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(globalFighter.getId(), "Eldritch Knight");
+        request.setCasterProgression(CasterProgression.THIRD);
+        request.setSpellListClassId(wizard.getId());
+        ResponseEntity<?> created = service.createSubclass(campaign.getId(), dm.getId(), request);
+
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        SubclassDTO body = (SubclassDTO) created.getBody();
+        assertThat(body.getSpellListClassId()).isEqualTo(wizard.getId());
+        flushAndClear();
+        assertThat(subclassRepository.findById(body.getId()).orElseThrow().getSpellListClass().getId())
+                .isEqualTo(wizard.getId());
+
+        // A name-only PUT leaves it; clearing the progression clears it too.
+        ResponseEntity<?> renamed = service.renameSubclass(campaign.getId(), dm.getId(), body.getId(),
+                new SubclassRequestDTO(null, "Eldritch Knight II"));
+        assertThat(((SubclassDTO) renamed.getBody()).getSpellListClassId()).isEqualTo(wizard.getId());
+        ResponseEntity<?> cleared = service.clearCasterProgression(campaign.getId(), dm.getId(), body.getId());
+        assertThat(((SubclassDTO) cleared.getBody()).getSpellListClassId()).isNull();
+    }
+
+    @Test
+    void spellListClassOfAnotherCampaignIsRejected() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        CharacterClass theirs = persistClass(otherCampaign.getId(), "Their Mage");
+        flushAndClear();
+
+        SubclassRequestDTO request = new SubclassRequestDTO(globalFighter.getId(), "Eldritch Knight");
+        request.setCasterProgression(CasterProgression.THIRD);
+        request.setSpellListClassId(theirs.getId());
+        ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isEqualTo(Map.of("message", "Unknown class."));
+    }
+
+    @Test
+    void spellListClassNeedsACastingSubclass() {
+        CharacterClass globalFighter = persistClass(null, "Fighter");
+        addSelectionFeature(globalFighter, "Martial Archetype", 3);
+        CharacterClass wizard = persistClass(null, "Wizard");
+        flushAndClear();
+
+        for (CasterProgression progression : new CasterProgression[]{null, CasterProgression.NONE}) {
+            SubclassRequestDTO request = new SubclassRequestDTO(globalFighter.getId(), "Brawler " + progression);
+            request.setCasterProgression(progression);
+            request.setSpellListClassId(wizard.getId());
+            ResponseEntity<?> response = service.createSubclass(campaign.getId(), dm.getId(), request);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getBody()).isEqualTo(
+                    Map.of("message", "Only a casting subclass can name a spell list."));
+        }
+    }
+
+    @Test
     void renameSubclassAppliesCasterProgressionButANullValueLeavesItUnchanged() {
         CharacterClass globalFighter = persistClass(null, "Fighter");
         addSelectionFeature(globalFighter, "Martial Archetype", 3);

@@ -347,6 +347,31 @@ class SpellbookAssemblerTest {
         assertThat(book.getAvailable().get(0).isUnlisted()).isFalse();
     }
 
+    // P1: Eldritch Knight (a Fighter subclass that casts) is offered the
+    // spells of the class it names, not its parent class's (none).
+    @Test
+    void subclassCasterIsOfferedItsListClassSpells() {
+        Character character = character();
+        Class fighter = classEntry(10L, "Fighter", CasterProgression.NONE, 5, null);
+        CharacterClass wizardClass = new CharacterClass(300L, null, "Wizard", new ArrayList<>());
+        Subclass knight = new Subclass(70L, fighter.getLinkedClass(), null, "Eldritch Knight");
+        knight.setCasterProgression(CasterProgression.THIRD);
+        knight.setSpellcastingAbility(Ability.INT);
+        knight.setSpellListClass(wizardClass);
+        fighter.setLinkedSubclass(knight);
+        givenClasses(fighter);
+        Spell fireBolt = spell(100L, "Fire Bolt", 0);
+        when(spellListRepository.findSeededSpellIdsByClassIds(anyCollection()))
+                .thenReturn(List.of(new ClassSpellRow(wizardClass.getId(), fireBolt.getId())));
+        givenSpells(fireBolt);
+
+        SpellbookDTO book = assembler().assemble(character, null);
+
+        assertThat(book.getAvailable()).extracting(entry -> entry.getSpell().getName())
+                .containsExactly("Fire Bolt");
+        assertThat(book.getAvailable().get(0).getClassName()).isEqualTo("Fighter");
+    }
+
     // An available entry the character has already prepared through that
     // same class is flagged, so the picker can render it as checked without
     // a second round trip.

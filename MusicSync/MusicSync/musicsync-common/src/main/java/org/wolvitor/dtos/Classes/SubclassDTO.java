@@ -37,6 +37,10 @@ public class SubclassDTO {
     // the rename PUT = unchanged; cleared together with casterProgression.
     private Ability spellcastingAbility;
 
+    // P1: the class whose spell list a casting subclass uses; null = its
+    // parent class's. On the PUT, null = unchanged; cleared with casterProgression.
+    private Long spellListClassId;
+
     // Task 9 (Subclasses D5): this subclass's own spell-budget rows, empty
     // by default. Set via its setter, same pattern as casterProgression --
     // most callers never touch it, only getSubclass and the new

@@ -879,7 +879,8 @@ public class SpellbookAssembler {
     // Two statements for every class whose lists the caster entries reach: the
     // seeded standard lists and the campaign's own (ClassSpellLists, which
     // also follows a homebrew class to the global it replaces, D8). The
-    // linked class's replacesClass is fetch-joined by
+    // linked class's replacesClass, and the linked subclass's spell list class
+    // with its replacesClass (P1), are fetch-joined by
     // findEntriesWithSpellcasting, so listClassIds costs no statement.
     private Map<Long, Set<Long>> spellIdsByClass(Character character, List<Class> casterEntries) {
         Set<Long> classIds = casterEntries.stream()
@@ -889,7 +890,7 @@ public class SpellbookAssembler {
     }
 
     private Set<Long> spellListClassIdsOf(Class entry) {
-        return classSpellLists.listClassIds(entry.getLinkedClass());
+        return classSpellLists.listClassIds(entry);
     }
 
     // --- entries ---------------------------------------------------------

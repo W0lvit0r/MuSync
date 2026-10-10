@@ -17,6 +17,9 @@ public interface SubclassRepository extends JpaRepository<Subclass, Long> {
 
     boolean existsByParentClass_Id(Long classId);
 
+    // P1: subclasses.spell_list_class_id is ON DELETE RESTRICT.
+    boolean existsBySpellListClass_Id(Long classId);
+
     // SrdSubclassSeedApplier: match a global by its seed key, falling back to
     // a global of the same parent class with the same trimmed name.
     Optional<Subclass> findBySourceKey(String sourceKey);

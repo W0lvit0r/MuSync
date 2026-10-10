@@ -27,6 +27,7 @@ import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.dtos.Classes.SubclassDTO;
 import org.wolvitor.dtos.Classes.SubclassGroupDTO;
 import org.wolvitor.dtos.Classes.SubclassRequestDTO;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.enums.EffectType;
 
 import java.util.ArrayList;
@@ -120,9 +121,18 @@ public class SubclassService {
             return problem.get();
         }
 
+        Optional<ResponseEntity<?>> listProblem =
+                spellListProblem(campaignId, request.getSpellListClassId(), request.getCasterProgression());
+        if (listProblem.isPresent()) {
+            return listProblem.get();
+        }
+
         Subclass subclass = new Subclass(null, cls, campaignId, request.getName().trim());
         subclass.setCasterProgression(request.getCasterProgression());
         subclass.setSpellcastingAbility(request.getSpellcastingAbility());
+        if (request.getSpellListClassId() != null) {
+            subclass.setSpellListClass(characterClassRepository.findById(request.getSpellListClassId()).orElseThrow());
+        }
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(saved, false));
     }
@@ -152,6 +162,17 @@ public class SubclassService {
             return problem.get();
         }
 
+        // P1: checked before anything is applied, so a 400 leaves the managed
+        // subclass untouched. The progression it must cast with is the one
+        // this PUT sets, else the stored one.
+        CasterProgression effectiveProgression = request.getCasterProgression() != null
+                ? request.getCasterProgression() : subclass.getCasterProgression();
+        Optional<ResponseEntity<?>> listProblem =
+                spellListProblem(campaignId, request.getSpellListClassId(), effectiveProgression);
+        if (listProblem.isPresent()) {
+            return listProblem.get();
+        }
+
         subclass.setName(request.getName().trim());
         // Same null-means-unchanged rule as CharacterClass.casterProgression
         // on ClassManagementService.editClass: null means "leave it," not
@@ -167,8 +188,32 @@ public class SubclassService {
         if (request.getSpellcastingAbility() != null) {
             subclass.setSpellcastingAbility(request.getSpellcastingAbility());
         }
+        // Same null-means-unchanged rule; only clearCasterProgression clears it.
+        if (request.getSpellListClassId() != null) {
+            subclass.setSpellListClass(characterClassRepository.findById(request.getSpellListClassId()).orElseThrow());
+        }
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
+    }
+
+    // P1: the spell-list class must be visible to the campaign (global or its
+    // own) and only a subclass that casts can name one. A null id is no
+    // request at all.
+    private Optional<ResponseEntity<?>> spellListProblem(Long campaignId, Long spellListClassId,
+                                                         CasterProgression progression) {
+        if (spellListClassId == null) {
+            return Optional.empty();
+        }
+        boolean visible = characterClassRepository.findById(spellListClassId)
+                .filter(c -> c.isGlobal() || campaignId.equals(c.getCampaignId()))
+                .isPresent();
+        if (!visible) {
+            return Optional.of(badRequest("Unknown class."));
+        }
+        if (progression == null || progression == CasterProgression.NONE) {
+            return Optional.of(badRequest("Only a casting subclass can name a spell list."));
+        }
+        return Optional.empty();
     }
 
     // The only way back to "inherit from class" once renameSubclass has set
@@ -193,6 +238,8 @@ public class SubclassService {
         subclass.setCasterProgression(null);
         // A12: the casting ability goes with the progression it belongs to.
         subclass.setSpellcastingAbility(null);
+        // P1: so does the spell list it named.
+        subclass.setSpellListClass(null);
         Subclass saved = subclassRepository.save(subclass);
         return ResponseEntity.ok(toDto(saved, false));
     }
@@ -429,6 +476,8 @@ public class SubclassService {
                 subclass.getParentClass().getName(), subclass.getCampaignId(), subclass.getName(), inherited, features);
         dto.setCasterProgression(subclass.getCasterProgression());
         dto.setSpellcastingAbility(subclass.getSpellcastingAbility());
+        // A lazy proxy answers getId() without a statement.
+        dto.setSpellListClassId(subclass.getSpellListClass() == null ? null : subclass.getSpellListClass().getId());
         dto.setBudgets(budgets.stream()
                 .sorted(Comparator.comparingInt(ClassSpellBudget::getClassLevel))
                 .map(b -> new ClassSpellBudgetRowDTO(b.getClassLevel(), b.getCantripsKnown(), b.getSpellsKnown()))
