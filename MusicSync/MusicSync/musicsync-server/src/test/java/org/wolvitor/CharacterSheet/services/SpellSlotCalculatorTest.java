@@ -363,4 +363,36 @@ class SpellSlotCalculatorTest {
         assertThat(slots.getPactSlots()).isEqualTo(4);
         assertThat(slots.getPactSlotLevel()).isEqualTo(5);
     }
+
+    // ---- Highest spell level (character creation B3b, P2) ---------------
+
+    // Rows of { class level, expected highest spell level }, each read off
+    // the class's own PHB table -- the single-class rounding, whatever else
+    // the character has.
+    private void assertMaxSpellLevels(CasterProgression progression, int[][] rows) {
+        for (int[] row : rows) {
+            assertThat(calculator.maxSpellLevel(progression, row[0]))
+                    .as("%s level %d", progression, row[0])
+                    .isEqualTo(row[1]);
+        }
+    }
+
+    @Test
+    void maxSpellLevelPerProgression() {
+        assertMaxSpellLevels(CasterProgression.FULL, new int[][]{{1, 1}, {2, 1}, {3, 2}, {17, 9}, {20, 9}});
+        assertMaxSpellLevels(CasterProgression.HALF, new int[][]{{1, 0}, {2, 1}, {5, 2}, {20, 5}});
+        assertMaxSpellLevels(CasterProgression.HALF_UP, new int[][]{{1, 1}, {20, 5}});
+        assertMaxSpellLevels(CasterProgression.THIRD, new int[][]{{2, 0}, {3, 1}, {7, 2}, {20, 4}});
+        // Pact Magic: the pact slot level.
+        assertMaxSpellLevels(CasterProgression.PACT, new int[][]{{1, 1}, {3, 2}, {9, 5}, {20, 5}});
+        assertMaxSpellLevels(CasterProgression.NONE, new int[][]{{5, 0}});
+
+        for (CasterProgression progression : CasterProgression.values()) {
+            assertThat(calculator.maxSpellLevel(progression, 0)).as("%s level 0", progression).isZero();
+            // An imported sheet can carry any level: the answer stops at 20.
+            assertThat(calculator.maxSpellLevel(progression, 25))
+                    .as("%s level 25", progression)
+                    .isEqualTo(calculator.maxSpellLevel(progression, 20));
+        }
+    }
 }

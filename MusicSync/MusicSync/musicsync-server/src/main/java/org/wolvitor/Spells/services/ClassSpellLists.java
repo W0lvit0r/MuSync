@@ -2,7 +2,10 @@ package org.wolvitor.Spells.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Spells.repos.ClassSpellRow;
 import org.wolvitor.Spells.repos.SpellListRepository;
@@ -41,6 +44,28 @@ public class ClassSpellLists {
             ids.add(replaced.getId());
         }
         return ids;
+    }
+
+    // P1: the lists a class entry draws on -- its casting subclass's spell
+    // list class when it names one (Eldritch Knight -> Wizard), else the
+    // linked class's. Empty for an unlinked entry. No statement beyond what
+    // the entry's fetched associations already cost.
+    public Set<Long> listClassIds(Class entry) {
+        return listClassIds(listClass(entry));
+    }
+
+    // P1: the class whose spell list a class entry chooses from -- the one
+    // its casting subclass names, else its linked class. Null for an unlinked
+    // entry. The spell messages name this class ("Not on the Wizard spell
+    // list." for an Eldritch Knight).
+    public CharacterClass listClass(Class entry) {
+        Subclass subclass = entry.getLinkedSubclass();
+        if (subclass != null && subclass.getSpellListClass() != null
+                && subclass.getCasterProgression() != null
+                && subclass.getCasterProgression() != CasterProgression.NONE) {
+            return subclass.getSpellListClass();
+        }
+        return entry.getLinkedClass();
     }
 
     public boolean onClassList(Long campaignId, Long classId, Long spellId) {

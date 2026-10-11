@@ -5,7 +5,7 @@ import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
 import {
-  buildCatalog, buildEditorData, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick,
+  buildCastingCatalog, buildCatalog, buildEditorData, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick,
   buildPickCatalog, buildSpellCatalog, buildSpellPick, buildSpells, buildValidDraft, FEAT_PARTS, FEATS, FEATURES,
   HIGH_ELF, PDF_FEATS, SPELL_CHOICES, SPELL_CLASSES, SPELLS,
 } from "@/test/characterEditorFixtures";
@@ -598,6 +598,195 @@ describe("useCharacterDraft", () => {
     expect(outcome && !outcome.ok && outcome.errors).toEqual([
       { tab: "SPECIES", field: `picks[${SPELL_CHOICES.highElfCantrip}]`, message: "Not an allowed pick." },
     ]);
+    expect(service.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  // ---- class spells (character creation B3b) --------------------------------
+
+  // A Fighter 3 (Champion, no spell block) / Wizard 1 whose stored Wizard
+  // spells break every rule: Guidance is off the list, Eyebite too high, the
+  // foreign spell is not in the campaign's list, and with Int 8 the Wizard
+  // prepares one spell.
+  const STORED_WIZARD_SPELLS = [SPELLS.fireBolt, SPELLS.guidance, SPELLS.magicMissile, SPELLS.eyebite, SPELLS.foreign];
+
+  function casterEditorData(overrides: Partial<CharacterEditorData> = {}): CharacterEditorData {
+    return buildEditorData({
+      classes: [
+        { classId: 1, level: 3, subclassId: 11, spellIds: [] },
+        { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: STORED_WIZARD_SPELLS },
+      ],
+      spellcastingAbilities: { [SPELL_CLASSES.wizard]: "CHA" },
+      spellsChosenElsewhere: { [SPELLS.detectMagic]: "" },
+      ...overrides,
+    });
+  }
+
+  async function savedBody(result: { current: ReturnType<typeof useCharacterDraft> }) {
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+    return vi.mocked(service.updateCharacter).mock.calls[0][3];
+  }
+
+  it("loadsBaselineAndAbilities", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.spellContext).toEqual({
+      baseline: { 1: [], [SPELL_CLASSES.wizard]: STORED_WIZARD_SPELLS },
+      abilities: { [SPELL_CLASSES.wizard]: "CHA" },
+      subclassIds: { 1: 11, [SPELL_CLASSES.wizard]: null },
+      chosenElsewhere: { [SPELLS.detectMagic]: "" },
+    });
+    expect(result.current.draft.classes.map((c) => c.spellIds)).toEqual([[], STORED_WIZARD_SPELLS]);
+    // Stored spells are never trimmed, whatever rule they break.
+    expect(result.current.loadNotices).toEqual([]);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("create mode and older editor data have an empty spell context", async () => {
+    const created = await renderLoaded(null);
+    expect(created.result.current.spellContext).toEqual({
+      baseline: {}, abilities: {}, subclassIds: {}, chosenElsewhere: {},
+    });
+
+    const old = buildEditorData() as Partial<CharacterEditorData>;
+    delete old.spellcastingAbilities;
+    delete old.spellsChosenElsewhere;
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(old as CharacterEditorData);
+    const { result } = await renderLoaded(9);
+    expect(result.current.spellContext).toEqual({
+      baseline: { 1: [] }, abilities: {}, subclassIds: { 1: 11 }, chosenElsewhere: {},
+    });
+  });
+
+  it("saveSendsSpellIdsForBlocksOnly", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    // A second casting entry would need another class; the Commoner joins without spells.
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: [...d.classes, { classId: 3, level: 1, subclassId: null, spellIds: [SPELLS.fireBolt] }],
+    })));
+
+    const body = await savedBody(result);
+    // The Fighter and the Commoner have no block: no key, so the server leaves them alone.
+    expect(body.classes[0]).toEqual({ classId: 1, level: 3, subclassId: 11 });
+    expect("spellIds" in body.classes[0]).toBe(false);
+    expect("spellIds" in body.classes[2]).toBe(false);
+    expect(body.classes[1]).toEqual({
+      classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: STORED_WIZARD_SPELLS,
+    });
+    expect(body.spellPicks).toBe(true);
+  });
+
+  it("save sends an empty list for a new casting entry without spells", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.createCharacter).mockResolvedValue(buildCharacterDTO({ id: 42 }));
+    const { result } = await renderLoaded(null);
+    act(() => result.current.setDraft(buildValidDraft({
+      classes: [{ classId: SPELL_CLASSES.wizard, level: 1, subclassId: null }],
+    })));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    expect(vi.mocked(service.createCharacter).mock.calls[0][2].classes).toEqual([
+      { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: [] },
+    ]);
+  });
+
+  it("saveBodyKeepsStoredSpellsUntouched", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft({ name: "Renamed" }));
+
+    const body = await savedBody(result);
+    expect(body.name).toBe("Renamed");
+    expect(body.classes).toEqual([
+      { classId: 1, level: 3, subclassId: 11 },
+      { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: STORED_WIZARD_SPELLS },
+    ]);
+  });
+
+  it("a class removed and added again in one session keeps its stored spells", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: d.classes.filter((c) => c.classId !== SPELL_CLASSES.wizard),
+    })));
+    // The Class tab adds an entry without a spell list.
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: [...d.classes, { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null }],
+    })));
+    expect(result.current.draft.classes[1].spellIds).toBeUndefined();
+
+    const body = await savedBody(result);
+    expect(body.classes[1]).toEqual({
+      classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: STORED_WIZARD_SPELLS,
+    });
+  });
+
+  it("the save's spell blocks count the player's own score bonuses", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    // Int 8 prepares 1 spell at level 1; the manual +4 allows the second new one.
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData({
+      classes: [{ classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: [] }],
+      spellcastingAbilities: {},
+      spellsChosenElsewhere: {},
+      manualScoreBonuses: { INT: 4 },
+    }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, classes: [{ ...d.classes[0], spellIds: [SPELLS.detectMagic, SPELLS.magicMissile] }],
+    })));
+
+    expect((await savedBody(result)).classes[0].spellIds).toEqual([SPELLS.detectMagic, SPELLS.magicMissile]);
+  });
+
+  it("without the spell list the stored class spells are sent as they are", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(service.getCatalogSpells).mockRejectedValue(new Error("down"));
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.spells).toBeNull();
+    expect((await savedBody(result)).classes[1].spellIds).toEqual(STORED_WIZARD_SPELLS);
+    logged.mockRestore();
+  });
+
+  it("save checks a new class spell with the spell context", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(casterEditorData());
+    const { result } = await renderLoaded(9);
+    // Detect Magic is on the Wizard's list, but chosen without a class already.
+    act(() => result.current.setDraft((d) => ({
+      ...d,
+      classes: d.classes.map((c) => (c.classId === SPELL_CLASSES.wizard
+        ? { ...c, spellIds: [...(c.spellIds ?? []), SPELLS.detectMagic] }
+        : c)),
+    })));
+
+    let outcome: Awaited<ReturnType<typeof result.current.save>> | undefined;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome && !outcome.ok && outcome.errors).toEqual([{
+      tab: "SPELLS", field: `classes[1].spells[${SPELLS.detectMagic}]`, message: "Already chosen without a class.",
+    }]);
     expect(service.updateCharacter).not.toHaveBeenCalled();
   });
 

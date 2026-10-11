@@ -9,12 +9,15 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.derived.ActiveFeatureResolver;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.derived.DerivedSheet;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.derived.SheetCalculator;
+import org.wolvitor.CharacterSheet.derived.SpellcastingAbilities;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
@@ -35,6 +38,7 @@ import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.SpeciesLinker;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
+import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.repos.CampaignRepository;
@@ -65,6 +69,7 @@ import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
 import org.wolvitor.dtos.CharacterSheet.PickDraftDTO;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -99,6 +104,7 @@ public class CharacterEditorService {
     private final FeatCatalog featCatalog;
     private final SheetCalculator sheetCalculator;
     private final SpellRepository spellRepository;
+    private final ClassSpellRules classSpellRules;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -120,14 +126,15 @@ public class CharacterEditorService {
         // applyDraft, which adds a row for a picked skill only when it is missing.
         skillDefinitionRepository.findStandard().stream()
                 .forEach(def -> addSkillRow(character, def));
+        DraftSpells draftSpells = draftSpells(character, draft);
         List<NewFeat> newRows = applyDraft(character, draft, campaignId);
-        // B2b F5/P1: only feats that are new in this save must meet their prerequisites.
-        List<DraftFieldErrorDTO> unmet = newFeatPrerequisiteErrors(character, newRows);
-        if (!unmet.isEmpty()) {
+        List<DraftFieldErrorDTO> rejected = errorsAfterApply(character, draft, newRows, draftSpells);
+        if (!rejected.isEmpty()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            return CharacterDraftValidator.invalid(unmet);
+            return CharacterDraftValidator.invalid(rejected);
         }
         Character saved = characterRepository.save(character);
+        applyChosenSpells(saved, draft, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
     }
 
@@ -171,15 +178,159 @@ public class CharacterEditorService {
         if (!errors.isEmpty()) {
             return CharacterDraftValidator.invalid(errors);
         }
+        // Before the draft is applied: it drops class entries with their spell rows.
+        DraftSpells draftSpells = draftSpells(character, draft);
         List<NewFeat> newRows = applyDraft(character, draft, campaignId);
-        // B2b F5/P1: only feats that are new in this save must meet their prerequisites.
-        List<DraftFieldErrorDTO> unmet = newFeatPrerequisiteErrors(character, newRows);
-        if (!unmet.isEmpty()) {
+        List<DraftFieldErrorDTO> rejected = errorsAfterApply(character, draft, newRows, draftSpells);
+        if (!rejected.isEmpty()) {
             TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
-            return CharacterDraftValidator.invalid(unmet);
+            return CharacterDraftValidator.invalid(rejected);
         }
         Character saved = characterRepository.save(character);
+        applyChosenSpells(saved, draft, userId);
         return ResponseEntity.ok(characterDtoAssembler.toDto(saved));
+    }
+
+    // The checks that need the character as the draft leaves it; any error
+    // rolls the whole save back (B2b P1). Feat prerequisites first.
+    private List<DraftFieldErrorDTO> errorsAfterApply(Character character, CharacterDraftDTO draft,
+                                                      List<NewFeat> newRows, DraftSpells draftSpells) {
+        // B2b F5/P1: only feats that are new in this save must meet their prerequisites.
+        List<DraftFieldErrorDTO> unmet = newFeatPrerequisiteErrors(character, newRows);
+        return unmet.isEmpty() ? spellCountErrors(character, draft, draftSpells) : unmet;
+    }
+
+    // B3b: what the count check needs of the spell lists a draft sends, read
+    // BEFORE the draft is applied. storedByClassId: per class id of an entry
+    // with a list, its chosen spells as stored (P7; ClassSpellDraftRules.
+    // storedChosen, the validator's baseline -- empty on create). spells:
+    // every stored spell row's spell plus the spells the lists add.
+    private record DraftSpells(Map<Long, Set<Long>> storedByClassId, Map<Long, Spell> spells) {
+
+        Set<Long> stored(Long classId) {
+            return storedByClassId.getOrDefault(classId, Set.of());
+        }
+
+        boolean isNew(ClassEntryDraftDTO entry, Long spellId) {
+            return spellId != null && !stored(entry.getClassId()).contains(spellId);
+        }
+
+        boolean addsTo(ClassEntryDraftDTO entry) {
+            return entry.getSpellIds() != null && entry.getSpellIds().stream().anyMatch(id -> isNew(entry, id));
+        }
+    }
+
+    // Two statements at most (the stored rows, the added spells); none for a
+    // draft without spell lists.
+    private DraftSpells draftSpells(Character character, CharacterDraftDTO draft) {
+        Map<Long, Set<Long>> storedByClassId = new HashMap<>();
+        Map<Long, Spell> spells = new HashMap<>();
+        DraftSpells result = new DraftSpells(storedByClassId, spells);
+        if (draft.getClasses().stream().allMatch(entry -> entry.getSpellIds() == null)) {
+            return result;
+        }
+        List<CharacterSpell> rows = character.getId() == null ? List.of()
+                : characterSpellRepository.findByCharacterIdWithSpells(character.getId());
+        rows.forEach(row -> spells.put(row.getSpell().getId(), row.getSpell()));
+        Set<Long> added = new HashSet<>();
+        for (ClassEntryDraftDTO entry : draft.getClasses()) {
+            if (entry.getSpellIds() == null) {
+                continue;
+            }
+            storedByClassId.put(entry.getClassId(), ClassSpellDraftRules.storedChosen(rows, entry.getClassId()));
+            entry.getSpellIds().stream().filter(id -> result.isNew(entry, id)).forEach(added::add);
+        }
+        if (!added.isEmpty()) {
+            spellRepository.findAllById(added).forEach(spell -> spells.put(spell.getId(), spell));
+        }
+        return result;
+    }
+
+    // B3b check 6 (T7): too many cantrips or spells, on the character's own
+    // class entry after the draft is applied -- its number can depend on the
+    // derived ability score and on the entry's imported spellcasting row. T9:
+    // an entry the draft adds nothing to is not counted, so being over the
+    // number through stored spells never blocks.
+    private List<DraftFieldErrorDTO> spellCountErrors(Character character, CharacterDraftDTO draft,
+                                                      DraftSpells draftSpells) {
+        List<DraftFieldErrorDTO> errors = new ArrayList<>();
+        List<ClassEntryDraftDTO> entries = draft.getClasses();
+        DerivedSheet sheet = null;
+        for (int i = 0; i < entries.size(); i++) {
+            ClassEntryDraftDTO entry = entries.get(i);
+            if (!draftSpells.addsTo(entry)) {
+                continue;
+            }
+            if (sheet == null) {
+                sheet = sheetCalculator.derive(character);
+            }
+            ClassSpellRules.Limits limits = classSpellRules.limits(sheet, linkedEntry(character, entry.getClassId()));
+            errors.addAll(ClassSpellDraftRules.countProblems(i, entry.getSpellIds(),
+                    draftSpells.stored(entry.getClassId()), draftSpells.spells(), limits.cantrips(), limits.spells()));
+        }
+        return errors;
+    }
+
+    // The character's entry of a class the draft names: reconcileClasses
+    // leaves exactly one.
+    private static Class linkedEntry(Character character, Long classId) {
+        return character.getClasses().stream()
+                .filter(entry -> entry.getLinkedClass() != null && classId.equals(entry.getLinkedClass().getId()))
+                .findFirst().orElseThrow();
+    }
+
+    // B3b save: per class entry that sends a list, its CHOSEN rows (switched
+    // on, linked to that entry; T3) follow the list. A listed spell without a
+    // row of the entry gets one, a listed switched-off row of the entry is
+    // switched on (the unique key allows no second row), a chosen row the
+    // list does not name is deleted. A row that stays is not touched, so it
+    // keeps its id and its change trail. Never touched (T4, T13): entries
+    // without a list, rows without a class entry, rows of unlinked entries,
+    // switched-off rows the list does not name.
+    private void applyChosenSpells(Character character, CharacterDraftDTO draft, Long userId) {
+        if (draft.getClasses().stream().allMatch(entry -> entry.getSpellIds() == null)) {
+            return;
+        }
+        // New class entries get their ids, and the rows of dropped entries
+        // (reconcileClasses) are gone before the remaining ones are read.
+        characterRepository.flush();
+        List<CharacterSpell> rows = characterSpellRepository.findByCharacterIdWithSpells(character.getId());
+        Instant now = Instant.now();
+        for (ClassEntryDraftDTO entryDraft : draft.getClasses()) {
+            if (entryDraft.getSpellIds() == null) {
+                continue;
+            }
+            Class entry = linkedEntry(character, entryDraft.getClassId());
+            Map<Long, CharacterSpell> own = new HashMap<>();
+            for (CharacterSpell row : rows) {
+                if (row.getCharacterClass() != null && entry.getId().equals(row.getCharacterClass().getId())) {
+                    own.put(row.getSpell().getId(), row);
+                }
+            }
+            Set<Long> listed = new LinkedHashSet<>(entryDraft.getSpellIds());
+            for (CharacterSpell row : own.values()) {
+                if (row.isPrepared() && !listed.contains(row.getSpell().getId())) {
+                    characterSpellRepository.delete(row);
+                }
+            }
+            for (Long spellId : listed) {
+                CharacterSpell row = own.get(spellId);
+                if (row != null && row.isPrepared()) {
+                    continue;
+                }
+                if (row == null) {
+                    // A spell kept from a dropped second entry of this class
+                    // also lands here: it moves to the entry that stays.
+                    row = new CharacterSpell(null, character, spellRepository.getReferenceById(spellId), true, true);
+                    row.setCharacterClass(entry);
+                } else {
+                    row.setPrepared(true);
+                }
+                row.setLastModifiedBy(userId);
+                row.setLastModifiedAt(now);
+                characterSpellRepository.save(row);
+            }
+        }
     }
 
     // Removes one "Imported adjustment" row. Ids are per table, hence the kind.
@@ -252,13 +403,26 @@ public class CharacterEditorService {
                 .sorted(Comparator.comparing((Class e) -> !e.isFirstClass())
                         .thenComparing(Class::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
+        // B3b: one statement, the rows with their spell and class entry.
+        List<CharacterSpell> spellRows = c.getId() == null ? List.of()
+                : characterSpellRepository.findByCharacterIdWithSpells(c.getId());
+        Map<Long, Ability> spellcastingAbilities = new LinkedHashMap<>();
         dto.setClasses(linked.stream().map(e -> {
             ClassEntryDraftDTO d = new ClassEntryDraftDTO();
             d.setClassId(e.getLinkedClass().getId());
             d.setLevel(e.getLevel());
             d.setSubclassId(e.getLinkedSubclass() == null ? null : e.getLinkedSubclass().getId());
+            d.setSpellIds(chosenSpellIds(spellRows, d.getClassId()));
+            // P5: the server's one rule; an imported spellcasting row wins.
+            Ability ability = SpellcastingAbilities.of(e);
+            if (ability != null) {
+                spellcastingAbilities.putIfAbsent(d.getClassId(), ability);
+            }
             return d;
         }).toList());
+        dto.setSpellcastingAbilities(spellcastingAbilities);
+        // The same rows the validator's check 3 reads, for the client's mirror.
+        dto.setSpellsChosenElsewhere(ClassSpellDraftRules.chosenOutsideLinkedClasses(spellRows));
         dto.setUnlinkedClassNames(c.getClasses().stream().filter(e -> e.getLinkedClass() == null)
                 .map(Class::getName).toList());
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
@@ -282,6 +446,22 @@ public class CharacterEditorService {
                 .mapToInt(Class::getLevel).sum());
         dto.setManualScoreBonuses(manualScoreBonuses(c));
         return dto;
+    }
+
+    // B3b T3/P8: the stored chosen spells of the entry linked to this class
+    // (the editor's baseline for "existing"), by spell level, then name, then
+    // id. Switched-off rows, rows without a class and rows of unlinked entries
+    // are not the editor's (T4).
+    private static List<Long> chosenSpellIds(List<CharacterSpell> rows, Long classId) {
+        return rows.stream()
+                .filter(row -> classId.equals(ClassSpellDraftRules.chosenThroughClassId(row)))
+                .map(CharacterSpell::getSpell)
+                .sorted(Comparator.comparingInt(Spell::getLevel)
+                        .thenComparing(Spell::getName, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(Spell::getId))
+                .map(Spell::getId)
+                .distinct()
+                .toList();
     }
 
     // B2b: the player's own BONUS rows per score slot, which the server's

@@ -20,6 +20,7 @@ vi.mock("@/services/subclassesService", async (importOriginal) => {
     deleteSubclass: vi.fn(),
     clearSubclassCasterProgression: vi.fn(),
     setSubclassSpellcastingAbility: vi.fn(),
+    setSubclassSpellList: vi.fn(),
     setSubclassBudgets: vi.fn(),
     createSubclassFeature: vi.fn(),
   };
@@ -284,6 +285,40 @@ describe("useSubclassesData", () => {
       7, 5, 4, "Path of the Storm", "INT",
     );
     expect(result.current.groups[0].subclasses[0].spellcastingAbility).toBe("INT");
+  });
+
+  it("loadsAndSendsTheSpellListClass", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.setSubclassSpellList).mockResolvedValue(
+      sub({ spellListClassId: 9 }),
+    );
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setSpellListClass(4, 9));
+
+    expect(subclassesService.setSubclassSpellList).toHaveBeenCalledWith(
+      7, 5, 4, "Path of the Storm", 9,
+    );
+    expect(result.current.groups[0].subclasses[0].spellListClassId).toBe(9);
+  });
+
+  it("setSpellListClass(null) clears a stored list and does nothing without one", async () => {
+    vi.mocked(subclassesService.getSubclassGroups).mockResolvedValue(twoGroups());
+    vi.mocked(subclassesService.setSubclassSpellList)
+      .mockResolvedValueOnce(sub({ spellListClassId: 9 }))
+      .mockResolvedValueOnce(sub({ spellListClassId: null }));
+    const { result } = renderHook(() => useSubclassesData(7));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => result.current.setSpellListClass(4, null));
+    expect(subclassesService.setSubclassSpellList).not.toHaveBeenCalled();
+
+    await act(async () => result.current.setSpellListClass(4, 9));
+    await act(async () => result.current.setSpellListClass(4, null));
+    expect(subclassesService.setSubclassSpellList).toHaveBeenLastCalledWith(
+      7, 5, 4, "Path of the Storm", null,
+    );
   });
 
   it("clearCasterProgression calls the DELETE route and replaces the subclass", async () => {

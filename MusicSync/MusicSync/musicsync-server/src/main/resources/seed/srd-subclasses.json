@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "generatedAt": "2026-10-03T19:20:19.582Z",
+  "version": 6,
+  "generatedAt": "2026-10-10T21:07:44.448Z",
   "source": "open5e srd-2014 (12 SRD subclasses, pinned 4b314ad) + 32 authored PHB 2014 / TCE subclasses, curated (two passes + owner review)",
   "entries": [
     {
@@ -77,7 +77,8 @@
           "curationNote": "Text only: a triggered reaction (after taking damage from a creature within 5 feet) that makes a melee weapon attack; reactions with triggers stay text per the subclass brief."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "path-of-the-totem-warrior",
@@ -300,7 +301,8 @@
           "curationNote": "Options are text only: every benefit applies only while raging. Eagle's flight is a temporary speed equal to walking speed, not a fixed value, so no SPEED/FLYING modification; Wolf's prone is a triggered bonus action on a hit."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "college-of-lore",
@@ -387,7 +389,8 @@
           "curationNote": "Text only: spends a Bardic Inspiration use (class resource) to add the Bardic Inspiration die to your own ability check; no uses of its own and no flat bonus to model."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "college-of-valor",
@@ -481,7 +484,8 @@
           "curationNote": "Text only: a conditional bonus-action weapon attack triggered by casting a bard spell with your action."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "life-domain",
@@ -775,7 +779,8 @@
           "curationNote": "Maximises healing dice from spells; no model field, text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "knowledge-domain",
@@ -1099,7 +1104,8 @@
           "curationNote": "Uses: once per short or long rest (FLAT 1, SHORT_REST). The meditation (up to 1 minute, concentration) is not an action type, so no action is modelled; the vision details are text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "light-domain",
@@ -1545,7 +1551,8 @@
           "curationNote": "Unlimited uses in the book. The 1-minute duration, the light radius and the save disadvantage for enemies stay as text (a non-attack action has no duration, and the passive conditions apply to the character, not enemies)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "nature-domain",
@@ -1898,7 +1905,8 @@
           "curationNote": "Only usable while creatures are charmed by Charm Animals and Plants; that precondition is text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "tempest-domain",
@@ -2187,7 +2195,8 @@
           "curationNote": "Conditional flying speed equal to walking speed; the model has no 'equal to walking speed' value source and no location condition, so text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "trickery-domain",
@@ -2477,7 +2486,8 @@
           "curationNote": "Modifies Invoke Duplicity; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "war-domain",
@@ -2779,7 +2789,8 @@
           "curationNote": "Damage resistances are not expressible; text only (S0/D16)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "circle-of-the-land",
@@ -3892,7 +3903,8 @@
           "curationNote": "Triggered save forcing beasts and plants to retarget or miss; conditional, text only (D16)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "circle-of-the-moon",
@@ -3997,7 +4009,8 @@
           "curationNote": "At-will casting modelled as a PERMANENT spell grant."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "champion",
@@ -4146,7 +4159,8 @@
           "curationNote": "Start-of-turn regeneration while at or below half hit points (and above 0) is a conditional trigger; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "battle-master",
@@ -4458,7 +4472,8 @@
           "curationNote": "Conditional regain on initiative; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "eldritch-knight",
@@ -4651,7 +4666,8 @@
           "curationNote": "Conditional bonus-action attack; text only."
         }
       ],
-      "spellcastingAbility": "INT"
+      "spellcastingAbility": "INT",
+      "spellListClass": "wizard"
     },
     {
       "sourceKey": "way-of-the-open-hand",
@@ -4747,7 +4763,8 @@
           "curationNote": "Setting up the vibrations costs 3 ki on an unarmed-strike hit; ki is a monk class resource not held on this feature. The save-or-drop / 10d10 necrotic outcome is text (not an attack; S3 covers breath weapons only). Duration is days equal to monk level; one target at a time."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "way-of-shadow",
@@ -4865,7 +4882,8 @@
           "curationNote": "Conditional reaction trigger; the resulting melee attack uses your normal weapon or unarmed strike, so no attack dice are attached."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "way-of-the-four-elements",
@@ -5093,7 +5111,8 @@
           "curationNote": "16 disciplines besides Elemental Attunement. Level prerequisites are in each option's description only. Spell-casting disciplines (Cone of Cold, Hold Person, Stoneskin, Thunderwave, Fireball, Shatter, Gaseous Form, Fly, Wall of Fire, Gust of Wind, Burning Hands, Wall of Stone) are not granted as spells because they cost ki. Save-based damage (Fist of Unbroken Air, Water Whip) is text: not attacks, and damage scales with ki spent, not level. Water Whip uses a bonus action per the PHB errata (the original printing said an action)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "oath-of-devotion",
@@ -5403,7 +5422,8 @@
           "curationNote": "The flat 10 radiant aura damage and the advantage on saves against fiend/undead spells are text: not an attack, and advantage by caster type has no model field."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "oath-of-the-ancients",
@@ -5714,7 +5734,8 @@
           "curationNote": "The transformation's effects (per-turn healing, bonus-action casting, enemy save disadvantage) are temporary and conditional, so they stay as text."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "oath-of-vengeance",
@@ -6024,7 +6045,8 @@
           "curationNote": "The flying speed only exists while transformed, so it is not a permanent SPEED modification; the aura and its save are text."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "hunter",
@@ -6315,7 +6337,8 @@
           "curationNote": "One pick of three. Evasion is a conditional save rule and the other two are conditional reactions; all text per the no-approximation rule."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "beast-master",
@@ -6378,7 +6401,8 @@
           "curationNote": "Companion ability; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "thief",
@@ -6467,7 +6491,8 @@
           "curationNote": "Text only: an extra turn in the first round (at initiative minus 10, not when surprised) has no model equivalent."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "assassin",
@@ -6567,7 +6592,8 @@
           "curationNote": "Text only: a save-triggered damage doubling has no model equivalent."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "arcane-trickster",
@@ -6796,7 +6822,8 @@
           "curationNote": "The stolen spell (known for 8 hours) and the caster's loss of it are text only."
         }
       ],
-      "spellcastingAbility": "INT"
+      "spellcastingAbility": "INT",
+      "spellListClass": "wizard"
     },
     {
       "sourceKey": "draconic-bloodline",
@@ -7026,7 +7053,8 @@
           "curationNote": "The 5-sorcery-point cost isn't a feature use, so useCost stays 1; the aura's WIS save, 60-ft area, concentration and charmed/frightened effect are text (conditions APPLY would misstate who is affected)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "wild-magic",
@@ -7122,7 +7150,8 @@
           "curationNote": "Once-per-turn damage reroll-and-add; conditional, left as text."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "the-fiend",
@@ -7400,7 +7429,8 @@
           "curationNote": "Uses FLAT 1 / LONG_REST. On-hit trigger: the 10d10 psychic damage (non-fiends only) is not modelled as an attack action, since it rides on another attack; kept as text."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "the-archfey",
@@ -7693,7 +7723,8 @@
           "curationNote": "Save, concentration and the illusion's effects are text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "the-great-old-one",
@@ -7939,7 +7970,8 @@
           "curationNote": "The charm on the target and the telepathic link are text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-evocation",
@@ -8015,7 +8047,8 @@
           "curationNote": "Not modelled as limited uses: the first use per long rest is free, later uses are still allowed but deal 2d12 necrotic per spell level (+1d12 per further use), ignoring resistance and immunity. Escalating self-damage has no model field. Text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-abjuration",
@@ -8111,7 +8144,8 @@
           "curationNote": "Advantage on saves against spells and resistance to spell damage are not expressible (S0/D16); text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-conjuration",
@@ -8220,7 +8254,8 @@
           "curationNote": "Applies to summoned creatures, which the model doesn't hold; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-divination",
@@ -8328,7 +8363,8 @@
           "curationNote": "Modelled as the 14:3 uses row on the Portent feature; text only here."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-enchantment",
@@ -8443,7 +8479,8 @@
           "curationNote": "Memory loss duration depends on the Charisma modifier and the spell's duration; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-illusion",
@@ -8581,7 +8618,8 @@
           "curationNote": null
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-necromancy",
@@ -8670,7 +8708,8 @@
           "curationNote": "Control of a creature and its Intelligence-based save rules stay as text; no condition applies to the wizard."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "school-of-transmutation",
@@ -8914,7 +8953,8 @@
           "curationNote": "Each use destroys the transmuter's stone; the limit (rebuild only after a long rest, 8 hours of crafting) is text, not a use pool. Raise Dead through Restore Life is not granted as a spell, since it's only castable by consuming the stone."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "alchemist",
@@ -9252,7 +9292,8 @@
           "curationNote": "Acid and poison damage resistance is text only (S0). Casting without material components isn't expressible."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "armorer",
@@ -9701,7 +9742,8 @@
           "curationNote": "Effect depends on the Armor Model already chosen; there is no new pick, so this is a single GRANTED text feature. Reaction trigger, save pull and glimmer rider are conditional effects the model can't hold. The Guardian pull distance and use count are from memory; please check."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "artillerist",
@@ -9989,7 +10031,8 @@
           "curationNote": "Positional half cover and the second cannon are conditional/companion effects; text only."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     },
     {
       "sourceKey": "battle-smith",
@@ -10263,7 +10306,8 @@
           "curationNote": "Improves Arcane Jolt dice and the companion; text only (no column for the dice change or the defender)."
         }
       ],
-      "spellcastingAbility": null
+      "spellcastingAbility": null,
+      "spellListClass": null
     }
   ]
 }

@@ -16,6 +16,7 @@ import type {
   CharacterDraft,
   CharacterDraftRequest,
   CharacterEditorData,
+  ClassEntryDraft,
   DraftFieldError,
   EditorFeat,
   FeatScoreIncrease,
@@ -24,6 +25,9 @@ import type {
   StoredProficiencies,
 } from "@/types/CharacterEditorTypes";
 import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import {
+  draftSpellBlocks, NO_SPELL_CONTEXT, type SpellBlock, type SpellContext,
+} from "@/pages/CharacterEditor/classSpells";
 import { trimDraft, type FeatContext } from "@/pages/CharacterEditor/feats";
 import { ABILITIES, emptyDraft, validateDraft } from "@/pages/CharacterEditor/validateDraft";
 import { loadAuthData } from "@/utils/storage";
@@ -54,7 +58,13 @@ function draftFromEditor(data: CharacterEditorData): CharacterDraft {
     gender: data.gender ?? "",
     alignment: data.alignment ?? null,
     abilities,
-    classes: (data.classes ?? []).map((c) => ({ classId: c.classId, level: c.level, subclassId: c.subclassId ?? null })),
+    // B3b: the entry's stored chosen spells travel with the draft.
+    classes: (data.classes ?? []).map((c) => ({
+      classId: c.classId,
+      level: c.level,
+      subclassId: c.subclassId ?? null,
+      ...(c.spellIds != null ? { spellIds: c.spellIds } : {}),
+    })),
     speciesId: data.speciesId ?? null,
     size: data.size ?? null,
     picks: (data.picks ?? []).map(pickFromEditor),
@@ -79,6 +89,37 @@ function pickFromEditor(p: PickDraft): PickDraft {
     // sends spellPicks: true), so the stored spell picks travel with the draft.
     spellIds: p.spellIds ?? [],
   };
+}
+
+// B3b: what the spell rules read from the stored character, keyed by class
+// id (P7). Two stored entries of one class (only an import can make one)
+// share one baseline, as on the server.
+function spellContextFromEditor(data: CharacterEditorData): SpellContext {
+  const context: SpellContext = {
+    baseline: {},
+    abilities: data.spellcastingAbilities ?? {},
+    subclassIds: {},
+    chosenElsewhere: data.spellsChosenElsewhere ?? {},
+  };
+  for (const entry of data.classes ?? []) {
+    const stored = context.baseline[entry.classId] ?? [];
+    context.baseline[entry.classId] = [...stored, ...(entry.spellIds ?? []).filter((id) => !stored.includes(id))];
+    if (!(entry.classId in context.subclassIds)) context.subclassIds[entry.classId] = entry.subclassId ?? null;
+  }
+  return context;
+}
+
+// B3b: the classes of a save. An entry with a spell block sends its chosen
+// spells; any other entry sends no `spellIds` key, so the server leaves its
+// spells alone (T13).
+function classesForSave(draft: CharacterDraft, blocks: SpellBlock[]): ClassEntryDraft[] {
+  return draft.classes.map((entry, index) => {
+    if (entry == null) return entry;
+    const sent: ClassEntryDraft = { ...entry };
+    delete sent.spellIds;
+    const block = blocks.find((b) => b.index === index);
+    return block ? { ...sent, spellIds: block.chosen } : sent;
+  });
 }
 
 const NO_PROFICIENCIES: StoredProficiencies = { armor: [], weapons: [], tools: [] };
@@ -137,6 +178,9 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   const [importedSpellcasting, setImportedSpellcasting] = useState(false);
   const [unlinkedClassLevels, setUnlinkedClassLevels] = useState(0);
   const [manualScoreBonuses, setManualScoreBonuses] = useState<Partial<Record<Ability, number>>>(NO_BONUSES);
+  // B3b: the stored chosen spells per class and what else the spell rules
+  // read from the stored character (empty when creating).
+  const [spellContext, setSpellContext] = useState<SpellContext>(NO_SPELL_CONTEXT);
   // B6: what trimPicks and trimFeats dropped from the stored draft when the editor loaded.
   const [loadNotices, setLoadNotices] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -183,8 +227,11 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           // B6/P12, F12: stored picks and feats the catalogue no longer
           // allows are dropped once, here; the draft stays clean. B3a S15:
           // so are stored spell picks that no longer fit their choice, when
-          // the spell list is loaded.
-          const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells);
+          // the spell list is loaded. B3b: the classes' chosen spells are
+          // all stored ones here, so none of them is trimmed.
+          const loadedSpellContext = spellContextFromEditor(editorData);
+          const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells, loadedSpellContext);
+          setSpellContext(loadedSpellContext);
           setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
@@ -235,14 +282,16 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       return { ok: false, errors: [], message: LOAD_ERROR };
     }
     const errors = validateDraft(draft, catalog, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-      spells);
+      spells, spellContext);
     if (errors.length > 0) return { ok: false, errors, message: null };
 
     setSaving(true);
     try {
       // B3a: the one place every save passes through. The flag tells the
-      // server the sent picks replace the stored spell picks too.
-      const body: CharacterDraftRequest = { ...draft, spellPicks: true };
+      // server the sent picks replace the stored spell picks too. B3b: only
+      // the entries with a spell block send their chosen spells.
+      const blocks = draftSpellBlocks(draft, catalog, spellContext, featContext);
+      const body: CharacterDraftRequest = { ...draft, classes: classesForSave(draft, blocks), spellPicks: true };
       const saved = characterId === null
         ? await createCharacter(campaignId, userId, body)
         : await updateCharacter(campaignId, characterId, userId, body);
@@ -257,7 +306,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
       setSaving(false);
     }
   }, [campaignId, characterId, catalog, draft, originalAbilities, proficientSkillIds, proficiencyLabels, featContext,
-    spells, userId]);
+    spells, spellContext, userId]);
 
   // Deletes one "Imported adjustment" row on the server right away; it is
   // not part of the draft. Rejects on failure so the caller can report it.
@@ -268,6 +317,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   }, [campaignId, characterId, userId]);
 
   return {
+    userId,
     catalog,
     spells,
     draft,
@@ -282,6 +332,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     imported,
     featScoreIncreases,
     featContext,
+    spellContext,
     proficiencyLabels,
     loadNotices,
     removeAdjustment,

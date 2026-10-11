@@ -7,9 +7,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterSpell;
+import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
+import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SpeciesFeatures;
@@ -49,6 +53,9 @@ public class CharacterDraftValidator {
     private final SpeciesCatalog speciesCatalog;
     private final CharacterPickValidator pickValidator;
     private final CharacterFeatValidator featValidator;
+    private final ClassSpellRules classSpellRules;
+    private final SpellChoiceRules spellChoiceRules;
+    private final CharacterSpellRepository characterSpellRepository;
 
     // Create: every score must be 1 to 20.
     @Transactional(readOnly = true)
@@ -80,6 +87,8 @@ public class CharacterDraftValidator {
         List<DraftFieldErrorDTO> errors = new ArrayList<>();
         validateGeneral(draft, errors);
         validateClasses(campaignId, draft, errors);
+        // Before the pick errors, which also land on the CLASS tab.
+        boolean classesValid = errors.stream().noneMatch(e -> CLASS.equals(e.getTab()));
         validateSpecies(campaignId, draft, errors);
         validateAbilities(draft, storedScores == null ? Map.of() : storedScores, errors);
         // P6/P7: picks and feats are checked only when sent and only once the sources are valid.
@@ -102,7 +111,75 @@ public class CharacterDraftValidator {
                 errors.addAll(featValidator.validate(campaignId, draft.getFeats(), stored, sources, picks, proficient));
             }
         }
+        // B3b: the chosen spells need the class entries to be valid, nothing else.
+        if (classesValid) {
+            errors.addAll(spellProblems(campaignId, draft, stored));
+        }
         return errors;
+    }
+
+    // B3b checks 1 to 5 over the entries that send a spell list (T13: an
+    // entry without one is left alone). Only spells that are new to an entry
+    // are checked (T9); its stored chosen spells -- none on create -- are
+    // matched by the linked class id, as the save matches entries (P7). The
+    // count (check 6) needs the saved character's scores and is checked after
+    // the draft is applied.
+    private List<DraftFieldErrorDTO> spellProblems(Long campaignId, CharacterDraftDTO draft, Character stored) {
+        List<ClassEntryDraftDTO> drafts = draft.getClasses();
+        if (drafts.stream().allMatch(entry -> entry.getSpellIds() == null)) {
+            return List.of();
+        }
+        // One statement: the rows with their spell and class entry.
+        List<CharacterSpell> rows = stored == null || stored.getId() == null ? List.of()
+                : characterSpellRepository.findByCharacterIdWithSpells(stored.getId());
+        List<ClassSpellDraftRules.EntrySpells> entries = new ArrayList<>();
+        Set<Long> newSpellIds = new HashSet<>();
+        for (int i = 0; i < drafts.size(); i++) {
+            ClassEntryDraftDTO entryDraft = drafts.get(i);
+            CharacterClass cls = findClass(campaignId, entryDraft.getClassId());
+            Set<Long> storedChosen = ClassSpellDraftRules.storedChosen(rows, cls.getId());
+            if (entryDraft.getSpellIds() == null) {
+                // Only its name and its stored spells matter: they stay, so
+                // another entry can't choose them (T8).
+                entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(), cls.getName(), false, Set.of(),
+                        0, false, storedChosen, null));
+                continue;
+            }
+            // The entry as the save will leave it; ClassSpellRules reads
+            // nothing else of it.
+            Class entry = new Class();
+            entry.setLinkedClass(cls);
+            entry.setLinkedSubclass(findSubclass(campaignId, cls, entryDraft.getSubclassId()).orElse(null));
+            entry.setLevel(entryDraft.getLevel());
+            ClassSpellRules.Limits limits = classSpellRules.tableLimits(entry);
+            // P3: the entry casts at its level, or has spells from before.
+            boolean castsOrHasStored = limits.casts() || !storedChosen.isEmpty();
+            // An unknown cantrip number (a casting class without budget rows)
+            // does not block a cantrip; only a known 0 does.
+            boolean hasCantrips = limits.cantrips() == null || limits.cantrips() > 0;
+            entries.add(new ClassSpellDraftRules.EntrySpells(i, cls.getName(),
+                    classSpellRules.listClass(entry).getName(), castsOrHasStored,
+                    castsOrHasStored ? classSpellRules.listSpellIds(campaignId, entry) : Set.of(),
+                    limits.maxSpellLevel(), hasCantrips, storedChosen, entryDraft.getSpellIds()));
+            entryDraft.getSpellIds().stream().filter(id -> !storedChosen.contains(id)).forEach(newSpellIds::add);
+        }
+        // One statement for every spell the draft adds (as for spell picks).
+        // T8: a chosen spell without a class, or on an entry without a linked
+        // class, stays whatever the draft says. (A linked entry the draft
+        // drops loses its rows on save, so those do not count.)
+        return ClassSpellDraftRules.problems(entries, spellChoiceRules.visibleSpells(campaignId, newSpellIds),
+                ClassSpellDraftRules.chosenOutsideLinkedClasses(rows));
+    }
+
+    // The subclass of the class's effective set in this campaign, if the id names one.
+    private Optional<Subclass> findSubclass(Long campaignId, CharacterClass cls, Long subclassId) {
+        if (subclassId == null) {
+            return Optional.empty();
+        }
+        return subclassCatalog.effectiveSet(cls, campaignId).stream()
+                .map(SubclassCatalog.EffectiveSubclass::subclass)
+                .filter(subclass -> subclassId.equals(subclass.getId()))
+                .findFirst();
     }
 
     // The draft's choice sources, in the order of CharacterChoices.sources:
@@ -120,14 +197,9 @@ public class CharacterDraftValidator {
             levelSum += level;
             result.add(new CharacterChoices.Source(CharacterChoices.Owner.CLASS, cls.getName(),
                     features(cls.getFeatures()), level, firstClass));
-            if (entry.getSubclassId() != null) {
-                subclassCatalog.effectiveSet(cls, campaignId).stream()
-                        .map(SubclassCatalog.EffectiveSubclass::subclass)
-                        .filter(subclass -> entry.getSubclassId().equals(subclass.getId()))
-                        .findFirst()
-                        .ifPresent(subclass -> result.add(new CharacterChoices.Source(CharacterChoices.Owner.CLASS,
-                                subclass.getName(), features(subclass.getFeatures()), level, firstClass)));
-            }
+            findSubclass(campaignId, cls, entry.getSubclassId())
+                    .ifPresent(subclass -> result.add(new CharacterChoices.Source(CharacterChoices.Owner.CLASS,
+                            subclass.getName(), features(subclass.getFeatures()), level, firstClass)));
         }
         result.add(new CharacterChoices.Source(CharacterChoices.Owner.SPECIES, species.getName(),
                 features(species.getFeatures()), SpeciesFeatures.totalLevel(levelSum), false));

@@ -124,7 +124,9 @@ public interface CharacterClassEntryRepository extends JpaRepository<Class, Long
               left join fetch entry.spellcasting
               left join fetch entry.linkedClass linkedClass
               left join fetch linkedClass.replacesClass
-              left join fetch entry.linkedSubclass
+              left join fetch entry.linkedSubclass linkedSubclass
+              left join fetch linkedSubclass.spellListClass spellListClass
+              left join fetch spellListClass.replacesClass
             where entry.character.id = :characterId
             order by entry.id asc
             """)

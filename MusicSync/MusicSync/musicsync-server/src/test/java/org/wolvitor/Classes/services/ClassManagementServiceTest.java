@@ -1098,6 +1098,23 @@ class ClassManagementServiceTest {
         verify(characterClassRepository, never()).delete(any());
     }
 
+    // P1: subclasses.spell_list_class_id is ON DELETE RESTRICT -- 409 rather
+    // than a 500.
+    @Test
+    void deleteClassNamedAsASubclassSpellListIsConflict() {
+        when(campaignRepository.findById(1L)).thenReturn(Optional.of(campaignWithOwner(99L)));
+        CharacterClass existing = new CharacterClass(5L, 1L, "Runeblade", new ArrayList<>());
+        when(characterClassRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(subclassRepository.existsBySpellListClass_Id(5L)).thenReturn(true);
+
+        ResponseEntity<?> response = service().deleteClass(1L, 99L, 5L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(
+                Map.of("message", "a subclass uses this class's spell list; change that subclass first"));
+        verify(characterClassRepository, never()).delete(any());
+    }
+
     // Subclasses Task 4: a class with subclasses can't be deleted without
     // orphaning them (subclasses.class_id has no ON DELETE CASCADE) --
     // 409 rather than letting Postgres throw a 500. Checked before the

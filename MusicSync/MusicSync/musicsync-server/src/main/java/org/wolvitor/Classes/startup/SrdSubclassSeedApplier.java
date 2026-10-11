@@ -153,6 +153,7 @@ public class SrdSubclassSeedApplier {
         subclass.setSourceKey(entry.sourceKey());
         subclass.setCasterProgression(entry.casterProgression());
         subclass.setSpellcastingAbility(entry.spellcastingAbility());
+        subclass.setSpellListClass(entry.spellListClass() == null ? null : globalClass(entry.spellListClass()));
 
         // Phase 1: match or create, scalars, clear replaced children.
         Map<Feature, SeedFeature> features = new HashMap<>();

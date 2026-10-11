@@ -499,6 +499,12 @@ public class ClassManagementService {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "a Spells Selection uses this class; change that Selection first"));
         }
+        // P1: subclasses.spell_list_class_id is ON DELETE RESTRICT -- same
+        // 409 as the Selection above, rather than a Postgres 500.
+        if (subclassRepository.existsBySpellListClass_Id(classId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "a subclass uses this class's spell list; change that subclass first"));
+        }
         // A class with subclasses can't be deleted without orphaning them
         // (subclasses.class_id has no ON DELETE CASCADE) -- 409 rather than
         // letting Postgres throw a 500.

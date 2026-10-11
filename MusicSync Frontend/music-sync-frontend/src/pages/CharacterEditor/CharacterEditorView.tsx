@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { DraftUpdate, useCharacterDraft } from "@/hooks/useCharacterDraft";
 import { DISCARD_CHANGES_MESSAGE } from "@/hooks/useSpellListDraft";
@@ -16,6 +16,10 @@ import { scorePreviews } from "./scorePreview";
 import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
 import { trimDraft, unfinishedFeatItems } from "./feats";
 import FeatsTab from "./FeatsTab";
+import SpellsTab from "./SpellsTab";
+import { draftSpellBlocks, unfinishedSpellItems } from "./classSpells";
+import { spellsById } from "./spells";
+import { useSpellDetail } from "@/hooks/useSpellDetail";
 
 export default function CharacterEditorView() {
   const { campaignId, isOwner, characterId } = useParams<{
@@ -28,10 +32,23 @@ export default function CharacterEditorView() {
   const {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
-    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells,
+    proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells, spellContext,
+    userId,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
+  // B3b: the class entries that choose spells; the Spells tab exists while
+  // there is one. The spell texts are kept for the whole editor session.
+  const spellBlocks = useMemo(
+    () => (catalog ? draftSpellBlocks(draft, catalog, spellContext, featContext) : []),
+    [draft, catalog, spellContext, featContext],
+  );
+  const spellDetails = useSpellDetail(Number(campaignId), userId);
+  const spellsTabShown = spellBlocks.length > 0;
+  // The last entry that chooses spells can go while the tab is open.
+  useEffect(() => {
+    if (activeTab === "SPELLS" && !spellsTabShown) setActiveTab("CLASS");
+  }, [activeTab, spellsTabShown]);
   // After the first Finish, client errors follow the draft live; server
   // errors are shown until the next change.
   const [attempted, setAttempted] = useState(false);
@@ -44,7 +61,8 @@ export default function CharacterEditorView() {
 
   const errors: DraftFieldError[] =
     serverErrors ?? (attempted && catalog
-      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells)
+      ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells,
+        spellContext)
       : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
@@ -85,7 +103,8 @@ export default function CharacterEditorView() {
     const next = typeof change === "function" ? change(draft) : { ...draft, ...change };
     if (catalog) {
       // Picks and feats: a changed choice takes its feat entry along (F12).
-      const trimmed = trimDraft(next, catalog, featContext, spells);
+      // B3b: a class's newly chosen spells that stopped fitting go too.
+      const trimmed = trimDraft(next, catalog, featContext, spells, spellContext);
       setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {
@@ -107,7 +126,7 @@ export default function CharacterEditorView() {
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
     const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext,
-      spells);
+      spells, spellContext);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;
@@ -174,7 +193,9 @@ export default function CharacterEditorView() {
             unfinished={[
               ...unfinishedChoices(draft, catalog),
               ...unfinishedFeatItems(draft, catalog, featContext, proficiencyLabels),
+              ...unfinishedSpellItems(spellBlocks, spellsById(spells)),
             ]}
+            showSpells={spellsTabShown}
             onSelect={setActiveTab}
             onFinish={finish}
           />
@@ -182,6 +203,10 @@ export default function CharacterEditorView() {
             <p key={`${index}-${notice}`} role="status" className="px-8 pt-2 text-xs text-amber-400">{notice}</p>
           ))}
           {saveMessage && <p className="px-8 pt-3 text-xs text-red-500">{saveMessage}</p>}
+          {/* Spell errors have no tab to show them in while no entry chooses spells. */}
+          {!spellsTabShown && errors.filter((e) => e.tab === "SPELLS").map((e, index) => (
+            <p key={`${index}-${e.message}`} className="px-8 pt-1 text-xs text-red-500">{e.message}</p>
+          ))}
           <AdjustmentList
             adjustments={adjustments}
             // The open choices include the FEAT choices (B2b).
@@ -226,6 +251,17 @@ export default function CharacterEditorView() {
               />
             )}
             {activeTab === "FEATS" && pickContext && <FeatsTab pickContext={pickContext} />}
+            {activeTab === "SPELLS" && spellsTabShown && (
+              <SpellsTab
+                draft={draft}
+                blocks={spellBlocks}
+                spells={spells}
+                chosenElsewhere={spellContext.chosenElsewhere}
+                errors={errors}
+                details={spellDetails}
+                onChange={(classes) => update({ classes })}
+              />
+            )}
             {activeTab === "BACKGROUND" && <BackgroundTab />}
           </div>
         </>

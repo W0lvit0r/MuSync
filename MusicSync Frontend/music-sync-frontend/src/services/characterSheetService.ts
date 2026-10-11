@@ -17,6 +17,7 @@ import {
   DraftFieldError,
 } from "@/types/CharacterEditorTypes";
 import { RestType, SkillDefinitionDTO } from "@/types/ClassesTypes";
+import type { SpellDTO } from "@/types/SpellsTypes";
 
 export async function getCharacters(
   campaignId: number,
@@ -250,6 +251,20 @@ export async function getCatalogSpells(
 ): Promise<CatalogSpell[]> {
   const response = await api.get<CatalogSpell[]>(
     `/${campaignId}/character-catalog/spells`,
+    { params: { userId } },
+  );
+  return response.data;
+}
+
+// Character creation B3b: one spell in full, for any campaign member; 404 for
+// a spell the campaign cannot see.
+export async function getCatalogSpell(
+  campaignId: number,
+  userId: number,
+  spellId: number,
+): Promise<SpellDTO> {
+  const response = await api.get<SpellDTO>(
+    `/${campaignId}/character-catalog/spells/${spellId}`,
     { params: { userId } },
   );
   return response.data;

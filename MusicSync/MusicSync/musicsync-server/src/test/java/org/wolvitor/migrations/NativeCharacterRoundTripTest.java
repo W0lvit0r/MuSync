@@ -97,7 +97,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         org.wolvitor.CharacterSheet.services.SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3a Task 7: the spellbook and the use-state routes over a created character.
         SpellbookAssembler.class, SpellSlotCalculator.class, SpellBudgetCalculator.class, SpellcastingCalculator.class,
-        CasterProgressionResolver.class, SpellUpcastResolver.class, CharacterUseStateService.class})
+        CasterProgressionResolver.class, SpellUpcastResolver.class, CharacterUseStateService.class,
+        // B3b: the validator asks ClassSpellRules about a draft entry's spells.
+        org.wolvitor.CharacterSheet.services.ClassSpellRules.class})
 @TestPropertySource(properties = {
         "spring.datasource.hikari.maximum-pool-size=3",
         "spring.datasource.hikari.minimum-idle=1"
@@ -862,6 +864,214 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
 
         SpellbookDTO afterRest = spellbookAssembler.assemble(characterRepository.findById(id).orElseThrow(), player);
         assertThat(afterRest.getGranted()).hasSize(4).allSatisfy(row -> assertThat(row.getUsed()).isNull());
+    }
+
+    // ---- character creation B3b: the spells a class entry chooses ----
+
+    @Autowired
+    private org.wolvitor.CharacterSheet.repos.CharacterSpellRepository characterSpellRepository;
+
+    // A full caster with its own table rows (no SRD key, so a known caster):
+    // `cantrips` cantrips and `spells` spells at each of the given levels.
+    private CharacterClass caster(String name, Ability ability, int cantrips, int spells, int... levels) {
+        CharacterClass cls = new CharacterClass(null, null, name, new ArrayList<>());
+        cls.setHitDie(Die.D6);
+        cls.setSpellcastingAbility(ability);
+        cls.setCasterProgression(org.wolvitor.enums.CasterProgression.FULL);
+        entityManager.persist(cls);
+        for (int level : levels) {
+            entityManager.persist(new org.wolvitor.CharacterSheet.entities.ClassSpellBudget(null, cls, level,
+                    cantrips, spells));
+        }
+        return cls;
+    }
+
+    private Spell listedSpell(String name, int level, CharacterClass list) {
+        Spell spell = wizardSpell(name, level);
+        spell.getCastingClasses().add(list);
+        return spell;
+    }
+
+    private static ClassEntryDraftDTO classEntry(Long classId, int level, Spell... spells) {
+        ClassEntryDraftDTO entry = classEntry(classId, level);
+        entry.setSpellIds(new ArrayList<>(java.util.Arrays.stream(spells).map(Spell::getId).toList()));
+        return entry;
+    }
+
+    private Map<String, Long> rowIdsBySpellName(Long characterId) {
+        Map<String, Long> ids = new java.util.TreeMap<>();
+        characterSpellRepository.findByCharacterIdWithSpells(characterId)
+                .forEach(row -> ids.put(row.getSpell().getName(), row.getId()));
+        return ids;
+    }
+
+    // Create with spells, reload the editor data, swap one spell and lower
+    // the wizard level so a stored spell is too high: it stays, and the
+    // spellbook shows every chosen spell as prepared under its class.
+    @Test
+    void clericWizardChoosesSpells() {
+        User player = entityManager.persist(new User(null, "Player", "player@native-chosen.invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign("Native Chosen", "code-native-ch",
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(),
+                new SettingsEntity(null, "Native Chosen", false)));
+        CharacterClass cleric = caster("Chosen Cleric", Ability.WIS, 3, 2, 1);
+        CharacterClass wizard = caster("Chosen Wizard", Ability.INT, 3, 3, 1, 3);
+        Species parent = entityManager.persist(new Species(null, null, null, "Chosen Parent"));
+        Species dwarf = new Species(null, null, parent, "Chosen Dwarf");
+        dwarf.getSizes().add(SizeEnum.MEDIUM);
+        entityManager.persist(dwarf);
+        parent.getSubspecies().add(dwarf);
+        Spell guidance = listedSpell("Chosen Guidance", 0, cleric);
+        Spell bless = listedSpell("Chosen Bless", 1, cleric);
+        Spell cure = listedSpell("Chosen Cure Wounds", 1, cleric);
+        Spell light = listedSpell("Chosen Light", 0, wizard);
+        Spell shield = listedSpell("Chosen Shield", 1, wizard);
+        Spell web = listedSpell("Chosen Web", 2, wizard);
+        entityManager.flush();
+
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Elaria");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(cleric.getId(), 1, bless, guidance),
+                classEntry(wizard.getId(), 3, web, shield, light))));
+        draft.setSpeciesId(dwarf.getId());
+        draft.setAbilities(tens());
+        ResponseEntity<?> response = service.create(campaign.getId(), player.getId(), draft);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Long id = ((CharacterDTO) response.getBody()).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        Map<String, Long> created = rowIdsBySpellName(id);
+        assertThat(created).containsOnlyKeys("Chosen Bless", "Chosen Guidance", "Chosen Light", "Chosen Shield",
+                "Chosen Web");
+        // P8: by spell level, then name.
+        CharacterEditorDTO editor = (CharacterEditorDTO) service.getForEdit(campaign.getId(), player.getId(), id).getBody();
+        assertThat(editor.getClasses()).extracting(ClassEntryDraftDTO::getClassId)
+                .containsExactly(cleric.getId(), wizard.getId());
+        assertThat(editor.getClasses().get(0).getSpellIds()).containsExactly(guidance.getId(), bless.getId());
+        assertThat(editor.getClasses().get(1).getSpellIds())
+                .containsExactly(light.getId(), shield.getId(), web.getId());
+        entityManager.clear();
+
+        // Bless out, Cure Wounds in; wizard 3 -> 1 casts level 1 only, Web stays.
+        draft.setClasses(new ArrayList<>(List.of(classEntry(cleric.getId(), 1, guidance, cure),
+                classEntry(wizard.getId(), 1, light, shield, web))));
+        assertThat(service.update(campaign.getId(), player.getId(), id, draft).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+
+        Map<String, Long> updated = rowIdsBySpellName(id);
+        assertThat(updated).containsOnlyKeys("Chosen Cure Wounds", "Chosen Guidance", "Chosen Light",
+                "Chosen Shield", "Chosen Web");
+        for (String kept : List.of("Chosen Guidance", "Chosen Light", "Chosen Shield", "Chosen Web")) {
+            assertThat(updated.get(kept)).isEqualTo(created.get(kept));
+        }
+        entityManager.clear();
+
+        SpellbookDTO book = spellbookAssembler.assemble(characterRepository.findById(id).orElseThrow(), player);
+        assertThat(book.getPrepared())
+                .extracting(row -> row.getSpell().getName(), row -> row.getClassName(), row -> row.isPrepared())
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("Chosen Guidance", "Chosen Cleric", true),
+                        org.assertj.core.groups.Tuple.tuple("Chosen Cure Wounds", "Chosen Cleric", true),
+                        org.assertj.core.groups.Tuple.tuple("Chosen Light", "Chosen Wizard", true),
+                        org.assertj.core.groups.Tuple.tuple("Chosen Shield", "Chosen Wizard", true),
+                        org.assertj.core.groups.Tuple.tuple("Chosen Web", "Chosen Wizard", true));
+        assertThat(book.getClasses())
+                .extracting(cls -> cls.getClassName(), cls -> cls.getPreparedCantrips(), cls -> cls.getPreparedSpells())
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Chosen Cleric", 1, 1),
+                        org.assertj.core.groups.Tuple.tuple("Chosen Wizard", 1, 2));
+    }
+
+    // Check 6 on real transactions (see newFeatWithUnmetPrerequisiteStoresNothing):
+    // one spell too many is a 400 and nothing of the draft is stored -- not the
+    // changed name, not the changed score, no spell row; on create, no character.
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void tooManySpellsStoresNothing() {
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        List<Runnable> cleanup = new ArrayList<>();
+        try {
+            User player = tx.execute(s -> entityManager.persist(
+                    new User(null, "Player", "player@native-too-many.invalid", null, null, true, null)));
+            cleanup.add(() -> entityManager.remove(entityManager.find(User.class, player.getId())));
+            Campaign campaign = tx.execute(s -> entityManager.persist(new Campaign("Native Too Many",
+                    "code-native-tm", new ArrayList<>(List.of(entityManager.find(User.class, player.getId()))),
+                    entityManager.find(User.class, player.getId()), Collections.emptyList(),
+                    new SettingsEntity(null, "Native Too Many", false))));
+            cleanup.add(() -> entityManager.remove(entityManager.find(Campaign.class, campaign.getId())));
+            // Two spells at level 1; the cantrip number is unknown.
+            CharacterClass wizard = tx.execute(s -> {
+                CharacterClass cls = new CharacterClass(null, campaign.getId(), "Too Many Wizard", new ArrayList<>());
+                cls.setHitDie(Die.D6);
+                cls.setSpellcastingAbility(Ability.INT);
+                cls.setCasterProgression(org.wolvitor.enums.CasterProgression.FULL);
+                return entityManager.persist(cls);
+            });
+            cleanup.add(() -> entityManager.remove(entityManager.find(CharacterClass.class, wizard.getId())));
+            Long budgetId = tx.execute(s -> entityManager.persist(
+                    new org.wolvitor.CharacterSheet.entities.ClassSpellBudget(null,
+                            entityManager.find(CharacterClass.class, wizard.getId()), 1, null, 2)).getId());
+            cleanup.add(() -> entityManager.remove(entityManager.find(
+                    org.wolvitor.CharacterSheet.entities.ClassSpellBudget.class, budgetId)));
+            List<Spell> spells = new ArrayList<>();
+            for (String name : List.of("Too Many Alarm", "Too Many Shield", "Too Many Sleep")) {
+                Spell spell = tx.execute(s -> {
+                    Spell created = new Spell(null, null, name, 1, SpellSchool.EVOCATION,
+                            CastingTime.ACTION, 1, RangeType.RANGED, 30, AreaOfEffectShape.NONE, null, null, true,
+                            false, false, null, false, false, 0, DurationUnit.INSTANTANEOUS, "A spell.", "");
+                    created.getCastingClasses().add(entityManager.find(CharacterClass.class, wizard.getId()));
+                    return entityManager.persist(created);
+                });
+                cleanup.add(() -> entityManager.remove(entityManager.find(Spell.class, spell.getId())));
+                spells.add(spell);
+            }
+            Species human = tx.execute(s -> entityManager.persist(variantHuman("Too Many", campaign.getId())));
+            cleanup.add(() -> entityManager.remove(entityManager.find(Species.class, human.getId())));
+
+            CharacterDraftDTO draft = new CharacterDraftDTO();
+            draft.setName("Thorin");
+            draft.setClasses(new ArrayList<>(List.of(classEntry(wizard.getId(), 1, spells.get(0), spells.get(1)))));
+            draft.setSpeciesId(human.getId());
+            draft.setAbilities(tens());
+            ResponseEntity<?> created = service.create(campaign.getId(), player.getId(), draft);
+            assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+            Long id = ((CharacterDTO) created.getBody()).getId();
+            cleanup.add(() -> entityManager.remove(entityManager.find(Character.class, id)));
+            cleanup.add(() -> characterSpellRepository.deleteAll(characterSpellRepository.findByCharacter_Id(id)));
+            Map<String, Long> before = tx.execute(s -> rowIdsBySpellName(id));
+            assertThat(before).containsOnlyKeys("Too Many Alarm", "Too Many Shield");
+
+            draft.setName("Changed");
+            draft.getAbilities().put(Ability.CON, 14);
+            draft.setClasses(new ArrayList<>(List.of(classEntry(wizard.getId(), 1, spells.toArray(new Spell[0])))));
+            ResponseEntity<?> response = service.update(campaign.getId(), player.getId(), id, draft);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            @SuppressWarnings("unchecked")
+            List<DraftFieldErrorDTO> errors = (List<DraftFieldErrorDTO>) ((Map<?, ?>) response.getBody()).get("fieldErrors");
+            assertThat(errors).singleElement().satisfies(e -> {
+                assertThat(e.getTab()).isEqualTo("SPELLS");
+                assertThat(e.getField()).isEqualTo("classes[0].spells");
+                assertThat(e.getMessage()).isEqualTo("Too many spells: 3 of 2.");
+            });
+            tx.executeWithoutResult(s -> {
+                Character reloaded = characterRepository.findById(id).orElseThrow();
+                assertThat(reloaded.getName()).isEqualTo("Thorin");
+                assertThat(reloaded.getConstitution()).isEqualTo(10);
+                assertThat(rowIdsBySpellName(id)).isEqualTo(before);
+            });
+
+            long charactersBefore = tx.execute(s -> characterRepository.count());
+            assertThat(service.create(campaign.getId(), player.getId(), draft).getStatusCode())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+            long charactersAfter = tx.execute(s -> characterRepository.count());
+            assertThat(charactersAfter).isEqualTo(charactersBefore);
+        } finally {
+            Collections.reverse(cleanup);
+            cleanup.forEach(step -> tx.executeWithoutResult(s -> step.run()));
+        }
     }
 
     private SkillDefinition skill(String name, Ability main) {

@@ -33,6 +33,16 @@ public class SubclassRequestDTO {
     // the rename PUT = unchanged; cleared together with casterProgression.
     private Ability spellcastingAbility;
 
+    // P1: the class whose spell list a casting subclass uses (a global class
+    // or one of the campaign's). Only valid with a casting casterProgression.
+    // null on the rename PUT = unchanged.
+    private Long spellListClassId;
+
+    // PUT only: true clears spellListClass and keeps the progression and
+    // ability. false when absent. Sent together with a non-null
+    // spellListClassId it is a 400. Ignored on create.
+    private boolean clearSpellListClass;
+
     public SubclassRequestDTO(Long classId, String name) {
         this.classId = classId;
         this.name = name;

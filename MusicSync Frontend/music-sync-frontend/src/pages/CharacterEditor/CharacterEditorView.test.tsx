@@ -5,12 +5,13 @@ import CharacterEditorView from "./CharacterEditorView";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import {
-  buildCatalog, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
+  buildCastingCatalog, buildCatalog, buildCatalogSpell, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
   buildSpellCatalog, buildSpellPick, buildSpells, FEAT_PARTS, FEATS, FEATURES, HIGH_ELF, PDF_FEATS, SKILLS,
   SPELL_CHOICES, SPELLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
 import type { CharacterEditorData, EditorFeat, PickDraft } from "@/types/CharacterEditorTypes";
 import { buildCharacterDTO } from "@/test/characterSheetFixtures";
+import { makeSpell } from "@/test/spellFixtures";
 
 vi.mock("@/services/characterSheetService", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/characterSheetService")>();
@@ -23,6 +24,7 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
     deleteImportAdjustment: vi.fn(),
     getProficiencyLabels: vi.fn(),
     getCatalogSpells: vi.fn(),
+    getCatalogSpell: vi.fn(),
   };
 });
 vi.mock("@/utils/storage");
@@ -718,6 +720,163 @@ describe("CharacterEditorView", () => {
 
       expect(screen.getByText("Resilient +1", { selector: "[data-testid=parts-CON] li" })).toBeInTheDocument();
       expect(screen.getByTestId("modifier-CON")).toHaveTextContent("15 (+2)");
+    });
+  });
+
+  describe("spells", () => {
+    const savedDraft = () => vi.mocked(service.updateCharacter).mock.calls[0][3];
+
+    // A Wizard 3 (Evoker); the Wizard of buildCastingCatalog() chooses 3
+    // cantrips and, with Int 8, 2 spells.
+    function loadWizard(overrides: Partial<CharacterEditorData> = {}) {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+      vi.mocked(service.getCatalogSpells).mockResolvedValue(buildSpells());
+      vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+        classes: [{ classId: 2, level: 3, subclassId: 12, spellIds: [] }],
+        ...overrides,
+      }));
+    }
+
+    it("spellsTabAppearsWhenACasterIsAdded", async () => {
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+      await renderEdit();
+      expect(screen.queryByRole("tab", { name: /^Spells/ })).not.toBeInTheDocument();
+      fireEvent.click(tab("Class"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Add new Class" }));
+      fireEvent.click(screen.getByRole("button", { name: "Wizard" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add class" }));
+
+      expect(tab("Spells")).toBeInTheDocument();
+      expect(tab("Feats").nextElementSibling).toBe(tab("Spells"));
+    });
+
+    it("leavingTheLastCasterReturnsToAnotherTab", async () => {
+      // Pins the fallback when the Spells tab disappears while it is active:
+      // the server names a Spells error although the editor sees no entry that
+      // chooses spells, so the tab jump lands on a tab that is not there and
+      // the Class tab opens. The error text is listed under the save message.
+      vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildCastingCatalog());
+      vi.mocked(service.updateCharacter).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            message: "The character has 1 problem(s).",
+            fieldErrors: [{ tab: "SPELLS", field: "classes[0].spells", message: "Too many cantrips: 1 of 0." }],
+          },
+        },
+      });
+      await renderEdit();
+
+      finish();
+
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      await waitFor(() => expect(tab("Class")).toHaveAttribute("aria-selected", "true"));
+      expect(screen.queryByRole("tab", { name: /^Spells/ })).not.toBeInTheDocument();
+      expect(screen.getByText("Too many cantrips: 1 of 0.")).toBeInTheDocument();
+    });
+
+    it("unfinishedSpellChipsAreListed", async () => {
+      loadWizard();
+      await renderEdit();
+
+      expect(screen.getByRole("button", { name: "Wizard: 0 of 3 cantrips" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Wizard: 0 of 2 spells" }));
+      expect(tab("Spells")).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("addingASpellUpdatesTheChipsAndIsSentOnFinish", async () => {
+      loadWizard();
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Spells"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Add Fire Bolt" }));
+
+      expect(screen.getByText("Cantrips 1 / 3")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Wizard: 1 of 3 cantrips" })).toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().classes[0].spellIds).toEqual([SPELLS.fireBolt]);
+    });
+
+    it("typingAScoreNeverRemovesChosenSpells", async () => {
+      // A Wizard 1 with Int 16 prepares 4 spells. Typing 17 over the 16 passes
+      // through "1" (1 prepared spell): nothing may be removed on the way.
+      const names = ["Detect Magic", "Magic Missile", "Shield", "Sleep"];
+      const data = buildEditorData();
+      loadWizard({
+        classes: [{ classId: 2, level: 1, subclassId: null, spellIds: [] }],
+        abilities: { ...data.abilities, INT: 16 },
+      });
+      vi.mocked(service.getCatalogSpells).mockResolvedValue([
+        ...buildSpells(),
+        buildCatalogSpell({ id: 601, name: "Shield", level: 1, classIds: [2] }),
+        buildCatalogSpell({ id: 602, name: "Sleep", level: 1, classIds: [2] }),
+      ]);
+      vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+      await renderEdit();
+      fireEvent.click(tab("Spells"));
+      for (const name of names) fireEvent.click(screen.getByRole("button", { name: `Add ${name}` }));
+      expect(screen.getByText("Prepared 4 / 4")).toBeInTheDocument();
+
+      fireEvent.click(tab("Abilities"));
+      fireEvent.change(screen.getByLabelText("Intelligence"), { target: { value: "1" } });
+
+      expect(screen.queryByText(/^Removed /)).not.toBeInTheDocument();
+      fireEvent.click(tab("Spells"));
+      // Over the number: said, and Finish is what stops it.
+      expect(screen.getByText("Prepared 4 / 1")).toBeInTheDocument();
+      expect(screen.getByText("Over the limit")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add Fire Bolt" })).not.toHaveAttribute("aria-disabled");
+      finish();
+      expect(screen.getByText("Too many spells: 4 of 1.")).toBeInTheDocument();
+      expect(service.updateCharacter).not.toHaveBeenCalled();
+
+      fireEvent.click(tab("Abilities"));
+      fireEvent.change(screen.getByLabelText("Intelligence"), { target: { value: "17" } });
+
+      expect(screen.queryByText(/^Removed /)).not.toBeInTheDocument();
+      fireEvent.click(tab("Spells"));
+      expect(screen.getByText("Prepared 4 / 4")).toBeInTheDocument();
+      for (const name of names) expect(screen.getByRole("button", { name: `Remove ${name}` })).toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+      expect(savedDraft().classes[0].spellIds).toEqual([SPELLS.detectMagic, SPELLS.magicMissile, 601, 602]);
+    });
+
+    it("expandingASpellAsksForItWithTheUser", async () => {
+      loadWizard();
+      vi.mocked(service.getCatalogSpell).mockResolvedValue(makeSpell({ id: SPELLS.fireBolt, name: "Fire Bolt" }));
+      await renderEdit();
+      fireEvent.click(tab("Spells"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Fire Bolt" }));
+
+      expect(await screen.findByText("1 Action")).toBeInTheDocument();
+      expect(service.getCatalogSpell).toHaveBeenCalledWith(7, 5, SPELLS.fireBolt);
+    });
+
+    it("serverSpellErrorIsShownAtTheRow", async () => {
+      loadWizard({ classes: [{ classId: 2, level: 3, subclassId: 12, spellIds: [SPELLS.fireBolt] }] });
+      vi.mocked(service.updateCharacter).mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: {
+            message: "The character has 1 problem(s).",
+            fieldErrors: [{ tab: "SPELLS", field: `classes[0].spells[${SPELLS.fireBolt}]`, message: "Unknown spell." }],
+          },
+        },
+      });
+      await renderEdit();
+
+      finish();
+
+      expect(await screen.findByText("Unknown spell.")).toBeInTheDocument();
+      expect(tab("Spells")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByTestId("tab-error-SPELLS")).toBeInTheDocument();
     });
   });
 

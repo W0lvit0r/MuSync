@@ -5,7 +5,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.wolvitor.CharacterSheet.entities.Class;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Subclass;
+import org.wolvitor.enums.CasterProgression;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellList;
 
@@ -141,5 +144,59 @@ class ClassSpellListsTest {
         assertThat(lists.spellIdsOf(CAMPAIGN, List.of(wizard.getId())))
                 .containsExactlyInAnyOrder(fireBolt.getId(), frostLance.getId());
         assertThat(lists.spellIdsOf(CAMPAIGN, List.of())).isEmpty();
+    }
+
+    // P1: a casting subclass names the class whose list it uses.
+    private Class entry(CharacterClass linked, Subclass subclass) {
+        Class entry = new Class();
+        entry.setLinkedClass(linked);
+        entry.setLinkedSubclass(subclass);
+        return entry;
+    }
+
+    private Subclass subclass(CharacterClass parent, CasterProgression progression, CharacterClass listClass) {
+        Subclass subclass = new Subclass(null, parent, null, "Eldritch Knight");
+        subclass.setCasterProgression(progression);
+        subclass.setSpellListClass(listClass);
+        entityManager.persist(subclass);
+        return subclass;
+    }
+
+    @Test
+    void subclassCasterUsesItsSpellListClass() {
+        CharacterClass fighter = cls(null, "Fighter", null);
+        CharacterClass wizard = cls(null, "Wizard", null);
+        CharacterClass arcanist = cls(CAMPAIGN, "Arcanist", wizard);
+        Subclass knight = subclass(fighter, CasterProgression.THIRD, arcanist);
+        entityManager.clear();
+
+        Class reloaded = entry(entityManager.find(CharacterClass.class, fighter.getId()),
+                entityManager.find(Subclass.class, knight.getId()));
+
+        assertThat(lists.listClassIds(reloaded)).containsExactlyInAnyOrder(arcanist.getId(), wizard.getId());
+    }
+
+    @Test
+    void subclassWithoutListClassUsesTheClass() {
+        CharacterClass fighter = cls(null, "Fighter", null);
+        Subclass knight = subclass(fighter, CasterProgression.THIRD, null);
+
+        assertThat(lists.listClassIds(entry(fighter, knight))).containsExactly(fighter.getId());
+    }
+
+    @Test
+    void nonCastingSubclassIgnoresItsListClass() {
+        CharacterClass fighter = cls(null, "Fighter", null);
+        CharacterClass wizard = cls(null, "Wizard", null);
+
+        assertThat(lists.listClassIds(entry(fighter, subclass(fighter, CasterProgression.NONE, wizard))))
+                .containsExactly(fighter.getId());
+        assertThat(lists.listClassIds(entry(fighter, subclass(fighter, null, wizard))))
+                .containsExactly(fighter.getId());
+    }
+
+    @Test
+    void unlinkedEntryHasNoListClasses() {
+        assertThat(lists.listClassIds(entry(null, null))).isEmpty();
     }
 }

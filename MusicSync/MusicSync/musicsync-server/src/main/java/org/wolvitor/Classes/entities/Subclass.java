@@ -55,6 +55,12 @@ public class Subclass implements Serializable, FeatureRoot {
     @Column(name = "spellcasting_ability", length = 16)
     private Ability spellcastingAbility;
 
+    // P1: the class whose spell list a casting subclass uses (Eldritch
+    // Knight -> Wizard). Null = the parent class's list applies.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "spell_list_class_id")
+    private CharacterClass spellListClass;
+
     public Subclass(Long id, CharacterClass parentClass, Long campaignId, String name) {
         this.id = id;
         this.parentClass = parentClass;

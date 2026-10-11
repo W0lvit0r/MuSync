@@ -8,6 +8,7 @@ function setup(overrides: Partial<EditorTabBarProps> = {}) {
     errors: [],
     saving: false,
     unfinished: [],
+    showSpells: false,
     onSelect: vi.fn(),
     onFinish: vi.fn(),
     ...overrides,
@@ -49,5 +50,24 @@ describe("EditorTabBar", () => {
     expect(screen.getByTestId("tab-error-FEATS")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /^Feats/ }));
     expect(props.onSelect).toHaveBeenCalledWith("FEATS");
+  });
+
+  it("spellsTabOnlyWithABlock", () => {
+    setup({ showSpells: false });
+    expect(screen.queryByRole("tab", { name: /^Spells/ })).not.toBeInTheDocument();
+  });
+
+  it("spellsTabSitsAfterFeatsAndShowsItsErrorDot", () => {
+    const props = setup({
+      showSpells: true,
+      errors: [{ tab: "SPELLS", field: "classes[0].spells", message: "Too many cantrips: 4 of 3." }],
+    });
+
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "General", "Class", "Species", "Abilities", "Feats", "Spells (has errors)", "Background",
+    ]);
+    expect(screen.getByTestId("tab-error-SPELLS")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /^Spells/ }));
+    expect(props.onSelect).toHaveBeenCalledWith("SPELLS");
   });
 });

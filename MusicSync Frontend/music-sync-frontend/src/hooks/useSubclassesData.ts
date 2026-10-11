@@ -17,6 +17,7 @@ import {
   renameSubclass as renameSubclassRequest,
   setSubclassBudgets as setSubclassBudgetsRequest,
   setSubclassSpellcastingAbility as setSubclassSpellcastingAbilityRequest,
+  setSubclassSpellList as setSubclassSpellListRequest,
   updateSubclassAction,
   updateSubclassEffect,
   updateSubclassFeature,
@@ -71,6 +72,9 @@ export interface UseSubclassesDataResult {
   // PUTs the subclass's own spellcasting ability. Only the clear-progression
   // DELETE route can clear it again (the backend resets both together).
   setSpellcastingAbility: (subclassId: number, ability: MainAbility) => Promise<void>;
+  // Names the class whose spell list a casting subclass uses; null clears a
+  // stored one (and does nothing when there is none).
+  setSpellListClass: (subclassId: number, classId: number | null) => Promise<void>;
   // getSubclassGroups never carries a subclass's real budget rows (the
   // backend only attaches them to the single-subclass GET and the budgets
   // PUT response), so callers that need to show them fetch on demand and
@@ -294,6 +298,28 @@ export function useSubclassesData(
     [campaignId, dmUserId, groups],
   );
 
+  const setSpellListClassFn = useCallback(
+    async (subclassId: number, classId: number | null) => {
+      if (dmUserId === null) return;
+      let current: SubclassDTO | undefined;
+      for (const group of groups) {
+        current = group.subclasses.find((s) => s.id === subclassId);
+        if (current) break;
+      }
+      if (!current) return;
+      if (classId === null && (current.spellListClassId ?? null) === null) return;
+      try {
+        const updated = await setSubclassSpellListRequest(
+          campaignId, dmUserId, subclassId, current.name, classId,
+        );
+        replaceSubclass(updated);
+      } catch (err) {
+        throw new Error(getErrorMessage(err, "Failed to save spell list."));
+      }
+    },
+    [campaignId, dmUserId, groups],
+  );
+
   const clearCasterProgressionFn = useCallback(
     async (subclassId: number) => {
       if (dmUserId === null) return;
@@ -462,6 +488,7 @@ export function useSubclassesData(
     setCasterProgression: setCasterProgressionFn,
     clearCasterProgression: clearCasterProgressionFn,
     setSpellcastingAbility: setSpellcastingAbilityFn,
+    setSpellListClass: setSpellListClassFn,
     subclassBudgets,
     subclassBudgetsError,
     loadSubclassBudgets: loadSubclassBudgetsFn,

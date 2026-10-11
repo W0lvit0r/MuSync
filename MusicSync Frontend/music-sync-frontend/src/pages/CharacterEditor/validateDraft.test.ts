@@ -3,6 +3,8 @@ import { emptyDraft, errorFor, firstErrorTab, TAB_ORDER, validateDraft } from ".
 import {
   buildCatalog,
   buildCatalogClass,
+  buildCatalogSubclass,
+  buildCastingCatalog,
   buildChoice,
   buildFeatCatalog,
   buildFeatContext,
@@ -33,6 +35,7 @@ import type {
   PickDraft,
 } from "@/types/CharacterEditorTypes";
 import type { ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
+import { NO_SPELL_CONTEXT, type SpellContext } from "./classSpells";
 
 const catalog = buildCatalog();
 
@@ -551,10 +554,9 @@ describe("validateDraft picks", () => {
         id: CLERIC,
         name: "Cleric",
         subclassChoiceLevel: 1,
-        subclasses: [{
+        subclasses: [buildCatalogSubclass({
           id: KNOWLEDGE_DOMAIN,
           name: "Knowledge Domain",
-          homebrew: false,
           spellcaster: true,
           features: [
             buildChoice(BLESSINGS, "Blessings of Knowledge", 1, "PROFICIENCY", { 1: 2 }, {
@@ -563,7 +565,7 @@ describe("validateDraft picks", () => {
               allowedSkillIds: [SKILLS.arcana, SKILLS.history],
             }),
           ],
-        }],
+        })],
       }),
     );
     const language = (id: number, level: number) =>
@@ -974,6 +976,71 @@ describe("validateDraft picks", () => {
   });
 });
 
+// Character creation B3b: the rules themselves are covered in classSpells.test.ts.
+describe("validateDraft class spells (B3b)", () => {
+  const casting = buildCastingCatalog();
+  const wizard = (spellIds: number[], level = 1): CharacterDraft =>
+    buildValidDraft({ classes: [{ classId: SPELL_CLASSES.wizard, level, subclassId: null, spellIds }] });
+  const spellErrors = (draft: CharacterDraft, context?: SpellContext) =>
+    validateDraft(draft, casting, null, [], null, undefined, buildSpells(), context).filter((e) => e.tab === "SPELLS");
+
+  it("spellErrorsAreIncluded", () => {
+    // Checks 1 to 5 per spell, then the count.
+    const draft = wizard([SPELLS.guidance, SPELLS.fireBolt, SPELLS.eyebite]);
+    expect(spellErrors(draft)).toEqual([
+      { tab: "SPELLS", field: `classes[0].spells[${SPELLS.guidance}]`, message: "Not on the Wizard spell list." },
+      { tab: "SPELLS", field: `classes[0].spells[${SPELLS.eyebite}]`, message: "Not on the Wizard spell list." },
+    ]);
+    // The count reads the previewed score: Int 8 at level 1 prepares 1 spell.
+    expect(spellErrors(wizard([SPELLS.detectMagic, SPELLS.magicMissile]))).toEqual([
+      { tab: "SPELLS", field: "classes[0].spells", message: "Too many spells: 2 of 1." },
+    ]);
+    expect(validateDraft(wizard([SPELLS.fireBolt, SPELLS.magicMissile]), casting, null, [], null, undefined,
+      buildSpells())).toEqual([]);
+  });
+
+  it("stored spells and the spells chosen elsewhere come from the spell context", () => {
+    const draft = wizard([SPELLS.guidance, SPELLS.fireBolt]);
+    const context: SpellContext = {
+      ...NO_SPELL_CONTEXT,
+      baseline: { [SPELL_CLASSES.wizard]: [SPELLS.guidance] },
+      chosenElsewhere: { [SPELLS.fireBolt]: "" },
+    };
+    expect(spellErrors(draft, context)).toEqual([
+      { tab: "SPELLS", field: `classes[0].spells[${SPELLS.fireBolt}]`, message: "Already chosen without a class." },
+    ]);
+  });
+
+  // The server decides "the classes are valid" before the pick errors, which
+  // carry the tab of their source.
+  it("a pick error of a class choice does not hide the spell errors", () => {
+    const draft = buildValidDraft({
+      classes: [
+        { classId: 1, level: 3, subclassId: 11 },
+        { classId: SPELL_CLASSES.wizard, level: 1, subclassId: null, spellIds: [SPELLS.guidance] },
+      ],
+      picks: [buildPick(FEATURES.fightingStyle, { optionIds: [999] })],
+    });
+    const errors = validateDraft(draft, casting, null, [], null, undefined, buildSpells());
+    expect(errors.map((e) => [e.tab, e.field])).toEqual([
+      ["CLASS", `picks[${FEATURES.fightingStyle}]`],
+      ["SPELLS", `classes[1].spells[${SPELLS.guidance}]`],
+    ]);
+  });
+
+  it("the prepared number counts the player's own score bonuses", () => {
+    // Int 8 at level 1 prepares 1 spell; a manual +4 makes it 2.
+    const draft = wizard([SPELLS.detectMagic, SPELLS.magicMissile]);
+    const stored = buildFeatContext({ manualScoreBonuses: { INT: 4 } });
+    expect(validateDraft(draft, casting, null, [], null, stored, buildSpells())).toEqual([]);
+  });
+
+  it("spells are checked only once the classes are valid, and not without the spell list", () => {
+    expect(spellErrors(wizard([SPELLS.guidance], 0))).toEqual([]);
+    expect(validateDraft(wizard([SPELLS.guidance]), casting)).toEqual([]);
+  });
+});
+
 describe("firstErrorTab / errorFor", () => {
   const errors: DraftFieldError[] = [
     { tab: "ABILITIES", field: "abilities.STR", message: "Enter a score from 1 to 20." },
@@ -981,9 +1048,15 @@ describe("firstErrorTab / errorFor", () => {
   ];
 
   it("follows TAB_ORDER, not the list order", () => {
-    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS"]);
     expect(firstErrorTab(errors)).toBe("CLASS");
     expect(firstErrorTab([])).toBeNull();
+  });
+
+  it("spellsTabIsInTheTabOrder", () => {
+    expect(TAB_ORDER).toEqual(["GENERAL", "CLASS", "SPECIES", "ABILITIES", "FEATS", "SPELLS"]);
+    const spellError: DraftFieldError = { tab: "SPELLS", field: "classes[0].spells[1]", message: "Unknown spell." };
+    expect(firstErrorTab([spellError])).toBe("SPELLS");
+    expect(firstErrorTab([spellError, { tab: "FEATS", field: "feats[0]", message: "Unknown feat." }])).toBe("FEATS");
   });
 
   it("finds a field's message", () => {

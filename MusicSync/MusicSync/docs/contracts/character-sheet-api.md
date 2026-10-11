@@ -645,6 +645,35 @@ Rules:
 - **`spellcaster`** (B2b P2/P3): on a class or subclass, its caster
   progression is set and not `NONE`; on a species, it has at least one
   spellcasting ability. Used by the client's "spellcasting" prerequisite.
+- **Spell numbers** (B3b P4): a class and a subclass also carry
+  `spellLimits`, `preparedFormula` and `spellcastingAbility`; a subclass
+  also carries `spellListClassId` (the class whose spell list it uses, or
+  `null` for its parent class's).
+  - `spellLimits` is 20 rows `{ level, cantrips, spells, maxSpellLevel }`
+    (levels 1..20), or `[]`. `cantrips`/`spells` are `null` when the tables
+    have no row for that level (unknown, not zero); `spells` is always `null`
+    for a class with a `preparedFormula`. `maxSpellLevel` is the highest spell
+    level cast at that level under the single-class rounding (the pact slot
+    level for a warlock-style class), `0` for none.
+  - A class has rows when it casts (`spellcaster` is true), else `[]`.
+  - A subclass's rows are what the save enforces for a class entry of the
+    class it is listed under with that subclass; they do not depend on its
+    `spellcaster` flag. It has rows when its caster progression is set
+    (an explicit "no casting" included) or it has at least one number row of
+    its own; otherwise `[]`, and the client uses the class's rows, which is
+    the same thing. In its rows:
+    - `cantrips`/`spells` of a level are the subclass's own number row for
+      that level; a level it has no row for gives the class's own number
+      (`null` only when the class has no row for it either);
+    - `maxSpellLevel` follows the subclass's caster progression when it is
+      set, else the class's. A subclass set to "no casting" therefore has 20
+      rows with `maxSpellLevel` `0` (and the class's cantrip numbers).
+  - `preparedFormula` is how the class computes the spells it prepares:
+    `LEVEL` (ability modifier + level; cleric, druid, wizard, and a class
+    replacing one), `HALF_DOWN` (paladin), `HALF_UP` (artificer) or `NONE`
+    (the number is read from the table). A subclass carries its class's.
+  - `spellcastingAbility` is the definition's own (class or subclass); a
+    character's imported spellcasting row is not applied here.
 
 ### 5a-2. Spell list for the editor (B3a)
 
@@ -660,13 +689,26 @@ sorted by level, then name:
 ```json
 [{ "id": 12, "name": "Fire Bolt", "level": 0, "school": "EVOCATION",
    "ritual": false, "attackRoll": true, "homebrew": false,
-   "classIds": [3, 41] }]
+   "concentration": false, "classIds": [3, 41] }]
 ```
+
+`concentration` (B3b) is whether the spell needs concentration.
 
 `classIds` are the classes whose list holds the spell in this campaign: the
 seeded standard class lists, the classes of the campaign's DM spell lists
 that hold it, and every homebrew class of the campaign that replaces one of
 those. A client fit check is `classIds.includes(choice.spellClassId)`.
+
+### 5a-3. One spell in full (B3b)
+
+```
+GET /api/{campaignId}/character-catalog/spells/{spellId}?userId={userId}
+```
+
+Campaign members only (`403` for anyone else, `404` for an unknown campaign).
+Returns the full `SpellDTO` (the same shape as the DM spell routes) for a
+global spell or one of the campaign's own homebrew spells. `404` for an
+unknown spell id and for another campaign's homebrew spell.
 
 ### 5b. Create a character
 
@@ -687,7 +729,7 @@ Request body (`CharacterDraftDTO`):
   "eyes": null, "height": null, "weight": null, "gender": null,
   "alignment": "LAWFUL_GOOD",
   "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
-  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2, "spellIds": [112, 87] } ],
   "speciesId": 8,
   "size": null,
   "picks": [
@@ -722,6 +764,13 @@ Request body (`CharacterDraftDTO`):
   species or feat removed, or the feat on its row replaced. Every other pick
   kind (options, proficiency values, skills, score-increase abilities) and the
   feat rows themselves follow the draft with or without the flag.
+- `classes[].spellIds` (B3b): the spells chosen through that class entry --
+  its cantrips and its known or prepared spells, one list of spell ids.
+  **Absent (or `null`) leaves that entry's stored spells alone and skips
+  their validation** (a client built before B3b never sends it); `[]` means
+  none. A sent list is validated and saved as described under "Spell
+  validation" below.
+  An entry that does not cast must send no list or `[]`.
 - `picks` (B1): the choices of the draft's class, subclass and species features,
   one entry per choice feature, with option ids, proficiency values (tool,
   language, ...), skill ids, (B2a) abilities or (B3a) spell ids. `spellIds`
@@ -800,9 +849,10 @@ Responses:
 }
 ```
 
-  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`, `FEATS`. Pick
-  errors are described under "Pick validation" below, feat errors under
-  "Feat validation". General text
+  `tab` is one of `GENERAL`, `CLASS`, `SPECIES`, `ABILITIES`, `FEATS`,
+  `SPELLS`. Pick errors are described under "Pick validation" below, feat
+  errors under "Feat validation", errors of the chosen spells under "Spell
+  validation". General text
   fields (name, age, faith, hair, skin, eyes, height, weight, gender) are
   limited to 255 characters (`Max 255 characters.`); a missing class entry
   in the list is reported as `Unknown class.`.
@@ -826,7 +876,7 @@ derived values). Only the character's owner or the campaign's DM.
   "eyes": null, "height": null, "weight": null, "gender": null,
   "alignment": "LAWFUL_GOOD",
   "abilities": { "STR": 15, "DEX": 10, "CON": 14, "INT": 10, "WIS": 12, "CHA": 8 },
-  "classes": [ { "classId": 4, "level": 3, "subclassId": 2 } ],
+  "classes": [ { "classId": 4, "level": 3, "subclassId": 2, "spellIds": [87, 112] } ],
   "speciesId": 8, "size": "MEDIUM",
   "adjustments": [ { "kind": "VALUE", "id": 31, "target": "ARMOR_CLASS", "value": 11 } ],
   "unlinkedClassNames": [ "Artificer" ],
@@ -844,10 +894,35 @@ derived values). Only the character's owner or the campaign's DM.
   "storedProficiencies": { "armor": ["LIGHT_ARMOR"], "weapons": [], "tools": ["SMITHS_TOOLS"] },
   "importedSpellcasting": false,
   "unlinkedClassLevels": 3,
-  "manualScoreBonuses": { "STR": 2 }
+  "manualScoreBonuses": { "STR": 2 },
+  "spellcastingAbilities": { "4": "INT" },
+  "spellsChosenElsewhere": { "87": "", "140": "Artificer" }
 }
 ```
 
+- `classes[].spellIds` (B3b) are the entry's **stored chosen spells**: the
+  character's spell rows that are switched on (`prepared`) and belong to the
+  class entry linked to that class, ordered by spell level, then name, then
+  id. Always a list (`[]` when there are none). Switched-off rows, rows
+  without a class and rows of an unlinked class entry are not included and
+  are never touched by the editor. This list is the client's baseline for
+  "existing": a spell in it is exempt from the spell validation when it is
+  sent back.
+- `spellcastingAbilities` (B3b) maps a class id to the ability that class
+  entry casts with, for the linked entries that have one: the imported
+  spellcasting row's ability when the entry has one, else the linked
+  subclass's, else the linked class's. Entries that do not cast are left out.
+  The client uses it while the entry's subclass is unchanged, and the
+  catalogue's `spellcastingAbility` (subclass first, then class) otherwise.
+- `spellsChosenElsewhere` (B3b) maps a spell id to where the character has
+  already chosen that spell outside the class entries the editor manages: the
+  stored switched-on (`prepared`) spell rows that have no class entry (value
+  `""`) or sit on an unlinked class entry (value: that entry's name, as in
+  `unlinkedClassNames`). Switched-off rows and the rows of linked entries are
+  not in it. These rows stay whatever the draft says, so the server rejects
+  adding one of these spells to a class (rule 3 of "Spell validation"); the
+  client mirrors that with this map: `""` gives `Already chosen without a
+  class.`, a name gives `Already chosen through <name>.`.
 - `feats` (B2b) are every stored feat row in position order, attached or not
   (the editor trims rows whose choice closed). `featId` is `null` for a PDF
   feat the import did not find in the catalogue; `featName` is the row's name
@@ -943,8 +1018,9 @@ PUT /api/{campaignId}/characters/{characterId}?userId={userId}
 
 Body is the same `CharacterDraftDTO` as 5b (the whole draft); same access
 rule and `403`/`404` as 5c. `400` with `fieldErrors` as in 5b leaves the
-character unchanged (also for a prerequisite failure found after the draft
-was applied: the save is rolled back). `200` returns the derived sheet
+character unchanged (also for a prerequisite failure or too many chosen
+spells, found after the draft was applied: the save is rolled back). `200`
+returns the derived sheet
 (`CharacterDTO`).
 
 - A class that stays keeps its entry row (its spell rows survive); a class
@@ -1030,6 +1106,84 @@ picks. The open FEAT choices come from the draft's classes, species and
 
 Too few picks on a feat, an empty feat choice and a stored feat whose
 prerequisites are no longer met never block a save.
+
+### Spell validation (create and update, B3b)
+
+Runs per class entry that sends `spellIds`, and only when the draft has no
+`CLASS` errors (it does not wait for the species); these errors come last in
+`fieldErrors`. `tab` is `SPELLS`; `field` is
+`classes[<index>].spells[<spellId>]` for one spell and
+`classes[<index>].spells` for the entry's list as a whole.
+
+**Block new, keep existing.** Only a spell that is **new** to the entry is
+checked. A spell among the entry's stored chosen spells (5c
+`classes[].spellIds`; matched by the class id, so none on create and none
+after the entry's class was changed) is never rejected, whatever rule it
+breaks now -- off the list, too high a level, also chosen through another
+class.
+
+One error per new spell, the first failing rule:
+
+| Order | Rule | Message |
+|---|---|---|
+| 1 | A spell id the campaign cannot see (unknown, or another campaign's homebrew) | `Unknown spell.` |
+| 2 | Listed more than once in the entry | `This is already chosen.` |
+| 3 | Already chosen elsewhere: in another entry's `spellIds`; among the stored chosen spells of another entry of the draft that sends no `spellIds` (they stay); or a stored switched-on spell row on an unlinked class entry (named after that entry) or without any class entry (5c `spellsChosenElsewhere`). The stored spells of a class the draft drops do not count. | `Already chosen through <class name>.` / `Already chosen without a class.` (only a row without a class entry) |
+| 4 | Not on the entry's spell list in the campaign: the list of the class its casting subclass names (`spellListClassId`, e.g. Wizard for Eldritch Knight), else of its class -- the seeded standard list (also through a homebrew class that replaces the standard one) plus the campaign's DM spell lists | `Not on the <class name> spell list.` |
+| 5 | A spell of level 1+ above the highest spell level the entry casts at its own class level, as if single-classed (the catalogue's `maxSpellLevel`) | `<Class name> can't cast level <n> spells yet.` |
+| 5 | A cantrip on an entry whose cantrip number at its level is a known 0. An unknown number (a casting class without budget rows; `cantrips: null` in the catalogue) does not block a cantrip. | `<Class name> has no cantrips.` |
+
+In rule 4 `<class name>` is the class whose list applies: for a fighter with
+a casting subclass that names the Wizard list the message is `Not on the
+Wizard spell list.`. In rule 5 it is the entry's own class (`Fighter can't
+cast level 2 spells yet.`, `Fighter has no cantrips.`), and in rule 3 the
+class of the entry the spell is chosen through.
+
+An entry that does not cast at its level -- no cantrip number above 0 and no
+castable spell level -- and has no stored chosen spells must not carry
+spells: a non-empty `spellIds` there is one error on `classes[<index>].spells`,
+`This class can't choose spells.` (`[]` is fine).
+
+**The number (rule 6), after the draft is applied.** Rules 1 to 5 run on the
+draft. The number of cantrips and of spells an entry may have depends on the
+saved character (a prepared caster's is its spellcasting ability modifier +
+level, with the derived score -- a raise in the same draft counts -- and the
+ability of the entry's imported spellcasting row when it has one), so it is
+checked after the draft is applied, after the feat prerequisites, and only
+when those pass. Cantrips and spells of level 1+ are counted separately, each
+against the entry's number at its level (the catalogue's `spellLimits`; an
+unknown number is no limit):
+
+| Rule | Message |
+|---|---|
+| The list holds more cantrips than the entry's number **and at least one of them is new** to the entry | `Too many cantrips: <chosen> of <max>.` |
+| The list holds more spells of level 1+ than the entry's number **and at least one of them is new** to the entry | `Too many spells: <chosen> of <max>.` |
+
+`field` is `classes[<index>].spells`, `tab` is `SPELLS`; an entry can get
+both. Being over the number through stored spells alone never fails -- the
+same list, or a shorter one, is always saved. On failure the response is the
+usual `400` and the whole save is rolled back, exactly like a prerequisite
+failure: nothing of the draft is stored (on create, no character).
+
+**How the lists are saved.** After the class entries are reconciled, for each
+entry that sends `spellIds` the entry's **chosen rows** -- `character_spells`
+rows linked to that class entry with `prepared = true` -- follow the list:
+
+- a listed spell without a row of this entry gets one (`known` and `prepared`
+  true, linked to the entry, `lastModifiedBy` the saving user);
+- a listed spell with a switched-off row of this entry (`prepared = false`)
+  is switched on -- the same row, stamped with the saving user;
+- a chosen row of this entry that the list does not name is deleted;
+- a listed spell that already has a chosen row keeps it untouched (same id,
+  same change trail).
+
+Never touched: the rows of an entry that sends no `spellIds`, rows without a
+class entry, rows of unlinked class entries, and switched-off rows the list
+does not name. Removing a class removes its rows as before; putting another
+class in an entry's place is removing the one and adding the other, so the
+new class starts without spells and every spell sent for it is new. A stored
+character with two entries of the same class keeps the first: a listed spell
+that was stored on the other moves to the one that stays.
 
 ### 5e. Delete an import adjustment
 

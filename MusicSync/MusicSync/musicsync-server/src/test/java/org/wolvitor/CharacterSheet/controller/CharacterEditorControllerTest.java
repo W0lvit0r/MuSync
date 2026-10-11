@@ -72,6 +72,18 @@ class CharacterEditorControllerTest {
     }
 
     @Test
+    void catalogSpellDetailPassesIdsThroughAndReturnsBody() throws Exception {
+        when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
+        org.wolvitor.dtos.Spells.SpellDTO fireBolt = new org.wolvitor.dtos.Spells.SpellDTO();
+        fireBolt.setName("Fire Bolt");
+        doReturn(ResponseEntity.ok(fireBolt)).when(characterCatalogService).spell(4L, 9L, 12L);
+
+        mockMvc.perform(get("/api/4/character-catalog/spells/12").param("userId", "9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Fire Bolt"));
+    }
+
+    @Test
     void catalogReturnsForbiddenFromService() throws Exception {
         when(jwtInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         doReturn(ResponseEntity.status(403).body(Map.of("message", "nope")))

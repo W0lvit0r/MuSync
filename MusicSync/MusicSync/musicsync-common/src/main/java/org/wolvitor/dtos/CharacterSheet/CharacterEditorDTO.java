@@ -9,6 +9,7 @@ import org.wolvitor.enums.SizeEnum;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,7 +35,8 @@ public class CharacterEditorDTO {
     private AlignmentEnum alignment;
     // Stored base scores; a value is null when unknown.
     private Map<Ability, Integer> abilities;
-    // Linked entries only: first class first, then by entry id.
+    // Linked entries only: first class first, then by entry id. B3b: each
+    // carries its stored chosen spells (spellIds, never null here).
     private List<ClassEntryDraftDTO> classes;
     private Long speciesId;
     private SizeEnum size;
@@ -62,4 +64,12 @@ public class CharacterEditorDTO {
     // rows on its slot (not the "Imported adjustment" rows); abilities with 0
     // are left out.
     private Map<Ability, Integer> manualScoreBonuses = new EnumMap<>(Ability.class);
+    // B3b P5: class id -> the ability that class entry casts with, for the
+    // linked entries that have one (an imported spellcasting row wins over
+    // the subclass's and the class's ability).
+    private Map<Long, Ability> spellcastingAbilities = new LinkedHashMap<>();
+    // B3b: the chosen spells the editor does not manage but that still count
+    // as "already chosen" (T8): spell id -> the name of the unlinked class
+    // entry the stored switched-on row sits on, "" for a row without a class.
+    private Map<Long, String> spellsChosenElsewhere = new LinkedHashMap<>();
 }

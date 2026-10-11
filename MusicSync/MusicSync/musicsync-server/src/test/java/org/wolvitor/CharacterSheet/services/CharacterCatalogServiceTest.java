@@ -45,6 +45,14 @@ import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.entities.SpellList;
 import org.wolvitor.dtos.CharacterSheet.CatalogSpellDTO;
 
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.springframework.test.context.TestPropertySource;
+import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
+import org.wolvitor.dtos.CharacterSheet.CatalogSpellLimitDTO;
+import org.wolvitor.dtos.Spells.SpellDTO;
+import org.wolvitor.enums.PreparedFormula;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -55,13 +63,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class, FeatCatalog.class,
-        org.wolvitor.Spells.services.ClassSpellLists.class})
+        org.wolvitor.Spells.services.ClassSpellLists.class, SpellSlotCalculator.class,
+        CasterProgressionResolver.class, ClassSpellRules.class, SpellBudgetCalculator.class})
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class CharacterCatalogServiceTest {
 
     @Autowired
     private TestEntityManager entityManager;
     @Autowired
+    private EntityManagerFactory entityManagerFactory;
+    @Autowired
     private CharacterCatalogService service;
+    @Autowired
+    private ClassSpellRules classSpellRules;
 
     private User dm;
     private User player;
@@ -458,5 +472,369 @@ class CharacterCatalogServiceTest {
         assertThat(dto.getSpecies()).extracting(CatalogSpeciesDTO::getName, CatalogSpeciesDTO::isSpellcaster)
                 .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Gnome", true),
                         org.assertj.core.groups.Tuple.tuple("Human", false));
+    }
+
+    // ---- character creation B3b Task 4: spell numbers, concentration, detail ----
+
+    private CharacterClass persistCaster(String name, String sourceKey, CasterProgression progression,
+                                         Ability ability) {
+        CharacterClass cls = persistClass(null, name, null);
+        cls.setSourceKey(sourceKey);
+        cls.setCasterProgression(progression);
+        cls.setSpellcastingAbility(ability);
+        return cls;
+    }
+
+    private ClassSpellBudget persistRow(CharacterClass cls, Subclass subclass, int level, Integer cantrips,
+                                        Integer spells) {
+        ClassSpellBudget row = new ClassSpellBudget(null, cls, level, cantrips, spells);
+        row.setSubclass(subclass);
+        return entityManager.persist(row);
+    }
+
+    private static CatalogSpellLimitDTO limitAt(List<CatalogSpellLimitDTO> limits, int level) {
+        return limits.stream().filter(l -> l.getLevel() == level).findFirst().orElseThrow();
+    }
+
+    private static void assertLimit(CatalogSpellLimitDTO limit, Integer cantrips, Integer spells, int maxLevel) {
+        assertThat(limit.getCantrips()).isEqualTo(cantrips);
+        assertThat(limit.getSpells()).isEqualTo(spells);
+        assertThat(limit.getMaxSpellLevel()).isEqualTo(maxLevel);
+    }
+
+    @Test
+    void casterClassCarriesTwentyLimitRows() {
+        CharacterClass wizard = persistCaster("Wizard", "wizard", CasterProgression.FULL, Ability.INT);
+        persistRow(wizard, null, 1, 3, null);
+        persistRow(wizard, null, 5, 4, null);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Wizard");
+
+        assertThat(dto.getPreparedFormula()).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(dto.getSpellcastingAbility()).isEqualTo(Ability.INT);
+        assertThat(dto.getSpellLimits()).hasSize(20);
+        assertThat(dto.getSpellLimits()).extracting(CatalogSpellLimitDTO::getLevel)
+                .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 20).boxed().toList());
+        assertLimit(limitAt(dto.getSpellLimits(), 1), 3, null, 1);
+        assertLimit(limitAt(dto.getSpellLimits(), 5), 4, null, 3);
+        assertLimit(limitAt(dto.getSpellLimits(), 2), null, null, 1);
+    }
+
+    @Test
+    void knownCasterCarriesItsSpells() {
+        CharacterClass bard = persistCaster("Bard", "bard", CasterProgression.FULL, Ability.CHA);
+        persistRow(bard, null, 3, 2, 6);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Bard");
+
+        assertThat(dto.getPreparedFormula()).isEqualTo(PreparedFormula.NONE);
+        assertLimit(limitAt(dto.getSpellLimits(), 3), 2, 6, 2);
+    }
+
+    @Test
+    void nonCasterCarriesNoRows() {
+        CharacterClass fighter = persistClass(null, "Fighter", null);
+        fighter.setCasterProgression(CasterProgression.NONE);
+        persistRow(fighter, null, 3, 1, 1);
+        persistClass(null, "Commoner", null);
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(named(dto, "Fighter").getSpellLimits()).isEmpty();
+        assertThat(named(dto, "Fighter").getPreparedFormula()).isEqualTo(PreparedFormula.NONE);
+        assertThat(named(dto, "Commoner").getSpellLimits()).isEmpty();
+    }
+
+    @Test
+    void castingSubclassCarriesItsOwnRowsAndListClass() {
+        CharacterClass wizard = persistCaster("Wizard", "wizard", CasterProgression.FULL, Ability.INT);
+        CharacterClass fighter = persistClass(null, "Fighter", null);
+        fighter.setCasterProgression(CasterProgression.NONE);
+        Subclass knight = persistSubclass(fighter, null, "Eldritch Knight");
+        knight.setCasterProgression(CasterProgression.THIRD);
+        knight.setSpellcastingAbility(Ability.INT);
+        knight.setSpellListClass(wizard);
+        persistSubclass(fighter, null, "Champion");
+        persistRow(fighter, knight, 3, 2, 3);
+        persistRow(fighter, null, 3, 9, 9);
+        persistRow(fighter, null, 4, 8, 7);
+        persistRow(wizard, null, 3, 3, null);
+        persistRow(wizard, null, 5, 4, null);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Fighter");
+
+        CatalogSubclassDTO ek = dto.getSubclasses().stream()
+                .filter(s -> s.getName().equals("Eldritch Knight")).findFirst().orElseThrow();
+        assertThat(ek.getSpellListClassId()).isEqualTo(wizard.getId());
+        assertThat(ek.getSpellcastingAbility()).isEqualTo(Ability.INT);
+        assertThat(ek.getPreparedFormula()).isEqualTo(PreparedFormula.NONE);
+        assertThat(ek.getSpellLimits()).hasSize(20);
+        assertLimit(limitAt(ek.getSpellLimits(), 3), 2, 3, 1);
+        // No subclass row at this level: the parent class's own row, as the
+        // server enforces it (ClassSpellRules.budgetRow) -- never the spell
+        // list class's.
+        assertLimit(limitAt(ek.getSpellLimits(), 4), 8, 7, 1);
+        // No row of either at this level: unknown.
+        assertLimit(limitAt(ek.getSpellLimits(), 5), null, null, 1);
+        CatalogSubclassDTO other = dto.getSubclasses().stream()
+                .filter(s -> s.getName().equals("Champion")).findFirst().orElseThrow();
+        assertThat(other.getSpellLimits()).isEmpty();
+        assertThat(other.getSpellListClassId()).isNull();
+    }
+
+    // A class's own rows are the rows with no subclass, even at the level a
+    // subclass of it has a row for.
+    @Test
+    void classRowsIgnoreASubclassRowOfTheSameLevel() {
+        CharacterClass cleric = persistCaster("Cleric", "cleric", CasterProgression.FULL, Ability.WIS);
+        Subclass domain = persistSubclass(cleric, null, "Odd Domain");
+        domain.setCasterProgression(CasterProgression.THIRD);
+        persistRow(cleric, domain, 3, 7, 7);
+        persistRow(cleric, null, 3, 3, null);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Cleric");
+
+        assertLimit(limitAt(dto.getSpellLimits(), 3), 3, null, 2);
+        assertLimit(limitAt(dto.getSubclasses().get(0).getSpellLimits(), 3), 7, null, 1);
+    }
+
+    @Test
+    void aNonCastingSubclassOfAFormulaClassCarriesTheClassFormula() {
+        CharacterClass cleric = persistCaster("Cleric", "cleric", CasterProgression.FULL, Ability.WIS);
+        persistSubclass(cleric, null, "Life Domain");
+
+        CatalogSubclassDTO sub = named(catalogFor(campaignA, player), "Cleric").getSubclasses().get(0);
+
+        assertThat(sub.getPreparedFormula()).isEqualTo(PreparedFormula.LEVEL);
+        assertThat(sub.getSpellLimits()).isEmpty();
+    }
+
+    // ---- whole-branch review: a subclass's rows are what the server enforces ----
+
+    private static CatalogSubclassDTO subclassNamed(CatalogClassDTO dto, String name) {
+        return dto.getSubclasses().stream().filter(s -> s.getName().equals(name)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void castingSubclassWithoutARowFallsBackToTheClassRow() {
+        CharacterClass ranger = persistCaster("Ranger", "ranger", CasterProgression.HALF, Ability.WIS);
+        persistRow(ranger, null, 3, 2, 3);
+        persistRow(ranger, null, 5, 2, 4);
+        Subclass sage = persistSubclass(ranger, null, "Sage");
+        sage.setCasterProgression(CasterProgression.FULL);
+
+        CatalogSubclassDTO sub = subclassNamed(named(catalogFor(campaignA, player), "Ranger"), "Sage");
+
+        assertThat(sub.getSpellLimits()).hasSize(20);
+        // The class's numbers, the highest level of the SUBCLASS's progression
+        // (a half caster casts level 1 at 3 and level 2 at 5).
+        assertLimit(limitAt(sub.getSpellLimits(), 3), 2, 3, 2);
+        assertLimit(limitAt(sub.getSpellLimits(), 5), 2, 4, 3);
+        assertLimit(limitAt(sub.getSpellLimits(), 4), null, null, 2);
+    }
+
+    @Test
+    void subclassSetToNoCastingGetsRowsWithMaxLevelZero() {
+        CharacterClass bard = persistCaster("Bard", "bard", CasterProgression.FULL, Ability.CHA);
+        persistRow(bard, null, 3, 2, 6);
+        Subclass mute = persistSubclass(bard, null, "College of Silence");
+        mute.setCasterProgression(CasterProgression.NONE);
+
+        CatalogSubclassDTO sub = subclassNamed(named(catalogFor(campaignA, player), "Bard"), "College of Silence");
+
+        assertThat(sub.isSpellcaster()).isFalse();
+        assertThat(sub.getSpellLimits()).hasSize(20);
+        assertThat(sub.getSpellLimits()).allSatisfy(l -> assertThat(l.getMaxSpellLevel()).isZero());
+        assertLimit(limitAt(sub.getSpellLimits(), 3), 2, 6, 0);
+    }
+
+    @Test
+    void subclassWithoutItsOwnProgressionOrRowsHasNoRows() {
+        CharacterClass bard = persistCaster("Bard", "bard", CasterProgression.FULL, Ability.CHA);
+        persistRow(bard, null, 3, 2, 6);
+        persistSubclass(bard, null, "College of Lore");
+
+        CatalogSubclassDTO sub = subclassNamed(named(catalogFor(campaignA, player), "Bard"), "College of Lore");
+
+        assertThat(sub.getSpellLimits()).isEmpty();
+    }
+
+    @Test
+    void nonCastingSubclassWithOwnRowsGetsRows() {
+        CharacterClass bard = persistCaster("Bard", "bard", CasterProgression.FULL, Ability.CHA);
+        persistRow(bard, null, 3, 2, 6);
+        persistRow(bard, null, 4, 3, 7);
+        Subclass lore = persistSubclass(bard, null, "College of Lore");
+        persistRow(bard, lore, 3, 1, 2);
+
+        CatalogSubclassDTO sub = subclassNamed(named(catalogFor(campaignA, player), "Bard"), "College of Lore");
+
+        assertThat(sub.isSpellcaster()).isFalse();
+        assertThat(sub.getSpellLimits()).hasSize(20);
+        // Its own row where it has one, the class's elsewhere; the class's
+        // progression (it has none of its own).
+        assertLimit(limitAt(sub.getSpellLimits(), 3), 1, 2, 2);
+        assertLimit(limitAt(sub.getSpellLimits(), 4), 3, 7, 2);
+    }
+
+    // The catalogue's numbers for a class, subclass and level are the ones the
+    // server enforces for a class entry of that class, subclass and level.
+    @Test
+    void catalogueNumbersAreTheServersNumbers() {
+        CharacterClass bard = persistCaster("Bard", "bard", CasterProgression.FULL, Ability.CHA);
+        persistRow(bard, null, 3, 2, 6);
+        persistRow(bard, null, 4, 3, 7);
+        Subclass lore = persistSubclass(bard, null, "College of Lore");
+        persistRow(bard, lore, 3, 1, 2);
+        Subclass mute = persistSubclass(bard, null, "College of Silence");
+        mute.setCasterProgression(CasterProgression.NONE);
+        Subclass plain = persistSubclass(bard, null, "College of Valor");
+        CharacterClass cleric = persistCaster("Cleric", "cleric", CasterProgression.FULL, Ability.WIS);
+        persistRow(cleric, null, 4, 4, null);
+        Subclass domain = persistSubclass(cleric, null, "Odd Domain");
+        domain.setCasterProgression(CasterProgression.THIRD);
+        persistRow(cleric, domain, 3, 7, 7);
+        CharacterClass fighter = persistClass(null, "Fighter", null);
+        fighter.setCasterProgression(CasterProgression.NONE);
+        persistRow(fighter, null, 4, 8, 7);
+        Subclass knight = persistSubclass(fighter, null, "Eldritch Knight");
+        knight.setCasterProgression(CasterProgression.THIRD);
+        persistRow(fighter, knight, 3, 2, 3);
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertAgrees(dto, bard, lore, 3);
+        assertAgrees(dto, bard, lore, 4);
+        assertAgrees(dto, bard, lore, 5);
+        assertAgrees(dto, bard, mute, 3);
+        assertAgrees(dto, bard, plain, 4);
+        assertAgrees(dto, cleric, domain, 3);
+        assertAgrees(dto, cleric, domain, 4);
+        assertAgrees(dto, fighter, knight, 3);
+        assertAgrees(dto, fighter, knight, 4);
+        assertAgrees(dto, fighter, knight, 7);
+    }
+
+    private void assertAgrees(CharacterCatalogDTO dto, CharacterClass cls, Subclass subclass, int level) {
+        CatalogClassDTO classDto = named(dto, cls.getName());
+        CatalogSubclassDTO subDto = subclassNamed(classDto, subclass.getName());
+        // As the client reads it: the subclass's rows, the class's when it has none.
+        List<CatalogSpellLimitDTO> rows = subDto.getSpellLimits().isEmpty()
+                ? classDto.getSpellLimits() : subDto.getSpellLimits();
+        org.wolvitor.CharacterSheet.entities.Class entry = new org.wolvitor.CharacterSheet.entities.Class();
+        entry.setLinkedClass(cls);
+        entry.setLinkedSubclass(subclass);
+        entry.setLevel(level);
+        ClassSpellRules.Limits server = classSpellRules.tableLimits(entry);
+        String what = cls.getName() + " / " + subclass.getName() + " " + level;
+        assertThat(limitAt(rows, level).getCantrips()).as(what + " cantrips").isEqualTo(server.cantrips());
+        assertThat(limitAt(rows, level).getSpells()).as(what + " spells").isEqualTo(server.spells());
+        assertThat(limitAt(rows, level).getMaxSpellLevel()).as(what + " highest level")
+                .isEqualTo(server.maxSpellLevel());
+    }
+
+    @Test
+    void customCasterWithoutRowsHasNullNumbers() {
+        persistCaster("Witch", null, CasterProgression.HALF, Ability.WIS);
+
+        CatalogClassDTO dto = named(catalogFor(campaignA, player), "Witch");
+
+        assertThat(dto.getPreparedFormula()).isEqualTo(PreparedFormula.NONE);
+        assertThat(dto.getSpellLimits()).hasSize(20);
+        assertThat(dto.getSpellLimits()).allSatisfy(l -> {
+            assertThat(l.getCantrips()).isNull();
+            assertThat(l.getSpells()).isNull();
+        });
+        assertThat(limitAt(dto.getSpellLimits(), 5).getMaxSpellLevel()).isEqualTo(2);
+    }
+
+    // The tables are read once for the whole catalogue, not once per class or
+    // per level.
+    @Test
+    void theCatalogueStatementCountDoesNotGrowWithTheCastingClasses() {
+        long small = catalogStatementsAfter(1);
+        long large = catalogStatementsAfter(6);
+
+        assertThat(large).isEqualTo(small);
+        // Measured on H2: 15 statements, 13 before the two budget reads.
+        assertThat(large).isEqualTo(15);
+    }
+
+    private int seeded;
+
+    private long catalogStatementsAfter(int casters) {
+        for (int i = 0; i < casters; i++) {
+            CharacterClass cls = persistCaster("Caster " + seeded, "caster-" + seeded,
+                    CasterProgression.FULL, Ability.INT);
+            persistRow(cls, null, 1, 2, 3);
+            Subclass sub = persistSubclass(cls, null, "Sub " + seeded);
+            sub.setCasterProgression(CasterProgression.THIRD);
+            persistRow(cls, sub, 3, 1, 1);
+            seeded++;
+        }
+        entityManager.flush();
+        entityManager.clear();
+        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        assertThat(service.catalog(campaignA.getId(), player.getId()).getStatusCode()).isEqualTo(HttpStatus.OK);
+        long statements = statistics.getPrepareStatementCount();
+        entityManager.clear();
+        return statements;
+    }
+
+    @Test
+    void spellListCarriesConcentration() {
+        Spell bless = persistSpell(null, "Bless", 1);
+        bless.setConcentration(true);
+        persistSpell(null, "Fire Bolt", 0);
+
+        List<CatalogSpellDTO> spells = spellsFor(campaignA, player);
+
+        assertThat(spells).extracting(CatalogSpellDTO::getName, CatalogSpellDTO::isConcentration)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Fire Bolt", false),
+                        org.assertj.core.groups.Tuple.tuple("Bless", true));
+    }
+
+    @Test
+    void memberGetsAGlobalSpellAndTheCampaignsHomebrewSpell() {
+        Spell global = persistSpell(null, "Fire Bolt", 0);
+        Spell homebrew = persistSpell(campaignA.getId(), "Frost Lance", 2);
+        entityManager.flush();
+        entityManager.clear();
+
+        ResponseEntity<?> first = service.spell(campaignA.getId(), player.getId(), global.getId());
+        ResponseEntity<?> second = service.spell(campaignA.getId(), player.getId(), homebrew.getId());
+
+        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SpellDTO) first.getBody()).getName()).isEqualTo("Fire Bolt");
+        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((SpellDTO) second.getBody()).getName()).isEqualTo("Frost Lance");
+        assertThat(((SpellDTO) second.getBody()).getCampaignId()).isEqualTo(campaignA.getId());
+    }
+
+    @Test
+    void anotherCampaignsHomebrewSpellIs404() {
+        Spell theirs = persistSpell(campaignB.getId(), "Their Spell", 1);
+        entityManager.flush();
+
+        assertThat(service.spell(campaignA.getId(), player.getId(), theirs.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void unknownSpellIs404() {
+        assertThat(service.spell(campaignA.getId(), player.getId(), 999_999L).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void spellDetailIsForMembersOnly() {
+        Spell global = persistSpell(null, "Fire Bolt", 0);
+        entityManager.flush();
+
+        assertThat(service.spell(campaignA.getId(), outsider.getId(), global.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(service.spell(-1L, player.getId(), global.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.NOT_FOUND);
     }
 }

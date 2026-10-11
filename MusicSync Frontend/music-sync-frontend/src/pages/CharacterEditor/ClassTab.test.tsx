@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import ClassTab from "./ClassTab";
 import { emptyDraft } from "./validateDraft";
 import {
-  buildCatalog, buildCatalogClass, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildPick, buildPickCatalog,
+  buildCatalog, buildCatalogClass, buildCatalogSubclass, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildPick, buildPickCatalog,
   buildPickContext, buildValidDraft, FEATS, FEATURES,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
@@ -101,7 +101,7 @@ describe("ClassTab", () => {
     const catalog = buildCatalog();
     catalog.classes.push(buildCatalogClass({
       id: 4, name: "Old Rogue", replacedById: 5, subclassChoiceLevel: 3,
-      subclasses: [{ id: 41, name: "Thief", homebrew: false, features: [], spellcaster: false }],
+      subclasses: [buildCatalogSubclass({ id: 41, name: "Thief" })],
       features: [feat(9, "Sneak Attack", 1)],
     }));
     catalog.classes.push(buildCatalogClass({ id: 5, name: "New Rogue", homebrew: true, subclasses: [] }));
@@ -142,9 +142,7 @@ describe("ClassTab", () => {
     const catalog = buildCatalog();
     catalog.classes[0] = buildCatalogClass({
       features: [feat(1, "Second Wind", 1), { ...feat(2, "Fighting Style", 1, "CHOICE"), selectionType: "ABILITY" }, feat(3, "Extra Attack", 5)],
-      subclasses: [{
-        id: 11, name: "Champion", homebrew: false, features: [feat(4, "Improved Critical", 3)], spellcaster: false,
-      }],
+      subclasses: [buildCatalogSubclass({ id: 11, name: "Champion", features: [feat(4, "Improved Critical", 3)] })],
     });
     setup(buildValidDraft({ classes: [{ classId: 1, level: 3, subclassId: 11 }] }), [], catalog);
     expect(screen.getByText("Second Wind")).toBeInTheDocument();

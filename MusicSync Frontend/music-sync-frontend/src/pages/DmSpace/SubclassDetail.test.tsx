@@ -61,6 +61,7 @@ function renderDetail(overrides: Partial<SubclassDetailProps> = {}) {
     onSetCasterProgression: vi.fn().mockResolvedValue(undefined),
     onClearCasterProgression: vi.fn().mockResolvedValue(undefined),
     onSetSpellcastingAbility: vi.fn().mockResolvedValue(undefined),
+    onSetSpellListClass: vi.fn().mockResolvedValue(undefined),
     budgets: [],
     budgetsLoaded: true,
     budgetsError: null,
@@ -205,6 +206,79 @@ describe("SubclassDetail", () => {
     });
     await waitFor(() => expect(props.onClearCasterProgression).toHaveBeenCalled());
     expect(props.onSetCasterProgression).not.toHaveBeenCalled();
+  });
+
+  const wizardOptions = [
+    { id: 1, name: "Fighter" },
+    { id: 2, name: "Wizard" },
+  ];
+
+  it("spellListSelectOnlyForACastingSubclass", () => {
+    for (const casterProgression of [undefined, null, "NONE"] as const) {
+      cleanup();
+      renderDetail({ subclass: sub({ casterProgression }), spellClasses: wizardOptions });
+      expect(screen.queryByLabelText("Spell list")).toBeNull();
+    }
+    cleanup();
+    renderDetail({ subclass: sub({ casterProgression: "THIRD" }), spellClasses: wizardOptions });
+    const select = screen.getByLabelText("Spell list") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.text)).toEqual([
+      "Its class's list",
+      "Fighter",
+      "Wizard",
+    ]);
+    expect(select).toHaveValue("");
+    expect(
+      screen.getByText("The class whose spell list this subclass chooses from."),
+    ).toBeInTheDocument();
+  });
+
+  it("loadsAndSendsTheSpellListClass", async () => {
+    const props = renderDetail({
+      subclass: sub({ casterProgression: "THIRD", spellListClassId: 1 }),
+      spellClasses: wizardOptions,
+    });
+    expect(screen.getByLabelText("Spell list")).toHaveValue("1");
+    fireEvent.change(screen.getByLabelText("Spell list"), { target: { value: "2" } });
+    await waitFor(() => expect(props.onSetSpellListClass).toHaveBeenCalledWith(2));
+    fireEvent.change(screen.getByLabelText("Spell list"), { target: { value: "" } });
+    await waitFor(() => expect(props.onSetSpellListClass).toHaveBeenLastCalledWith(null));
+  });
+
+  it("leavingCastingClearsTheSpellListClass", async () => {
+    // The form sends casterProgression NONE through onSetCasterProgression
+    // (a PUT with no spellListClassId); the server clears the list for it.
+    const props = renderDetail({
+      subclass: sub({ casterProgression: "THIRD", spellListClassId: 2 }),
+      spellClasses: wizardOptions,
+    });
+    fireEvent.change(screen.getByLabelText("Caster progression"), { target: { value: "NONE" } });
+    await waitFor(() => expect(props.onSetCasterProgression).toHaveBeenCalledWith("NONE"));
+    expect(props.onSetSpellListClass).not.toHaveBeenCalled();
+  });
+
+  it("storedClassMissingFromTheListIsKept", () => {
+    renderDetail({
+      subclass: sub({ casterProgression: "THIRD", spellListClassId: 99 }),
+      spellClasses: wizardOptions,
+    });
+    const select = screen.getByLabelText("Spell list") as HTMLSelectElement;
+    expect(select).toHaveValue("99");
+    expect(select.options[select.selectedIndex].text).toBe("Class #99");
+  });
+
+  it("shows Spell list: Wizard on the card, also for a read-only subclass", () => {
+    renderDetail({
+      subclass: sub({ campaignId: null, casterProgression: "THIRD", spellListClassId: 2 }),
+      spellClasses: wizardOptions,
+    });
+    expect(screen.getByText("Spell list: Wizard")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Spell list")).toBeNull();
+  });
+
+  it("shows no Spell list line when the subclass names none", () => {
+    renderDetail({ subclass: sub({ casterProgression: "THIRD" }), spellClasses: wizardOptions });
+    expect(screen.queryByText(/^Spell list:/)).toBeNull();
   });
 
   it("lists Inherit plus six abilities in the spellcasting ability select", () => {

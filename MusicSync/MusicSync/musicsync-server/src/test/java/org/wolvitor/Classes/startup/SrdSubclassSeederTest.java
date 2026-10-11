@@ -1,9 +1,11 @@
 package org.wolvitor.Classes.startup;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.wolvitor.CharacterSheet.entities.ClassSpellBudget;
@@ -262,6 +264,45 @@ class SrdSubclassSeederTest extends PostgresMigrationTestBase {
         assertThat(cantrip.getSpellAccess()).isNull();
         assertThat(cantrip.getSpellUses()).isNull();
         assertThat(cantrip.getSpellRegainAt()).isNull();
+    }
+
+    // Character creation B3b (plan P1): the third casters cast from the
+    // GLOBAL wizard list; a re-apply keeps it, an unknown key fails naming it.
+    @Test
+    void spellListClassIsApplied() throws IOException {
+        seedPrerequisites();
+        applier().apply();
+        flushAndClear();
+
+        Long wizardId = globalClass("wizard").getId();
+        assertThat(subclass("eldritch-knight").getSpellListClass().getId()).isEqualTo(wizardId);
+        assertThat(subclass("eldritch-knight").getSpellListClass().getCampaignId()).isNull();
+        assertThat(subclass("arcane-trickster").getSpellListClass().getId()).isEqualTo(wizardId);
+        assertThat(subclass("champion").getSpellListClass()).isNull();
+
+        Map<String, Long> idsBefore = featureIds();
+        forceReapply();
+        applier().apply();
+        flushAndClear();
+        assertThat(subclass("eldritch-knight").getSpellListClass().getId()).isEqualTo(wizardId);
+        assertThat(subclass("champion").getSpellListClass()).isNull();
+        assertThat(featureIds()).isEqualTo(idsBefore);
+
+        ObjectNode root;
+        try (var in = new ClassPathResource("seed/srd-subclasses.json").getInputStream()) {
+            root = (ObjectNode) MAPPER.readTree(in);
+        }
+        root.put("version", root.get("version").asInt() + 1);
+        for (var e : root.get("entries")) {
+            if ("eldritch-knight".equals(e.get("sourceKey").asText())) {
+                ((ObjectNode) e).put("spellListClass", "no-such-class");
+            }
+        }
+        byte[] bytes = MAPPER.writeValueAsBytes(root);
+        SrdSubclassSeedApplier broken = new SrdSubclassSeedApplier(subclassRepository, classRepository,
+                budgetRepository, new SeedFeatureWriter(skillDefinitionRepository, spellRepository),
+                seedStateRepository, () -> new ByteArrayResource(bytes));
+        assertThatCode(broken::apply).isInstanceOf(IllegalStateException.class).hasMessageContaining("no-such-class");
     }
 
     // Character creation B1: Blessings of Knowledge grants two of four
