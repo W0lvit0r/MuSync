@@ -93,6 +93,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // A native character stores inputs only; the sheet is derived on read. This
 // runs the real schema: create, flush, reload from the database, derive.
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
+        org.wolvitor.Classes.services.BackgroundCatalog.class,
         CharacterFeatValidator.class, FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
         org.wolvitor.CharacterSheet.services.SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3a Task 7: the spellbook and the use-state routes over a created character.

@@ -9,15 +9,20 @@ import org.wolvitor.CharacterSheet.derived.PickIndex;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterSpell;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
+import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Classes.entities.Subclass;
 import org.wolvitor.Classes.repos.CharacterClassRepository;
+import org.wolvitor.Classes.services.BackgroundCatalog;
 import org.wolvitor.Classes.services.SpeciesCatalog;
 import org.wolvitor.Classes.services.SpeciesFeatures;
 import org.wolvitor.Classes.services.SubclassCatalog;
+import org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.ClassEntryDraftDTO;
 import org.wolvitor.dtos.CharacterSheet.DraftFieldErrorDTO;
@@ -30,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 // Validates a whole character draft and reports every problem at once, so the
 // editor can mark all bad fields and jump to the first tab with an error. The
@@ -56,6 +62,8 @@ public class CharacterDraftValidator {
     private final ClassSpellRules classSpellRules;
     private final SpellChoiceRules spellChoiceRules;
     private final CharacterSpellRepository characterSpellRepository;
+    private final BackgroundCatalog backgroundCatalog;
+    private final SkillDefinitionRepository skillDefinitionRepository;
 
     // Create: every score must be 1 to 20.
     @Transactional(readOnly = true)
@@ -91,20 +99,38 @@ public class CharacterDraftValidator {
         boolean classesValid = errors.stream().noneMatch(e -> CLASS.equals(e.getTab()));
         validateSpecies(campaignId, draft, errors);
         validateAbilities(draft, storedScores == null ? Map.of() : storedScores, errors);
+        // Part C2 P1/P8: the draft's background; when absent, the stored link.
+        BackgroundDraftDTO backgroundDraft = draft.getBackground();
+        Background background = backgroundDraft != null
+                ? draftBackground(campaignId, backgroundDraft, errors)
+                : stored == null ? null : stored.getLinkedBackground();
         // P6/P7: picks and feats are checked only when sent and only once the sources are valid.
-        boolean sourcesValid = errors.stream().noneMatch(e -> CLASS.equals(e.getTab()) || SPECIES.equals(e.getTab()));
-        if (sourcesValid && (draft.getPicks() != null || draft.getFeats() != null)) {
+        boolean sourcesValid = errors.stream().noneMatch(e -> CLASS.equals(e.getTab()) || SPECIES.equals(e.getTab())
+                || BackgroundDraftRules.TAB.equals(e.getTab()));
+        if (backgroundDraft != null && background != null && grantsItems(background, stored)) {
+            errors.addAll(BackgroundDraftRules.equipmentProblems(backgroundDraft, background));
+        }
+        if (sourcesValid && (draft.getPicks() != null || draft.getFeats() != null || backgroundDraft != null)) {
             Species species = speciesCatalog.findVisible(campaignId, draft.getSpeciesId()).orElseThrow();
-            List<CharacterChoices.Source> sources = sources(campaignId, draft, species);
+            List<CharacterChoices.Source> sources = sources(campaignId, draft, species, background);
             PickIndex picks = picks(draft, stored);
+            if (backgroundDraft != null && background != null
+                    && !BackgroundDraftRules.replacements(backgroundDraft).isEmpty()) {
+                errors.addAll(BackgroundDraftRules.problems(backgroundDraft, background, sources, picks,
+                        featValidator.backgroundDuplicateSources(campaignId, draft.getFeats(), stored, sources, picks),
+                        skillDefinitionRepository.findStandard().stream().map(SkillDefinition::getId)
+                                .collect(Collectors.toSet())));
+            }
             // B2b: a skill the saved character's feats pick is a proficiency too.
             Set<Long> proficient = new HashSet<>(featValidator.skillPicks(campaignId, draft.getFeats(), stored,
                     sources, picks));
             if (proficientBaseline != null) {
                 proficient.addAll(proficientBaseline);
             }
+            proficient.addAll(replacementSkills(backgroundDraft, background, stored));
             if (draft.getPicks() != null) {
                 errors.addAll(pickValidator.validate(campaignId, sources, features(species.getFeatures()),
+                        background == null ? List.of() : features(background.getFeatures()),
                         draft.getPicks(), proficient));
             }
             if (draft.getFeats() != null) {
@@ -116,6 +142,52 @@ public class CharacterDraftValidator {
             errors.addAll(spellProblems(campaignId, draft, stored));
         }
         return errors;
+    }
+
+    // The background the draft names, or null: none, or unknown (reported here).
+    private Background draftBackground(Long campaignId, BackgroundDraftDTO backgroundDraft,
+                                       List<DraftFieldErrorDTO> errors) {
+        if (backgroundDraft.getBackgroundId() == null) {
+            return null;
+        }
+        Optional<Background> found = backgroundCatalog.findVisible(campaignId, backgroundDraft.getBackgroundId());
+        if (found.isEmpty()) {
+            errors.add(new DraftFieldErrorDTO(BackgroundDraftRules.TAB, "background.backgroundId",
+                    BackgroundDraftRules.UNKNOWN_BACKGROUND));
+        }
+        return found.orElse(null);
+    }
+
+    // P3: the equipment list is read only on the Finish that grants items: the
+    // background changes, on a native character (owner ruling: imported
+    // characters get no items).
+    private static boolean grantsItems(Background background, Character stored) {
+        if (stored == null) {
+            return true;
+        }
+        Background linked = stored.getLinkedBackground();
+        return !stored.isImported() && (linked == null || !background.getId().equals(linked.getId()));
+    }
+
+    // The skills the saved character will hold through replacements (P4 counts
+    // them while the background is linked): the draft's, or the stored rows
+    // when the draft leaves them alone.
+    private static Set<Long> replacementSkills(BackgroundDraftDTO backgroundDraft, Background background,
+                                               Character stored) {
+        if (background == null) {
+            return Set.of();
+        }
+        Set<Long> ids = new HashSet<>();
+        if (backgroundDraft != null) {
+            BackgroundDraftRules.replacements(backgroundDraft).stream()
+                    .filter(row -> row != null && row.getReplacementSkillId() != null)
+                    .forEach(row -> ids.add(row.getReplacementSkillId()));
+        } else if (stored != null) {
+            stored.getBackgroundReplacements().stream()
+                    .filter(row -> row.getReplacementSkill() != null)
+                    .forEach(row -> ids.add(row.getReplacementSkill().getId()));
+        }
+        return ids;
     }
 
     // B3b checks 1 to 5 over the entries that send a spell list (T13: an
@@ -183,9 +255,11 @@ public class CharacterDraftValidator {
     }
 
     // The draft's choice sources, in the order of CharacterChoices.sources:
-    // every entry's class and subclass, then the species at the total level.
+    // every entry's class and subclass, then the species and the background at
+    // the total level.
     // Only called for a draft whose classes and species passed validation.
-    private List<CharacterChoices.Source> sources(Long campaignId, CharacterDraftDTO draft, Species species) {
+    private List<CharacterChoices.Source> sources(Long campaignId, CharacterDraftDTO draft, Species species,
+                                                  Background background) {
         List<CharacterChoices.Source> result = new ArrayList<>();
         long levelSum = 0;
         List<ClassEntryDraftDTO> entries = draft.getClasses();
@@ -203,6 +277,10 @@ public class CharacterDraftValidator {
         }
         result.add(new CharacterChoices.Source(CharacterChoices.Owner.SPECIES, species.getName(),
                 features(species.getFeatures()), SpeciesFeatures.totalLevel(levelSum), false));
+        if (background != null) {
+            result.add(new CharacterChoices.Source(CharacterChoices.Owner.BACKGROUND, background.getName(),
+                    features(background.getFeatures()), SpeciesFeatures.totalLevel(levelSum), false));
+        }
         return result;
     }
 

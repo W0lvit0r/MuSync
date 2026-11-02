@@ -64,6 +64,8 @@ import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.BackgroundReplacementDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
@@ -383,6 +385,24 @@ public class CharacterEditorService {
         return ResponseEntity.ok(toEditorDto(character));
     }
 
+    // Part C2: the link and its replacements. Without a link the rows are never loaded.
+    private static BackgroundDraftDTO backgroundDraft(Character c) {
+        BackgroundDraftDTO dto = new BackgroundDraftDTO();
+        if (c.getLinkedBackground() == null) {
+            return dto;
+        }
+        dto.setBackgroundId(c.getLinkedBackground().getId());
+        dto.setReplacements(c.getBackgroundReplacements().stream().map(row -> {
+            BackgroundReplacementDTO replacement = new BackgroundReplacementDTO();
+            replacement.setReplacedSkillId(row.getReplacedSkill() == null ? null : row.getReplacedSkill().getId());
+            replacement.setReplacedTool(row.getReplacedTool());
+            replacement.setReplacementSkillId(row.getReplacementSkill() == null ? null : row.getReplacementSkill().getId());
+            replacement.setReplacementTool(row.getReplacementTool());
+            return replacement;
+        }).toList());
+        return dto;
+    }
+
     private CharacterEditorDTO toEditorDto(Character c) {
         CharacterEditorDTO dto = new CharacterEditorDTO();
         dto.setId(c.getId());
@@ -427,6 +447,7 @@ public class CharacterEditorService {
                 .map(Class::getName).toList());
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
         dto.setSize(c.getSize());
+        dto.setBackground(backgroundDraft(c));
         dto.setAdjustments(adjustmentRows(c));
         dto.setPicks(pickDrafts(c));
         dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());

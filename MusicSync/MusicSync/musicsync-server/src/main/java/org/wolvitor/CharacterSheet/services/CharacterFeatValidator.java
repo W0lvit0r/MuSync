@@ -192,6 +192,32 @@ public class CharacterFeatValidator {
         return ids;
     }
 
+    // Part C2 P5: the skills and tools the saved character's feats grant or
+    // pick; the same entries as skillPicks.
+    BackgroundDraftRules.Held backgroundDuplicateSources(Long campaignId, List<FeatDraftDTO> feats, Character stored,
+                                                         List<CharacterChoices.Source> sources, PickIndex picks) {
+        if (feats == null) {
+            return stored == null ? BackgroundDraftRules.Held.NONE
+                    : BackgroundDraftRules.storedFeats(CharacterChoices.activeFeats(stored));
+        }
+        BackgroundDraftRules.Held held = BackgroundDraftRules.Held.empty();
+        Set<Long> openFeatChoices = openFeatChoices(sources, picks);
+        for (FeatDraftDTO entry : feats) {
+            if (entry == null || entry.getFeatId() == null
+                    || entry.getChoiceFeatureId() != null && !openFeatChoices.contains(entry.getChoiceFeatureId())) {
+                continue;
+            }
+            CharacterFeat row = keptRow(entry, stored);
+            if (entry.getPicks() == null && row != null) {
+                held.add(BackgroundDraftRules.storedFeats(List.of(row)));
+                continue;
+            }
+            featCatalog.findVisible(campaignId, entry.getFeatId()).ifPresent(feat ->
+                    held.add(BackgroundDraftRules.draftFeat(feat, PickIndex.ofDraft(entry.getPicks()))));
+        }
+        return held;
+    }
+
     // The stored row the entry keeps with its feat, or null.
     private static CharacterFeat keptRow(FeatDraftDTO entry, Character stored) {
         if (entry.getId() == null || stored == null) {

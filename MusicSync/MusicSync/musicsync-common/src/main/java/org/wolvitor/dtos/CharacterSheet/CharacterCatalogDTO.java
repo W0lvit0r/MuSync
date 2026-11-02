@@ -16,4 +16,6 @@ public class CharacterCatalogDTO {
     private List<CatalogSkillDTO> skills;
     // B2b: the feats the campaign can see (globals, then its homebrew).
     private List<CatalogFeatDTO> feats;
+    // Part C2: the backgrounds the campaign can see (globals, then its homebrew).
+    private List<CatalogBackgroundDTO> backgrounds;
 }

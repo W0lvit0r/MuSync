@@ -69,6 +69,9 @@ import org.wolvitor.Modifications.entities.SavingThrowModification;
 import org.wolvitor.Modifications.entities.SenseModification;
 import org.wolvitor.Modifications.entities.SkillModification;
 import org.wolvitor.Modifications.entities.SpeedModification;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
+import org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO;
+import org.wolvitor.dtos.CharacterSheet.BackgroundReplacementDTO;
 import org.wolvitor.dtos.CharacterSheet.CharacterEditorDTO;
 import org.wolvitor.dtos.CharacterSheet.FeatScoreIncreaseDTO;
 import org.wolvitor.dtos.CharacterSheet.ImportAdjustmentRowDTO;
@@ -102,6 +105,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterEditorService.class, org.wolvitor.Inventory.services.CharacterInventoryService.class, CharacterDraftValidator.class, CharacterPickValidator.class, SubclassCatalog.class,
+        org.wolvitor.Classes.services.BackgroundCatalog.class,
         CharacterFeatValidator.class, org.wolvitor.Classes.services.FeatCatalog.class, SpeciesCatalog.class, SpeciesLinker.class, CharacterDtoAssembler.class, SheetCalculator.class,
         SpellChoiceRules.class, org.wolvitor.Spells.services.ClassSpellLists.class,
         // B3b: the validator asks ClassSpellRules about a draft entry's spells.
@@ -3221,5 +3225,60 @@ class CharacterEditorServiceTest {
         assertThat(spellRow(after, shield).getId()).isEqualTo(spellRow(before, shield).getId());
         assertThat(spellRow(after, sleep).getId()).isEqualTo(spellRow(before, sleep).getId());
         assertThat(spellRow(after, alarm).getSpell().getId()).isEqualTo(alarm.getId());
+    }
+
+    // ---- background (Part C2) ----------------------------------------------
+
+    @Test
+    void editorDataCarriesTheBackground() {
+        SkillDefinition insight = persistSkill("Insight", Ability.WIS, Set.of(CharacterSheetView.EXPLORATION));
+        SkillDefinition arcana = persistSkill("Arcana", Ability.INT, Set.of(CharacterSheetView.EXPLORATION));
+        org.wolvitor.Classes.entities.Background acolyte = new org.wolvitor.Classes.entities.Background();
+        acolyte.setName("Acolyte");
+        entityManager.persist(acolyte);
+        Character c = created(valid());
+        c.setLinkedBackground(acolyte);
+        CharacterBackgroundReplacement skillRow = new CharacterBackgroundReplacement();
+        skillRow.setCharacter(c);
+        skillRow.setReplacedSkill(insight);
+        skillRow.setReplacementSkill(arcana);
+        c.getBackgroundReplacements().add(skillRow);
+        CharacterBackgroundReplacement toolRow = new CharacterBackgroundReplacement();
+        toolRow.setCharacter(c);
+        toolRow.setReplacedTool("SMITHS_TOOLS");
+        toolRow.setReplacementTool("MASONS_TOOLS");
+        c.getBackgroundReplacements().add(toolRow);
+        entityManager.flush();
+        entityManager.clear();
+
+        BackgroundDraftDTO background = load(player.getId(), c.getId()).getBackground();
+
+        assertThat(background.getBackgroundId()).isEqualTo(acolyte.getId());
+        assertThat(background.getEquipmentItemIds()).isEmpty();
+        assertThat(background.getReplacements()).hasSize(2);
+        BackgroundReplacementDTO skill = background.getReplacements().get(0);
+        assertThat(skill.getReplacedSkillId()).isEqualTo(insight.getId());
+        assertThat(skill.getReplacementSkillId()).isEqualTo(arcana.getId());
+        assertThat(skill.getReplacedTool()).isNull();
+        assertThat(skill.getReplacementTool()).isNull();
+        BackgroundReplacementDTO tool = background.getReplacements().get(1);
+        assertThat(tool.getReplacedTool()).isEqualTo("SMITHS_TOOLS");
+        assertThat(tool.getReplacementTool()).isEqualTo("MASONS_TOOLS");
+        assertThat(tool.getReplacedSkillId()).isNull();
+        assertThat(tool.getReplacementSkillId()).isNull();
+    }
+
+    @Test
+    void editorDataOfAPdfOnlyBackgroundHasNoId() {
+        Character c = created(valid());
+        c.setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        BackgroundDraftDTO background = load(player.getId(), c.getId()).getBackground();
+
+        assertThat(background.getBackgroundId()).isNull();
+        assertThat(background.getReplacements()).isEmpty();
+        assertThat(background.getEquipmentItemIds()).isEmpty();
     }
 }

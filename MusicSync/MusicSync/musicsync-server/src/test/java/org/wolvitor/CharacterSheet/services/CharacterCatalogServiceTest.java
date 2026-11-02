@@ -8,6 +8,12 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.Classes.entities.Background;
+import org.wolvitor.Classes.entities.BackgroundEquipment;
+import org.wolvitor.common.entitites.CatalogItem;
+import org.wolvitor.dtos.Backgrounds.BackgroundItemDTO;
+import org.wolvitor.dtos.CharacterSheet.CatalogBackgroundDTO;
+import org.wolvitor.enums.ItemCategory;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.FeatPrerequisite;
@@ -63,6 +69,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({CharacterCatalogService.class, SubclassCatalog.class, SpeciesCatalog.class, FeatCatalog.class,
+        org.wolvitor.Classes.services.BackgroundCatalog.class,
         org.wolvitor.Spells.services.ClassSpellLists.class, SpellSlotCalculator.class,
         CasterProgressionResolver.class, ClassSpellRules.class, SpellBudgetCalculator.class})
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
@@ -756,8 +763,8 @@ class CharacterCatalogServiceTest {
         long large = catalogStatementsAfter(6);
 
         assertThat(large).isEqualTo(small);
-        // Measured on H2: 15 statements, 13 before the two budget reads.
-        assertThat(large).isEqualTo(15);
+        // Measured on H2: 17 statements: 13, the two budget reads, the two background lists.
+        assertThat(large).isEqualTo(17);
     }
 
     private int seeded;
@@ -836,5 +843,92 @@ class CharacterCatalogServiceTest {
                 .isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(service.spell(-1L, player.getId(), global.getId()).getStatusCode())
                 .isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    // ---- backgrounds (Part C2) ---------------------------------------------
+
+    private Background persistBackground(Long campaignId, String name, int gold) {
+        Background background = new Background();
+        background.setCampaignId(campaignId);
+        background.setName(name);
+        background.setDescription(name + " text");
+        background.setGold(gold);
+        entityManager.persist(background);
+        Feature part = new Feature();
+        part.setName(name + " Part");
+        part.setLevel(1);
+        part.setKind(FeatureKind.GRANTED);
+        background.adopt(part);
+        background.getFeatures().add(part);
+        entityManager.persist(part);
+        return background;
+    }
+
+    private CatalogItem persistItem(String name) {
+        CatalogItem item = new CatalogItem();
+        item.setName(name);
+        item.setCategory(ItemCategory.values()[0]);
+        return entityManager.persist(item);
+    }
+
+    private void persistRow(Background background, int position, int quantity, String label, CatalogItem... items) {
+        BackgroundEquipment row = new BackgroundEquipment();
+        row.setBackground(background);
+        row.setPosition(position);
+        row.setQuantity(quantity);
+        row.setLabel(label);
+        row.setItems(new ArrayList<>(List.of(items)));
+        background.getEquipment().add(row);
+        entityManager.persist(row);
+    }
+
+    @Test
+    void membersReadBackgrounds() {
+        Background own = persistBackground(campaignA.getId(), "Own", 7);
+        persistBackground(campaignB.getId(), "Foreign", 1);
+        Background global = persistBackground(null, "Acolyte", 15);
+        CatalogItem robes = persistItem("Robes");
+        CatalogItem dice = persistItem("Dice");
+        CatalogItem cards = persistItem("Cards");
+        persistRow(global, 1, 1, "a game", dice, cards);
+        persistRow(global, 0, 2, null, robes);
+
+        CharacterCatalogDTO dto = catalogFor(campaignA, player);
+
+        assertThat(dto.getBackgrounds()).extracting(CatalogBackgroundDTO::getId)
+                .containsExactly(global.getId(), own.getId());
+        CatalogBackgroundDTO acolyte = dto.getBackgrounds().get(0);
+        assertThat(acolyte.getName()).isEqualTo("Acolyte");
+        assertThat(acolyte.isHomebrew()).isFalse();
+        assertThat(acolyte.getDescription()).isEqualTo("Acolyte text");
+        assertThat(acolyte.getGold()).isEqualTo(15);
+        assertThat(acolyte.getFeatures()).extracting(FeatureDTO::getName).containsExactly("Acolyte Part");
+        assertThat(acolyte.getEquipment()).extracting(CatalogBackgroundDTO.EquipmentRow::getQuantity)
+                .containsExactly(2, 1);
+        assertThat(acolyte.getEquipment().get(0).getItems()).extracting(BackgroundItemDTO::getName)
+                .containsExactly("Robes");
+        CatalogBackgroundDTO.EquipmentRow choice = acolyte.getEquipment().get(1);
+        assertThat(choice.getLabel()).isEqualTo("a game");
+        assertThat(choice.getItems()).extracting(BackgroundItemDTO::getId)
+                .containsExactly(dice.getId(), cards.getId());
+        assertThat(dto.getBackgrounds().get(1).isHomebrew()).isTrue();
+    }
+
+    @Test
+    void theCatalogueStatementCountDoesNotGrowWithTheBackgrounds() {
+        long small = catalogStatementsAfterBackgrounds(1);
+        long large = catalogStatementsAfterBackgrounds(6);
+
+        assertThat(large).isEqualTo(small);
+    }
+
+    private long catalogStatementsAfterBackgrounds(int count) {
+        for (int i = 0; i < count; i++) {
+            Background background = persistBackground(null, "Background " + seeded, 1);
+            persistRow(background, 0, 1, null, persistItem("Item " + seeded + "a"), persistItem("Item " + seeded + "b"));
+            persistRow(background, 1, 1, null, persistItem("Item " + seeded + "c"));
+            seeded++;
+        }
+        return catalogStatementsAfter(0);
     }
 }
