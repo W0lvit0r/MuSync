@@ -91,10 +91,15 @@ class InventoryItemRepositoryTest {
 
         assertThat(inventoryItemRepository.findByCharacterIdOrderByIdAsc(7L))
                 .extracting(InventoryItem::getId).containsExactly(torches.getId(), ringCopy.getId());
-        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(7L, torch.getId()))
+        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(7L, torch.getId()))
                 .contains(torches);
-        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(7L, ring.getId()))
+        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(7L, ring.getId()))
                 .isEmpty();
+        torches.setFromBackground(true);
+        inventoryItemRepository.saveAndFlush(torches);
+        assertThat(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(7L, torch.getId()))
+                .isEmpty();
+        assertThat(inventoryItemRepository.findByCharacterIdAndFromBackgroundTrue(7L)).containsExactly(torches);
         assertThat(inventoryItemRepository.countByCharacterIdAndAttunedTrue(7L)).isEqualTo(1);
         assertThat(inventoryItemRepository.findByCampaignIdAndUserIdAndCharacterIdIsNullOrderByIdAsc(1L, InventoryItem.PARTY_USER_ID))
                 .containsExactly(party);

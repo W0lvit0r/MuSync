@@ -38,6 +38,8 @@ public class CharacterDTO {
     // Feats D18: the character's feats with their picks, read-only.
     private List<CharacterFeatDTO> feats;
     private String background;
+    // Part C2: the linked background's granted parts and picked options; empty without a link.
+    private List<BackgroundFeatureDTO> backgroundFeatures = List.of();
     private String gender;
     private String age;
     private SizeEnum size;

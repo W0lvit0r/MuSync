@@ -1083,6 +1083,186 @@ class NativeCharacterRoundTripTest extends PostgresMigrationTestBase {
         return entityManager.persist(def);
     }
 
+    // ---- Part C2: a background's items on the real schema. The partial stack
+    // index (V11, narrowed by V44) exists only here, not on H2. ---------------
+
+    @Autowired
+    private org.wolvitor.Inventory.services.CharacterInventoryService inventoryService;
+    @Autowired
+    private org.wolvitor.Inventory.repos.InventoryItemRepository inventoryItemRepository;
+
+    private record BackgroundWorld(User player, Campaign campaign, CharacterDraftDTO draft,
+                                   org.wolvitor.Classes.entities.Background acolyte,
+                                   org.wolvitor.Classes.entities.Background sage,
+                                   org.wolvitor.common.entitites.CatalogItem pouch,
+                                   org.wolvitor.common.entitites.CatalogItem incense) {
+    }
+
+    private org.wolvitor.common.entitites.CatalogItem backgroundItem(String name) {
+        return entityManager.persist(new org.wolvitor.common.entitites.CatalogItem(null, name, null,
+                org.wolvitor.enums.ItemType.GEAR, org.wolvitor.enums.Rarity.COMMON, 1.0));
+    }
+
+    private static org.wolvitor.Classes.entities.Background backgroundWith(String name, int gold, int incenseCount,
+            org.wolvitor.common.entitites.CatalogItem pouch, org.wolvitor.common.entitites.CatalogItem incense) {
+        org.wolvitor.Classes.entities.Background background = new org.wolvitor.Classes.entities.Background();
+        background.setName(name);
+        background.setGold(gold);
+        org.wolvitor.Classes.entities.BackgroundEquipment pouchRow = new org.wolvitor.Classes.entities.BackgroundEquipment();
+        pouchRow.setBackground(background);
+        pouchRow.setPosition(0);
+        pouchRow.getItems().add(pouch);
+        background.getEquipment().add(pouchRow);
+        org.wolvitor.Classes.entities.BackgroundEquipment incenseRow = new org.wolvitor.Classes.entities.BackgroundEquipment();
+        incenseRow.setBackground(background);
+        incenseRow.setPosition(1);
+        incenseRow.setQuantity(incenseCount);
+        incenseRow.getItems().add(incense);
+        background.getEquipment().add(incenseRow);
+        return background;
+    }
+
+    private BackgroundWorld backgroundWorld(String key) {
+        User player = entityManager.persist(new User(null, "Player", "player@" + key + ".invalid", null, null, true, null));
+        Campaign campaign = entityManager.persist(new Campaign(key, "code-" + key,
+                new ArrayList<>(List.of(player)), player, Collections.emptyList(), new SettingsEntity(null, key, false)));
+        CharacterClass fighter = new CharacterClass(null, null, key + " Fighter", new ArrayList<>());
+        fighter.setHitDie(Die.D10);
+        entityManager.persist(fighter);
+        Species parent = entityManager.persist(new Species(null, null, null, key + " Parent"));
+        Species dwarf = new Species(null, null, parent, key + " Dwarf");
+        dwarf.getSizes().add(SizeEnum.MEDIUM);
+        entityManager.persist(dwarf);
+        parent.getSubspecies().add(dwarf);
+        org.wolvitor.common.entitites.CatalogItem pouch = backgroundItem(key + " Pouch");
+        org.wolvitor.common.entitites.CatalogItem incense = backgroundItem(key + " Incense");
+        org.wolvitor.Classes.entities.Background acolyte = backgroundWith(key + " Acolyte", 15, 5, pouch, incense);
+        entityManager.persist(acolyte);
+        // The Sage gives the same items: the old rows and the new ones meet on a switch.
+        org.wolvitor.Classes.entities.Background sage = backgroundWith(key + " Sage", 10, 1, pouch, incense);
+        entityManager.persist(sage);
+        entityManager.flush();
+        CharacterDraftDTO draft = new CharacterDraftDTO();
+        draft.setName("Thorin");
+        draft.setClasses(new ArrayList<>(List.of(classEntry(fighter.getId(), 1))));
+        draft.setSpeciesId(dwarf.getId());
+        Map<Ability, Integer> scores = new EnumMap<>(Ability.class);
+        for (Ability ability : Ability.values()) {
+            scores.put(ability, 10);
+        }
+        draft.setAbilities(scores);
+        draft.setSpellPicks(true);
+        return new BackgroundWorld(player, campaign, draft, acolyte, sage, pouch, incense);
+    }
+
+    private static org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO backgroundDraft(BackgroundWorld world,
+            org.wolvitor.Classes.entities.Background background) {
+        org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO dto = new org.wolvitor.dtos.CharacterSheet.BackgroundDraftDTO();
+        dto.setBackgroundId(background == null ? null : background.getId());
+        if (background != null) {
+            dto.setEquipmentItemIds(new ArrayList<>(List.of(world.pouch().getId(), world.incense().getId())));
+        }
+        return dto;
+    }
+
+    private Long createWithBackground(BackgroundWorld world, org.wolvitor.Classes.entities.Background background) {
+        world.draft().setBackground(background == null ? null : backgroundDraft(world, background));
+        ResponseEntity<?> response = service.create(world.campaign().getId(), world.player().getId(), world.draft());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        entityManager.flush();
+        entityManager.clear();
+        return ((CharacterDTO) response.getBody()).getId();
+    }
+
+    private void saveBackground(BackgroundWorld world, Long id, org.wolvitor.Classes.entities.Background background) {
+        world.draft().setBackground(backgroundDraft(world, background));
+        assertThat(service.update(world.campaign().getId(), world.player().getId(), id, world.draft()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private void buy(BackgroundWorld world, Long id, org.wolvitor.common.entitites.CatalogItem item, int quantity) {
+        assertThat(inventoryService.addItem(world.campaign().getId(), world.player().getId(), id,
+                new org.wolvitor.dtos.Inventory.AddInventoryItemRequestDTO(item.getId(), quantity)).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private List<org.assertj.core.groups.Tuple> holdings(Long id) {
+        return inventoryItemRepository.findByCharacterIdOrderByIdAsc(id).stream()
+                .map(row -> org.assertj.core.groups.Tuple.tuple(row.getCatalogItem().getId(), row.getQuantity(), row.isFromBackground()))
+                .toList();
+    }
+
+    private static org.assertj.core.groups.Tuple held(org.wolvitor.common.entitites.CatalogItem item, int quantity, boolean flagged) {
+        return org.assertj.core.groups.Tuple.tuple(item.getId(), quantity, flagged);
+    }
+
+    @Test
+    void boughtItemsSurviveASwitch() {
+        BackgroundWorld world = backgroundWorld("bought-survive");
+        Long id = createWithBackground(world, null);
+        buy(world, id, world.pouch(), 3);
+
+        // The bought stack and the background's row of one item, side by side.
+        saveBackground(world, id, world.acolyte());
+        assertThat(holdings(id)).containsExactlyInAnyOrder(held(world.pouch(), 3, false),
+                held(world.pouch(), 1, true), held(world.incense(), 5, true));
+
+        // A switch to a background giving the same items: only the flagged rows go.
+        saveBackground(world, id, world.sage());
+        assertThat(holdings(id)).containsExactlyInAnyOrder(held(world.pouch(), 3, false),
+                held(world.pouch(), 1, true), held(world.incense(), 1, true));
+
+        saveBackground(world, id, null);
+        assertThat(holdings(id)).containsExactly(held(world.pouch(), 3, false));
+    }
+
+    @Test
+    void addingAnItemNeverJoinsABackgroundRow() {
+        BackgroundWorld world = backgroundWorld("adding-stacks");
+        Long id = createWithBackground(world, world.acolyte());
+
+        // No bought stack yet: a new unflagged one beside the background's row ...
+        buy(world, id, world.pouch(), 2);
+        assertThat(holdings(id)).containsExactlyInAnyOrder(held(world.pouch(), 1, true),
+                held(world.pouch(), 2, false), held(world.incense(), 5, true));
+
+        // ... and the next purchase stacks on the bought row.
+        buy(world, id, world.pouch(), 1);
+        assertThat(holdings(id)).containsExactlyInAnyOrder(held(world.pouch(), 1, true),
+                held(world.pouch(), 3, false), held(world.incense(), 5, true));
+    }
+
+    @Test
+    void aBackgroundRoundTrip() {
+        BackgroundWorld world = backgroundWorld("background-round-trip");
+        Long id = createWithBackground(world, world.acolyte());
+        assertThat(characterRepository.findById(id).orElseThrow().getGold()).isEqualTo(15);
+
+        ResponseEntity<?> editor = service.getForEdit(world.campaign().getId(), world.player().getId(), id);
+        assertThat(((CharacterEditorDTO) editor.getBody()).getBackground().getBackgroundId())
+                .isEqualTo(world.acolyte().getId());
+        entityManager.clear();
+
+        buy(world, id, world.pouch(), 1);
+        saveBackground(world, id, world.sage());
+        Character switched = characterRepository.findById(id).orElseThrow();
+        assertThat(switched.getBackground()).isEqualTo(world.sage().getName());
+        assertThat(switched.getGold()).isEqualTo(25);
+        assertThat(holdings(id)).hasSize(3);
+        entityManager.clear();
+
+        saveBackground(world, id, null);
+        Character cleared = characterRepository.findById(id).orElseThrow();
+        assertThat(cleared.getLinkedBackground()).isNull();
+        assertThat(cleared.getBackground()).isNull();
+        assertThat(cleared.getGold()).isEqualTo(25);
+        assertThat(holdings(id)).containsExactly(held(world.pouch(), 1, false));
+    }
+
     private static Feature choice(CharacterClass cls, String name, SelectionType type) {
         Feature feature = new Feature();
         feature.setName(name);

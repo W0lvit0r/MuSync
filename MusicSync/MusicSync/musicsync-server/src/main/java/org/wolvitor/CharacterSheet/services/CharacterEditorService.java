@@ -24,6 +24,9 @@ import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.CharacterSheet.utils.CharacterDtoAssembler;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
+import org.wolvitor.Classes.entities.Background;
+import org.wolvitor.Classes.entities.BackgroundEquipment;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
@@ -33,14 +36,18 @@ import org.wolvitor.Classes.repos.CharacterClassRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.Classes.repos.SpeciesRepository;
 import org.wolvitor.Classes.repos.SubclassRepository;
+import org.wolvitor.Classes.services.BackgroundCatalog;
 import org.wolvitor.Classes.services.FeatCatalog;
 import org.wolvitor.Classes.services.FeatFeatures;
 import org.wolvitor.Classes.services.FeatPrerequisites;
 import org.wolvitor.Classes.services.SpeciesLinker;
+import org.wolvitor.Inventory.entities.InventoryItem;
+import org.wolvitor.Inventory.repos.InventoryItemRepository;
 import org.wolvitor.Inventory.services.CharacterInventoryService;
 import org.wolvitor.Spells.entities.Spell;
 import org.wolvitor.Spells.repos.SpellRepository;
 import org.wolvitor.common.entitites.Campaign;
+import org.wolvitor.common.entitites.CatalogItem;
 import org.wolvitor.common.repos.CampaignRepository;
 import org.wolvitor.common.utils.CampaignAuthUtils;
 import org.wolvitor.dtos.CharacterSheet.CharacterDraftDTO;
@@ -107,6 +114,8 @@ public class CharacterEditorService {
     private final SheetCalculator sheetCalculator;
     private final SpellRepository spellRepository;
     private final ClassSpellRules classSpellRules;
+    private final BackgroundCatalog backgroundCatalog;
+    private final InventoryItemRepository inventoryItemRepository;
 
     @Transactional
     public ResponseEntity<?> create(Long campaignId, Long userId, CharacterDraftDTO draft) {
@@ -137,6 +146,7 @@ public class CharacterEditorService {
         }
         Character saved = characterRepository.save(character);
         applyChosenSpells(saved, draft, userId);
+        applyBackgroundItems(saved, draft, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(characterDtoAssembler.toDto(saved));
     }
 
@@ -182,6 +192,7 @@ public class CharacterEditorService {
         }
         // Before the draft is applied: it drops class entries with their spell rows.
         DraftSpells draftSpells = draftSpells(character, draft);
+        Long linkedBefore = character.getLinkedBackground() == null ? null : character.getLinkedBackground().getId();
         List<NewFeat> newRows = applyDraft(character, draft, campaignId);
         List<DraftFieldErrorDTO> rejected = errorsAfterApply(character, draft, newRows, draftSpells);
         if (!rejected.isEmpty()) {
@@ -190,6 +201,7 @@ public class CharacterEditorService {
         }
         Character saved = characterRepository.save(character);
         applyChosenSpells(saved, draft, userId);
+        applyBackgroundItems(saved, draft, linkedBefore);
         return ResponseEntity.ok(characterDtoAssembler.toDto(saved));
     }
 
@@ -683,8 +695,145 @@ public class CharacterEditorService {
             speciesLinker.link(character, species);
         }
         character.setSpecies(species.getName());
-        applyPicks(character, draft.getPicks(), draft.isSpellPicks());
+        // Before the picks: they see the new link, and a gone background's picks are out.
+        applyBackground(character, draft.getBackground(), campaignId);
+        applyPicks(character, draft.getPicks(), draft.isSpellPicks(),
+                draft.getBackground() == null ? unnamedBackgroundChoices(character, draft.getPicks()) : Set.of());
         return applyFeats(character, draft.getFeats(), campaignId, draft.isSpellPicks());
+    }
+
+    // Part C2 P1/P2/W4: the link, the text and the replacements follow a sent
+    // background; absent leaves them alone. On a switch or a clear the old
+    // background's picks go even when the draft's picks are null. A character
+    // never linked keeps its PDF text.
+    private void applyBackground(Character character, BackgroundDraftDTO draft, Long campaignId) {
+        if (draft == null) {
+            return;
+        }
+        Background stored = character.getLinkedBackground();
+        if (stored == null && draft.getBackgroundId() == null) {
+            return;
+        }
+        Background next = draft.getBackgroundId() == null ? null
+                : backgroundCatalog.findVisible(campaignId, draft.getBackgroundId()).orElseThrow();
+        if (stored != null && (next == null || !stored.getId().equals(next.getId()))) {
+            Set<Long> gone = featureIds(stored);
+            character.getPicks().removeIf(pick -> gone.contains(pick.getSelectionFeature().getId()));
+        }
+        character.setLinkedBackground(next);
+        character.setBackground(next == null ? null : next.getName());
+        applyReplacements(character, next == null ? List.of() : BackgroundDraftRules.replacements(draft));
+    }
+
+    private record ReplacementKey(Long replacedSkillId, String replacedTool, Long replacementSkillId,
+                                  String replacementTool) {
+        static ReplacementKey of(BackgroundReplacementDTO row) {
+            return new ReplacementKey(row.getReplacedSkillId(), row.getReplacedTool(), row.getReplacementSkillId(),
+                    row.getReplacementTool());
+        }
+
+        static ReplacementKey of(CharacterBackgroundReplacement row) {
+            return new ReplacementKey(row.getReplacedSkill() == null ? null : row.getReplacedSkill().getId(),
+                    row.getReplacedTool(), row.getReplacementSkill() == null ? null : row.getReplacementSkill().getId(),
+                    row.getReplacementTool());
+        }
+    }
+
+    // An unchanged list keeps its rows; a changed one is replaced as a whole.
+    private void applyReplacements(Character character, List<BackgroundReplacementDTO> drafts) {
+        List<CharacterBackgroundReplacement> rows = character.getBackgroundReplacements();
+        if (rows.stream().map(ReplacementKey::of).toList().equals(drafts.stream().map(ReplacementKey::of).toList())) {
+            return;
+        }
+        rows.clear();
+        for (BackgroundReplacementDTO draft : drafts) {
+            CharacterBackgroundReplacement row = new CharacterBackgroundReplacement();
+            row.setCharacter(character);
+            row.setReplacedTool(draft.getReplacedTool());
+            row.setReplacementTool(draft.getReplacementTool());
+            if (draft.getReplacedSkillId() != null) {
+                row.setReplacedSkill(skillDefinitionRepository.findById(draft.getReplacedSkillId()).orElseThrow());
+                SkillDefinition skill = skillDefinitionRepository.findById(draft.getReplacementSkillId()).orElseThrow();
+                row.setReplacementSkill(skill);
+                // The grant lands on a skill row, as for a picked skill (P9).
+                ensureSkillRow(character, skill);
+            }
+            rows.add(row);
+        }
+    }
+
+    // P8: an older client knows nothing of a background's choices. With
+    // background absent, the stored link's choices its picks do not name stay.
+    private static Set<Long> unnamedBackgroundChoices(Character character, List<PickDraftDTO> drafts) {
+        if (drafts == null || character.getLinkedBackground() == null) {
+            return Set.of();
+        }
+        Set<Long> ids = featureIds(character.getLinkedBackground());
+        drafts.stream().filter(java.util.Objects::nonNull).map(PickDraftDTO::getFeatureId).forEach(ids::remove);
+        return ids;
+    }
+
+    // Every feature of the background's tree.
+    private static Set<Long> featureIds(Background background) {
+        Set<Long> ids = new HashSet<>();
+        background.getFeatures().forEach(feature -> collectFeatureIds(feature, ids));
+        return ids;
+    }
+
+    private static void collectFeatureIds(Feature feature, Set<Long> ids) {
+        ids.add(feature.getId());
+        feature.getOptions().forEach(option -> collectFeatureIds(option, ids));
+    }
+
+    // Owner rulings: items and gold come only with the Finish that sets or
+    // changes the background, and only on a native character (an imported one's
+    // inventory is never touched). A switch or a clear removes what is left of
+    // the old rows and keeps all coins. Runs after every check, so a rejected
+    // save never gets here. linkedBefore: the stored link before applyDraft.
+    private void applyBackgroundItems(Character character, CharacterDraftDTO draft, Long linkedBefore) {
+        BackgroundDraftDTO background = draft.getBackground();
+        if (background == null || character.isImported()
+                || java.util.Objects.equals(linkedBefore, background.getBackgroundId())) {
+            return;
+        }
+        if (linkedBefore != null) {
+            inventoryItemRepository.deleteAll(inventoryItemRepository.findByCharacterIdAndFromBackgroundTrue(character.getId()));
+        }
+        Background linked = character.getLinkedBackground();
+        if (linked == null) {
+            return;
+        }
+        List<BackgroundEquipment> rows = linked.getEquipment();
+        for (int i = 0; i < rows.size(); i++) {
+            BackgroundEquipment row = rows.get(i);
+            Long chosen = background.getEquipmentItemIds() == null ? null : background.getEquipmentItemIds().get(i);
+            grantItem(character, row, chosen);
+        }
+        if (linked.getGold() > 0) {
+            character.setGold((character.getGold() == null ? 0 : character.getGold()) + linked.getGold());
+        }
+    }
+
+    // P3: a fixed row always grants its item, whatever its entry says; a choice
+    // row grants what was chosen, nothing when left open. P7: an attunable item
+    // gets one row per copy.
+    private void grantItem(Character character, BackgroundEquipment row, Long chosen) {
+        CatalogItem item;
+        if (row.getItems().size() == 1) {
+            item = row.getItems().get(0);
+        } else if (chosen == null) {
+            return;
+        } else {
+            item = row.getItems().stream().filter(candidate -> chosen.equals(candidate.getId())).findFirst().orElseThrow();
+        }
+        int copies = item.isAttunable() ? row.getQuantity() : 1;
+        int quantity = item.isAttunable() ? 1 : row.getQuantity();
+        for (int copy = 0; copy < copies; copy++) {
+            InventoryItem entry = InventoryItem.forCharacter(character.getCampaignId(), character.getOwnerId(),
+                    character.getId(), item, quantity);
+            entry.setFromBackground(true);
+            inventoryItemRepository.save(entry);
+        }
     }
 
     // B2b: a feat row that is new in this save -- a new entry, or a stored row
@@ -894,7 +1043,9 @@ public class CharacterEditorService {
     // several, also stays when the draft names no pick of that kind for its
     // choice -- unless that choice is no longer open on the saved character
     // (level lowered, option unpicked, class or species gone).
-    private void applyPicks(Character character, List<PickDraftDTO> drafts, boolean spellPicks) {
+    //
+    // keptChoices (Part C2 P8): choices whose stored picks stay, unnamed.
+    private void applyPicks(Character character, List<PickDraftDTO> drafts, boolean spellPicks, Set<Long> keptChoices) {
         if (drafts == null) {
             return;
         }
@@ -910,6 +1061,7 @@ public class CharacterEditorService {
             }
         }
         character.getPicks().removeIf(pick -> pick.getAbility() == null && !wanted.contains(PickKey.of(pick))
+                && !keptChoices.contains(pick.getSelectionFeature().getId())
                 && (spellPicks || pick.getSpell() == null
                         || spellChoices.contains(pick.getSelectionFeature().getId())));
         Set<PickKey> stored = new HashSet<>();
@@ -943,7 +1095,7 @@ public class CharacterEditorService {
             character.getPicks().removeIf(pick -> pick.getSpell() != null
                     && !open.containsKey(pick.getSelectionFeature().getId()));
         }
-        applyAbilityPicks(character, drafts, open);
+        applyAbilityPicks(character, drafts, open, keptChoices);
     }
 
     // The open choices of the character as it stands (classes, species and
@@ -973,7 +1125,7 @@ public class CharacterEditorService {
     // (empty with it) -- a picked spellcasting ability of one of them stays
     // when the draft names no ability for it.
     private void applyAbilityPicks(Character character, List<PickDraftDTO> drafts,
-                                   Map<Long, Feature> keptWhenUnnamed) {
+                                   Map<Long, Feature> keptWhenUnnamed, Set<Long> keptChoices) {
         Map<Long, List<Ability>> wantedAbilities = new LinkedHashMap<>();
         for (PickDraftDTO draft : drafts) {
             if (draft == null || draft.getFeatureId() == null) {
@@ -998,6 +1150,9 @@ public class CharacterEditorService {
                 return false;
             }
             Long selectionId = pick.getSelectionFeature().getId();
+            if (keptChoices.contains(selectionId)) {
+                return false;
+            }
             Feature open = keptWhenUnnamed.get(selectionId);
             if (open != null && !wantedAbilities.containsKey(selectionId)
                     && FeatFeatures.isPickedSpellcastingSelection(open)) {

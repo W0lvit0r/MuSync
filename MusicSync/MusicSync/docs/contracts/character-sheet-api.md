@@ -83,6 +83,7 @@ six fields in this project's history:
   "name": "Gordon Tumbleweed",
   "species": "Lightfoot Halfling",
   "background": "Sailor",
+  "backgroundFeatures": [ { "name": "Shelter of the Faithful", "description": "..." } ],
   "gender": "Female",
   "age": "34",
   "size": "SMALL",
@@ -775,6 +776,20 @@ Request body (`CharacterDraftDTO`):
   text, the replacements and the items alone (older clients); the stored link's
   choices stay open for `picks`. Present with `backgroundId: null` means no
   background. See "Background validation" below.
+  - Saving: picking sets the `background` text to the background's name;
+    `backgroundId: null` clears the text only if a background was linked (a
+    character never linked keeps its PDF text). `replacements` replace the stored
+    ones and go with the link. On a switch or a clear the old background's picks
+    go too, even with `picks: null`. With `background` absent, stored picks of the
+    linked background that `picks` does not name stay.
+  - Items and gold: only on the save that sets or changes the background, and
+    only on a character that was not imported. What is left of the old
+    background's inventory rows is removed; all coins stay; the new background's
+    items and gold are added. A fixed row (one item) is always granted, whatever
+    its `equipmentItemIds` entry says; a choice row with `null` grants nothing. An
+    attunable item gets one entry per copy. Inventory entries a background granted
+    never stack with others: the player's own stack of that item is a second entry
+    and is never removed. Moved to the party, they become ordinary party items.
 - `spellPicks` (B3a, boolean, **absent = `false`**): the client knows spell
   picks -- it sends `spellIds` and the spellcasting ability picked among
   several, on the character's own `picks` and on each feat's. Every current
@@ -933,6 +948,8 @@ derived values). Only the character's owner or the campaign's DM.
 }
 ```
 
+- `proficientSkillIds` does not include replacement skills: they count only
+  while the background is linked, so the client adds `background.replacements`.
 - `background` (Part C2) is the linked background and its replacements;
   `backgroundId` is `null` and `replacements` `[]` without a link (a background
   only read from a PDF is text). `equipmentItemIds` is always `[]`: the choices

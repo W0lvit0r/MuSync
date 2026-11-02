@@ -217,7 +217,7 @@ class CharacterInventoryServiceTest {
         givenSaveReturnsItsArgument();
         InventoryItem torches = entry(30L, torch(), 5);
         when(catalogItemRepository.findById(20L)).thenReturn(Optional.of(torch()));
-        when(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(CHARACTER_ID, 20L))
+        when(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(CHARACTER_ID, 20L))
                 .thenReturn(Optional.of(torches));
         when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of(torches));
 
@@ -234,7 +234,7 @@ class CharacterInventoryServiceTest {
         givenLockedCharacter();
         givenSaveReturnsItsArgument();
         when(catalogItemRepository.findById(20L)).thenReturn(Optional.of(torch()));
-        when(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(CHARACTER_ID, 20L))
+        when(inventoryItemRepository.findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(CHARACTER_ID, 20L))
                 .thenReturn(Optional.empty());
 
         service.addItem(CAMPAIGN_ID, DM_ID, CHARACTER_ID, new AddInventoryItemRequestDTO(20L, 3));
@@ -265,7 +265,7 @@ class CharacterInventoryServiceTest {
             assertThat(copy.isAttuned()).isFalse();
             assertThat(copy.getCharacterId()).isEqualTo(CHARACTER_ID);
         });
-        verify(inventoryItemRepository, never()).findFirstByCharacterIdAndCatalogItem_IdAndStackableTrue(any(), any());
+        verify(inventoryItemRepository, never()).findFirstByCharacterIdAndCatalogItem_IdAndStackableTrueAndFromBackgroundFalse(any(), any());
     }
 
     @Test
@@ -404,6 +404,47 @@ class CharacterInventoryServiceTest {
         assertThat(ringCopy.isAttuned()).isFalse();
         verify(inventoryItemRepository).save(ringCopy);
         verify(inventoryItemRepository, never()).delete(any());
+    }
+
+    // Part C2: a background's row and the party. No route moves a row from the
+    // party to a character, so this pins the only crossing there is: what
+    // reaches the party is an unflagged party stack, whatever was flagged.
+    @Test
+    void movingFromPartyNeverJoinsABackgroundRow() {
+        givenCampaign();
+        givenLockedCharacter();
+        givenSaveReturnsItsArgument();
+        InventoryItem incense = entry(30L, torch(), 5);
+        incense.setFromBackground(true);
+        when(inventoryItemRepository.findById(30L)).thenReturn(Optional.of(incense));
+        when(inventoryItemRepository.findFirstByCampaignIdAndUserIdAndCharacterIdIsNullAndCatalogItem_IdAndStackableTrue(
+                CAMPAIGN_ID, InventoryItem.PARTY_USER_ID, 20L)).thenReturn(Optional.empty());
+
+        service.moveToParty(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, 30L, new InventoryQuantityRequestDTO(2));
+
+        assertThat(incense.getQuantity()).isEqualTo(3);
+        assertThat(incense.isFromBackground()).isTrue();
+        ArgumentCaptor<InventoryItem> saved = ArgumentCaptor.forClass(InventoryItem.class);
+        verify(inventoryItemRepository, org.mockito.Mockito.times(2)).save(saved.capture());
+        InventoryItem party = saved.getAllValues().get(1);
+        assertThat(party.getUserId()).isEqualTo(InventoryItem.PARTY_USER_ID);
+        assertThat(party.getQuantity()).isEqualTo(2);
+        assertThat(party.isFromBackground()).isFalse();
+    }
+
+    @Test
+    void aMovedSingleCopyLosesTheFlag() {
+        givenCampaign();
+        givenLockedCharacter();
+        givenSaveReturnsItsArgument();
+        InventoryItem ringCopy = entry(31L, ring(), 1);
+        ringCopy.setFromBackground(true);
+        when(inventoryItemRepository.findById(31L)).thenReturn(Optional.of(ringCopy));
+
+        service.moveToParty(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID, 31L, new InventoryQuantityRequestDTO(1));
+
+        assertThat(ringCopy.getCharacterId()).isNull();
+        assertThat(ringCopy.isFromBackground()).isFalse();
     }
 
     @Test
