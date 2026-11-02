@@ -63,7 +63,7 @@ export default function CharacterEditorView() {
   const errors: DraftFieldError[] =
     serverErrors ?? (attempted && catalog
       ? validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext, spells,
-        spellContext)
+        spellContext, originalBackgroundId)
       : []);
 
   // Covers reload/close. In-app navigation is guarded by confirmLeave;
@@ -127,7 +127,7 @@ export default function CharacterEditorView() {
     setSaveMessage(null);
     // Validated here as well as in save() so the jump happens at once.
     const clientErrors = validateDraft(draft, catalog, originalAbilities, baselineSkillIds, proficiencyLabels, featContext,
-      spells, spellContext);
+      spells, spellContext, originalBackgroundId);
     if (clientErrors.length > 0) {
       showErrors(clientErrors);
       return;

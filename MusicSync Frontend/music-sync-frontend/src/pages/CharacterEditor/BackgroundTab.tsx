@@ -46,9 +46,10 @@ export default function BackgroundTab({
     : (catalog.backgrounds ?? []).find((background) => background.id === originalBackgroundId);
   // Owner ruling: a switch (or clearing) removes what is left of the old
   // background's items; imported characters never had any.
+  // The catalogue's list may have changed since the items were granted, so
+  // any switch or clear of a linked background warns.
   const switchWarning = !imported && original !== undefined && original.id !== linkedId
-    && (original.equipment ?? []).length > 0
-    ? `What is left of ${original.name}'s items will be removed. Coins stay.`
+    ?`What is left of ${original.name}'s items will be removed. Coins stay.`
     : null;
 
   if (linkedId !== null) {
@@ -142,7 +143,7 @@ function Replacements({ draft, catalog, errors, originalBackgroundId, imported, 
   pickContext: PickContext;
   onChange: (change: DraftUpdate) => void;
 }) {
-  const duplicates = backgroundDuplicates(draft, catalog);
+  const duplicates = backgroundDuplicates(draft, catalog, pickContext.labels);
   if (duplicates.skillIds.length === 0 && duplicates.tools.length === 0) return null;
   const rows = draft.background?.replacements ?? [];
   const toolLabels = proficiencyLabelsFor(pickContext.labels, "TOOL") ?? {};
@@ -153,6 +154,12 @@ function Replacements({ draft, catalog, errors, originalBackgroundId, imported, 
   // offered when the draft with it has no error at its row.
   function offered(candidate: BackgroundReplacement): boolean {
     const index = rows.findIndex((row) => equal(row, candidate));
+    // What another row already chose is not offered again (the rules only
+    // look at earlier rows).
+    const chosenElsewhere = rows.some((row, i) => i !== index
+      && ((candidate.replacementSkillId != null && row.replacementSkillId === candidate.replacementSkillId)
+        || (candidate.replacementTool != null && row.replacementTool === candidate.replacementTool)));
+    if (chosenElsewhere) return false;
     const at = index === -1 ? rows.length : index;
     const trial: CharacterDraft = {
       ...draft,

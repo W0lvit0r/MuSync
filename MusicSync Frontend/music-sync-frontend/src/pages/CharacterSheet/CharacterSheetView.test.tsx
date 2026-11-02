@@ -97,6 +97,23 @@ describe("CharacterSheetView", () => {
     expect(screen.getByTestId("feat-1")).toHaveTextContent("Tough");
   });
 
+  it("shows the linked background's features", () => {
+    mockHook({
+      character: buildCharacterDTO({
+        backgroundFeatures: [{ name: "Shelter of the Faithful", description: "Free healing at temples." }],
+      }),
+    });
+    renderAt("/charactersheet/7/1/1");
+    expect(screen.getByText("Background features")).toBeInTheDocument();
+    expect(screen.getByTestId("background-features")).toHaveTextContent("Shelter of the Faithful");
+  });
+
+  it("shows no background block without features", () => {
+    mockHook({ character: buildCharacterDTO({ backgroundFeatures: [] }) });
+    renderAt("/charactersheet/7/1/1");
+    expect(screen.queryByTestId("background-features")).not.toBeInTheDocument();
+  });
+
   it("shows the loaded character's skill panel tabs", () => {
     mockHook({ character: buildCharacterDTO() });
     renderAt("/charactersheet/7/1/1");

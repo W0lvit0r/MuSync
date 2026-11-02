@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import BackgroundTab from "./BackgroundTab";
 import {
-  BACKGROUNDS, buildBackgroundCatalog, buildChoice, buildPick, buildPickContext, buildValidDraft,
+  BACKGROUNDS, buildBackgroundCatalog, buildChoice, buildFeature, buildGrant, buildPick, buildPickContext, buildValidDraft,
   FEATURES, ITEMS, SKILLS,
 } from "@/test/characterEditorFixtures";
 import type { CharacterCatalog, CharacterDraft, DraftFieldError } from "@/types/CharacterEditorTypes";
@@ -201,10 +201,34 @@ describe("BackgroundTab", () => {
     expect(screen.queryByText(/will be removed/)).not.toBeInTheDocument();
   });
 
-  it("noSwitchWarningWhenTheOldBackgroundHadNoItems", () => {
+  // The catalogue's equipment list may have changed since the items were granted.
+  it("switchWarnsEvenWhenTheOldBackgroundsListIsNowEmpty", () => {
     setup(chosen(BACKGROUNDS.guide, {}, [ITEMS.pouch, null]), { originalBackgroundId: BACKGROUNDS.wanderer });
 
-    expect(screen.queryByText(/will be removed/)).not.toBeInTheDocument();
+    expect(screen.getByText("What is left of Wanderer's items will be removed. Coins stay.")).toBeInTheDocument();
+  });
+
+  it("twoReplacementsNeverOfferEachOthersChoice", () => {
+    // Perception from the Hill Dwarf and Stealth from a class grant are both duplicates.
+    const catalog = buildBackgroundCatalog();
+    catalog.classes[0].features.push(buildFeature({
+      id: 700, name: "Class grant", passives: [buildGrant(7, "SKILL", SKILLS.stealth)],
+    }));
+    const draft = chosen(BACKGROUNDS.guide, { speciesId: 21 }, [ITEMS.pouch, null]);
+    draft.background!.replacements = [
+      { replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.athletics, replacementTool: null },
+      { replacedSkillId: SKILLS.stealth, replacedTool: null, replacementSkillId: SKILLS.history, replacementTool: null },
+    ];
+    setup(draft, { catalog });
+
+    const first = within(screen.getByRole("combobox", { name: "Replace Perception with" }))
+      .getAllByRole("option").map((option) => option.textContent);
+    const second = within(screen.getByRole("combobox", { name: "Replace Stealth with" }))
+      .getAllByRole("option").map((option) => option.textContent);
+    expect(first).toContain("Athletics");
+    expect(first).not.toContain("History");
+    expect(second).toContain("History");
+    expect(second).not.toContain("Athletics");
   });
 
   it("importedSaysNoItems", () => {

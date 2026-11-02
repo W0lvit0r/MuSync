@@ -152,6 +152,15 @@ function checkLength(field: string, value: string | null | undefined, errors: Dr
   }
 }
 
+// The gate the server puts before the background's replacements: no CLASS or
+// SPECIES error.
+export function classesAndSpeciesValid(draft: CharacterDraft, catalog: CharacterCatalog): boolean {
+  const errors: DraftFieldError[] = [];
+  validateClasses(draft, catalog, errors);
+  validateSpecies(draft, catalog, errors);
+  return errors.length === 0;
+}
+
 function isValidLevel(level: number | null | undefined): level is number {
   return typeof level === "number" && Number.isFinite(level) && level >= 1 && level <= 20;
 }

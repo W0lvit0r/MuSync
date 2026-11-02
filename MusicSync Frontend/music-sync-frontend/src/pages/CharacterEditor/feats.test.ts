@@ -491,6 +491,27 @@ describe("unmetPrerequisites", () => {
     expect(unmet(featById(FEATS.mediumArmorMaster), draft)).toEqual([]);
   });
 
+  // C2 P4: a replacement tool is held while the background is linked.
+  it("featPrerequisitesSeeReplacementTools", () => {
+    const withGuide = buildBackgroundCatalog();
+    const masons = featWith([buildPrerequisite({
+      type: "PROFICIENCY", proficiencyCategory: "TOOL", proficiencyValue: "MASONS_TOOLS",
+    })]);
+    const picked = [buildPick(FEATURES.toolChoice, { values: ["SMITHS_TOOLS"] })];
+    const replaced = {
+      ...draftOf([entry(FIGHTER, 1)], picked, [], 21),
+      background: {
+        backgroundId: BACKGROUNDS.guide,
+        replacements: [{ replacedSkillId: null, replacedTool: "SMITHS_TOOLS", replacementSkillId: null, replacementTool: "MASONS_TOOLS" }],
+        equipmentItemIds: [],
+      },
+    };
+    const unreplaced = { ...replaced, background: { ...replaced.background, replacements: [] } };
+
+    expect(unmet(masons, replaced, withGuide)).toEqual([]);
+    expect(unmet(masons, unreplaced, withGuide)).toHaveLength(1);
+  });
+
   // C2: the draft's background grants count like the species'.
   it("featPrerequisitesSeeBackgroundGrants", () => {
     const armored = buildFeatCatalog();
@@ -807,7 +828,7 @@ describe("trimFeats", () => {
     };
     const background = { backgroundId: BACKGROUNDS.guide, replacements: [replacement], equipmentItemIds: [] };
     // The Changeling grants no Perception.
-    const trimmed = trimDraft(buildValidDraft({ speciesId: 22, background }), withBackgrounds, buildFeatContext());
+    const trimmed = trimDraft(buildValidDraft({ speciesId: 22, size: "MEDIUM", background }), withBackgrounds, buildFeatContext());
     expect(trimmed.draft.background?.replacements).toEqual([]);
     expect(trimmed.notices).toHaveLength(1);
     expect(trimmed.notices[0]).toContain("Perception");

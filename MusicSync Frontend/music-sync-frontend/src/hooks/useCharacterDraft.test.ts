@@ -375,6 +375,7 @@ describe("useCharacterDraft", () => {
     vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
     vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
       speciesId: 22,
+      size: "MEDIUM",
       background: {
         backgroundId: BACKGROUNDS.guide,
         replacements: [{ replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null }],

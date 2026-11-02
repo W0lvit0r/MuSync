@@ -1,4 +1,5 @@
 import { proficiencyLabelsFor } from "@/pages/DmSpace/effectUtils";
+import { classesAndSpeciesValid } from "./validateDraft";
 import type {
   BackgroundDraft,
   BackgroundReplacement,
@@ -62,6 +63,13 @@ export function replacementSkillIds(draft: CharacterDraft, catalog: CharacterCat
   return replacementsOf(draft.background).flatMap((row) => (row?.replacementSkillId != null ? [row.replacementSkillId] : []));
 }
 
+// The tools the draft's replacements give while the background is linked
+// (the feat prerequisites read them as held).
+export function replacementToolValues(draft: CharacterDraft, catalog: CharacterCatalog): string[] {
+  if (backgroundOf(draft, catalog) === null) return [];
+  return replacementsOf(draft.background).flatMap((row) => (row?.replacementTool != null ? [row.replacementTool] : []));
+}
+
 function replacementsOf(background: BackgroundDraft | null | undefined): BackgroundReplacement[] {
   return background?.replacements ?? [];
 }
@@ -88,31 +96,34 @@ function addFixed(feature: FeatureDTO, firstClass: boolean, held: Held) {
   }
 }
 
-// A picked value is a tool when the choice's one value category is TOOL. A
-// choice of two value categories (tool and armor, say) is left out: telling
-// the constants apart needs the labels, and the server still decides.
-function takesTools(selection: FeatureDTO): boolean {
-  const others = [selection.proficiencyCategory, selection.secondProficiencyCategory];
-  return others.includes("TOOL") && others.every((category) => category == null || category === "TOOL" || category === "SKILL");
+// A picked value is a tool when the choice's one value category is TOOL. In a
+// choice of two value categories (tool and armor, say) it is one when the
+// labels know it as a tool, as the server's valueCategory does; without the
+// labels it is left out and the server decides.
+function isToolValue(selection: FeatureDTO, value: string, labels: ProficiencyLabelsDTO | null): boolean {
+  const categories = [selection.proficiencyCategory, selection.secondProficiencyCategory];
+  if (!categories.includes("TOOL")) return false;
+  if (categories.every((category) => category == null || category === "TOOL" || category === "SKILL")) return true;
+  return labels !== null && isProficiency("TOOL", value, labels);
 }
 
 // The picks of a PROFICIENCY choice, up to `allowed`. An Expertise choice that
 // requires proficiency grants none itself.
-function addPicks(selection: FeatureDTO, allowed: number, picks: PickDraft[], held: Held) {
+function addPicks(selection: FeatureDTO, allowed: number, picks: PickDraft[], held: Held, labels: ProficiencyLabelsDTO | null) {
   if (currentType(selection) !== "PROFICIENCY") return;
   const entry = pickOf(picks, selection.id);
   if (grantsSkillProficiency(selection) && counts(selection.proficiencyLevel)) {
     [...new Set(entry.skillIds)].slice(0, allowed).forEach((id) => held.skills.add(id));
   }
-  if (takesTools(selection)) {
-    [...new Set(entry.values)].slice(0, allowed).forEach((value) => held.tools.add(value));
-  }
+  [...new Set(entry.values)].slice(0, allowed)
+    .filter((value) => isToolValue(selection, value, labels))
+    .forEach((value) => held.tools.add(value));
 }
 
 // What the other sources hold: the class, subclass and species features and
 // their picks, and the active feats. Never the stored PDF proficiencies, and
 // never the background's own choice picks (W1).
-function heldByOthers(draft: CharacterDraft, catalog: CharacterCatalog): Held {
+function heldByOthers(draft: CharacterDraft, catalog: CharacterCatalog, labels: ProficiencyLabelsDTO | null): Held {
   const held = emptyHeld();
   const picks = draft.picks ?? [];
   for (const source of choiceSources(draft, catalog)) {
@@ -120,13 +131,13 @@ function heldByOthers(draft: CharacterDraft, catalog: CharacterCatalog): Held {
     for (const feature of activeFeatures(source, picks)) addFixed(feature, source.firstClass, held);
   }
   for (const choice of openChoices(draft, catalog)) {
-    if (choice.source.tab !== TAB) addPicks(choice.feature, choice.allowed, picks, held);
+    if (choice.source.tab !== TAB) addPicks(choice.feature, choice.allowed, picks, held, labels);
   }
   for (const entry of activeFeats(draft, catalog)) {
     const feat = entry == null || entry.featId == null ? undefined : (catalog.feats ?? []).find((f) => f.id === entry.featId);
     if (!feat) continue;
     for (const feature of grantedFeatures(feat, entry)) addFixed(feature, true, held);
-    for (const selection of featSelections(feat, entry)) addPicks(selection, picksNeeded(selection), entry.picks ?? [], held);
+    for (const selection of featSelections(feat, entry)) addPicks(selection, picksNeeded(selection), entry.picks ?? [], held, labels);
   }
   return held;
 }
@@ -152,10 +163,11 @@ function duplicatesOf(others: Held, fixed: Held): { skillIds: number[]; tools: s
 export function backgroundDuplicates(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
+  labels: ProficiencyLabelsDTO | null = null,
 ): { skillIds: number[]; tools: string[] } {
   const background = backgroundOf(draft, catalog);
   if (background === null) return { skillIds: [], tools: [] };
-  return duplicatesOf(heldByOthers(draft, catalog), fixedGrants(background));
+  return duplicatesOf(heldByOthers(draft, catalog, labels), fixedGrants(background));
 }
 
 // ---- replacements ----------------------------------------------------------
@@ -264,7 +276,7 @@ export function backgroundErrors(
   }
   const rows = replacementsOf(chosen);
   if (sourcesValid && rows.length > 0) {
-    replacementProblems(rows, background, heldByOthers(draft, catalog), catalog, labels).forEach((message, i) => {
+    replacementProblems(rows, background, heldByOthers(draft, catalog, labels), catalog, labels).forEach((message, i) => {
       if (message !== null) errors.push({ tab: TAB, field: `background.replacements[${i}]`, message });
     });
   }
@@ -320,8 +332,10 @@ export function trimBackground(
   const notices: string[] = [];
   const rows = replacementsOf(chosen);
   let replacements = rows;
-  if (rows.length > 0) {
-    const messages = replacementProblems(rows, background, heldByOthers(draft, catalog), catalog, labels);
+  // As on the server, the replacements are read only while the classes and the
+  // species are valid: a half-filled form keeps them.
+  if (rows.length > 0 && classesAndSpeciesValid(draft, catalog)) {
+    const messages = replacementProblems(rows, background, heldByOthers(draft, catalog, labels), catalog, labels);
     replacements = rows.filter((_, i) => messages[i] === null);
     rows.forEach((row, i) => {
       const message = messages[i];
@@ -366,7 +380,7 @@ export function unfinishedBackgroundItems(
   const items: UnfinishedItem[] = [];
 
   const rows = replacementsOf(chosen);
-  const duplicates = backgroundDuplicates(draft, catalog);
+  const duplicates = backgroundDuplicates(draft, catalog, labels);
   const replacedSkills = new Set(rows.map((row) => row?.replacedSkillId));
   const replacedTools = new Set(rows.map((row) => row?.replacedTool));
   for (const id of duplicates.skillIds) {

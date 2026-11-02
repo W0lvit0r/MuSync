@@ -40,7 +40,7 @@ import {
   type ScoreIncrease,
   type SpellIndex,
 } from "./picks";
-import { trimBackground } from "./backgrounds";
+import { replacementToolValues, trimBackground } from "./backgrounds";
 import { draftSpellBlocks, trimClassSpells, type SpellContext } from "./classSpells";
 import { derivedScores } from "./scorePreview";
 import { spellsById } from "./spells";
@@ -273,7 +273,8 @@ function met(state: PrerequisiteState, p: FeatPrerequisiteDTO): boolean {
 
 // The stored sets, the PROFICIENCY grants of the sources' active features
 // (firstClassOnly respected), the value picks of the open choices, and the
-// grants and value picks of the other active feats.
+// grants and value picks of the other active feats, and the tools the draft's
+// background replacements give.
 function proficiencies(
   draft: CharacterDraft,
   catalog: CharacterCatalog,
@@ -291,6 +292,7 @@ function proficiencies(
     for (const feature of activeFeatures(source, picks)) addGrants(feature, source.firstClass, sets);
   }
   for (const choice of openChoices(draft, catalog)) addValuePicks(choice.feature, picks, sets);
+  // C2 P4: a replacement tool counts while the background is linked.
   for (const other of others) {
     const feat = catalogFeat(catalog, other.featId);
     if (!feat) continue;

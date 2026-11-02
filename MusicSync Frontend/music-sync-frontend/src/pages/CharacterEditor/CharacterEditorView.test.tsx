@@ -5,7 +5,7 @@ import CharacterEditorView from "./CharacterEditorView";
 import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import {
-  buildBackgroundCatalog, buildCastingCatalog, buildCatalog, buildCatalogSpell, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
+  BACKGROUNDS, buildBackgroundCatalog, buildCastingCatalog, buildCatalog, buildCatalogSpell, buildEditorData, buildFeatCatalog, buildImportedEditorData, buildPick, buildPickCatalog,
   buildSpellCatalog, buildSpellPick, buildSpells, FEAT_PARTS, FEATS, FEATURES, HIGH_ELF, PDF_FEATS, SKILLS,
   SPELL_CHOICES, SPELLS, VARIANT_HUMAN,
 } from "@/test/characterEditorFixtures";
@@ -117,6 +117,21 @@ describe("CharacterEditorView", () => {
     expect(screen.getByTestId("tab-error-BACKGROUND")).toBeInTheDocument();
     expect(screen.getByText("Unknown background.")).toBeInTheDocument();
     expect(service.updateCharacter).not.toHaveBeenCalled();
+  });
+
+  // The stored background is no change: its equipment list is not read (P3).
+  it("Finish saves a character whose stored background stays, with the editor's empty equipment list", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      background: { backgroundId: BACKGROUNDS.guide, replacements: [], equipmentItemIds: [] },
+    }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    await renderEdit();
+
+    finish();
+
+    await waitFor(() => expect(service.updateCharacter).toHaveBeenCalled());
+    expect(screen.queryByTestId("tab-error-BACKGROUND")).not.toBeInTheDocument();
   });
 
   it("Finish jumps to the first tab with an error and marks every failing tab", async () => {

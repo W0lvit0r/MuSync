@@ -158,6 +158,22 @@ describe("backgroundDuplicates", () => {
     expect(backgroundDuplicates(draft, base).tools).toEqual(["SMITHS_TOOLS"]);
   });
 
+  // The server's valueCategory: a value of a two-category choice is a tool when the labels know it as one.
+  it("aToolPickOfAToolAndArmorChoiceIsADuplicateWhenTheLabelsKnowIt", () => {
+    const catalog = copy();
+    const choice = catalog.species.find((s) => s.id === HILL_DWARF)!.features.find((f) => f.id === FEATURES.toolChoice)!;
+    choice.secondProficiencyCategory = "ARMOR";
+    choice.allowedValues = ["SMITHS_TOOLS", "LIGHT_ARMOR"];
+    const labels = { ...LABELS, armorProficiencies: { LIGHT_ARMOR: "Light armor" } };
+    const tool = draftOf(chosen(), { picks: [DWARF_TOOLS("SMITHS_TOOLS")] });
+    const armor = draftOf(chosen(), { picks: [DWARF_TOOLS("LIGHT_ARMOR")] });
+
+    expect(backgroundDuplicates(tool, catalog, labels).tools).toEqual(["SMITHS_TOOLS"]);
+    expect(backgroundDuplicates(armor, catalog, labels).tools).toEqual([]);
+    // Without the labels the server decides.
+    expect(backgroundDuplicates(tool, catalog).tools).toEqual([]);
+  });
+
   it("anotherToolIsNotADuplicate", () => {
     const draft = draftOf(chosen(), { picks: [DWARF_TOOLS("MASONS_TOOLS")] });
     expect(backgroundDuplicates(draft, base).tools).toEqual([]);
@@ -482,7 +498,7 @@ describe("trimBackground", () => {
 
   it("trimmedReplacementIsNamedInTheNotice", () => {
     // The Changeling grants no Perception: the duplicate is gone.
-    const draft = draftOf(chosen({ replacements: [skillRow(SKILLS.perception, SKILLS.arcana)] }), { speciesId: CHANGELING });
+    const draft = draftOf(chosen({ replacements: [skillRow(SKILLS.perception, SKILLS.arcana)] }), { speciesId: CHANGELING, size: "MEDIUM" });
     const result = trimBackground(draft, base);
     expect(result.draft.background?.replacements).toEqual([]);
     expect(result.notices).toHaveLength(1);
@@ -495,6 +511,24 @@ describe("trimBackground", () => {
     const result = trimBackground(draft, base, LABELS);
     expect(result.draft.background?.replacements).toEqual([]);
     expect(result.notices[0]).toContain("Smith's tools");
+  });
+
+  // The server reads replacements only while classes and species are valid: a
+  // transitional state of the form must not lose them.
+  it("keepsTheRowsWhileTheSpeciesIsNotChosen", () => {
+    const draft = draftOf(chosen({ replacements: [skillRow(SKILLS.perception, SKILLS.arcana)] }), { speciesId: null });
+    const result = trimBackground(draft, base);
+    expect(result.draft).toBe(draft);
+    expect(result.notices).toEqual([]);
+  });
+
+  it("keepsTheRowsWhileAClassLevelIsBlank", () => {
+    // Stealth is no duplicate: without the gate this row would go.
+    const base2 = draftOf(chosen({ replacements: [skillRow(SKILLS.stealth, SKILLS.arcana)] }));
+    const draft = { ...base2, classes: base2.classes.map((entry) => ({ ...entry, level: Number.NaN })) };
+    const result = trimBackground(draft, base);
+    expect(result.draft).toBe(draft);
+    expect(result.notices).toEqual([]);
   });
 
   it("keepsTheRowsThatStillHold", () => {
