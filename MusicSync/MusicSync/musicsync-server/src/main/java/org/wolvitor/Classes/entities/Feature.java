@@ -147,6 +147,11 @@ public class Feature implements Serializable {
     @JoinColumn(name = "feat_id")
     private Feat feat;
 
+    // Owner when the feature belongs to a background (Part C1).
+    @ManyToOne
+    @JoinColumn(name = "background_id")
+    private Background background;
+
     // Owner of an OPTION: its CHOICE feature (D2). characterClass and
     // subclass are both null then.
     @ManyToOne
@@ -213,7 +218,7 @@ public class Feature implements Serializable {
     @Column(name = "spell_regain_at", length = 16)
     private RegainAt spellRegainAt;
 
-    // The class, subclass, species or feat at the top of this feature's tree.
+    // The class, subclass, species, feat or background at the top of this feature's tree.
     public FeatureRoot root() {
         if (parentFeature != null) {
             return parentFeature.root();
@@ -224,7 +229,10 @@ public class Feature implements Serializable {
         if (subclass != null) {
             return subclass;
         }
-        return species != null ? species : feat;
+        if (species != null) {
+            return species;
+        }
+        return feat != null ? feat : background;
     }
 
     // Loaded with one subselect for all loaded features (BE-4, MUSYNC-231) --

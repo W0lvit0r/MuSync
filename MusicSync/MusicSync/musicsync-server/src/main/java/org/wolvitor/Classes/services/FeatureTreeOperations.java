@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
@@ -137,6 +138,9 @@ public class FeatureTreeOperations {
             }
             if (root instanceof Feat) {
                 return badRequest("a feat can't have a Subclass Selection feature");
+            }
+            if (root instanceof Background) {
+                return badRequest("a background can't have a Subclass Selection feature");
             }
             if (!(root instanceof CharacterClass)) {
                 return badRequest("a species can't have a Subclass Selection feature");
