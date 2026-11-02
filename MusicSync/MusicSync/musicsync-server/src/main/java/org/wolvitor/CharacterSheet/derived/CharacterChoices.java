@@ -4,6 +4,7 @@ import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
@@ -39,11 +40,11 @@ public final class CharacterChoices {
     private CharacterChoices() {
     }
 
-    public enum Owner { CLASS, SPECIES }
+    public enum Owner { CLASS, SPECIES, BACKGROUND }
 
     // One list of features choices can come from: a class entry's class, its
-    // subclass, or the species. levelBasis is the entry's level, or the
-    // total level for the species.
+    // subclass, the species or the background. levelBasis is the entry's
+    // level, or the total level for the species and the background.
     public record Source(Owner owner, String name, List<Feature> features, int levelBasis, boolean firstClass) {
     }
 
@@ -124,10 +125,18 @@ public final class CharacterChoices {
     }
 
     public static List<Source> sources(List<Class> entries, Species species, int totalLevel) {
+        return sources(entries, species, null, totalLevel);
+    }
+
+    public static List<Source> sources(List<Class> entries, Species species, Background background, int totalLevel) {
         List<Source> result = new ArrayList<>();
         entries.forEach(entry -> result.addAll(entrySources(entry)));
         if (species != null) {
             result.add(new Source(Owner.SPECIES, species.getName(), features(species.getFeatures()), totalLevel, false));
+        }
+        if (background != null) {
+            result.add(new Source(Owner.BACKGROUND, background.getName(), features(background.getFeatures()),
+                    totalLevel, false));
         }
         return result;
     }
@@ -190,6 +199,8 @@ public final class CharacterChoices {
                         ? PickIndex.of(character.getPicks()) : PickIndex.EMPTY);
     }
 
+    // A background's choices are never FEAT choices (BackgroundService), so
+    // it plays no part in which feat rows are active.
     public static List<CharacterFeat> activeFeats(List<CharacterFeat> feats, List<Class> entries, Species species,
                                                   int totalLevel, PickIndex picks) {
         return activeFeats(feats, entries, species, () -> totalLevel, picks);

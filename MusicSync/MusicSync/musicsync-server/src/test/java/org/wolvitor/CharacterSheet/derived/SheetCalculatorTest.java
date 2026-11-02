@@ -2,10 +2,12 @@ package org.wolvitor.CharacterSheet.derived;
 
 import org.junit.jupiter.api.Test;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
 import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.SkillDefinition;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
@@ -733,6 +735,100 @@ class SheetCalculatorTest {
         assertEquals(1, sheet.skills().size());
         assertEquals(0, sheet.skills().get(stealth).value());
         assertEquals(ProficencyLevel.NONE, sheet.skillProficiency().get(stealth));
+    }
+
+    // ---- a background counts as a species does (Part C2) -----------------
+
+    private static Background background(Character c, Feature... parts) {
+        Background background = new Background();
+        background.setName("Acolyte");
+        background.getFeatures().addAll(List.of(parts));
+        c.setLinkedBackground(background);
+        return background;
+    }
+
+    @Test
+    void fixedSkillsOfTheBackgroundCount() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        entry(c, characterClass("Fighter"), 1, true);
+        SkillDefinition insightDef = persistedSkill(7L, "Insight", Ability.WIS);
+        CharacterSkill insight = skill(c, insightDef, ProficencyLevel.NONE);
+        background(c, feature("Skills", 1, grants("Skills", skillGrant(insightDef, ProficencyLevel.FULL))));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(ProficencyLevel.FULL, sheet.skillProficiency().get(insight));
+        assertEquals(2 + 2, sheet.skills().get(insight).value());
+    }
+
+    @Test
+    void languagePicksOfItsChoiceCount() {
+        Character c = tens();
+        Feature languages = pickCount(choice("Languages", 50L, 1, SelectionType.PROFICIENCY), 1, 1);
+        languages.setProficiencyCategory(ProficiencyCategory.LANGUAGE);
+        background(c, languages);
+        c.getPicks().add(CharacterPick.value(c, languages, Language.DWARVISH.name()));
+        // Surplus: the choice allows one.
+        c.getPicks().add(CharacterPick.value(c, languages, Language.ELVISH.name()));
+
+        assertEquals(EnumSet.of(Language.DWARVISH), calculator.derive(c).languages());
+    }
+
+    @Test
+    void anOptionPicksPassivesCount() {
+        Character c = character(10, 14, 10, 10, 10, 10);
+        Feature choice = pickCount(choice("Upbringing", 50L, 1, SelectionType.OPTIONS), 1, 1);
+        Feature guarded = option(choice, "Guarded", 51L);
+        Passive plusOne = passive("Guarded", onValue(AdjustableValue.ARMOR_CLASS, flat(ModificationType.BONUS, 1)));
+        plusOne.setFeature(guarded);
+        guarded.getPassives().add(plusOne);
+        background(c, choice);
+
+        assertEquals(12, calculator.derive(c).armorClass().value());
+
+        c.getPicks().add(CharacterPick.option(c, choice, guarded));
+
+        assertEquals(13, calculator.derive(c).armorClass().value());
+    }
+
+    @Test
+    void withoutBackgroundNothingChanges() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        c.setBackground("Acolyte");
+        SkillDefinition insightDef = persistedSkill(7L, "Insight", Ability.WIS);
+        CharacterSkill insight = skill(c, insightDef, ProficencyLevel.NONE);
+        CharacterBackgroundReplacement stale = new CharacterBackgroundReplacement();
+        stale.setCharacter(c);
+        stale.setReplacedSkill(persistedSkill(8L, "Religion", Ability.INT));
+        stale.setReplacementSkill(insightDef);
+        c.getBackgroundReplacements().add(stale);
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(ProficencyLevel.NONE, sheet.skillProficiency().get(insight));
+        assertEquals(2, sheet.skills().get(insight).value());
+    }
+
+    @Test
+    void replacementGrantsItsProficiency() {
+        Character c = character(10, 10, 10, 10, 14, 10);
+        SkillDefinition insightDef = persistedSkill(7L, "Insight", Ability.WIS);
+        CharacterSkill insight = skill(c, insightDef, ProficencyLevel.NONE);
+        background(c);
+        CharacterBackgroundReplacement skillRow = new CharacterBackgroundReplacement();
+        skillRow.setCharacter(c);
+        skillRow.setReplacedSkill(persistedSkill(8L, "Religion", Ability.INT));
+        skillRow.setReplacementSkill(insightDef);
+        CharacterBackgroundReplacement toolRow = new CharacterBackgroundReplacement();
+        toolRow.setCharacter(c);
+        toolRow.setReplacedTool(ToolProficiency.LUTE.name());
+        toolRow.setReplacementTool(ToolProficiency.THIEVES_TOOLS.name());
+        c.getBackgroundReplacements().addAll(List.of(skillRow, toolRow));
+
+        DerivedSheet sheet = calculator.derive(c);
+
+        assertEquals(ProficencyLevel.FULL, sheet.skillProficiency().get(insight));
+        assertEquals(EnumSet.of(ToolProficiency.THIEVES_TOOLS), sheet.toolProficiencies());
     }
 
     @Test

@@ -21,6 +21,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterSpellRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.CharacterSheet.repos.ClassSpellBudgetRepository;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.Passive;
@@ -531,6 +532,7 @@ public class SpellbookAssembler {
         }
         addSpeciesGrantedSpells(rows, character, characterLevel, picks, spellPicks,
                 abilityCasting(sheet, character.getSpeciesSpellcastingAbility()), used, emittedPickIds);
+        addBackgroundGrantedSpells(rows, character, picks, used);
         addFeatGrantedSpells(rows, character, classEntries, characterLevel, picks, sheet, used);
         addItemGrantedSpells(rows, character.getId(), used);
         rows.sort(GRANTED_ORDER);
@@ -691,6 +693,20 @@ public class SpellbookAssembler {
                 .forEach(feature -> addFeatureGrantedSpells(rows, feature, species.getName(), null, casting, used));
         addPickedSpells(rows, CharacterChoices.sources(List.of(), species, totalLevel), picks, spellPicks, casting,
                 used, emittedPickIds);
+    }
+
+    // Part C2: the spell effects of the linked background's granted parts and
+    // picked options. A background defines no spellcasting ability (S10, as an
+    // item) and has no Spells choices (BackgroundService), so no picked spells.
+    private void addBackgroundGrantedSpells(List<GrantedSpellDTO> rows, Character character, PickIndex picks,
+                                            UseStates used) {
+        Background background = character.getLinkedBackground();
+        if (background == null) {
+            return;
+        }
+        ActiveFeatureResolver.backgroundFeatures(background, picks)
+                .forEach(feature -> addFeatureGrantedSpells(rows, feature, background.getName(), null, Casting.NONE,
+                        used));
     }
 
     // Feats D18, A4, A3 mirrored exactly (CharacterActionService.featRowsFor

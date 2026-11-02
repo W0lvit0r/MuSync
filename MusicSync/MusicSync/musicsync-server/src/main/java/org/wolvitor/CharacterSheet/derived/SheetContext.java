@@ -3,6 +3,7 @@ package org.wolvitor.CharacterSheet.derived;
 import org.wolvitor.CharacterSheet.entities.Character;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.Class;
+import org.wolvitor.Classes.entities.Background;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,10 +31,15 @@ public record SheetContext(Character character, List<Class> entries, Class first
         if (excluded != null) {
             feats = feats.stream().filter(row -> row != excluded).toList();
         }
-        List<ActiveFeature> active = ActiveFeatureResolver.resolve(entries, character.getLinkedSpecies(), feats, picks);
+        Background background = character.getLinkedBackground();
+        List<ActiveFeature> active = ActiveFeatureResolver.resolve(entries, character.getLinkedSpecies(), background,
+                feats, picks);
         List<PassiveEffects.Grant> pickGrants = new ArrayList<>(ActiveFeatureResolver.pickGrants(entries,
-                character.getLinkedSpecies(), total, picks));
+                character.getLinkedSpecies(), background, total, picks));
         pickGrants.addAll(ActiveFeatureResolver.featPickGrants(feats));
+        if (background != null) {
+            pickGrants.addAll(ActiveFeatureResolver.replacementGrants(background, character.getBackgroundReplacements()));
+        }
         List<PassiveEffects.Increase> increases = ActiveFeatureResolver.scoreIncreases(entries,
                 character.getLinkedSpecies(), total, picks, feats);
         return new SheetContext(character, entries, first, total, active,

@@ -931,7 +931,8 @@ public class CharacterEditorService {
         List<Class> entries = character.getClasses();
         Map<Long, Feature> open = new HashMap<>();
         CharacterChoices.open(CharacterChoices.sources(entries, character.getLinkedSpecies(),
-                        ActiveFeatureResolver.totalLevel(entries)), PickIndex.of(character.getPicks()))
+                        character.getLinkedBackground(), ActiveFeatureResolver.totalLevel(entries)),
+                        PickIndex.of(character.getPicks()))
                 .forEach(choice -> open.putIfAbsent(choice.selection().getId(), choice.selection()));
         return open;
     }

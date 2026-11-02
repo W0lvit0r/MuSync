@@ -18,6 +18,7 @@ import org.wolvitor.CharacterSheet.repos.CharacterFeatRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.CharacterSheet.repos.CharacterUseStateRepository;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.CharacterClass;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
@@ -414,6 +415,38 @@ class CharacterActionServiceTest {
 
         assertThat(actions).extracting(dto -> dto.getAction().getDescription(), CharacterActionDTO::getCharacterFeatId)
                 .containsExactly(tuple("Reroll", 80L));
+    }
+
+    // Part C2: a background's granted part and picked option give actions,
+    // named after the background, between the species' rows and the feats'.
+    @Test
+    void aBackgroundsActionsAndConditionsReachTheSheet() {
+        Character character = givenCampaignAndCharacter();
+        when(inventoryItemRepository.findByCharacterIdOrderByIdAsc(CHARACTER_ID)).thenReturn(List.of());
+        givenNoLinkedClasses();
+        Feature shelter = featPart(60L, FeatureKind.GRANTED, "Shelter", featureAction(600L, "Seek shelter"));
+        Feature upbringing = featPart(61L, FeatureKind.CHOICE, "Upbringing");
+        upbringing.setSelectionType(SelectionType.OPTIONS);
+        upbringing.getPickCounts().add(new FeaturePickCount(null, upbringing, 1, 1));
+        Feature picked = featPart(62L, FeatureKind.OPTION, "Picked", featureAction(620L, "Picked action"));
+        picked.setParentFeature(upbringing);
+        upbringing.getOptions().add(picked);
+        Feature unpicked = featPart(63L, FeatureKind.OPTION, "Unpicked", featureAction(630L, "Unpicked action"));
+        unpicked.setParentFeature(upbringing);
+        upbringing.getOptions().add(unpicked);
+        Background acolyte = new Background();
+        acolyte.setId(50L);
+        acolyte.setName("Acolyte");
+        acolyte.getFeatures().addAll(List.of(shelter, upbringing));
+        character.setLinkedBackground(acolyte);
+        character.getPicks().add(CharacterPick.option(character, upbringing, picked));
+        when(characterFeatRepository.findWithFeatByCharacterId(CHARACTER_ID)).thenReturn(List.of());
+
+        List<CharacterActionDTO> actions = body(service().listCharacterActions(CAMPAIGN_ID, OWNER_ID, CHARACTER_ID));
+
+        assertThat(actions).extracting(dto -> dto.getAction().getDescription(), CharacterActionDTO::getClassName,
+                        CharacterActionDTO::getFeatureId)
+                .containsExactlyInAnyOrder(tuple("Seek shelter", "Acolyte", 60L), tuple("Picked action", "Acolyte", 62L));
     }
 
     // B2b F4, the positive side: a Variant-Human-shaped species has a FEAT

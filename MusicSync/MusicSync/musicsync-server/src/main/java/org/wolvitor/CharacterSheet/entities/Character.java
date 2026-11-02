@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.Species;
 import org.wolvitor.Modifications.entities.CharacterValueModification;
 import org.wolvitor.Modifications.entities.SavingThrowModification;
@@ -63,6 +64,17 @@ public class Character {
     @Enumerated(EnumType.STRING)
     @Column(name = "species_spellcasting_ability", length = 32)
     private Ability speciesSpellcastingAbility;
+
+    // Part C2: the linked background; `background` above stays free text (the
+    // PDF's, or the linked background's name).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "background_id")
+    private Background linkedBackground;
+
+    // Part C2 P4: proficiencies taken in place of the background's duplicates.
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<CharacterBackgroundReplacement> backgroundReplacements = new ArrayList<>();
 
     private String height;
     private String weight;

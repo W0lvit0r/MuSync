@@ -8,8 +8,12 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.entities.SkillDefinition;
 import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.BackgroundEquipment;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.BackgroundRepository;
 import org.wolvitor.Classes.repos.FeatureRepository;
 import org.wolvitor.common.entitites.Campaign;
@@ -541,6 +545,146 @@ class BackgroundServiceTest {
                 withPart.getFeatures().get(0).getId(), request);
         assertThat(edit.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(message(edit)).isEqualTo("a background's choice has exactly one pickCounts row, at level 1");
+    }
+
+    // --- characters on a background (Part C2) ---
+
+    private Character persistCharacter(Background background) {
+        Character character = new Character();
+        character.setCampaignId(campaign.getId());
+        character.setOwnerId(dm.getId());
+        character.setName("PC");
+        character.setLinkedBackground(background);
+        entityManager.persist(character);
+        return character;
+    }
+
+    @Test
+    void deleteGuard() {
+        Background own = persistBackground(campaign.getId(), "Own");
+        Character first = persistCharacter(own);
+        Character second = persistCharacter(own);
+        entityManager.flush();
+
+        ResponseEntity<?> two = service.deleteBackground(campaign.getId(), dm.getId(), own.getId());
+        assertThat(two.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(two)).isEqualTo("This background has 2 characters; remove it from them first.");
+
+        second.setLinkedBackground(null);
+        entityManager.flush();
+        ResponseEntity<?> one = service.deleteBackground(campaign.getId(), dm.getId(), own.getId());
+        assertThat(one.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(one)).isEqualTo("This background has 1 character; remove it from them first.");
+        assertThat(backgroundRepository.findById(own.getId())).isPresent();
+
+        first.setLinkedBackground(null);
+        entityManager.flush();
+        assertThat(service.deleteBackground(campaign.getId(), dm.getId(), own.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+    }
+
+    private Long addChoice(Background background, FeatureRequestDTO request) {
+        BackgroundDTO dto = (BackgroundDTO) service.addFeature(campaign.getId(), dm.getId(), background.getId(), request)
+                .getBody();
+        return dto.getFeatures().get(dto.getFeatures().size() - 1).getId();
+    }
+
+    private static FeatureRequestDTO languages(int picks, String... allowed) {
+        FeatureRequestDTO request = choice(org.wolvitor.enums.SelectionType.PROFICIENCY);
+        request.setAllowedValues(List.of(allowed));
+        request.setPickCounts(List.of(new PickCountRowDTO(1, picks)));
+        return request;
+    }
+
+    private long pickCount() {
+        return entityManager.getEntityManager().createQuery("SELECT count(p) FROM CharacterPick p", Long.class)
+                .getSingleResult();
+    }
+
+    @Test
+    void pickedPartsAreGuarded() {
+        Background own = persistBackground(campaign.getId(), "Own");
+        Long languageId = addChoice(own, languages(2, "ELVISH", "DWARVISH", "GIANT"));
+        Feature languageChoice = entityManager.find(Feature.class, languageId);
+        Character character = persistCharacter(own);
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "ELVISH"));
+        character.getPicks().add(CharacterPick.value(character, languageChoice, "DWARVISH"));
+        entityManager.flush();
+
+        // Removing the picked choice.
+        ResponseEntity<?> removed = service.removeFeature(campaign.getId(), dm.getId(), own.getId(), languageId);
+        assertThat(removed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(removed)).isEqualTo("a character has picked 'Pick' or something inside it; it can't be deleted");
+
+        // Taking a picked value off the allowed list.
+        ResponseEntity<?> narrowed = service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2, "DWARVISH", "GIANT"));
+        assertThat(narrowed.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(narrowed)).isEqualTo("a character picked 'ELVISH' for 'Pick'; keep it in the allowed list");
+
+        // Fewer picks than a character made.
+        ResponseEntity<?> fewer = service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(1, "ELVISH", "DWARVISH"));
+        assertThat(fewer.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(message(fewer)).isEqualTo("a character made 2 picks for 'Pick'; it can't allow fewer");
+
+        // Another category.
+        FeatureRequestDTO tools = languages(2);
+        tools.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.TOOL);
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId, tools).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+
+        // An edit that keeps every pick is fine; an open list keeps them too.
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2, "ELVISH", "DWARVISH")).getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), languageId,
+                languages(2)).getStatusCode()).isEqualTo(HttpStatus.OK);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
+    }
+
+    @Test
+    void pickedOptionsAndSkillsAreGuarded() {
+        Background own = persistBackground(campaign.getId(), "Own");
+        Long choiceId = addChoice(own, choice(org.wolvitor.enums.SelectionType.OPTIONS));
+        org.wolvitor.dtos.Classes.OptionRequestDTO option = new org.wolvitor.dtos.Classes.OptionRequestDTO();
+        option.setName("Kept");
+        option.setDescription("d");
+        service.addOption(campaign.getId(), dm.getId(), own.getId(), choiceId, option);
+        option.setName("Free");
+        service.addOption(campaign.getId(), dm.getId(), own.getId(), choiceId, option);
+        entityManager.flush();
+        Feature optionChoice = entityManager.find(Feature.class, choiceId);
+        Feature kept = optionChoice.getOptions().get(0);
+        Feature free = optionChoice.getOptions().get(1);
+
+        SkillDefinition insight = entityManager.persist(new SkillDefinition());
+        SkillDefinition religion = entityManager.persist(new SkillDefinition());
+        FeatureRequestDTO skills = choice(org.wolvitor.enums.SelectionType.PROFICIENCY);
+        skills.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.SKILL);
+        skills.setAllowedSkillIds(List.of(insight.getId(), religion.getId()));
+        Long skillChoiceId = addChoice(own, skills);
+        Character character = persistCharacter(own);
+        character.getPicks().add(CharacterPick.option(character, optionChoice, kept));
+        character.getPicks().add(CharacterPick.skill(character,
+                entityManager.find(Feature.class, skillChoiceId), insight));
+        entityManager.flush();
+
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), kept.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        // The choice holding a picked option is guarded too; an unpicked option is free.
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), choiceId).getStatusCode())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(service.removeFeature(campaign.getId(), dm.getId(), own.getId(), free.getId()).getStatusCode())
+                .isEqualTo(HttpStatus.OK);
+
+        FeatureRequestDTO narrowed = choice(org.wolvitor.enums.SelectionType.PROFICIENCY);
+        narrowed.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.SKILL);
+        narrowed.setAllowedSkillIds(List.of(religion.getId()));
+        assertThat(service.editFeature(campaign.getId(), dm.getId(), own.getId(), skillChoiceId, narrowed)
+                .getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        entityManager.flush();
+        assertThat(pickCount()).isEqualTo(2);
     }
 
     @Test

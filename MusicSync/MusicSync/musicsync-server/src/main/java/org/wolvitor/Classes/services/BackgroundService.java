@@ -5,8 +5,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.wolvitor.CharacterSheet.entities.CharacterPick;
+import org.wolvitor.CharacterSheet.repos.CharacterPickRepository;
+import org.wolvitor.CharacterSheet.repos.CharacterRepository;
 import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.BackgroundEquipment;
+import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.repos.BackgroundRepository;
 import org.wolvitor.common.entitites.Campaign;
 import org.wolvitor.common.entitites.CatalogItem;
@@ -26,9 +30,11 @@ import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.enums.EffectType;
 import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.ProficiencyCategory;
 import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +52,8 @@ public class BackgroundService {
 
     private final CampaignRepository campaignRepository;
     private final BackgroundRepository backgroundRepository;
+    private final CharacterRepository characterRepository;
+    private final CharacterPickRepository characterPickRepository;
     private final CatalogItemRepository catalogItemRepository;
     private final BackgroundCatalog catalog;
     private final FeatureTreeOperations featureTree;
@@ -149,7 +157,11 @@ public class BackgroundService {
         if (found.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        // P4: nothing links a character to a background before Part C2.
+        long users = characterRepository.countByLinkedBackground_Id(backgroundId);
+        if (users > 0) {
+            return conflict("This background has " + users + (users == 1 ? " character" : " characters")
+                    + "; remove it from them first.");
+        }
         backgroundRepository.delete(found.get());
         return ResponseEntity.ok().build();
     }
@@ -172,13 +184,76 @@ public class BackgroundService {
                                          FeatureRequestDTO request) {
         return onWritable(campaignId, userId, backgroundId, HttpStatus.OK,
                 () -> validatePart(request),
-                background -> featureTree.editFeature(background, featureId, request));
+                background -> {
+                    ResponseEntity<?> narrowing = narrowingProblem(background, featureId, request);
+                    return narrowing != null ? narrowing : featureTree.editFeature(background, featureId, request);
+                });
     }
 
+    // Part C2: a part can't go while a pick references it or an option of it
+    // (FeatService's rule: character_picks would cascade, losing the picks).
     @Transactional
     public ResponseEntity<?> removeFeature(Long campaignId, Long userId, Long backgroundId, Long featureId) {
         return onWritable(campaignId, userId, backgroundId, HttpStatus.OK, () -> null,
-                background -> featureTree.removeFeature(background, featureId));
+                background -> {
+                    Optional<Feature> part = featureTree.findInTree(background, featureId);
+                    if (part.isPresent()) {
+                        List<Long> ids = new ArrayList<>(List.of(part.get().getId()));
+                        part.get().getOptions().forEach(option -> ids.add(option.getId()));
+                        if (characterPickRepository.existsBySelectionFeature_IdInOrOptionFeature_IdIn(ids, ids)) {
+                            return conflict("a character has picked '" + part.get().getName()
+                                    + "' or something inside it; it can't be deleted");
+                        }
+                    }
+                    return featureTree.removeFeature(background, featureId);
+                });
+    }
+
+    // Part C2: an edit may not strand a pick. A request the tree would reject
+    // anyway (wrong kind, type change, bad Selection fields) is left for its 400.
+    private ResponseEntity<?> narrowingProblem(Background background, Long featureId, FeatureRequestDTO request) {
+        Optional<Feature> existing = featureTree.findInTree(background, featureId);
+        if (existing.isEmpty() || existing.get().getKind() != FeatureKind.CHOICE
+                || request.getKind() != FeatureKind.CHOICE
+                || FeatureTreeOperations.typeChangeProblem(existing.get(), request) != null
+                || featureTree.selectionProblem(background, request) != null) {
+            return null;
+        }
+        Feature selection = existing.get();
+        List<CharacterPick> picks = characterPickRepository.findBySelectionFeature_Id(selection.getId());
+        int allowedPicks = request.getPickCounts().get(0).getPicks();
+        Map<Long, Integer> picksByCharacter = new HashMap<>();
+        for (CharacterPick pick : picks) {
+            int made = picksByCharacter.merge(pick.getCharacter().getId(), 1, Integer::sum);
+            if (made > allowedPicks) {
+                return conflict("a character made " + made + " picks for '" + selection.getName()
+                        + "'; it can't allow fewer");
+            }
+        }
+        if (FeatureTreeOperations.currentType(selection) == SelectionType.PROFICIENCY) {
+            for (CharacterPick pick : picks) {
+                if (!stillOffered(pick, request)) {
+                    String picked = pick.getSkillDefinition() != null
+                            ? pick.getSkillDefinition().getName() : pick.getProficiencyValue();
+                    return conflict("a character picked '" + picked + "' for '" + selection.getName()
+                            + "'; keep it in the allowed list");
+                }
+            }
+        }
+        return null;
+    }
+
+    // An empty allowed list offers everything of its category.
+    private static boolean stillOffered(CharacterPick pick, FeatureRequestDTO request) {
+        ProficiencyCategory category = request.getProficiencyCategory();
+        if (pick.getSkillDefinition() != null) {
+            List<Long> allowed = request.getAllowedSkillIds() == null ? List.of() : request.getAllowedSkillIds();
+            return category == ProficiencyCategory.SKILL
+                    && (allowed.isEmpty() || allowed.contains(pick.getSkillDefinition().getId()));
+        }
+        List<String> allowed = request.getAllowedValues() == null ? List.of() : request.getAllowedValues();
+        return FeatPrerequisites.isProficiency(category, pick.getProficiencyValue())
+                && (allowed.isEmpty() || allowed.contains(pick.getProficiencyValue()));
     }
 
     @Transactional
@@ -443,5 +518,9 @@ public class BackgroundService {
 
     private ResponseEntity<?> badRequest(String message) {
         return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    private ResponseEntity<?> conflict(String message) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 }
