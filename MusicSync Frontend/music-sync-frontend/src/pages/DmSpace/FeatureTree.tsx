@@ -66,6 +66,9 @@ export interface FeatureTreeProps {
   levelLabel?: string;
   // A feat's tree (feats D5-D7): no levels, Selections instead of Choices.
   featMode?: FeatTreeContext;
+  // A background's tree: parts have no level (no label prefix, no level field),
+  // and a Choice stays flat (no nested Selections).
+  levelless?: boolean;
   // A class's own tree (A11): proficiency grants may be first-class-only.
   // Subclass, species and feat trees leave it off.
   allowFirstClassOnly?: boolean;
@@ -85,6 +88,7 @@ export default function FeatureTree({
   minLevel,
   levelLabel,
   featMode,
+  levelless = false,
   allowFirstClassOnly = false,
   spellClasses,
 }: FeatureTreeProps) {
@@ -156,6 +160,7 @@ export default function FeatureTree({
             referenceError={referenceError}
             onError={setActionError}
             featMode={featMode}
+            levelless={levelless}
             allowFirstClassOnly={allowFirstClassOnly}
             spellClasses={spellClasses}
             onAddSelection={featMode ? (option) => setOptionForNewSelection(option) : undefined}
@@ -170,6 +175,7 @@ export default function FeatureTree({
           minLevel={editingFeature.kind === "OPTION" ? undefined : minLevel}
           levelLabel={levelLabel}
           featMode={featMode}
+          levelless={levelless}
           skills={skillDefinitions}
           proficiencyLabels={proficiencyLabels}
           classFeature={allowFirstClassOnly}

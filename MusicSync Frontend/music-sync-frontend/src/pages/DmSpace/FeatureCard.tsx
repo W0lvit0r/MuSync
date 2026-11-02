@@ -81,6 +81,8 @@ export interface FeatureCardProps {
   onError: (message: string | null) => void;
   // Feats: no level in the label, CHOICE shown as a Selection (D5, D7).
   featMode?: FeatTreeContext;
+  // Backgrounds: no level in the label and no pick-count levels.
+  levelless?: boolean;
   // 0 for the root's own features and the options of its Selections, 1 inside
   // a nested Selection. Feats D6 caps nesting at Feat -> Selection -> Option
   // -> Selection, so only depth-0 options offer "+ Selection".
@@ -112,6 +114,7 @@ export default function FeatureCard(props: FeatureCardProps) {
     referenceError,
     onError,
     featMode,
+    levelless = false,
     selectionDepth = 0,
     onAddSelection,
     allowFirstClassOnly = false,
@@ -122,7 +125,9 @@ export default function FeatureCard(props: FeatureCardProps) {
     ? feature.kind === "CHOICE"
       ? `${feature.name} (Selection)`
       : feature.name
-    : feature.kind === "SUBCLASS_SELECTION"
+    : levelless
+      ? feature.name
+      : feature.kind === "SUBCLASS_SELECTION"
       ? `Level ${feature.level} — ${feature.name} (${FEATURE_KIND_LABELS.SUBCLASS_SELECTION})`
       : `Level ${feature.level} — ${feature.name}`;
 
@@ -177,6 +182,8 @@ export default function FeatureCard(props: FeatureCardProps) {
               <div className="pb-2">
                 {featMode ? (
                   <p className="text-xs text-gray-400">{selectionSummary(feature, featMode.classes)}</p>
+                ) : levelless ? (
+                  <p className="text-xs text-gray-400">Picks: {feature.pickCounts[0]?.picks ?? 1}</p>
                 ) : (
                   <>
                     {/* B3a: a spell choice says its class, restrictions and availability. */}

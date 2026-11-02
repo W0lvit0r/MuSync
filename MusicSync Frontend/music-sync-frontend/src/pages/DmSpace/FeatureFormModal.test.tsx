@@ -1065,3 +1065,34 @@ describe("FeatureFormModal in feat mode", () => {
     });
   });
 });
+
+describe("FeatureFormModal, levelless (a background part)", () => {
+  it("levellessHidesLevel: no level field, level 1 sent, no Selection wording", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal levelless allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.queryByLabelText("Level")).toBeNull();
+    expect(screen.getByRole("option", { name: "Choice" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Shelter" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Free healing." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ kind: "GRANTED", level: 1, name: "Shelter", description: "Free healing." });
+  });
+
+  it("a levelless CHOICE has one Picks number and only flat options", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal levelless allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.queryByLabelText("Selection type")).toBeNull();
+    expect(screen.queryByLabelText("Pick-count row 1 picks")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Languages" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Pick two." } });
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "CHOICE", level: 1, pickCounts: [{ level: 1, picks: 2 }] }),
+    );
+  });
+});

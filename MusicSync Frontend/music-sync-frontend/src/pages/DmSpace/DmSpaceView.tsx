@@ -37,6 +37,11 @@ export default function DmSpaceView() {
       active: true,
       onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/feats`),
     },
+    {
+      label: "Backgrounds",
+      active: true,
+      onClick: () => navigate(`/dm-space/${campaignId}/${isOwner}/backgrounds`),
+    },
   ];
 
   return (

@@ -243,3 +243,9 @@ describe("featureTreeService", () => {
     ).not.toHaveProperty("firstClassOnly");
   });
 });
+
+describe("featureTreeService, backgrounds", () => {
+  it("rootPath builds a background root path", () => {
+    expect(rootPath(7, { kind: "background", id: 3 })).toBe("/7/backgrounds/3");
+  });
+});

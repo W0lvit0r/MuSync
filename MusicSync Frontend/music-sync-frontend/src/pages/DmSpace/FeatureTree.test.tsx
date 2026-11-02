@@ -570,3 +570,11 @@ describe("FeatureTree", () => {
     });
   });
 });
+
+describe("FeatureTree, levelless", () => {
+  it("shows a part without its level", () => {
+    render(<FeatureTree {...baseProps()} levelless />);
+    expect(screen.getByText("Rage")).toBeInTheDocument();
+    expect(screen.queryByText("Level 1 — Rage")).toBeNull();
+  });
+});
