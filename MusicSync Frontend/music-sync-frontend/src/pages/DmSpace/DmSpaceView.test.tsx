@@ -114,3 +114,21 @@ describe("DmSpaceView", () => {
     expect(screen.getByText("Feats page")).toBeInTheDocument();
   });
 });
+
+describe("DmSpaceView backgrounds tile", () => {
+  it("renders a Backgrounds tile that navigates to the backgrounds view", () => {
+    render(
+      <MemoryRouter initialEntries={["/dm-space/7/1"]}>
+        <Routes>
+          <Route path="/dm-space/:campaignId/:isOwner" element={<DmSpaceView />} />
+          <Route path="/dm-space/7/1/backgrounds" element={<div>Backgrounds page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const tile = screen.getByRole("button", { name: "Backgrounds" });
+    expect(tile).toBeEnabled();
+    fireEvent.click(tile);
+    expect(screen.getByText("Backgrounds page")).toBeInTheDocument();
+  });
+});

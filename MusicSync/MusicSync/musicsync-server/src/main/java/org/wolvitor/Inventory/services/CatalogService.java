@@ -9,6 +9,7 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.Passive;
+import org.wolvitor.Classes.repos.BackgroundRepository;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.entities.ItemArmorStats;
@@ -51,6 +52,7 @@ public class CatalogService {
     private final PlayerIngredientHoldingRepository playerIngredientHoldingRepository;
     private final RecipeRepository recipeRepository;
     private final RecipeIngredientRepository recipeIngredientRepository;
+    private final BackgroundRepository backgroundRepository;
     private final WeaponAttackActionSync weaponAttackActionSync;
 
     public List<CatalogItemDTO> listCatalog(Long campaignId, ItemCategory category, ItemType itemType) {
@@ -223,6 +225,11 @@ public class CatalogService {
                 || recipeIngredientRepository.existsByCatalogItem_Id(itemId)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
                     "this item is still used by an inventory, an ingredient holding or a recipe; remove it there first"));
+        }
+        // background_equipment_items restricts the delete at the database; answer 409 instead of a 500.
+        if (backgroundRepository.existsByEquipment_Items_Id(itemId)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+                    "this item is used by a background's starting equipment; remove it there first"));
         }
         catalogItemRepository.delete(item);
         return ResponseEntity.ok().build();

@@ -1,0 +1,34 @@
+{
+  "gearItems": [
+    { "name": "Prayer Book", "weight": null, "value": null },
+    { "name": "Prayer Wheel", "weight": null, "value": null },
+    { "name": "Incense", "weight": null, "value": null },
+    { "name": "Vestments", "weight": null, "value": null }
+  ],
+  "entries": [
+    {
+      "sourceKey": "acolyte",
+      "name": "Acolyte",
+      "srd": true,
+      "snapshotKey": "srd_acolyte",
+      "gold": 15,
+      "skills": ["Insight", "Religion"],
+      "languagePicks": 2,
+      "equipment": [
+        { "quantity": 1, "label": null, "items": ["Holy Symbol"] },
+        { "quantity": 1, "label": "a prayer book or prayer wheel", "items": ["Prayer Book", "Prayer Wheel"] },
+        { "quantity": 5, "label": null, "items": ["Incense"] },
+        { "quantity": 1, "label": null, "items": ["Vestments"] },
+        { "quantity": 1, "label": null, "items": ["Clothes, Common"] },
+        { "quantity": 1, "label": null, "items": ["Pouch"] }
+      ],
+      "corrections": [
+        {
+          "from": "You are not necessarily a cleric performing sacred rites is not the same thing as channeling divine power.",
+          "to": "You are not necessarily a cleric—performing sacred rites is not the same thing as channeling divine power."
+        }
+      ],
+      "curationNote": "Text is the SRD's (line breaks normalised), except one dash the snapshot lost and the build restores (see corrections). Gold is gp only (plan P1). The four gear items the book names but V9 lacks have no price or weight, so both are null. 'a prayer book or prayer wheel' is one equipment row offering two items (the player picks one). Suggested characteristics (personality tables) are not modelled."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "id": "B1",
+      "decided": "2026-11-02",
+      "rule": "Plan P1: a background's coins are gold pieces only."
+    },
+    {
+      "id": "B2",
+      "decided": "2026-11-02",
+      "rule": "Plan P2: gear items arrive with the background that needs them; this seed adds only Acolyte's missing items."
+    },
+    {
+      "id": "B3",
+      "decided": "2026-11-02",
+      "rule": "Owner ruling S5 (species, feats): a new global background renames a same-named homebrew background to \"<name> (Homebrew)\" once, logged."
+    }
+  ],
+  "approved": [
+    "acolyte"
+  ]
+}

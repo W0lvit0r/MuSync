@@ -62,6 +62,10 @@ export interface FeatureFormModalProps {
   // sent. A CHOICE is labelled "Selection", and its pick count is one number
   // stored as a single row at level 1 (D8).
   featMode?: FeatTreeContext;
+  // Backgrounds: a part has no level either, so the field is hidden and 1 is
+  // sent. Unlike featMode a CHOICE stays a flat Choice of Options or
+  // Proficiency, with one Picks number (stored as a single row at level 1).
+  levelless?: boolean;
   // For a PROFICIENCY Selection's allowed list; the class scope shows only on
   // a class feature.
   skills?: SkillDefinitionDTO[];
@@ -81,6 +85,7 @@ export default function FeatureFormModal({
   minLevel,
   levelLabel = "Level",
   featMode,
+  levelless: levellessProp = false,
   skills = [],
   proficiencyLabels = null,
   classFeature = false,
@@ -88,7 +93,9 @@ export default function FeatureFormModal({
   onClose,
   onSubmit,
 }: FeatureFormModalProps) {
-  const levelless = featMode !== undefined;
+  // featSelections: a feat's Selections; levelless: no level at all (feats and backgrounds).
+  const featSelections = featMode !== undefined;
+  const levelless = featSelections || levellessProp;
   const startLevel = levelless ? 1 : initial?.level ?? Math.max(1, minLevel ?? 1);
   const [name, setName] = useState(initial?.name ?? "");
   const [level, setLevel] = useState(startLevel);
@@ -125,7 +132,7 @@ export default function FeatureFormModal({
   const showKindPicker = !initial && !isOption && (allowedKinds?.length ?? 1) > 1;
   const effectiveKind: FeatureKind = isOption ? "OPTION" : kind;
   const usesAllowed = effectiveKind !== "CHOICE" && effectiveKind !== "SUBCLASS_SELECTION";
-  const kindLabel = (k: FeatureKind) => (levelless && k === "CHOICE" ? "Selection" : FEATURE_KIND_LABELS[k]);
+  const kindLabel = (k: FeatureKind) => (featSelections && k === "CHOICE" ? "Selection" : FEATURE_KIND_LABELS[k]);
 
   // F3: the first pick-count row always sits at the feature's own level.
   function changeLevel(next: number) {
@@ -220,7 +227,7 @@ export default function FeatureFormModal({
         // including OPTIONS explicitly -- the backend treats an explicit
         // OPTIONS the same as an absent selectionType. On an edit the
         // unchanged type is sent again (contract item 13).
-        ...(effectiveKind === "CHOICE" ? selectionRequestFields(selection, levelless, classFeature) : {}),
+        ...(effectiveKind === "CHOICE" ? selectionRequestFields(selection, featSelections, classFeature) : {}),
       };
       await onSubmit(dto);
       onClose();
@@ -231,7 +238,7 @@ export default function FeatureFormModal({
     }
   }
 
-  const noun = isOption ? "Option" : levelless && effectiveKind === "CHOICE" ? "Selection" : "Feature";
+  const noun = isOption ? "Option" : featSelections && effectiveKind === "CHOICE" ? "Selection" : "Feature";
 
   return (
     <ModalShell>
@@ -306,17 +313,47 @@ export default function FeatureFormModal({
         </label>
 
         {effectiveKind === "CHOICE" &&
-          (levelless ? (
+          (featSelections ? (
             <>
               <SelectionFieldsEditor
                 value={selection}
                 onChange={setSelection}
                 typeLocked={initial !== undefined}
                 classes={featMode?.classes ?? []}
-                featMode={levelless}
+                featMode={featSelections}
                 skills={skills}
                 proficiencyLabels={proficiencyLabels}
                 classFeature={classFeature}
+              />
+              <label className="text-xs tracking-wide text-gray-500">
+                Picks
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Picks"
+                  value={pickCounts[0]?.picks ?? 1}
+                  onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                />
+              </label>
+            </>
+          ) : levelless ? (
+            // A background's Choice: Options or Proficiency only (the backend
+            // 400s the other types; no spell class is needed), featMode off
+            // hides the feat-only second category and saving-throw grant,
+            // classFeature off hides the class scope, one Picks number stored
+            // as a single row at level 1, and no nested Selections.
+            <>
+              <SelectionFieldsEditor
+                value={selection}
+                onChange={setSelection}
+                typeLocked={initial !== undefined}
+                allowedTypes={["OPTIONS", "PROFICIENCY"]}
+                classes={[]}
+                featMode={false}
+                skills={skills}
+                proficiencyLabels={proficiencyLabels}
+                classFeature={false}
               />
               <label className="text-xs tracking-wide text-gray-500">
                 Picks
@@ -337,7 +374,7 @@ export default function FeatureFormModal({
                 onChange={setSelection}
                 typeLocked={initial !== undefined}
                 classes={spellClasses}
-                featMode={levelless}
+                featMode={featSelections}
                 skills={skills}
                 proficiencyLabels={proficiencyLabels}
                 classFeature={classFeature}

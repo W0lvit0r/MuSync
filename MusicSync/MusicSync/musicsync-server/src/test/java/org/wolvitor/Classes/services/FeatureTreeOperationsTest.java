@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.repos.SkillDefinitionRepository;
 import org.wolvitor.Classes.entities.Action;
 import org.wolvitor.Classes.entities.CharacterClass;
+import org.wolvitor.Classes.entities.Background;
 import org.wolvitor.Classes.entities.Feat;
 import org.wolvitor.Classes.entities.Feature;
 import org.wolvitor.Classes.entities.FeaturePickCount;
@@ -684,6 +685,54 @@ class FeatureTreeOperationsTest {
 
         assertBadRequest(ops.addSelection(root, option.getId(), request(FeatureKind.CHOICE, 1, List.of(row(1, 1))), null),
                 "nested Selections exist on feats only");
+    }
+
+    // --- backgrounds C1 Task 1: a background's tree is flat and feat-only features stay off it ---
+
+    @Test
+    void backgroundCantHaveASubclassSelection() {
+        Background root = new Background();
+        root.setId(40L);
+        root.setCampaignId(1L);
+
+        assertBadRequest(ops.addFeature(root, request(FeatureKind.SUBCLASS_SELECTION, 1, null)),
+                "a background can't have a Subclass Selection feature");
+        assertThat(root.getFeatures()).isEmpty();
+    }
+
+    @Test
+    void nestedSelectionIsRefusedOnABackground() {
+        Background root = new Background();
+        root.setId(40L);
+        root.setCampaignId(1L);
+        Feature choice = new Feature(41L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        choice.setKind(FeatureKind.CHOICE);
+        choice.setBackground(root);
+        root.getFeatures().add(choice);
+        Feature option = option(42L, choice);
+
+        assertBadRequest(ops.addSelection(root, option.getId(), request(FeatureKind.CHOICE, 1, List.of(row(1, 1))), null),
+                "nested Selections exist on feats only");
+    }
+
+    @Test
+    void grantsSavingThrowIsRefusedOnABackground() {
+        Background root = new Background();
+        root.setId(40L);
+        root.setCampaignId(1L);
+        FeatureRequestDTO request = abilitySelection();
+        request.setGrantsSavingThrow(true);
+
+        assertBadRequest(ops.addFeature(root, request), "grantsSavingThrow is only supported on feats");
+    }
+
+    @Test
+    void aFeatureOfABackgroundHasThatRoot() {
+        Background root = new Background();
+        Feature feature = new Feature(41L, null, 1, "d", null, null, new ArrayList<>(), new ArrayList<>());
+        feature.setBackground(root);
+
+        assertThat(feature.root()).isSameAs(root);
     }
 
     @Test

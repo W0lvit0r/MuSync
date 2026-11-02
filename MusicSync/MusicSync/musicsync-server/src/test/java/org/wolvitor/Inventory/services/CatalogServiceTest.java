@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.Classes.entities.Action;
+import org.wolvitor.Classes.repos.BackgroundRepository;
 import org.wolvitor.Inventory.entities.BaseArmor;
 import org.wolvitor.Inventory.entities.BaseWeapon;
 import org.wolvitor.Inventory.repos.BaseArmorRepository;
@@ -78,6 +79,8 @@ class CatalogServiceTest {
     private RecipeRepository recipeRepository;
     @Mock
     private RecipeIngredientRepository recipeIngredientRepository;
+    @Mock
+    private BackgroundRepository backgroundRepository;
     @Spy
     private WeaponAttackActionSync weaponAttackActionSync = new WeaponAttackActionSync();
 
@@ -595,6 +598,20 @@ class CatalogServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody()).isEqualTo(conflict);
 
+        verify(catalogItemRepository, never()).delete(any());
+    }
+
+    @Test
+    void itemUsedByABackgroundCannotBeDeleted() {
+        givenCampaign();
+        when(catalogItemRepository.findById(10L)).thenReturn(Optional.of(campaignPotion()));
+        when(backgroundRepository.existsByEquipment_Items_Id(10L)).thenReturn(true);
+
+        ResponseEntity<?> response = catalogService.deleteCatalogItem(CAMPAIGN_ID, DM_ID, 10L);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isEqualTo(Map.of("message",
+                "this item is used by a background's starting equipment; remove it there first"));
         verify(catalogItemRepository, never()).delete(any());
     }
 

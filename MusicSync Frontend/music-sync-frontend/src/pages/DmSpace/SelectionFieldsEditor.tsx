@@ -58,6 +58,9 @@ export interface SelectionFieldsEditorProps {
   proficiencyLabels: ProficiencyLabelsDTO | null;
   // The class scope is offered on class features only.
   classFeature: boolean;
+  // The types offered for a new Selection; all of them when omitted. A
+  // background's choice is Options or Proficiency only.
+  allowedTypes?: SelectionType[];
 }
 
 const FIELD = "mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none";
@@ -78,6 +81,7 @@ export default function SelectionFieldsEditor({
   skills,
   proficiencyLabels,
   classFeature,
+  allowedTypes,
 }: SelectionFieldsEditorProps) {
   const isSkill = value.proficiencyCategory === "SKILL";
   // B2b: the second category and the saving-throw grant are feat-only (the
@@ -109,7 +113,7 @@ export default function SelectionFieldsEditor({
             onChange={(e) => onChange({ ...value, selectionType: e.target.value as SelectionType })}
             className={FIELD}
           >
-            {SELECTION_TYPES.map((t) => (
+            {(allowedTypes ?? SELECTION_TYPES).map((t) => (
               <option key={t} value={t}>
                 {SELECTION_TYPE_LABELS[t]}
               </option>

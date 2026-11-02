@@ -1065,3 +1065,72 @@ describe("FeatureFormModal in feat mode", () => {
     });
   });
 });
+
+describe("FeatureFormModal, levelless (a background part)", () => {
+  it("levellessHidesLevel: no level field, level 1 sent, no Selection wording", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal levelless allowedKinds={["GRANTED", "CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.queryByLabelText("Level")).toBeNull();
+    expect(screen.getByRole("option", { name: "Choice" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Shelter" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Free healing." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ kind: "GRANTED", level: 1, name: "Shelter", description: "Free healing." });
+  });
+
+  it("a levelless CHOICE can be a PROFICIENCY / LANGUAGE choice with one Picks number", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<FeatureFormModal levelless allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.queryByLabelText("Pick-count row 1 picks")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Languages" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Two languages of your choice." } });
+    fireEvent.change(screen.getByLabelText("Selection type"), { target: { value: "PROFICIENCY" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "LANGUAGE" } });
+    fireEvent.change(screen.getByLabelText("Picks"), { target: { value: "2" } });
+    // The feat-only and class-only fields are not offered.
+    expect(screen.queryByLabelText("Second category")).toBeNull();
+    expect(screen.queryByLabelText("Class scope")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: "CHOICE",
+      level: 1,
+      name: "Languages",
+      description: "Two languages of your choice.",
+      pickCounts: [{ level: 1, picks: 2 }],
+      selectionType: "PROFICIENCY",
+      proficiencyCategory: "LANGUAGE",
+    });
+  });
+
+  it("opening an existing levelless PROFICIENCY choice re-sends its type and category", () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const feature: FeatureDTO = {
+      id: 40, kind: "CHOICE", name: "Languages", level: 1, description: "Two.",
+      maxUses: null, regainAt: null, actions: [], passives: [], options: [],
+      pickCounts: [{ level: 1, picks: 2 }],
+      selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE", allowedValues: ["ELVISH", "DWARVISH"],
+    };
+    render(<FeatureFormModal levelless initial={feature} onClose={vi.fn()} onSubmit={onSubmit} />);
+    expect(screen.getByLabelText("Picks")).toHaveValue(2);
+    expect(screen.queryByLabelText("Level")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "CHOICE", level: 1, selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE",
+        allowedValues: ["ELVISH", "DWARVISH"], pickCounts: [{ level: 1, picks: 2 }],
+      }),
+    );
+  });
+
+  it("a levelless CHOICE offers only Options and Proficiency", () => {
+    render(<FeatureFormModal levelless allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={vi.fn()} />);
+    const select = screen.getByLabelText("Selection type") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(["OPTIONS", "PROFICIENCY"]);
+  });
+});

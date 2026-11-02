@@ -10,7 +10,7 @@ The SRD 5.1 is licensed under the **Creative Commons Attribution 4.0 Internation
 
 ## Data Source
 
-The spell data was obtained via the **Open5e API** (https://open5e.com), which aggregates and provides access to the SRD content in machine-readable format.
+The seed data was obtained via the **Open5e API** (https://open5e.com), which aggregates and provides access to the SRD content in machine-readable format.
 
 ## Attribution
 

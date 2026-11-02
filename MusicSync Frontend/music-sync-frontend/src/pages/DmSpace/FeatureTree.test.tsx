@@ -570,3 +570,32 @@ describe("FeatureTree", () => {
     });
   });
 });
+
+describe("FeatureTree, levelless", () => {
+  it("shows a part without its level", () => {
+    render(<FeatureTree {...baseProps()} levelless />);
+    expect(screen.getByText("Rage")).toBeInTheDocument();
+    expect(screen.queryByText("Level 1 — Rage")).toBeNull();
+  });
+
+  it("says what a non-OPTIONS choice is, and keeps 'Picks: n' for a plain one", () => {
+    const props = baseProps();
+    props.features = [
+      {
+        id: 20, kind: "CHOICE", name: "Languages", level: 1, description: "Two.", maxUses: null, regainAt: null,
+        actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 2 }],
+        selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE",
+      },
+      {
+        id: 21, kind: "CHOICE", name: "Trinket", level: 1, description: "One.", maxUses: null, regainAt: null,
+        actions: [], passives: [], options: [], pickCounts: [{ level: 1, picks: 1 }], selectionType: "OPTIONS",
+      },
+    ];
+    render(<FeatureTree {...props} readOnly levelless />);
+    fireEvent.click(screen.getByText("Languages"));
+    fireEvent.click(screen.getByText("Trinket"));
+
+    expect(screen.getByText("Pick 2 proficiencies · Language")).toBeInTheDocument();
+    expect(screen.getByText("Picks: 1")).toBeInTheDocument();
+  });
+});
