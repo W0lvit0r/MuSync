@@ -906,6 +906,83 @@ any modification, condition and spell effects) as:
 
 ---
 
+## 13. Backgrounds (Part C1)
+
+```
+GET    /api/{campaignId}/backgrounds?userId={dmId}
+GET    /api/{campaignId}/backgrounds/{backgroundId}?userId={dmId}
+POST   /api/{campaignId}/backgrounds?userId={dmId}
+PUT    /api/{campaignId}/backgrounds/{backgroundId}?userId={dmId}
+DELETE /api/{campaignId}/backgrounds/{backgroundId}?userId={dmId}
+```
+
+DM-only like everything above (404 unknown campaign, 403 non-DM). A background
+is **global** (`campaignId: null`, seeded, read-only) or homebrew to one
+campaign. The list answers the globals first, then the campaign's own, each in
+id order, as `[{ id, name, global }]`. Get answers any global or the
+campaign's own; another campaign's id is a `404`. PUT, DELETE and every tree
+route below answer `404` for a global or another campaign's background.
+
+```json
+{
+  "id": 5, "campaignId": 1, "global": false,
+  "name": "Soldier (Nox)", "description": "…", "gold": 10,
+  "features": [ /* FeatureDTO, as endpoint 9 */ ],
+  "equipment": [
+    { "id": 31, "quantity": 1, "label": "A weapon of your choice",
+      "items": [ { "id": 8, "name": "Shortsword" }, { "id": 9, "name": "Dagger" } ] },
+    { "id": 32, "quantity": 3, "label": null, "items": [ { "id": 12, "name": "Rope" } ] }
+  ]
+}
+```
+
+`gold` is gold pieces only. A row with one item is fixed equipment; several
+items are a choice of one. **Row ids are not stable:** a PUT replaces the
+whole list, so every row gets a new id (never store one).
+
+Request body (POST and PUT): `{ name, description, gold, equipment: [{ quantity, label, itemIds }] }`.
+`name` is required (at most 120 characters). On POST a missing `gold` is 0
+and missing `equipment` is `[]`; **PUT is a full replace and requires both**
+(`400 gold and equipment are required`; send `[]` for none). A missing
+`quantity` means 1. Items must be global or this campaign's.
+
+| Case | Status and message |
+|---|---|
+| name missing or blank | 400 `name is required` |
+| name over 120 characters | 400 `name must be at most 120 characters` |
+| `gold` below 0 | 400 `gold can't be negative` |
+| a row with no `itemIds` (or a null row) | 400 `an equipment row needs at least one item` |
+| `quantity` below 1 | 400 `quantity must be at least 1` |
+| a `label` over 255 characters | 400 `label must be at most 255 characters` |
+| an item id that is unknown, null or another campaign's | 400 `Unknown item.` |
+| the same item twice in one row | 400 `an item is listed twice in one equipment row` |
+| name equals a global's (trimmed, case-insensitive) | 409 `Acolyte is an SRD background; use a different name, e.g. 'Acolyte (Homebrew)'` |
+| name equals another of this campaign's | 409 `a background named 'X' already exists in this campaign` |
+
+Everything is validated before anything is changed: a rejected PUT leaves the
+stored background as it was. Deleting a background deletes its parts and
+equipment rows (not the catalogue items). Deleting a **catalogue item** that
+a background's equipment names answers `409 this item is used by a
+background's starting equipment; remove it there first`.
+
+The background's parts are the feature tree routes of endpoint 9 (and
+10-12), with `backgrounds/{backgroundId}` in place of `classes/{classId}`:
+
+```
+POST   …/backgrounds/{id}/features              PUT/DELETE …/features/{featureId}
+POST   …/backgrounds/{id}/features/{choiceId}/options
+POST   …/features/{featureId}/actions           PUT/DELETE …/actions/{actionId}
+POST   …/features/{featureId}/passives          PUT/DELETE …/passives/{passiveId}
+POST   …/passives/{passiveId}/effects           PUT/DELETE …/effects/{effectType}/{effectId}
+```
+
+Each answers the full refreshed background. Every part is stored at level 1
+whatever `level` is sent. A Selection's options are flat: there is no nested
+`/selections` route, and a `SUBCLASS_SELECTION` feature is a `400 a
+background can't have a Subclass Selection feature`.
+
+---
+
 ## Seeded reference data (MUSYNC-133, MUSYNC-170)
 
 Every **newly created** campaign automatically gets a "Barbarian
