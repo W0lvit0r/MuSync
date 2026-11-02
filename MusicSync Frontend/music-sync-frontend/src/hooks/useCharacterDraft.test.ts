@@ -5,6 +5,7 @@ import * as service from "@/services/characterSheetService";
 import { loadAuthData } from "@/utils/storage";
 import { emptyDraft } from "@/pages/CharacterEditor/validateDraft";
 import {
+  BACKGROUNDS, buildBackgroundCatalog, ITEMS, SKILLS,
   buildCastingCatalog, buildCatalog, buildEditorData, buildFeatCatalog, buildFeatContext, buildFeatDraft, buildImportedEditorData, buildPick,
   buildPickCatalog, buildSpellCatalog, buildSpellPick, buildSpells, buildValidDraft, FEAT_PARTS, FEATS, FEATURES,
   HIGH_ELF, PDF_FEATS, SPELL_CHOICES, SPELL_CLASSES, SPELLS,
@@ -27,6 +28,9 @@ vi.mock("@/services/characterSheetService", async (importOriginal) => {
   };
 });
 vi.mock("@/utils/storage");
+
+// What a save sends when the character has no background (C2 P1).
+const NO_BACKGROUND = { backgroundId: null, replacements: [], equipmentItemIds: [] };
 
 const labels: ProficiencyLabelsDTO = {
   armorProficiencies: {},
@@ -249,7 +253,9 @@ describe("useCharacterDraft", () => {
     });
 
     // spellPicks: the server then replaces the stored spell picks with the sent ones.
-    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, { ...buildValidDraft(), spellPicks: true });
+    expect(service.createCharacter).toHaveBeenCalledWith(7, 5, {
+      ...buildValidDraft(), background: NO_BACKGROUND, spellPicks: true,
+    });
     expect(outcome).toEqual({ ok: true, characterId: 42 });
     expect(result.current.dirty).toBe(false);
     expect(result.current.saving).toBe(false);
@@ -265,7 +271,130 @@ describe("useCharacterDraft", () => {
       outcome = await result.current.save();
     });
 
-    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, { ...buildValidDraft(), spellPicks: true });
+    expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, {
+      ...buildValidDraft(), background: NO_BACKGROUND, spellPicks: true,
+    });
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+  });
+
+  // C2 P1: a save always sends the background object, never leaves it out.
+  it("noBackgroundSendsNullIdNotAbsent", async () => {
+    vi.mocked(service.createCharacter).mockResolvedValue(buildCharacterDTO({ id: 42 }));
+    const { result } = await renderLoaded(null);
+    act(() => result.current.setDraft(buildValidDraft({ background: null })));
+
+    await act(async () => {
+      await result.current.save();
+    });
+
+    const body = vi.mocked(service.createCharacter).mock.calls[0][2];
+    expect(body.background).toEqual({ backgroundId: null, replacements: [], equipmentItemIds: [] });
+  });
+
+  it("saveSendsTheBackgroundObject", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    vi.mocked(service.createCharacter).mockResolvedValue(buildCharacterDTO({ id: 42 }));
+    const { result } = await renderLoaded(null);
+    const background = {
+      backgroundId: BACKGROUNDS.guide,
+      replacements: [{ replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null }],
+      equipmentItemIds: [ITEMS.pouch, ITEMS.saw],
+    };
+    act(() => result.current.setDraft(buildValidDraft({ background })));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({ ok: true, characterId: 42 });
+    expect(vi.mocked(service.createCharacter).mock.calls[0][2].background).toEqual(background);
+  });
+
+  it("aBackgroundErrorStopsTheSave", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    const { result } = await renderLoaded(null);
+    act(() => result.current.setDraft(buildValidDraft({
+      background: { backgroundId: BACKGROUNDS.guide, replacements: [], equipmentItemIds: [ITEMS.pouch, 999] },
+    })));
+
+    let outcome: Awaited<ReturnType<typeof result.current.save>> | undefined;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    expect(outcome).toEqual({
+      ok: false,
+      errors: [{ tab: "BACKGROUND", field: "background.equipment[1]", message: "Not an allowed item." }],
+      message: null,
+    });
+    expect(service.createCharacter).not.toHaveBeenCalled();
+  });
+
+  it("loadedDraftSavesUnchanged", async () => {
+    const replacements = [
+      { replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null },
+    ];
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      background: { backgroundId: BACKGROUNDS.guide, replacements, equipmentItemIds: [] },
+    }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.originalBackgroundId).toBe(BACKGROUNDS.guide);
+    expect(result.current.loadNotices).toEqual([]);
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
+    // Unchanged background: the server reads no items, so none need choosing.
+    expect(outcome).toEqual({ ok: true, characterId: 9 });
+    const sent = vi.mocked(service.updateCharacter).mock.calls[0][3].background;
+    expect(sent?.backgroundId).toBe(BACKGROUNDS.guide);
+    expect(sent?.replacements).toEqual(replacements);
+  });
+
+  it("aPdfOnlyBackgroundLoadsAsNoBackground", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData());
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.background).toBeNull();
+    expect(result.current.originalBackgroundId).toBeNull();
+  });
+
+  it("aLoadedReplacementWhoseDuplicateIsGoneIsTrimmedWithANotice", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({
+      speciesId: 22,
+      background: {
+        backgroundId: BACKGROUNDS.guide,
+        replacements: [{ replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null }],
+        equipmentItemIds: [],
+      },
+    }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.draft.background?.replacements).toEqual([]);
+    expect(result.current.loadNotices).toHaveLength(1);
+    expect(result.current.loadNotices[0]).toContain("Perception");
+  });
+
+  it("anImportedCharacterNeverNeedsItsEquipmentChosen", async () => {
+    vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ imported: true }));
+    vi.mocked(service.updateCharacter).mockResolvedValue(buildCharacterDTO({ id: 9 }));
+    const { result } = await renderLoaded(9);
+    act(() => result.current.setDraft((d) => ({
+      ...d, background: { backgroundId: BACKGROUNDS.guide, replacements: [], equipmentItemIds: [] },
+    })));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.save();
+    });
+
     expect(outcome).toEqual({ ok: true, characterId: 9 });
   });
 
@@ -285,7 +414,7 @@ describe("useCharacterDraft", () => {
 
     expect(outcome).toEqual({ ok: true, characterId: 9 });
     expect(service.updateCharacter).toHaveBeenCalledWith(7, 9, 5, {
-      ...valid, abilities: { ...valid.abilities, STR: 24 }, spellPicks: true,
+      ...valid, abilities: { ...valid.abilities, STR: 24 }, background: NO_BACKGROUND, spellPicks: true,
     });
   });
 

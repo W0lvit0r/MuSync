@@ -9,6 +9,7 @@ import type {
 import type { Ability, ProficiencyLabelsDTO } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO, SelectionType } from "@/types/ClassesTypes";
 import type { ProficiencyCategory } from "@/types/FeatsTypes";
+import { backgroundOf, replacementSkillIds } from "./backgrounds";
 import { featSkillPickIds } from "./feats";
 import { spellFits, spellsById } from "./spells";
 
@@ -27,7 +28,7 @@ export type SpellIndex = Map<number, CatalogSpell> | null;
 // level for the species. B2b: the Feats tab builds one per feat for the pick
 // blocks of the feat's own choices (tab FEATS).
 export interface ChoiceSource {
-  tab: "CLASS" | "SPECIES" | "FEATS";
+  tab: "CLASS" | "SPECIES" | "FEATS" | "BACKGROUND";
   label: string;
   features: FeatureDTO[];
   levelBasis: number;
@@ -92,8 +93,9 @@ export function optionsOf(feature: FeatureDTO): FeatureDTO[] {
   return (feature.options ?? []).filter((option) => option.kind === "OPTION");
 }
 
-// Per class entry the class, then its subclass; then the species at the total
-// level. Entries without a level and unknown ids are skipped.
+// Per class entry the class, then its subclass; then the species and the
+// draft's background (C2), both at the total level. Entries without a level
+// and unknown ids are skipped.
 export function choiceSources(draft: CharacterDraft, catalog: CharacterCatalog): ChoiceSource[] {
   const result: ChoiceSource[] = [];
   let levelSum = 0;
@@ -116,6 +118,13 @@ export function choiceSources(draft: CharacterDraft, catalog: CharacterCatalog):
     result.push({
       tab: "SPECIES", label: species.name, features: species.features ?? [], levelBasis: Math.max(1, levelSum),
       firstClass: false,
+    });
+  }
+  const background = backgroundOf(draft, catalog);
+  if (background) {
+    result.push({
+      tab: "BACKGROUND", label: background.name, features: background.features ?? [],
+      levelBasis: Math.max(1, levelSum), firstClass: false,
     });
   }
   return result;
@@ -413,6 +422,7 @@ function featureNames(catalog: CharacterCatalog): Map<number, string> {
     for (const subclass of cls.subclasses ?? []) walk(subclass.features);
   }
   for (const species of catalog.species) walk(species.features);
+  for (const background of catalog.backgrounds ?? []) walk(background.features);
   return names;
 }
 
@@ -558,9 +568,10 @@ export function proficientSkillIds(
 }
 
 // The baseline plus the skills of the draft's feats (the server's
-// CharacterDraftValidator adds CharacterFeatValidator.skillPicks).
+// CharacterDraftValidator adds CharacterFeatValidator.skillPicks) and, C2 P4,
+// the draft's background replacements, which the server's baseline lacks.
 function withFeatSkills(draft: CharacterDraft, catalog: CharacterCatalog, baseline: number[]): number[] {
-  return [...(baseline ?? []), ...featSkillPickIds(draft, catalog)];
+  return [...(baseline ?? []), ...featSkillPickIds(draft, catalog), ...replacementSkillIds(draft, catalog)];
 }
 
 function proficient(
@@ -610,6 +621,8 @@ export function validatePicks(
   // Only decides the tab of a pick on a choice that isn't open.
   const speciesFeatureIds = new Set<number>();
   collectIds(catalog.species.find((s) => s.id === draft.speciesId)?.features, speciesFeatureIds);
+  const backgroundFeatureIds = new Set<number>();
+  collectIds(backgroundOf(draft, catalog)?.features, backgroundFeatureIds);
   const granted = grantedSkillIds(sources, picks);
 
   const errors: DraftFieldError[] = [];
@@ -617,7 +630,9 @@ export function validatePicks(
     const entry = pickOf(picks, featureId);
     if (pickCount(entry) === 0) continue; // P7
     const choice = openChoicesById.get(featureId);
-    const tab = choice ? choice.source.tab : speciesFeatureIds.has(featureId) ? "SPECIES" : "CLASS";
+    const tab = choice ? choice.source.tab
+      : speciesFeatureIds.has(featureId) ? "SPECIES"
+      : backgroundFeatureIds.has(featureId) ? "BACKGROUND" : "CLASS";
     const message = choice
       ? pickProblem(choice.feature, choice.allowed, entry, standardSkills, knownValues ?? null,
         () => proficient(featureId, openChoicesById, picks, withFeatSkills(draft, catalog, baseline), granted),
@@ -755,7 +770,7 @@ function valueProblem(
 }
 
 // FeatPrerequisites.isProficiency: a constant of the category.
-function isProficiency(
+export function isProficiency(
   category: ProficiencyCategory | null,
   value: string,
   knownValues: ProficiencyLabelsDTO,

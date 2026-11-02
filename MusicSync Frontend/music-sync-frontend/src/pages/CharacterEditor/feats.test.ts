@@ -15,6 +15,10 @@ import {
 } from "./feats";
 import { NO_SPELL_CONTEXT } from "./classSpells";
 import {
+  BACKGROUNDS,
+  buildBackgroundCatalog,
+  ITEMS,
+  buildCatalogBackground,
   buildCastingCatalog,
   buildFeatCatalog,
   buildFeatContext,
@@ -487,6 +491,22 @@ describe("unmetPrerequisites", () => {
     expect(unmet(featById(FEATS.mediumArmorMaster), draft)).toEqual([]);
   });
 
+  // C2: the draft's background grants count like the species'.
+  it("featPrerequisitesSeeBackgroundGrants", () => {
+    const armored = buildFeatCatalog();
+    armored.backgrounds.push(buildCatalogBackground({
+      id: BACKGROUNDS.sage,
+      name: "Squire",
+      features: [buildFeature({ id: 952, name: "Armor Training", passives: [armorGrant] })],
+    }));
+    const draft = draftOf([entry(FIGHTER, 1)]);
+    const withBackground = {
+      ...draft, background: { backgroundId: BACKGROUNDS.sage, replacements: [], equipmentItemIds: [] },
+    };
+    expect(unmet(featById(FEATS.mediumArmorMaster), withBackground, armored)).toEqual([]);
+    expect(unmet(featById(FEATS.mediumArmorMaster), draft, armored)).toEqual(["proficiency with Medium Armor"]);
+  });
+
   it("storedProficienciesCount", () => {
     const context = buildFeatContext({ storedProficiencies: { armor: ["MEDIUM_ARMOR"], weapons: [], tools: [] } });
     expect(unmet(featById(FEATS.mediumArmorMaster), draftOf([entry(FIGHTER, 1)]), catalog, context)).toEqual([]);
@@ -777,6 +797,23 @@ describe("trimFeats", () => {
       "Removed the picks of Ability Score Improvement: the choice is no longer available.",
       "Removed Alert: its choice is no longer available.",
     ]);
+  });
+
+  // C2: a replacement whose duplicate is gone is trimmed with the rest.
+  it("trimsAReplacementWhoseDuplicateIsGone", () => {
+    const withBackgrounds = buildBackgroundCatalog();
+    const replacement = {
+      replacedSkillId: SKILLS.perception, replacedTool: null, replacementSkillId: SKILLS.arcana, replacementTool: null,
+    };
+    const background = { backgroundId: BACKGROUNDS.guide, replacements: [replacement], equipmentItemIds: [] };
+    // The Changeling grants no Perception.
+    const trimmed = trimDraft(buildValidDraft({ speciesId: 22, background }), withBackgrounds, buildFeatContext());
+    expect(trimmed.draft.background?.replacements).toEqual([]);
+    expect(trimmed.notices).toHaveLength(1);
+    expect(trimmed.notices[0]).toContain("Perception");
+
+    const kept = buildValidDraft({ speciesId: 21, background: { ...background, equipmentItemIds: [ITEMS.pouch, null] } });
+    expect(trimDraft(kept, withBackgrounds, buildFeatContext()).draft).toBe(kept);
   });
 });
 

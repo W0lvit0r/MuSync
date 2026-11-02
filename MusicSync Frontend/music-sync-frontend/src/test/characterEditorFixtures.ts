@@ -1,4 +1,5 @@
 import type {
+  CatalogBackground,
   CatalogClass,
   CatalogFeat,
   CatalogSkill,
@@ -357,6 +358,7 @@ export function buildCatalog(): CharacterCatalog {
     ],
     skills: buildSkills(),
     feats: [],
+    backgrounds: [],
   };
 }
 
@@ -418,6 +420,7 @@ export function buildValidDraft(overrides: Partial<CharacterDraft> = {}): Charac
     size: null,
     picks: [],
     feats: [],
+    background: null,
     ...overrides,
   };
 }
@@ -425,6 +428,7 @@ export function buildValidDraft(overrides: Partial<CharacterDraft> = {}): Charac
 export function buildEditorData(overrides: Partial<CharacterEditorData> = {}): CharacterEditorData {
   return {
     ...buildValidDraft(),
+    background: { backgroundId: null, replacements: [], equipmentItemIds: [] },
     id: 9,
     campaignId: 7,
     ownerId: 5,
@@ -829,4 +833,118 @@ export function buildPickContext(
     feats: { draft, catalog, context: buildFeatContext(), onChange: () => {}, onOpenFeatsTab: () => {} },
     ...overrides,
   };
+}
+
+// ---- backgrounds (character creation C2) -----------------------------------
+
+// A passive granting proficiency in one tool (a constant name).
+export function buildToolGrant(id: number, tool: string): PassiveDTO {
+  return {
+    id,
+    name: "Grant",
+    description: "",
+    requiresAttunement: false,
+    effects: [{
+      id, effectType: "PROFICIENCY", category: "TOOL", value: tool, skillDefinitionId: null, level: null,
+      firstClassOnly: false,
+    }],
+  };
+}
+
+// A passive granting one proficiency of any category, with the level as given
+// (null = unset).
+export function buildGrant(
+  id: number,
+  category: "SKILL" | "TOOL" | "LANGUAGE" | "ARMOR" | "WEAPON",
+  target: number | string,
+  level: "FULL" | "EXPERTISE" | "HALF" | null = null,
+): PassiveDTO {
+  return {
+    id,
+    name: "Grant",
+    description: "",
+    requiresAttunement: false,
+    effects: [{
+      id,
+      effectType: "PROFICIENCY",
+      category,
+      value: typeof target === "string" ? target : null,
+      skillDefinitionId: typeof target === "number" ? target : null,
+      level: level as never,
+      firstClassOnly: false,
+    }],
+  };
+}
+
+export const BACKGROUNDS = { guide: 601, wanderer: 602, sage: 603 } as const;
+
+// The ids of the Guide's parts.
+export const BACKGROUND_PARTS = {
+  grantPerception: 610,
+  grantSmiths: 611,
+  grantStealth: 612,
+  skillChoice: 620, // PROFICIENCY, SKILL, 1 pick, any
+} as const;
+
+export const ITEMS = { pouch: 901, hammer: 902, saw: 903 } as const;
+
+export function buildCatalogBackground(
+  overrides: Partial<CatalogBackground> & Pick<CatalogBackground, "id" | "name">,
+): CatalogBackground {
+  return { homebrew: false, description: null, gold: 0, features: [], equipment: [], ...overrides };
+}
+
+// A background whose parts grant the given skills and tools, one GRANTED part
+// per grant; ids count up from `id * 10`.
+export function buildGrantingBackground(
+  id: number,
+  name: string,
+  grants: { skills?: number[]; tools?: string[] },
+  overrides: Partial<CatalogBackground> = {},
+): CatalogBackground {
+  const parts = [
+    ...(grants.skills ?? []).map((skill) => buildGrant(0, "SKILL", skill)),
+    ...(grants.tools ?? []).map((tool) => buildGrant(0, "TOOL", tool)),
+  ];
+  return buildCatalogBackground({
+    id,
+    name,
+    features: parts.map((passive, index) => buildFeature({
+      id: id * 10 + index, name: `${name} part ${index}`, passives: [{ ...passive, id: id * 10 + index }],
+    })),
+    ...overrides,
+  });
+}
+
+// The Guide: grants Perception (the Hill Dwarf's too), Smith's tools (the Hill
+// Dwarf's tool choice offers them) and Stealth, has a Skill choice of its own,
+// and two equipment rows -- a fixed Pouch and a Hammer-or-Saw choice. The
+// Wanderer has no parts and no equipment.
+export function buildBackgroundCatalog(): CharacterCatalog {
+  const catalog = buildFeatCatalog();
+  catalog.backgrounds = [
+    buildCatalogBackground({
+      id: BACKGROUNDS.guide,
+      name: "Guide",
+      gold: 10,
+      features: [
+        buildFeature({ id: BACKGROUND_PARTS.grantPerception, name: "Keen Eye", passives: [buildGrant(1, "SKILL", SKILLS.perception)] }),
+        buildFeature({ id: BACKGROUND_PARTS.grantSmiths, name: "Smithing", passives: [buildToolGrant(2, "SMITHS_TOOLS")] }),
+        buildFeature({ id: BACKGROUND_PARTS.grantStealth, name: "Quiet Feet", passives: [buildGrant(3, "SKILL", SKILLS.stealth)] }),
+        buildChoice(BACKGROUND_PARTS.skillChoice, "Trade Skill", 1, "PROFICIENCY", { 1: 1 }, {
+          proficiencyCategory: "SKILL",
+        }),
+      ],
+      equipment: [
+        { quantity: 1, label: null, items: [{ id: ITEMS.pouch, name: "Pouch" }] },
+        {
+          quantity: 1,
+          label: "Tool",
+          items: [{ id: ITEMS.hammer, name: "Hammer" }, { id: ITEMS.saw, name: "Saw" }],
+        },
+      ],
+    }),
+    buildCatalogBackground({ id: BACKGROUNDS.wanderer, name: "Wanderer" }),
+  ];
+  return catalog;
 }

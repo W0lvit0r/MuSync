@@ -1,3 +1,4 @@
+import type { BackgroundItemDTO } from "@/types/BackgroundsTypes";
 import type { Ability, AlignmentEnum, Die, SizeEnum } from "@/types/CharacterSheetTypes";
 import type { FeatureDTO } from "@/types/ClassesTypes";
 import type { FeatPrerequisiteDTO } from "@/types/FeatsTypes";
@@ -64,6 +65,29 @@ export interface CharacterDraft {
   picks: PickDraft[];
   // B2b: the client always sends an array; [] removes every stored feat.
   feats: FeatDraft[];
+  // C2 P1: null = no background. A save always sends the object (with
+  // backgroundId null for none); an absent key is only for older clients.
+  background: BackgroundDraft | null;
+}
+
+// C2 P4: a proficiency taken in place of a background proficiency the
+// character already has; exactly one replaced and one replacement, of the
+// same kind (skill or tool). Mirrors BackgroundReplacementDTO.
+export interface BackgroundReplacement {
+  replacedSkillId: number | null;
+  replacedTool: string | null;
+  replacementSkillId: number | null;
+  replacementTool: string | null;
+}
+
+// C2 P1/P3: the editor's background. equipmentItemIds has one entry per
+// equipment row, in row order, naming the item chosen (null = none chosen);
+// the server reads it only on the Finish that grants items. The editor data
+// carries it empty. Mirrors BackgroundDraftDTO.
+export interface BackgroundDraft {
+  backgroundId: number | null;
+  replacements: BackgroundReplacement[];
+  equipmentItemIds: (number | null)[];
 }
 
 // The body of a save (CharacterDraftDTO). B3a: `spellPicks` tells the server
@@ -77,8 +101,10 @@ export interface CharacterDraftRequest extends CharacterDraft {
 // field is e.g. "name", "classes[1].level", "abilities.STR", "picks[12]"
 // (the choice feature's id), "feats[0]", "feats[0].picks[12]",
 // "classes[1].spells[87]" (the spell's id), "classes[1].spells" (B3b P6).
+// C2: "background.backgroundId", "background.replacements[0]",
+// "background.equipment[1]", "background.equipment".
 export interface DraftFieldError {
-  tab: Exclude<DraftTab, "BACKGROUND">;
+  tab: DraftTab;
   field: string;
   message: string;
 }
@@ -183,6 +209,28 @@ export interface CatalogSpell {
   classIds: number[];
 }
 
+// C2: one starting-equipment row of a background: one item is fixed, several
+// are a choice of one. Rows have no stable id; a draft's equipmentItemIds
+// follow the row order.
+export interface CatalogBackgroundEquipment {
+  quantity: number;
+  label: string | null;
+  items: BackgroundItemDTO[];
+}
+
+// C2: a background the campaign can see (globals, then its homebrew).
+// features are the parts (level 1).
+export interface CatalogBackground {
+  id: number;
+  name: string;
+  homebrew: boolean;
+  description: string | null;
+  // Gold pieces.
+  gold: number;
+  features: FeatureDTO[];
+  equipment: CatalogBackgroundEquipment[];
+}
+
 export interface CharacterCatalog {
   classes: CatalogClass[];
   species: CatalogSpecies[];
@@ -190,6 +238,8 @@ export interface CharacterCatalog {
   skills: CatalogSkill[];
   // B2b: the feats the campaign can see (globals, then its homebrew).
   feats: CatalogFeat[];
+  // C2: the backgrounds the campaign can see (globals, then its homebrew).
+  backgrounds: CatalogBackground[];
 }
 
 export type AdjustmentKind = "VALUE" | "SAVE" | "SKILL" | "SPEED" | "SENSE";
@@ -255,6 +305,9 @@ export interface CharacterEditorData extends CharacterDraft {
   // as "already chosen" (T8): spell id -> the name of the unlinked class
   // entry they sit on, "" for one without a class.
   spellsChosenElsewhere: Record<number, string>;
+  // C2: the linked background and its replacements (backgroundId null without
+  // a link: a PDF background is only text); equipmentItemIds is empty.
+  background: BackgroundDraft;
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

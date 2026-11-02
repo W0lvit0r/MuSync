@@ -302,6 +302,12 @@ export interface DefenseEntryDTO {
   defendable: Defendables;
 }
 
+// Part C2: mirrors BackgroundFeatureDTO.
+export interface BackgroundFeatureDTO {
+  name: string;
+  description: string;
+}
+
 export interface CharacterDTO {
   id: number;
   campaignId: number;
@@ -317,6 +323,9 @@ export interface CharacterDTO {
   // Feats D18: read-only. Optional so fixtures and older payloads compile.
   feats?: CharacterFeatDTO[];
   background: string;
+  // Part C2: the linked background's granted parts and picked options; empty
+  // without a link. Optional so fixtures and older payloads compile.
+  backgroundFeatures?: BackgroundFeatureDTO[];
   gender: string;
   age: string;
   size: SizeEnum | null;

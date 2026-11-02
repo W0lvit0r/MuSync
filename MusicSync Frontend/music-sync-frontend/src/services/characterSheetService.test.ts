@@ -282,6 +282,7 @@ const draft: CharacterDraftRequest = {
   speciesId: 8, size: null,
   picks: [{ featureId: 101, optionIds: [103], values: [], skillIds: [], abilities: [], spellIds: [7] }],
   feats: [],
+  background: { backgroundId: null, replacements: [], equipmentItemIds: [] },
   spellPicks: true,
 };
 

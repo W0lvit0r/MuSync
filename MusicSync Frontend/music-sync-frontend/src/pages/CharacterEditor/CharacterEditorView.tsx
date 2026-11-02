@@ -104,7 +104,7 @@ export default function CharacterEditorView() {
     if (catalog) {
       // Picks and feats: a changed choice takes its feat entry along (F12).
       // B3b: a class's newly chosen spells that stopped fitting go too.
-      const trimmed = trimDraft(next, catalog, featContext, spells, spellContext);
+      const trimmed = trimDraft(next, catalog, featContext, spells, spellContext, proficiencyLabels);
       setDraft(trimmed.draft);
       setChangeNotices(trimmed.notices);
     } else {

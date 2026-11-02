@@ -92,6 +92,7 @@ function catalog(): CharacterCatalog {
     species: [],
     skills: [],
     feats: [],
+    backgrounds: [],
   };
 }
 
