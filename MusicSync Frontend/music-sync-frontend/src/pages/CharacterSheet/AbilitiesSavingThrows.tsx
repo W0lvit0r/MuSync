@@ -101,6 +101,8 @@ export default function AbilitiesSavingThrows({ character }: AbilitiesSavingThro
         <div className="mt-1 flex items-center justify-center gap-3 text-sm text-gray-400">
           <span>{character.species}</span>
           <span>{buildMulticlassLine(character.classes)}</span>
+          {/* P6: only when not blank (an imported character may have none). */}
+          {character.background?.trim() && <span>{character.background.trim()}</span>}
         </div>
       </div>
 

@@ -27,6 +27,20 @@ describe("AbilitiesSavingThrows", () => {
     expect(screen.getByText("Cleric 5 / Warlock 5")).toBeInTheDocument();
   });
 
+  it("showsTheBackgroundBesideSpeciesAndClasses", () => {
+    render(<AbilitiesSavingThrows character={character({ background: "  Sailor " })} />);
+    const line = screen.getByText("Lightfoot Halfling").parentElement!;
+    expect(within(line).getByText("Sailor")).toBeInTheDocument();
+    expect(line.textContent).toBe("Lightfoot HalflingCleric 5 / Warlock 5Sailor");
+  });
+
+  it.each([[""], ["   "], [null]])("blankBackgroundShowsNothing (%j)", (blank) => {
+    render(<AbilitiesSavingThrows character={character({ background: blank as unknown as string })} />);
+    const line = screen.getByText("Lightfoot Halfling").parentElement!;
+    // Species and classes only: no third span and so no stray gap.
+    expect(line.children).toHaveLength(2);
+  });
+
   it("shows each ability's score, modifier, and saving throw modifier", () => {
     render(<AbilitiesSavingThrows character={character()} />);
 
