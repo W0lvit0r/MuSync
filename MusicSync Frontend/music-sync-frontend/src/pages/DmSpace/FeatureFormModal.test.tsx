@@ -1112,7 +1112,7 @@ describe("FeatureFormModal, levelless (a background part)", () => {
       id: 40, kind: "CHOICE", name: "Languages", level: 1, description: "Two.",
       maxUses: null, regainAt: null, actions: [], passives: [], options: [],
       pickCounts: [{ level: 1, picks: 2 }],
-      selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE",
+      selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE", allowedValues: ["ELVISH", "DWARVISH"],
     };
     render(<FeatureFormModal levelless initial={feature} onClose={vi.fn()} onSubmit={onSubmit} />);
     expect(screen.getByLabelText("Picks")).toHaveValue(2);
@@ -1123,8 +1123,14 @@ describe("FeatureFormModal, levelless (a background part)", () => {
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: "CHOICE", level: 1, selectionType: "PROFICIENCY", proficiencyCategory: "LANGUAGE",
-        pickCounts: [{ level: 1, picks: 2 }],
+        allowedValues: ["ELVISH", "DWARVISH"], pickCounts: [{ level: 1, picks: 2 }],
       }),
     );
+  });
+
+  it("a levelless CHOICE offers only Options and Proficiency", () => {
+    render(<FeatureFormModal levelless allowedKinds={["CHOICE"]} onClose={vi.fn()} onSubmit={vi.fn()} />);
+    const select = screen.getByLabelText("Selection type") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(["OPTIONS", "PROFICIENCY"]);
   });
 });

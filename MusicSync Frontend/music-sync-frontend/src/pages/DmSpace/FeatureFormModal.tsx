@@ -63,8 +63,8 @@ export interface FeatureFormModalProps {
   // stored as a single row at level 1 (D8).
   featMode?: FeatTreeContext;
   // Backgrounds: a part has no level either, so the field is hidden and 1 is
-  // sent. Unlike featMode a CHOICE stays a flat Choice of Options, with one
-  // Picks number (stored as a single row at level 1).
+  // sent. Unlike featMode a CHOICE stays a flat Choice of Options or
+  // Proficiency, with one Picks number (stored as a single row at level 1).
   levelless?: boolean;
   // For a PROFICIENCY Selection's allowed list; the class scope shows only on
   // a class feature.
@@ -338,16 +338,18 @@ export default function FeatureFormModal({
               </label>
             </>
           ) : levelless ? (
-            // A background's Choice: any Selection type a non-feat root accepts
-            // (featMode off hides the feat-only second category and saving-throw
-            // grant; classFeature off hides the class scope), one Picks number
-            // stored as a single row at level 1, and no nested Selections.
+            // A background's Choice: Options or Proficiency only (the backend
+            // 400s the other types; no spell class is needed), featMode off
+            // hides the feat-only second category and saving-throw grant,
+            // classFeature off hides the class scope, one Picks number stored
+            // as a single row at level 1, and no nested Selections.
             <>
               <SelectionFieldsEditor
                 value={selection}
                 onChange={setSelection}
                 typeLocked={initial !== undefined}
-                classes={spellClasses}
+                allowedTypes={["OPTIONS", "PROFICIENCY"]}
+                classes={[]}
                 featMode={false}
                 skills={skills}
                 proficiencyLabels={proficiencyLabels}
