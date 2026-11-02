@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.wolvitor.CharacterSheet.entities.Character;
+import org.wolvitor.CharacterSheet.derived.CharacterChoices;
+import org.wolvitor.CharacterSheet.entities.CharacterBackgroundReplacement;
+import org.wolvitor.CharacterSheet.entities.CharacterSkill;
 import org.wolvitor.CharacterSheet.entities.CharacterFeat;
 import org.wolvitor.CharacterSheet.entities.CharacterFeatPick;
 import org.wolvitor.CharacterSheet.entities.CharacterPick;
@@ -1405,14 +1408,64 @@ class CharacterDraftValidatorTest {
 
     // ---- older clients and picks -------------------------------------------
 
-    // A draft whose rules would all fail, were they read.
+    private Character persistStored(Background linked, ProficencyLevel skillLevel, SkillDefinition skill,
+                                    SkillDefinition replaced, SkillDefinition replacement) {
+        Character stored = new Character();
+        stored.setCampaignId(campaignA.getId());
+        stored.setLinkedBackground(linked);
+        if (skill != null) {
+            CharacterSkill row = new CharacterSkill();
+            row.setCharacter(stored);
+            row.setSkillDefinition(skill);
+            row.setProficiency(skillLevel);
+            stored.getSkills().add(row);
+        }
+        if (replaced != null) {
+            CharacterBackgroundReplacement row = new CharacterBackgroundReplacement();
+            row.setCharacter(stored);
+            row.setReplacedSkill(replaced);
+            row.setReplacementSkill(replacement);
+            stored.getBackgroundReplacements().add(row);
+        }
+        entityManager.persist(stored);
+        entityManager.flush();
+        entityManager.clear();
+        return entityManager.find(Character.class, stored.getId());
+    }
+
+    // W1: a stored PDF proficiency is no duplicate source, though the editor
+    // passes it as the baseline.
+    @Test
+    void aStoredPdfProficiencyIsNoDuplicate() {
+        persistAcolyte();
+        Background scholar = persistBackground(null, "Scholar");
+        persistGrant(scholar, "Scholar Skills", skillEffect(religion));
+        Character stored = persistStored(null, ProficencyLevel.FULL, religion, null, null);
+        CharacterDraftDTO draft = withBackground(backgroundDraft(scholar.getId(),
+                skillSwap(religion.getId(), arcanaSkill.getId())));
+
+        List<DraftFieldErrorDTO> errors = validator.validate(campaignA.getId(), draft, Map.of(),
+                CharacterChoices.proficientBaseline(stored), stored);
+
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0).getField()).isEqualTo(REPLACEMENT_0);
+        assertThat(errors.get(0).getMessage()).isEqualTo(NOT_A_DUPLICATE);
+    }
+
+    // P1: with the background absent nothing of it is read, not even a stale
+    // stored replacement that would fail were it sent.
     @Test
     void absentBackgroundSkipsAll() {
-        persistGambler();
+        persistAcolyte();
+        // Religion is no duplicate of the Fighter: sent in a draft, the row fails.
+        assertSingle(withBackground(backgroundDraft(acolyte.getId(), skillSwap(religion.getId(), arcanaSkill.getId()))),
+                "BACKGROUND", REPLACEMENT_0, NOT_A_DUPLICATE);
+        Character stored = persistStored(acolyte, ProficencyLevel.FULL, insight, religion, arcanaSkill);
         CharacterDraftDTO draft = valid();
         draft.setBackground(null);
-        assertThat(validate(draft)).isEmpty();
-        assertThat(validateStored(valid(), false, gambler)).isEmpty();
+
+        assertThat(validator.validate(campaignA.getId(), draft, Map.of(),
+                CharacterChoices.proficientBaseline(stored), stored)).isEmpty();
     }
 
     private Feature persistBackgroundChoice(Background background) {

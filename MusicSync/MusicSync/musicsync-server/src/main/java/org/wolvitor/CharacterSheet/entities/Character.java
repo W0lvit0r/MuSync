@@ -73,6 +73,7 @@ public class Character {
 
     // Part C2 P4: proficiencies taken in place of the background's duplicates.
     @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Fetch(FetchMode.SUBSELECT)
     @OrderBy("id ASC")
     private List<CharacterBackgroundReplacement> backgroundReplacements = new ArrayList<>();
 

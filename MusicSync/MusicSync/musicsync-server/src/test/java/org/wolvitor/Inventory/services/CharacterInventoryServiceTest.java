@@ -410,7 +410,7 @@ class CharacterInventoryServiceTest {
     // party to a character, so this pins the only crossing there is: what
     // reaches the party is an unflagged party stack, whatever was flagged.
     @Test
-    void movingFromPartyNeverJoinsABackgroundRow() {
+    void aPartialMoveLeavesAnUnflaggedPartyStack() {
         givenCampaign();
         givenLockedCharacter();
         givenSaveReturnsItsArgument();

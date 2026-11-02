@@ -944,10 +944,14 @@ derived values). Only the character's owner or the campaign's DM.
     "backgroundId": 2,
     "replacements": [ { "replacedSkillId": 1, "replacedTool": null, "replacementSkillId": 5, "replacementTool": null } ],
     "equipmentItemIds": []
-  }
+  },
+  "backgroundText": "Sailor"
 }
 ```
 
+- `backgroundText` (Part C2) is the stored background text: the PDF's, or the
+  linked background's name. Read-only in the editor; shown while nothing is
+  linked.
 - `proficientSkillIds` does not include replacement skills: they count only
   while the background is linked, so the client adds `background.replacements`.
 - `background` (Part C2) is the linked background and its replacements;
@@ -1169,7 +1173,8 @@ choice picks never count, and languages are never duplicates.
 
 Equipment is checked only on the Finish that grants items: the background
 changes, on a character that was not imported. A `null` entry (none chosen) never
-blocks.
+blocks. A fixed row's entry is `null` or the row's own item; anything else,
+for a fixed or a choice row, is `Not an allowed item.`
 
 ### Feat validation (create and update, B2b)
 

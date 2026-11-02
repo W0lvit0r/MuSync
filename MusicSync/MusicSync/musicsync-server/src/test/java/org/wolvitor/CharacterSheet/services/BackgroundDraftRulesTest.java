@@ -1,7 +1,6 @@
 package org.wolvitor.CharacterSheet.services;
 
 import org.junit.jupiter.api.Test;
-import org.wolvitor.CharacterSheet.derived.CharacterChoices;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices.Owner;
 import org.wolvitor.CharacterSheet.derived.CharacterChoices.Source;
 import org.wolvitor.CharacterSheet.derived.PickIndex;
@@ -190,16 +189,6 @@ class BackgroundDraftRulesTest {
 
         assertThat(result.tools()).containsExactly(TOOL);
         assertThat(result.skills()).isEmpty();
-    }
-
-    // W1: a stored PDF proficiency is no source; nothing here reads the character's rows.
-    @Test
-    void pdfProficienciesAreNotDuplicates() {
-        var result = duplicates(CharacterChoices.sources(List.of(), null, 1), PickIndex.EMPTY,
-                BackgroundDraftRules.Held.NONE, grantingInsightAndTool());
-
-        assertThat(result.skills()).isEmpty();
-        assertThat(result.tools()).isEmpty();
     }
 
     @Test

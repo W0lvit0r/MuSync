@@ -815,9 +815,9 @@ public class CharacterEditorService {
         }
     }
 
-    // P3: a fixed row always grants its item, whatever its entry says; a choice
-    // row grants what was chosen, nothing when left open. P7: an attunable item
-    // gets one row per copy.
+    // P3: a fixed row always grants its item; its entry is null or that item
+    // (the validator rejects anything else). A choice row grants what was
+    // chosen, nothing when left open. P7: an attunable item gets one row per copy.
     private void grantItem(Character character, BackgroundEquipment row, Long chosen) {
         CatalogItem item;
         if (row.getItems().size() == 1) {

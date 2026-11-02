@@ -454,7 +454,8 @@ arrays of these, sorted by `id`:
 - `catalogItem` is the full `CatalogItemDTO`, including `actions` and
   `passives`.
 - An item that is **not** attunable has one entry per character with a
-  `quantity` (a stack). An **attunable** item has one entry per copy,
+  `quantity` (a stack), except a row a background granted (a separate entry
+  next to a stack the player bought; adding the item never joins it). An **attunable** item has one entry per copy,
   always with `quantity: 1` — the two Ember Longsword entries above are two
   copies of the same item.
 - `attuned` can only be `true` on a character entry of an attunable item.
@@ -1224,7 +1225,8 @@ Who: any member.
 
 `200 OK`: `InventoryItemDTO[]` (3.4), sorted by entry `id`. Party entries
 have `characterId: null`, `userId: 0` and `attuned: false`. Stackable items
-have one stack; copies of attunable items are separate entries.
+have one stack per character, except a background's row, which is its own
+entry; copies of attunable items are separate entries.
 
 There are no routes to add to, remove from or take out of the party
 inventory. Items get there through route 15 and through PotionCraft.
