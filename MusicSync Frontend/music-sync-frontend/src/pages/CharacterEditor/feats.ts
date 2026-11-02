@@ -293,6 +293,7 @@ function proficiencies(
   }
   for (const choice of openChoices(draft, catalog)) addValuePicks(choice.feature, picks, sets);
   // C2 P4: a replacement tool counts while the background is linked.
+  replacementToolValues(draft, catalog).forEach((tool) => sets.TOOL.add(tool));
   for (const other of others) {
     const feat = catalogFeat(catalog, other.featId);
     if (!feat) continue;
