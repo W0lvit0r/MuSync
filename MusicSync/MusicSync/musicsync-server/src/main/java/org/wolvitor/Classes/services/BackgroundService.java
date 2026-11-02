@@ -25,6 +25,8 @@ import org.wolvitor.dtos.Classes.FeatureRequestDTO;
 import org.wolvitor.dtos.Classes.OptionRequestDTO;
 import org.wolvitor.dtos.Classes.PassiveRequestDTO;
 import org.wolvitor.enums.EffectType;
+import org.wolvitor.enums.FeatureKind;
+import org.wolvitor.enums.SelectionType;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -96,7 +98,7 @@ public class BackgroundService {
         background.setDescription(request.getDescription());
         background.setGold(gold);
         applyEquipment(background, castEquipment(equipmentOrError));
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(backgroundRepository.save(background)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(backgroundRepository.saveAndFlush(background)));
     }
 
     // A full replace: gold and equipment are required, [] for no equipment. The
@@ -134,7 +136,7 @@ public class BackgroundService {
         background.setDescription(request.getDescription());
         background.setGold(request.getGold());
         applyEquipment(background, castEquipment(equipmentOrError));
-        return ResponseEntity.ok(toDto(backgroundRepository.save(background)));
+        return ResponseEntity.ok(toDto(backgroundRepository.saveAndFlush(background)));
     }
 
     @Transactional
@@ -272,7 +274,20 @@ public class BackgroundService {
             return badRequest("body is required");
         }
         request.setLevel(1);
-        return featureTree.validateFeatureRequest(request);
+        ResponseEntity<?> problem = featureTree.validateFeatureRequest(request);
+        if (problem != null) {
+            return problem;
+        }
+        if (request.getKind() == FeatureKind.CHOICE) {
+            SelectionType type = FeatureTreeOperations.requestedType(request);
+            if (type != SelectionType.OPTIONS && type != SelectionType.PROFICIENCY) {
+                return badRequest("a background's choice is Options or Proficiency");
+            }
+            if (request.getPickCounts() == null || request.getPickCounts().size() != 1) {
+                return badRequest("a background's choice has exactly one pickCounts row, at level 1");
+            }
+        }
+        return null;
     }
 
     private ResponseEntity<?> validatePassive(PassiveRequestDTO request) {

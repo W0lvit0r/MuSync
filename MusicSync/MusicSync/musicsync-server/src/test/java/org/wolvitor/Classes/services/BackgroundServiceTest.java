@@ -372,6 +372,7 @@ class BackgroundServiceTest {
         BackgroundDTO read = (BackgroundDTO) service.getBackground(campaign.getId(), dm.getId(), created.getId())
                 .getBody();
         for (BackgroundDTO dto : List.of(created, read)) {
+            assertThat(dto.getEquipment()).extracting(BackgroundEquipmentDTO::getId).doesNotContainNull();
             assertThat(dto.getGold()).isEqualTo(10);
             assertThat(dto.getEquipment()).extracting(BackgroundEquipmentDTO::getLabel)
                     .containsExactly("A weapon of your choice", null, "Armor");
@@ -397,6 +398,8 @@ class BackgroundServiceTest {
                 List.of(row(4, "B first", lamp.getId()), row(1, "A second", rope.getId(), lamp.getId()))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(((BackgroundDTO) response.getBody()).getEquipment())
+                .extracting(BackgroundEquipmentDTO::getId).doesNotContainNull();
         entityManager.flush();
         entityManager.clear();
         BackgroundDTO read = (BackgroundDTO) service.getBackground(campaign.getId(), dm.getId(), created.getId())
@@ -478,6 +481,66 @@ class BackgroundServiceTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(((BackgroundDTO) response.getBody()).getFeatures().get(0).getOptions())
                 .extracting(f -> f.getName()).containsExactly("Lucky coin");
+    }
+
+    private static FeatureRequestDTO choice(org.wolvitor.enums.SelectionType type) {
+        FeatureRequestDTO request = part(FeatureKind.CHOICE, "Pick");
+        request.setSelectionType(type);
+        if (type == org.wolvitor.enums.SelectionType.PROFICIENCY) {
+            request.setProficiencyCategory(org.wolvitor.enums.ProficiencyCategory.LANGUAGE);
+        }
+        return request;
+    }
+
+    @Test
+    void aChoiceIsOptionsOrProficiencyOnly() {
+        Background own = persistBackground(campaign.getId(), "Own");
+        BackgroundDTO withPart = (BackgroundDTO) service.addFeature(campaign.getId(), dm.getId(), own.getId(),
+                part(FeatureKind.GRANTED, "Existing")).getBody();
+        Long featureId = withPart.getFeatures().get(0).getId();
+
+        for (org.wolvitor.enums.SelectionType type : List.of(org.wolvitor.enums.SelectionType.ABILITY,
+                org.wolvitor.enums.SelectionType.SPELLS, org.wolvitor.enums.SelectionType.FEAT)) {
+            FeatureRequestDTO request = choice(type);
+            if (type == org.wolvitor.enums.SelectionType.ABILITY) {
+                request.setAbilities(List.of(org.wolvitor.enums.Ability.STR));
+                request.setAbilityPurpose(org.wolvitor.enums.AbilityPurpose.SCORE_INCREASE);
+            }
+            if (type == org.wolvitor.enums.SelectionType.SPELLS) {
+                request.setSpellLevel(1);
+            }
+            ResponseEntity<?> add = service.addFeature(campaign.getId(), dm.getId(), own.getId(), request);
+            assertThat(add.getStatusCode()).as("add %s", type).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(message(add)).isEqualTo("a background's choice is Options or Proficiency");
+        }
+        ResponseEntity<?> edit = service.editFeature(campaign.getId(), dm.getId(), own.getId(), featureId,
+                choice(org.wolvitor.enums.SelectionType.FEAT));
+        assertThat(edit.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(edit)).isEqualTo("a background's choice is Options or Proficiency");
+
+        assertThat(service.addFeature(campaign.getId(), dm.getId(), own.getId(),
+                choice(org.wolvitor.enums.SelectionType.PROFICIENCY)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(service.addFeature(campaign.getId(), dm.getId(), own.getId(),
+                choice(org.wolvitor.enums.SelectionType.OPTIONS)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    }
+
+    @Test
+    void aChoiceHasExactlyOnePickCountsRow() {
+        Background own = persistBackground(campaign.getId(), "Own");
+        FeatureRequestDTO request = choice(org.wolvitor.enums.SelectionType.OPTIONS);
+        request.setPickCounts(List.of(new PickCountRowDTO(1, 1), new PickCountRowDTO(2, 2)));
+
+        ResponseEntity<?> add = service.addFeature(campaign.getId(), dm.getId(), own.getId(), request);
+
+        assertThat(add.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(add)).isEqualTo("a background's choice has exactly one pickCounts row, at level 1");
+
+        BackgroundDTO withPart = (BackgroundDTO) service.addFeature(campaign.getId(), dm.getId(), own.getId(),
+                choice(org.wolvitor.enums.SelectionType.OPTIONS)).getBody();
+        ResponseEntity<?> edit = service.editFeature(campaign.getId(), dm.getId(), own.getId(),
+                withPart.getFeatures().get(0).getId(), request);
+        assertThat(edit.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(message(edit)).isEqualTo("a background's choice has exactly one pickCounts row, at level 1");
     }
 
     @Test

@@ -50,8 +50,9 @@ import java.util.Optional;
 import java.util.function.Function;
 
 // The post-lookup half of every feature/action/passive/effect mutation on a
-// FeatureRoot (CharacterClass, Subclass, Species or Feat), shared by
-// ClassManagementService, SubclassService, SpeciesService and FeatService.
+// FeatureRoot (CharacterClass, Subclass, Species, Feat or Background), shared by
+// ClassManagementService, SubclassService, SpeciesService, FeatService and
+// BackgroundService.
 // Pre-lookup checks (campaign 404, DM 403, class lookup, and the field
 // validations the ordering rule pins to running before the feature lookup)
 // stay with the caller; each method here returns null on success or the
@@ -356,7 +357,9 @@ public class FeatureTreeOperations {
     // Feats D6-D8, D22, seeding spec D4: the Selection fields of a CHOICE
     // request; ignored for every other kind (D7). Every SelectionType and
     // every spell setting (including spellClassId, B3a) is allowed on every
-    // FeatureRoot. Root-specific: a feat's single-row pickCounts rule (D8),
+    // FeatureRoot, except a Background, whose choices are OPTIONS or
+    // PROFICIENCY with one pickCounts row (BackgroundService.validatePart
+    // checks that before this runs). Root-specific: a feat's single-row pickCounts rule (D8),
     // the feat-only secondProficiencyCategory and grantsSavingThrow (B2b),
     // and classScope (class features only). A spellClassId is only checked
     // for existence here; withSpellClass resolves it. validateFeatureRequest

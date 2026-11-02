@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-02T18:01:28.361Z",
+  "generatedAt": "2026-11-02T18:39:53.237Z",
   "source": "open5e srd-2014 (Acolyte, pinned 4b314ad), CC-BY-4.0, see seed/SRD-ATTRIBUTION.md",
   "gearItems": [
     {
@@ -29,7 +29,7 @@
       "sourceKey": "acolyte",
       "name": "Acolyte",
       "srd": true,
-      "description": "You have spent your life in the service of a temple to a specific god or pantheon of gods. You act as an intermediary between the realm of the holy and the mortal world, performing sacred rites and offering sacrifices in order to conduct worshipers into the presence of the divine. You are not necessarily a cleric performing sacred rites is not the same thing as channeling divine power.\n\nChoose a god, a pantheon of gods, or some other quasi-divine being from among those listed in \"Fantasy-Historical Pantheons\" or those specified by your GM, and work with your GM to detail the nature of your religious service. Were you a lesser functionary in a temple, raised from childhood to assist the priests in the sacred rites? Or were you a high priest who suddenly experienced a call to serve your god in a different way? Perhaps you were the leader of a small cult outside of any established temple structure, or even an occult group that served a fiendish master that you now deny.",
+      "description": "You have spent your life in the service of a temple to a specific god or pantheon of gods. You act as an intermediary between the realm of the holy and the mortal world, performing sacred rites and offering sacrifices in order to conduct worshipers into the presence of the divine. You are not necessarily a cleric—performing sacred rites is not the same thing as channeling divine power.\n\nChoose a god, a pantheon of gods, or some other quasi-divine being from among those listed in \"Fantasy-Historical Pantheons\" or those specified by your GM, and work with your GM to detail the nature of your religious service. Were you a lesser functionary in a temple, raised from childhood to assist the priests in the sacred rites? Or were you a high priest who suddenly experienced a call to serve your god in a different way? Perhaps you were the leader of a small cult outside of any established temple structure, or even an occult group that served a fiendish master that you now deny.",
       "gold": 15,
       "equipment": [
         {
@@ -133,7 +133,7 @@
           "curationNote": null
         }
       ],
-      "curationNote": "Text is the SRD's, verbatim (line breaks normalised). Gold is gp only (plan P1). The four gear items the book names but V9 lacks have no price or weight, so both are null. 'a prayer book or prayer wheel' is one equipment row offering two items (the player picks one). Suggested characteristics (personality tables) are not modelled."
+      "curationNote": "Text is the SRD's (line breaks normalised), except one dash the snapshot lost and the build restores (see corrections). Gold is gp only (plan P1). The four gear items the book names but V9 lacks have no price or weight, so both are null. 'a prayer book or prayer wheel' is one equipment row offering two items (the player picks one). Suggested characteristics (personality tables) are not modelled."
     }
   ]
 }

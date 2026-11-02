@@ -3,7 +3,7 @@
 // and the owner's approvals (decisions.json).
 //
 // Text comes from the snapshot, never from memory: a background's description
-// is the SRD's `desc`, its parts' texts are the benefits' `desc`. The input
+// is the SRD's `desc` (plus the input's `corrections`), its parts' texts are the benefits' `desc`. The input
 // holds only structure (gold, skills, language picks, equipment rows), and the
 // build checks it against the snapshot (skills, language count and gold must
 // agree with the benefit texts).
@@ -76,8 +76,16 @@ const entries = input.entries.map((fin) => {
     }
   }
 
+  // Input `corrections` ([{from, to}]) fix text the snapshot damaged; a `from`
+  // that is not found fails the build.
+  let description = text(bg.fields.desc);
+  for (const c of fin.corrections ?? []) {
+    if (!description.includes(c.from)) problems.push(`${fin.sourceKey}: correction not found in the description: '${c.from}'`);
+    else description = description.replace(c.from, () => c.to);
+  }
+
   return {
-    sourceKey: fin.sourceKey, name: fin.name, srd: fin.srd, description: text(bg.fields.desc), gold: fin.gold,
+    sourceKey: fin.sourceKey, name: fin.name, srd: fin.srd, description, gold: fin.gold,
     equipment: fin.equipment.map((q) => ({ quantity: q.quantity, label: q.label ?? null, items: q.items })),
     parts: [
       {

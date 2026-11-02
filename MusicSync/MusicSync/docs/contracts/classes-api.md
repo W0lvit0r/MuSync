@@ -981,6 +981,13 @@ whatever `level` is sent. A Selection's options are flat: there is no nested
 `/selections` route, and a `SUBCLASS_SELECTION` feature is a `400 a
 background can't have a Subclass Selection feature`.
 
+A background's `CHOICE` is **Options or Proficiency only**: a `selectionType`
+of `ABILITY`, `SPELLS` or `FEAT` is a `400 a background's choice is Options or
+Proficiency` (all proficiency categories are allowed). It has **exactly one
+`pickCounts` row, and that row must be at level 1** (every part is stored at
+level 1); anything else is a `400 a background's choice has exactly one
+pickCounts row, at level 1`. Both rules apply on POST and PUT of a feature.
+
 ---
 
 ## Seeded reference data (MUSYNC-133, MUSYNC-170)

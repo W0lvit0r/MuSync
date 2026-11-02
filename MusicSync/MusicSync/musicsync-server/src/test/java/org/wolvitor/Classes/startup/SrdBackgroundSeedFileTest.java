@@ -60,6 +60,9 @@ class SrdBackgroundSeedFileTest {
         assertThat(acolyte().name()).isEqualTo("Acolyte");
         assertThat(acolyte().srd()).isTrue();
         assertThat(acolyte().description()).startsWith("You have spent your life in the service of a temple");
+        // The snapshot lost this dash; the build's correction restores it.
+        assertThat(acolyte().description()).contains("You are not necessarily a cleric—performing sacred rites "
+                + "is not the same thing as channeling divine power.");
     }
 
     @Test
