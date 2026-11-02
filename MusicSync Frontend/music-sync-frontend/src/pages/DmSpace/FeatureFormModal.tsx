@@ -338,18 +338,33 @@ export default function FeatureFormModal({
               </label>
             </>
           ) : levelless ? (
-            // A background's Choice is flat (Options only): one Picks number.
-            <label className="text-xs tracking-wide text-gray-500">
-              Picks
-              <input
-                type="number"
-                min={1}
-                aria-label="Picks"
-                value={pickCounts[0]?.picks ?? 1}
-                onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
-                className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+            // A background's Choice: any Selection type a non-feat root accepts
+            // (featMode off hides the feat-only second category and saving-throw
+            // grant; classFeature off hides the class scope), one Picks number
+            // stored as a single row at level 1, and no nested Selections.
+            <>
+              <SelectionFieldsEditor
+                value={selection}
+                onChange={setSelection}
+                typeLocked={initial !== undefined}
+                classes={spellClasses}
+                featMode={false}
+                skills={skills}
+                proficiencyLabels={proficiencyLabels}
+                classFeature={false}
               />
-            </label>
+              <label className="text-xs tracking-wide text-gray-500">
+                Picks
+                <input
+                  type="number"
+                  min={1}
+                  aria-label="Picks"
+                  value={pickCounts[0]?.picks ?? 1}
+                  onChange={(e) => setPickCounts([{ level: 1, picks: Number(e.target.value) }])}
+                  className="mt-1 w-full border border-[#2A2A2A] bg-[#111111] px-2 py-1 text-sm text-[#EDEDED] focus:outline-none"
+                />
+              </label>
+            </>
           ) : (
             <>
               <SelectionFieldsEditor

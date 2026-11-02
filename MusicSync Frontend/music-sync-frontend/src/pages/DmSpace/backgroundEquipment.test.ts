@@ -6,7 +6,18 @@ describe("backgroundEquipment", () => {
     const drafts = toEquipmentDrafts([
       { id: null, quantity: 2, label: null, items: [{ id: 8, name: "Shortsword" }] },
     ]);
-    expect(drafts).toEqual([{ quantity: 2, label: "", items: [{ id: 8, name: "Shortsword" }] }]);
+    expect(drafts).toEqual([
+      { key: expect.any(String), quantity: 2, label: "", items: [{ id: 8, name: "Shortsword" }] },
+    ]);
+  });
+
+  it("gives every draft row its own client key and never sends it", () => {
+    const drafts = toEquipmentDrafts([
+      { id: 1, quantity: 1, label: null, items: [{ id: 8, name: "Shortsword" }] },
+      { id: 2, quantity: 1, label: null, items: [{ id: 8, name: "Shortsword" }] },
+    ]);
+    expect(drafts[0].key).not.toBe(drafts[1].key);
+    expect(JSON.stringify(toEquipmentRequest(drafts))).not.toContain("key");
   });
 
   it("sends a label only for a choice and nothing but ids", () => {

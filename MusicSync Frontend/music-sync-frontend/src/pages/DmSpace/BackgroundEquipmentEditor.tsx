@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BackgroundItemDTO } from "@/types/BackgroundsTypes";
-import { EquipmentDraftItem, EquipmentDraftRow } from "./backgroundEquipment";
+import { EquipmentDraftItem, EquipmentDraftRow, newRowKey } from "./backgroundEquipment";
 
 export interface BackgroundEquipmentEditorProps {
   rows: EquipmentDraftRow[];
@@ -129,8 +129,8 @@ function EquipmentRow({ number, row, count, items, onRowChange, onMove, onRemove
 }
 
 // A row with one item is fixed equipment; several make a choice of one. Rows
-// are keyed and addressed by position: the server's row ids change on every
-// save and are never used here.
+// are addressed by position and keyed by a client-only key: the server's row
+// ids change on every save and are never used here.
 export default function BackgroundEquipmentEditor({
   rows,
   items,
@@ -170,7 +170,7 @@ export default function BackgroundEquipmentEditor({
       {rows.length === 0 && <p className="text-xs text-gray-500">No starting equipment.</p>}
       {rows.map((row, index) => (
         <EquipmentRow
-          key={index}
+          key={row.key ?? index}
           number={index + 1}
           row={row}
           count={rows.length}
@@ -188,7 +188,7 @@ export default function BackgroundEquipmentEditor({
       ))}
       <div>
         <button
-          onClick={() => update([...rows, { quantity: 1, label: "", items: [] }])}
+          onClick={() => update([...rows, { key: newRowKey(), quantity: 1, label: "", items: [] }])}
           className={BUTTON}
         >
           + Add row

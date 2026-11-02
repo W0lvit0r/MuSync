@@ -98,7 +98,7 @@ export default function AbilitiesSavingThrows({ character }: AbilitiesSavingThro
     <div className="flex w-full max-w-2xl flex-col items-center gap-6">
       <div className="text-center">
         <h2 className="text-2xl tracking-wide">{character.name}</h2>
-        <div className="mt-1 flex items-center justify-center gap-3 text-sm text-gray-400">
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-3 text-sm text-gray-400">
           <span>{character.species}</span>
           <span>{buildMulticlassLine(character.classes)}</span>
           {/* P6: only when not blank (an imported character may have none). */}

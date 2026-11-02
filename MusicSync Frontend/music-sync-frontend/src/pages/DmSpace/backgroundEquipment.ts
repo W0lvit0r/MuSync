@@ -9,14 +9,25 @@ export interface EquipmentDraftItem {
 }
 
 export interface EquipmentDraftRow {
+  // A client-only React key, never sent. It stays with the row through a move
+  // or a removal (the server's row id can't serve: it changes on every save).
+  // Optional so a row without one falls back to its position.
+  key?: string;
   quantity: number;
   // Only meaningful (and only sent) when the row offers several items.
   label: string;
   items: EquipmentDraftItem[];
 }
 
+let nextRowKey = 0;
+export function newRowKey(): string {
+  nextRowKey += 1;
+  return `row-${nextRowKey}`;
+}
+
 export function toEquipmentDrafts(equipment: BackgroundEquipmentDTO[]): EquipmentDraftRow[] {
   return equipment.map((row) => ({
+    key: newRowKey(),
     quantity: row.quantity,
     label: row.label ?? "",
     items: row.items.map((item) => ({ id: item.id, name: item.name })),

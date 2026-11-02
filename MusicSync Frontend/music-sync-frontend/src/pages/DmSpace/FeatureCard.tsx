@@ -183,7 +183,11 @@ export default function FeatureCard(props: FeatureCardProps) {
                 {featMode ? (
                   <p className="text-xs text-gray-400">{selectionSummary(feature, featMode.classes)}</p>
                 ) : levelless ? (
-                  <p className="text-xs text-gray-400">Picks: {feature.pickCounts[0]?.picks ?? 1}</p>
+                  <p className="text-xs text-gray-400">
+                    {(feature.selectionType ?? "OPTIONS") === "OPTIONS"
+                      ? `Picks: ${feature.pickCounts[0]?.picks ?? 1}`
+                      : selectionSummary(feature, spellClasses)}
+                  </p>
                 ) : (
                   <>
                     {/* B3a: a spell choice says its class, restrictions and availability. */}

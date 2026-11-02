@@ -43,7 +43,9 @@ describe("BackgroundEquipmentEditor", () => {
     fireEvent.change(screen.getByLabelText("Row 1 add item"), { target: { value: "12" } });
 
     expect(screen.getByText("Rope")).toBeInTheDocument();
-    expect(onChange).toHaveBeenLastCalledWith([{ quantity: 1, label: "", items: [{ id: 12, name: "Rope" }] }]);
+    expect(onChange).toHaveBeenLastCalledWith([
+      { key: expect.any(String), quantity: 1, label: "", items: [{ id: 12, name: "Rope" }] },
+    ]);
     // One item is fixed equipment: no label field.
     expect(screen.queryByLabelText("Row 1 label")).toBeNull();
   });
@@ -86,6 +88,22 @@ describe("BackgroundEquipmentEditor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove row 1" }));
     expect(onChange.mock.lastCall![0].map((r: EquipmentDraftRow) => r.items[0].name)).toEqual(["Shortsword"]);
     expect(screen.queryByLabelText("Row 2 quantity")).toBeNull();
+  });
+
+  it("keeps a row's search text with the row when another row is removed", () => {
+    render(
+      <Harness
+        initial={[
+          { key: "a", quantity: 1, label: "", items: [{ id: 8, name: "Shortsword" }] },
+          { key: "b", quantity: 3, label: "", items: [{ id: 12, name: "Rope" }] },
+        ]}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Row 2 search"), { target: { value: "dag" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove row 1" }));
+
+    expect(screen.getByLabelText("Row 1 search")).toHaveValue("dag");
   });
 
   it("removes an item from a row", () => {
