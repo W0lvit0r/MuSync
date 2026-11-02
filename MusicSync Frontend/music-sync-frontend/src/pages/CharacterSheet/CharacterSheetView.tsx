@@ -5,6 +5,7 @@ import { SkillPanel } from "@/types/CharacterSheetTypes";
 import AbilitiesSavingThrows from "./AbilitiesSavingThrows";
 import DefensesMovement from "./DefensesMovement";
 import FeatsSection from "./FeatsSection";
+import BackgroundFeaturesSection from "./BackgroundFeaturesSection";
 import SkillPanels from "./SkillPanels";
 import BattleView from "./BattleView/BattleView";
 
@@ -70,6 +71,7 @@ export default function CharacterSheetView() {
           <AbilitiesSavingThrows character={character} />
           <DefensesMovement character={character} />
           <FeatsSection feats={character.feats ?? []} />
+          <BackgroundFeaturesSection features={character.backgroundFeatures ?? []} />
           <SkillPanels
             character={character}
             campaignId={Number(campaignId)}

@@ -308,6 +308,9 @@ export interface CharacterEditorData extends CharacterDraft {
   // C2: the linked background and its replacements (backgroundId null without
   // a link: a PDF background is only text); equipmentItemIds is empty.
   background: BackgroundDraft;
+  // C2: the stored background text (the PDF's, or the linked background's
+  // name); shown while nothing is linked. Optional for older payloads.
+  backgroundText?: string | null;
 }
 
 export const ALIGNMENTS: AlignmentEnum[] = [

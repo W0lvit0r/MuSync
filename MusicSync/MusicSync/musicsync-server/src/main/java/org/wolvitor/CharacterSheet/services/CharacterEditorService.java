@@ -460,6 +460,7 @@ public class CharacterEditorService {
         dto.setSpeciesId(c.getLinkedSpecies() == null ? null : c.getLinkedSpecies().getId());
         dto.setSize(c.getSize());
         dto.setBackground(backgroundDraft(c));
+        dto.setBackgroundText(c.getBackground());
         dto.setAdjustments(adjustmentRows(c));
         dto.setPicks(pickDrafts(c));
         dto.setProficientSkillIds(CharacterChoices.proficientBaseline(c).stream().sorted().toList());

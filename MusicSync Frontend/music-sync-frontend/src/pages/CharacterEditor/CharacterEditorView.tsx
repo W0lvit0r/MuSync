@@ -17,6 +17,7 @@ import { openChoices, proficientSkillIds, unfinishedChoices } from "./picks";
 import { trimDraft, unfinishedFeatItems } from "./feats";
 import FeatsTab from "./FeatsTab";
 import SpellsTab from "./SpellsTab";
+import { unfinishedBackgroundItems } from "./backgrounds";
 import { draftSpellBlocks, unfinishedSpellItems } from "./classSpells";
 import { spellsById } from "./spells";
 import { useSpellDetail } from "@/hooks/useSpellDetail";
@@ -33,7 +34,7 @@ export default function CharacterEditorView() {
     catalog, draft, setDraft, dirty, loading, loadError,
     adjustments, imported, unlinkedClassNames, originalAbilities, removeAdjustment, saving, save,
     proficientSkillIds: baselineSkillIds, proficiencyLabels, loadNotices, featContext, spells, spellContext,
-    userId,
+    userId, originalBackgroundId, backgroundText,
   } = useCharacterDraft(Number(campaignId), editId);
 
   const [activeTab, setActiveTab] = useState<DraftTab>("GENERAL");
@@ -194,6 +195,7 @@ export default function CharacterEditorView() {
               ...unfinishedChoices(draft, catalog),
               ...unfinishedFeatItems(draft, catalog, featContext, proficiencyLabels),
               ...unfinishedSpellItems(spellBlocks, spellsById(spells)),
+              ...unfinishedBackgroundItems(draft, catalog, originalBackgroundId, imported, proficiencyLabels),
             ]}
             showSpells={spellsTabShown}
             onSelect={setActiveTab}
@@ -262,7 +264,18 @@ export default function CharacterEditorView() {
                 onChange={(classes) => update({ classes })}
               />
             )}
-            {activeTab === "BACKGROUND" && <BackgroundTab />}
+            {activeTab === "BACKGROUND" && pickContext && (
+              <BackgroundTab
+                draft={draft}
+                catalog={catalog}
+                errors={errors}
+                originalBackgroundId={originalBackgroundId}
+                imported={imported}
+                backgroundText={backgroundText}
+                pickContext={pickContext}
+                onChange={update}
+              />
+            )}
           </div>
         </>
       )}

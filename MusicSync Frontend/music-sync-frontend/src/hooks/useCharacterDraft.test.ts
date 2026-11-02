@@ -364,6 +364,13 @@ describe("useCharacterDraft", () => {
     expect(result.current.originalBackgroundId).toBeNull();
   });
 
+  it("carriesTheStoredBackgroundText", async () => {
+    vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({ backgroundText: "Sailor" }));
+    const { result } = await renderLoaded(9);
+
+    expect(result.current.backgroundText).toBe("Sailor");
+  });
+
   it("aLoadedReplacementWhoseDuplicateIsGoneIsTrimmedWithANotice", async () => {
     vi.mocked(service.getCharacterCatalog).mockResolvedValue(buildBackgroundCatalog());
     vi.mocked(service.getCharacterForEdit).mockResolvedValue(buildEditorData({

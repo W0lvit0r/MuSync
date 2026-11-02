@@ -3810,4 +3810,14 @@ class CharacterEditorServiceTest {
         assertThat(background.getReplacements()).isEmpty();
         assertThat(background.getEquipmentItemIds()).isEmpty();
     }
+
+    @Test
+    void editorDataCarriesTheStoredBackgroundText() {
+        Character c = created(valid());
+        c.setBackground("Sailor");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(load(player.getId(), c.getId()).getBackgroundText()).isEqualTo("Sailor");
+    }
 }

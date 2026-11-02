@@ -202,6 +202,8 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
   // C2: the stored character's linked background (null when creating or without
   // a link); items and gold are granted only when the saved background differs.
   const [originalBackgroundId, setOriginalBackgroundId] = useState<number | null>(null);
+  // C2: the stored background text, shown while nothing is linked.
+  const [backgroundText, setBackgroundText] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -252,6 +254,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
           const trimmed = trimDraft(loaded, loadedCatalog, context, loadedSpells, loadedSpellContext, labels);
           setSpellContext(loadedSpellContext);
           setOriginalBackgroundId(loaded.background?.backgroundId ?? null);
+          setBackgroundText(editorData.backgroundText ?? null);
           setDraftState(trimmed.draft);
           setLoadNotices(trimmed.notices);
           setOriginalAbilities(loaded.abilities);
@@ -361,6 +364,7 @@ export function useCharacterDraft(campaignId: number, characterId: number | null
     proficiencyLabels,
     loadNotices,
     originalBackgroundId,
+    backgroundText,
     removeAdjustment,
     saving,
     save,
