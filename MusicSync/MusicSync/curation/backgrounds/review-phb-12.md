@@ -1,13 +1,10 @@
 # The 12 PHB backgrounds: review for approval
 
-Status: **awaiting the owner's approval** (2026-11-03). Nothing here is seeded yet: the seed
-(`musicsync-server/src/main/resources/seed/srd-backgrounds.json`) still holds Acolyte only, at version 1.
+Status: **approved by the owner** (2026-11-03, on condition that J1 and J2 were fixed first; both are resolved).
+Seeded: `musicsync-server/src/main/resources/seed/srd-backgrounds.json` version 2 holds Acolyte and these 12.
 
 - Source of truth: `input/backgrounds.json` (entries with `"srd": false`).
-- Preview of the seed the build would write: `preview/srd-backgrounds.preview.json`
-  (`node build-seed.mjs --preview`; skips only the approval check, writes only the preview).
-- To approve: add the source keys to `decisions.json` "approved", run `node build-seed.mjs`
-  (writes the seed as version 2), then update the seed tests that pin "Acolyte only" and the four gear items.
+- Approval: the 12 source keys are in `decisions.json` "approved" (rule B4).
 
 Mechanics (skills, tools, languages, equipment, gold) are the Player's Handbook 2014's. **Every description and
 feature text is our own wording**, kept short; feature names are the book's. Personality tables and variant
@@ -30,7 +27,7 @@ several items = the player takes one. Gold is gp. A row's label, where it has on
 ## Criminal
 *You know how the underworld works and whom to ask for what, and you are not above bending the law when it pays.*
 - **Skills:** Deception, Stealth
-- **Tools:** Thieves' Tools; choice of a gaming set: Dice Set, Playing Card Set
+- **Tools:** Thieves' Tools; choice of a gaming set: Dice Set, Dragonchess Set, Playing Card Set, Three-Dragon Ante Set
 - **Languages:** none
 - **Feature – Criminal Contact:** One trusted contact ties you into a wider web of lawbreakers. Wherever you are, you know how to get a message to that contact and receive one back, using the couriers and go-betweens of the local underworld.
 - **Equipment:** Crowbar · Clothes, Common ("dark common clothes with a hood") · Pouch ("a belt pouch")
@@ -48,7 +45,7 @@ several items = the player takes one. Gold is gp. A row's label, where it has on
 ## Folk Hero
 *You stand up for ordinary people, who already tell stories about the day you did, and you mean to live up to what they hope you can become.*
 - **Skills:** Animal Handling, Survival
-- **Tools:** choice of artisan's tools (all 17); *vehicles (land): not modeled* (see J1)
+- **Tools:** Vehicles (Land); choice of artisan's tools (all 17)
 - **Languages:** none
 - **Feature – Rustic Hospitality:** Common folk treat you as one of their own. Among them you can find a place to lie low, rest or heal, and they will cover for you against the authorities or anyone else looking for you, short of putting their own lives at risk. This ends if you prove to be a threat to them.
 - **Equipment:** *one of* the 17 artisan's tools ("artisan's tools (one of your choice)") · Shovel · Pot, Iron · Clothes, Common · Pouch ("a belt pouch")
@@ -75,7 +72,7 @@ several items = the player takes one. Gold is gp. A row's label, where it has on
 ## Noble
 *You were raised with a title, money and influence, along with the duties and expectations that come with your family's name.*
 - **Skills:** History, Persuasion
-- **Tools:** choice of a gaming set: Dice Set, Playing Card Set
+- **Tools:** choice of a gaming set: Dice Set, Dragonchess Set, Playing Card Set, Three-Dragon Ante Set
 - **Languages:** one of your choice
 - **Feature – Position of Privilege:** When you need to meet a local lord or lady, you can usually arrange it, and few question your right to be wherever you are. Ordinary folk go out of their way to keep you content, while other aristocrats treat you as one of their own.
 - **Equipment:** Clothes, Fine · Signet Ring · Scroll of Pedigree · Pouch ("a purse")
@@ -102,7 +99,7 @@ several items = the player takes one. Gold is gp. A row's label, where it has on
 ## Sailor
 *You can read the sky and the swell, work the rigging in a storm and get along with any ship's crew.*
 - **Skills:** Athletics, Perception
-- **Tools:** Navigator's Tools; *vehicles (water): not modeled* (J1)
+- **Tools:** Navigator's Tools, Vehicles (Water)
 - **Languages:** none
 - **Feature – Ship's Passage:** Old shipmates and friendly captains will carry you and your companions by sea for free, as long as everyone lends a hand with the crew's work on board. It is a favor, not a booking: the DM decides the route and how long the trip takes.
 - **Equipment:** Club ("a belaying pin (club)") · Rope, Silk (50 feet) · Lucky Charm ("a lucky charm, such as a rabbit's foot or a stone with a hole in it") · Clothes, Common · Pouch ("a belt pouch")
@@ -111,7 +108,7 @@ several items = the player takes one. Gold is gp. A row's label, where it has on
 ## Soldier
 *You served in an army or a mercenary company, trained for war and followed a chain of command.*
 - **Skills:** Athletics, Intimidation
-- **Tools:** choice of a gaming set: Dice Set, Playing Card Set; *vehicles (land): not modeled* (J1)
+- **Tools:** Vehicles (Land); choice of a gaming set: Dice Set, Dragonchess Set, Playing Card Set, Three-Dragon Ante Set
 - **Languages:** none
 - **Feature – Military Rank:** Your old army still honors the rank you earned, and its lower-ranked soldiers defer to you. Pulling rank lets you borrow basic gear or mounts for a while and usually gets you through the gates of friendly camps and forts.
 - **Equipment:** Insignia of Rank · Trophy ("a trophy taken from a fallen enemy (a dagger, broken blade or piece of a banner)") · *one of* Dice Set / Playing Card Set ("a set of bone dice or a deck of cards") · Clothes, Common · Pouch ("a belt pouch")
@@ -153,8 +150,8 @@ Seeded as global GENERAL_ITEM / GEAR / COMMON, not attunable. The PHB's equipmen
 ## Judgement calls (please check)
 
 **Enum / model gaps**
-- **J1 Vehicles.** `ToolProficiency` has no vehicle constants, so Folk Hero's and Soldier's *vehicles (land)* and Sailor's *vehicles (water)* are dropped (noted in each entry's curation note). Adding `VEHICLES_LAND` / `VEHICLES_WATER` would be an enum change in `musicsync-common` (plus the PDF importer's display names); not done here.
-- **J2 Gaming sets.** `ToolProficiency` has only Dice Set and Playing Card Set; V9 also has Dragonchess Set and Three-Dragon Ante Set as items. Criminal's, Noble's and Soldier's gaming-set choices therefore offer two values. Adding the two constants would widen the choices.
+- **J1 Vehicles — resolved.** `ToolProficiency` gained `VEHICLES_LAND` / `VEHICLES_WATER` (V45 widens the CHECK); Folk Hero and Soldier grant Vehicles (Land), Sailor Vehicles (Water).
+- **J2 Gaming sets — resolved.** `ToolProficiency` gained `DRAGONCHESS_SET` / `THREE_DRAGON_ANTE_SET` (named as V9's items); Criminal's, Noble's and Soldier's gaming-set choices offer all four sets.
 - **J3 Seed shape.** The seed's `Selection` gained `allowedValues` (tool choices need a list). Acolyte's language choice carries `[]`; its data is otherwise byte-identical, version still 1.
 
 **Item mappings**
@@ -173,4 +170,4 @@ Seeded as global GENERAL_ITEM / GEAR / COMMON, not attunable. The PHB's equipmen
 - **J14** Sailor's lucky charm: the book's alternative "roll a random trinket" is not modeled.
 - **J15** Guild dues (5 gp a month) and every feature effect are text only.
 - **J16** No background grants a fixed language; languages are always "of your choice" with no allowed list.
-- **J17** Acolyte's curation note (SRD path, already seeded) keeps its British spellings ("normalised", "modelled"); changing it would change Acolyte's seeded data, so it waits for the approval build.
+- **J17 — resolved.** Acolyte's curation note now uses American spelling ("normalized", "modeled"), changed in the approval build (version 2); the rest of Acolyte's data is unchanged.

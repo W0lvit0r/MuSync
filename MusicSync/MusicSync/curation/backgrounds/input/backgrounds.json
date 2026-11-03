@@ -42,7 +42,7 @@
           "to": "You are not necessarily a cleric—performing sacred rites is not the same thing as channeling divine power."
         }
       ],
-      "curationNote": "Text is the SRD's (line breaks normalised), except one dash the snapshot lost and the build restores (see corrections). Gold is gp only (plan P1). The four gear items the book names but V9 lacks have no price or weight, so both are null. 'a prayer book or prayer wheel' is one equipment row offering two items (the player picks one). Suggested characteristics (personality tables) are not modelled."
+      "curationNote": "Text is the SRD's (line breaks normalized), except one dash the snapshot lost and the build restores (see corrections). Gold is gp only (plan P1). The four gear items the book names but V9 lacks have no price or weight, so both are null. 'a prayer book or prayer wheel' is one equipment row offering two items (the player picks one). Suggested characteristics (personality tables) are not modeled."
     },
     {
       "sourceKey": "charlatan",
@@ -74,8 +74,8 @@
       "skills": ["Deception", "Stealth"],
       "tools": ["THIEVES_TOOLS"],
       "toolChoices": [
-        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1, "allowed": ["DICE_SET", "PLAYING_CARD_SET"],
-          "curationNote": "ToolProficiency has no Dragonchess Set or Three-Dragon Ante Set; only dice and playing cards are offered." }
+        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1,
+          "allowed": ["DICE_SET", "DRAGONCHESS_SET", "PLAYING_CARD_SET", "THREE_DRAGON_ANTE_SET"] }
       ],
       "languagePicks": 0,
       "feature": {
@@ -121,6 +121,7 @@
       "description": "You stand up for ordinary people, who already tell stories about the day you did, and you mean to live up to what they hope you can become.",
       "gold": 10,
       "skills": ["Animal Handling", "Survival"],
+      "tools": ["VEHICLES_LAND"],
       "toolChoices": [
         { "name": "Artisan's Tools", "description": "One type of artisan's tools", "picks": 1,
           "allowed": ["ALCHEMISTS_SUPPLIES", "BREWERS_SUPPLIES", "CALLIGRAPHERS_SUPPLIES", "CARPENTERS_TOOLS", "CARTOGRAPHERS_TOOLS", "COBBLERS_TOOLS", "COOKS_UTENSILS", "GLASSBLOWERS_TOOLS", "JEWELERS_TOOLS", "LEATHERWORKERS_TOOLS", "MASONS_TOOLS", "PAINTERS_SUPPLIES", "POTTERS_TOOLS", "SMITHS_TOOLS", "TINKERS_TOOLS", "WEAVERS_TOOLS", "WOODCARVERS_TOOLS"] }
@@ -137,7 +138,7 @@
         { "quantity": 1, "label": null, "items": ["Clothes, Common"] },
         { "quantity": 1, "label": "a belt pouch", "items": ["Pouch"] }
       ],
-      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages. The book's vehicles (land) proficiency is NOT modeled: ToolProficiency has no vehicle constants."
+      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages."
     },
     {
       "sourceKey": "guild-artisan",
@@ -192,8 +193,8 @@
       "gold": 25,
       "skills": ["History", "Persuasion"],
       "toolChoices": [
-        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1, "allowed": ["DICE_SET", "PLAYING_CARD_SET"],
-          "curationNote": "ToolProficiency has no Dragonchess Set or Three-Dragon Ante Set; only dice and playing cards are offered." }
+        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1,
+          "allowed": ["DICE_SET", "DRAGONCHESS_SET", "PLAYING_CARD_SET", "THREE_DRAGON_ANTE_SET"] }
       ],
       "languagePicks": 1,
       "feature": {
@@ -262,7 +263,7 @@
       "description": "You can read the sky and the swell, work the rigging in a storm and get along with any ship's crew.",
       "gold": 10,
       "skills": ["Athletics", "Perception"],
-      "tools": ["NAVIGATORS_TOOLS"],
+      "tools": ["NAVIGATORS_TOOLS", "VEHICLES_WATER"],
       "languagePicks": 0,
       "feature": {
         "name": "Ship's Passage",
@@ -275,7 +276,7 @@
         { "quantity": 1, "label": null, "items": ["Clothes, Common"] },
         { "quantity": 1, "label": "a belt pouch", "items": ["Pouch"] }
       ],
-      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages. The book's vehicles (water) proficiency is NOT modeled: ToolProficiency has no vehicle constants. The belaying pin is the V8 Club. The book's 'or roll a random trinket' alternative to the lucky charm is not modeled."
+      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages. The belaying pin is the V8 Club. The book's 'or roll a random trinket' alternative to the lucky charm is not modeled."
     },
     {
       "sourceKey": "soldier",
@@ -284,9 +285,10 @@
       "description": "You served in an army or a mercenary company, trained for war and followed a chain of command.",
       "gold": 10,
       "skills": ["Athletics", "Intimidation"],
+      "tools": ["VEHICLES_LAND"],
       "toolChoices": [
-        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1, "allowed": ["DICE_SET", "PLAYING_CARD_SET"],
-          "curationNote": "ToolProficiency has no Dragonchess Set or Three-Dragon Ante Set; only dice and playing cards are offered." }
+        { "name": "Gaming Set", "description": "One type of gaming set", "picks": 1,
+          "allowed": ["DICE_SET", "DRAGONCHESS_SET", "PLAYING_CARD_SET", "THREE_DRAGON_ANTE_SET"] }
       ],
       "languagePicks": 0,
       "feature": {
@@ -300,7 +302,7 @@
         { "quantity": 1, "label": null, "items": ["Clothes, Common"] },
         { "quantity": 1, "label": "a belt pouch", "items": ["Pouch"] }
       ],
-      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages. The book's vehicles (land) proficiency is NOT modeled: ToolProficiency has no vehicle constants."
+      "curationNote": "Authored from the PHB 2014 (mechanics only; all text our own). No languages."
     },
     {
       "sourceKey": "urchin",

@@ -14,9 +14,26 @@
       "id": "B3",
       "decided": "2026-11-02",
       "rule": "Owner ruling S5 (species, feats): a new global background renames a same-named homebrew background to \"<name> (Homebrew)\" once, logged."
+    },
+    {
+      "id": "B4",
+      "decided": "2026-11-03",
+      "rule": "The owner approved the 12 PHB backgrounds (review-phb-12.md), after J1 (vehicles) and J2 (all four gaming sets) were fixed in ToolProficiency (V45)."
     }
   ],
   "approved": [
-    "acolyte"
+    "acolyte",
+    "charlatan",
+    "criminal",
+    "entertainer",
+    "folk-hero",
+    "guild-artisan",
+    "hermit",
+    "noble",
+    "outlander",
+    "sage",
+    "sailor",
+    "soldier",
+    "urchin"
   ]
 }

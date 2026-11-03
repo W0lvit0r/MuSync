@@ -1,13 +1,13 @@
 # Background curation report
 
-Seed: `musicsync-server/src/main/resources/seed/srd-backgrounds.json`, version 1.
+Seed: `musicsync-server/src/main/resources/seed/srd-backgrounds.json`, version 2.
 
 ## Entries
 
 | Background | Source | Status |
 |---|---|---|
-| Acolyte | SRD 5.1 (Open5e snapshot, CC-BY-4.0) | seeded |
-| The other 12 PHB backgrounds | authored (PHB 2014 mechanics, own text; `input/backgrounds.json`, `"srd": false`) | waiting for the owner's approval (`review-phb-12.md`, `preview/srd-backgrounds.preview.json`); a later seed version |
+| Acolyte | SRD 5.1 (Open5e snapshot, CC-BY-4.0) | seeded (version 2 changes only its curation note's spelling) |
+| The other 12 PHB backgrounds | authored (PHB 2014 mechanics, own text; `input/backgrounds.json`, `"srd": false`) | owner-approved (`review-phb-12.md`), seeded in version 2 |
 
 ## Corrections to the source
 
@@ -15,8 +15,12 @@ Seed: `musicsync-server/src/main/resources/seed/srd-backgrounds.json`, version 1
 
 ## Gear items added
 
-Prayer Book, Prayer Wheel, Incense, Vestments. They were missing from the V9 gear catalogue. The book lists no price or weight for them, so both are empty. The other 12 backgrounds bring their own missing items with them.
+Version 1: Prayer Book, Prayer Wheel, Incense, Vestments (Acolyte). Version 2: the 14 items the other 12 backgrounds name that V9 lacks (listed in `review-phb-12.md`). The book lists no price or weight for any of them, so both are empty.
 
-## Not modelled
+## Tools
 
-Suggested characteristics (personality traits, ideals, bonds, flaws), a non-goal of the design.
+The vehicles (Folk Hero and Soldier: land; Sailor: water) and all four gaming sets (Criminal, Noble, Soldier) are modeled: `ToolProficiency` gained `VEHICLES_LAND`, `VEHICLES_WATER`, `DRAGONCHESS_SET` and `THREE_DRAGON_ANTE_SET` (migration V45) before the version 2 build.
+
+## Not modeled
+
+Suggested characteristics (personality traits, ideals, bonds, flaws), a non-goal of the design. Every feature is text only; Sailor's "or roll a random trinket" alternative is not offered.
